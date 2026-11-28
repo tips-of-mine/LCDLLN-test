@@ -249,6 +249,14 @@ def selftest() -> int:
     paths = {r[0]: r for r in merged}
     check(paths["a.exe"][2] == "e" * 64 and paths["version.txt"][1] == "2", "couches remplacées")
     check(paths["game/data/zones/c/h.r16h"][2] == "z" * 64 and "game/data/x" in paths, "couches absentes conservées")
+    # Ordre des publications (clone éventuellement superficiel : parent testé s'il existe).
+    head = git("rev-parse", "HEAD")
+    check(not is_same_or_older(head, ""), "aucune version publiée")
+    check(is_same_or_older(head, head), "même commit déjà publié")
+    parent = run(["git", "rev-parse", "--verify", "-q", "HEAD~1"], check=False, capture=True).stdout.strip()
+    if parent:
+        check(is_same_or_older(parent, head), "commit plus ancien refusé")
+        check(not is_same_or_older(head, parent), "commit plus récent accepté")
     if failures:
         for f in failures:
             print(f"[FAIL] {f}", file=sys.stderr)
@@ -270,6 +278,26 @@ def run(cmd: list[str], check: bool = True, capture: bool = False, cwd: Optional
 
 def git(*args: str) -> str:
     return run(["git", *args], capture=True).stdout.strip()
+
+
+def is_same_or_older(sha: str, published: str) -> bool:
+    """Vrai si `sha` est le commit déjà publié ou l'un de ses ancêtres.
+
+    Deux pushes rapprochés sur main peuvent finir leurs builds dans le désordre :
+    sans ce contrôle, le run du commit le plus ancien republierait un contenu
+    périmé par-dessus le plus récent. Commit publié inconnu de l'historique local
+    (clone partiel, historique réécrit) : on ne bloque pas, avec un avertissement.
+    """
+    if not published:
+        return False
+    if sha == published:
+        return True
+    res = run(["git", "merge-base", "--is-ancestor", sha, published], check=False, capture=True)
+    if res.returncode == 0:
+        return True
+    if res.returncode != 1:
+        print(f"::warning::Commit publié {published[:12]} introuvable localement : ordre non vérifié.")
+    return False
 
 
 class GitHub:
@@ -502,8 +530,9 @@ def cmd_release(args: argparse.Namespace) -> int:
     gh = GitHub(args.repo)
     work = Path(tempfile.mkdtemp(prefix="lcdlln-release-"))
     state = load_state(gh, work)
-    if state.get("commit") == args.sha:
-        print(f"[publish] {args.sha[:12]} déjà publié (build {state.get('build')}).")
+    if is_same_or_older(args.sha, state.get("commit", "")):
+        print(f"[publish] {args.sha[:12]} déjà publié ou antérieur à la version en ligne "
+              f"({state.get('commit', '')[:12]}, build {state.get('build')}) : rien à faire.")
         return 0
     tool = Path(args.tool)
     base = base_manifest(gh, state, work)

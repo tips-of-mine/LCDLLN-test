@@ -1,0 +1,37 @@
+# Publication sur le canal LIVE du launcher (LAUNCHER.14, docs/LAUNCHER.md).
+#
+# MANUELLE (décision du 28/11/2026) : Actions → « Release client (live) » → Run
+# workflow, en indiquant le build à promouvoir (vide = dernier build du canal test).
+# Aucune recompilation : le canal live pointe vers le manifeste déjà publié et testé
+# sur le canal test ; le fichier de canal est re-signé et le launcher de premier
+# téléchargement (lien du portail) est mis à jour.
+name: Release client (live)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Numéro de build à publier en live (vide = dernier build test)"
+        required: false
+        default: ""
+
+concurrency:
+  group: release-client
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Promouvoir vers le canal live
+        env:
+          LCDLLN_RELEASE_SIGNING_KEY: ${{ secrets.LCDLLN_RELEASE_SIGNING_KEY }}
+          BUILD: ${{ inputs.build }}
+        run: python3 tools/release/publish.py promote --build "${BUILD:-latest}"

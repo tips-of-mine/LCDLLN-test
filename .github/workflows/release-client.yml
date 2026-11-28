@@ -1,0 +1,109 @@
+# Publication du client sur le canal TEST du launcher (LAUNCHER.11-14, docs/LAUNCHER.md).
+#
+# Déclenchée quand « Build Linux » ET « Build Windows » ont réussi sur un push de
+# main (l'ordre de fin est indifférent : le premier passage attend l'autre, le
+# second publie ; un commit déjà publié est ignoré). Aucune recompilation :
+#   - couches binaires + données  : artefact windows-client-<sha> (job « client ») ;
+#   - couche monde                 : publiée par Build Linux (layer-gen-<sha>) ;
+#   - couches absentes (job ignoré faute de changement) : reprises de la version
+#     précédente ;
+#   - version AAAA.MM.U.C calculée automatiquement (docs/VERSIONING.md), journal
+#     mis à jour, canal test signé (secret LCDLLN_RELEASE_SIGNING_KEY).
+# Sans le secret, la publication est ignorée avec un avertissement (CI verte).
+name: Release client (test)
+
+on:
+  workflow_run:
+    workflows: ["Build Linux", "Build Windows"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit de main à publier (vide = dernier commit de main)"
+        required: false
+        default: ""
+
+concurrency:
+  group: release-client
+  cancel-in-progress: false
+
+permissions:
+  contents: write # releases (paquets, manifestes, canaux, journal)
+  actions: read   # artefacts et état des builds
+
+jobs:
+  publish:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Commit à publier
+        id: target
+        run: |
+          sha="${{ inputs.sha || github.event.workflow_run.head_sha || github.sha }}"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "[release] commit $sha"
+
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.target.outputs.sha }}
+          # Historique (sans contenu) : notes de version depuis le build précédent.
+          fetch-depth: 0
+          filter: blob:none
+
+      # Les deux builds du commit doivent avoir réussi (sinon : attente du second).
+      - name: État des builds du commit
+        id: runs
+        run: |
+          set -euo pipefail
+          sha="${{ steps.target.outputs.sha }}"
+          ready=true
+          for wf in build-linux.yml build-windows.yml; do
+            line=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "$wf" --commit "$sha" --event push \
+                    --json databaseId,status,conclusion -q '.[0] | "\(.databaseId) \(.status) \(.conclusion)"' || true)
+            echo "[release] $wf : ${line:-aucun run}"
+            set -- $line
+            if [ "${2:-}" != "completed" ] || [ "${3:-}" != "success" ]; then ready=false; fi
+            [ "$wf" = "build-windows.yml" ] && echo "windows_run=${1:-}" >> "$GITHUB_OUTPUT"
+          done
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+          if [ "$ready" != "true" ]; then echo "[release] en attente de l'autre build : rien à publier pour l'instant."; fi
+
+      - name: Outil lcdlln_release
+        if: steps.runs.outputs.ready == 'true'
+        run: |
+          cmake -S tools/release/standalone -B build/release-tool -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/release-tool --target lcdlln_release launcher_core_tests -j
+          (cd build/release-tool && ctest --output-on-failure -R launcher_core_tests)
+
+      # Absent si le job « client » a été ignoré (aucun changement client/données) :
+      # publish.py reprend alors les binaires et données de la version précédente.
+      - name: Artefact client du commit
+        if: steps.runs.outputs.ready == 'true'
+        run: |
+          sha="${{ steps.target.outputs.sha }}"
+          if gh run download "${{ steps.runs.outputs.windows_run }}" -R "$GITHUB_REPOSITORY" -n "windows-client-$sha" -D "$RUNNER_TEMP/client"; then
+            echo "[release] artefact windows-client-$sha récupéré"
+          else
+            echo "[release] pas d'artefact client pour ce commit (job ignoré) : binaires et données de la version précédente"
+            rm -rf "$RUNNER_TEMP/client"
+          fi
+
+      - name: Publier sur le canal test
+        if: steps.runs.outputs.ready == 'true'
+        env:
+          LCDLLN_RELEASE_SIGNING_KEY: ${{ secrets.LCDLLN_RELEASE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          art=""
+          [ -d "$RUNNER_TEMP/client" ] && art="$RUNNER_TEMP/client"
+          python3 tools/release/publish.py release \
+            --sha "${{ steps.target.outputs.sha }}" \
+            --tool "$GITHUB_WORKSPACE/build/release-tool/pkg/tools/lcdlln_release" \
+            --artifact "$art" \
+            --status-url "${{ vars.LCDLLN_STATUS_URL || 'https://lcdlln-portal.tips-of-mine.com/api/server-status' }}"

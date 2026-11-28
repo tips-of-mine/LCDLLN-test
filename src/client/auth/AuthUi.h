@@ -1203,6 +1203,11 @@ namespace engine::client
 			/// AsyncKind::Login : l'AUTH a échoué avec ALREADY_LOGGED_IN (compte déjà en jeu).
 			/// Le main thread affiche alors un message dédié au lieu du message générique.
 			bool flowAuthAlreadyLoggedIn = false;
+			/// LAUNCHER.19 : l'AUTH a été refusée parce que le client est périmé
+			/// (CLIENT_OUTDATED) ou que le canal test est réservé (CHANNEL_RESTRICTED).
+			/// Le main thread affiche alors le message localisé correspondant.
+			bool flowAuthClientOutdated = false;
+			bool flowAuthChannelRestricted = false;
 			std::vector<engine::network::ServerListEntry> serverListForPick;
 			/// Phase 2 — Personnages reçus via CHARACTER_LIST après TICKET_ACCEPTED. Vide si aucun
 			/// (route vers CharacterCreate) ou si la requête optionnelle a échoué (même routage).

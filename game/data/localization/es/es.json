@@ -282,6 +282,8 @@
   "auth.error.character_session_inactive": "La sesion de creacion de personaje no esta activa.",
   "auth.error.invalid_credentials": "Nombre de usuario o contrasena incorrectos.",
   "auth.error.already_logged_in": "Ya existe una sesion activa con este login. Si no eres tu, contacta con soporte y cambia tu contrasena de inmediato.",
+  "auth.error.client_outdated": "Tu cliente no esta actualizado. Cierra el juego y vuelve a abrir el launcher para instalar la ultima version.",
+  "auth.error.channel_restricted": "El canal de pruebas esta reservado al equipo. Cambia al canal Live en los ajustes del launcher.",
   "auth.info.register_ok": "Registro correcto. Introduce el codigo de verificacion enviado por email.",
   "auth.info.tag_id": "Tu TAG-ID:",
   "auth.email_confirmation.title": "Registro exitoso",

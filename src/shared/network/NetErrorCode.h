@@ -29,7 +29,7 @@ namespace engine::network
 		INVALID_PACKET   = 99,  ///< Paquet mal formé : champ manquant, longueur incohérente, etc.
 
 		// -------------------------------------------------------------------------
-		// Erreurs de requête / authentification (100–104)
+		// Erreurs de requête / authentification (100–106)
 		// -------------------------------------------------------------------------
 
 		BAD_REQUEST         = 100, ///< Requête sémantiquement invalide (champ vide interdit, type inattendu…).
@@ -37,6 +37,8 @@ namespace engine::network
 		ACCOUNT_LOCKED      = 102, ///< Compte verrouillé suite à des tentatives répétées ou action administrative.
 		ACCOUNT_NOT_FOUND   = 103, ///< Aucun compte correspondant au login fourni.
 		ALREADY_LOGGED_IN   = 104, ///< Une session active existe déjà pour ce compte (connexion simultanée refusée).
+		CLIENT_OUTDATED     = 105, ///< LAUNCHER.19 : protocole du client différent de celui du serveur (mise à jour requise via le launcher).
+		CHANNEL_RESTRICTED  = 106, ///< LAUNCHER.19 : canal test réservé aux comptes GameMaster et au-dessus.
 
 		// -------------------------------------------------------------------------
 		// Erreurs d'inscription (200–205)

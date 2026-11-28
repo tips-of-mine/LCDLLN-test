@@ -282,6 +282,8 @@
   "auth.error.character_session_inactive": "Sesja tworzenia postaci nie jest aktywna.",
   "auth.error.invalid_credentials": "Nazwa uzytkownika lub haslo nieprawidlowe.",
   "auth.error.already_logged_in": "Aktywna sesja juz istnieje z tym loginem. Jesli to nie Ty, skontaktuj sie z pomocja techniczna i natychmiast zmien haslo.",
+  "auth.error.client_outdated": "Twoj klient jest nieaktualny. Zamknij gre i uruchom ponownie launcher, aby zainstalowac najnowsza wersje.",
+  "auth.error.channel_restricted": "Kanal testowy jest zarezerwowany dla zespolu. Przelacz sie na kanal Live w ustawieniach launchera.",
   "auth.info.register_ok": "Rejestracja OK. Wprowadz kod weryfikacyjny wyslany e-mailem.",
   "auth.info.tag_id": "Twoj TAG-ID:",
   "auth.email_confirmation.title": "Rejestracja zakonczona sukcesem",

@@ -282,6 +282,8 @@
   "auth.error.character_session_inactive": "Die Charaktererstellungssitzung ist nicht aktiv.",
   "auth.error.invalid_credentials": "Benutzername oder Passwort falsch.",
   "auth.error.already_logged_in": "Eine aktive Sitzung existiert bereits mit diesem Login. Falls Sie das nicht sind, kontaktieren Sie den Support und aendern Sie sofort Ihr Passwort.",
+  "auth.error.client_outdated": "Ihr Client ist veraltet. Schliessen Sie das Spiel und starten Sie den Launcher neu, um die neueste Version zu installieren.",
+  "auth.error.channel_restricted": "Der Testkanal ist dem Team vorbehalten. Wechseln Sie in den Launcher-Einstellungen zum Live-Kanal.",
   "auth.info.register_ok": "Registrierung erfolgreich. Geben Sie den per E-Mail gesendeten Verifizierungscode ein.",
   "auth.info.tag_id": "Ihre TAG-ID:",
   "auth.email_confirmation.title": "Registrierung erfolgreich",

@@ -37,6 +37,8 @@ namespace engine::client
 			case NetErrorCode::ACCOUNT_NOT_FOUND: return "Account not found";
 			case NetErrorCode::ACCOUNT_LOCKED: return "Account locked";
 			case NetErrorCode::ALREADY_LOGGED_IN: return "Already logged in";
+			case NetErrorCode::CLIENT_OUTDATED: return "Client outdated";
+			case NetErrorCode::CHANNEL_RESTRICTED: return "Channel restricted";
 			case NetErrorCode::LOGIN_ALREADY_TAKEN: return "Login already taken";
 			case NetErrorCode::INVALID_EMAIL: return "Invalid email";
 			case NetErrorCode::WEAK_PASSWORD: return "Weak password";

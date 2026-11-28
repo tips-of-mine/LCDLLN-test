@@ -527,8 +527,13 @@ Les clés utilisées dans les écrans auth commencent par `auth.`, `common.`, `l
 
 | Fichier | Rôle |
 |---|---|
-| `.github/workflows/build-windows.yml` | CI build Windows (MSVC). |
-| `.github/workflows/build-linux.yml` | CI build Linux (GCC/Clang). |
+| `.github/workflows/build-windows.yml` | CI build Windows (Ninja + MSVC + sccache), jobs par périmètre — voir [`docs/CI.md`](docs/CI.md). |
+| `.github/workflows/build-linux.yml` | CI build Linux (GCC + ccache), génération unique du monde, couche monde du launcher. |
+| `.github/workflows/release-client.yml` / `release-live.yml` | Publication du client sur les canaux test (auto) / live (manuel) — [`docs/LAUNCHER.md`](docs/LAUNCHER.md). |
+| `.github/workflows/pr-title.yml` | Titre de PR structuré `[MAJ] Domaine : description` — [`docs/VERSIONING.md`](docs/VERSIONING.md). |
+| `.github/scripts/detect-changes.sh` | Détection du périmètre d'un push / d'une PR (CI par périmètre). |
+| `src/launcher/` | **Launcher / patcher** : cœur portable (`core/` : SHA-256, codecs, manifeste, plan, installeur, testé sous Linux) + exécutable Windows `lcdlln_launcher.exe` (`win/` : WinHTTP, CNG, ImGui + D3D11). |
+| `tools/release/` | `lcdlln_release` (stockage par empreinte) + `publish.py` (versions `AAAA.MM.U.C`, journal, canaux signés). |
 | `.gitea/workflows/build-test-linux.yml` | Tests Linux sur Gitea. |
 | `cmake/LCDLLNHelpers.cmake` | Helpers CMake réutilisables (`lcdlln_add_simple_test()`). Parité [cmangos-tbc/cmake/](https://github.com/cmangos/mangos-tbc/tree/master/cmake). |
 | `cmake/README.md` | Doc des modules CMake (chargement, ajout d'un nouveau module). |

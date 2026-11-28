@@ -33,6 +33,14 @@ Build production : `npm run build` puis `npm start` ou image Docker.
   (ex. `http://127.0.0.1:3842`). Sert à afficher la pastille « en ligne » dans
   **Admin → Gestion des joueurs** (route `GET /online-accounts`). Si absente ou
   master injoignable : dégradation gracieuse, aucune pastille (page fonctionnelle).
+  Sert aussi à `GET /api/server-status` (statut public du launcher : `online` si
+  `/readyz` du master répond, `offline` sinon).
+- `LCDLLN_MAINTENANCE` *(optionnelle)* — `1` ou `true` pendant une maintenance :
+  `GET /api/server-status` renvoie `maintenance` (pastille orange du launcher).
+- `RELEASE_REPO` *(optionnelle, défaut `tips-of-mine/LCDLLN-test`)* — dépôt GitHub
+  dont la release `journal` alimente « Dernières mises à jour » (accueil) et le
+  « Journal de … » (`/roadmap`), et dont la release `channel-live` fournit le lien
+  « Télécharger le jeu » (`docs/LAUNCHER.md`).
 
 ## Base de données
 

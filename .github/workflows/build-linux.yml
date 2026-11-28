@@ -1,4 +1,20 @@
 # Build engine (Linux, CMake + vcpkg + Ninja) + bundle Docker (MySQL + Master + Shard)
+#
+# CI PAR PÉRIMÈTRE (LAUNCHER.1-9, docs/CI.md) :
+#   - job `changes` : .github/scripts/detect-changes.sh classe les fichiers modifiés
+#     (docs, socle partagé, client, éditeur, serveur, monde, données) ;
+#   - job `build-linux` (contrôle REQUIS par la protection de main : il rend TOUJOURS
+#     un statut, ses étapes s'adaptent au périmètre) :
+#       * rien à compiler (docs, portail, lore HTML…) → vert immédiat ;
+#       * code touché, ou push → compilation complète + ctest (ccache : seuls les
+#         fichiers réellement modifiés sont recompilés) ;
+#       * seulement monde / données → compile le générateur seul (aucun engine_core) ;
+#       * génération du monde UNE seule fois par commit (plus de régénération sous
+#         Windows) quand le monde, le serveur ou un push l'exigent ;
+#       * bundle Docker quand le serveur est compilé et le monde généré ;
+#       * push sur main : publication de la couche « monde » du launcher
+#         (tools/release/publish.py layer : seuls les objets nouveaux sont envoyés).
+#   - caches : archives binaires vcpkg (vcpkg épinglé) + ccache.
 name: Build Linux
 
 on:
@@ -8,18 +24,95 @@ on:
     branches: [main, master, develop]
   pull_request:
     branches: [main, master, develop]
+  workflow_dispatch:
+
+# Un nouveau push sur une PR annule le build en cours de cette PR (inutile de finir
+# un build déjà dépassé). Les push sur main / develop ne s'annulent jamais.
+concurrency:
+  group: build-linux-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: write # publication de la couche monde (push sur main uniquement)
+
+env:
+  VCPKG_COMMIT: 3ddaad9be959816602453ecb05533f8732464ef4
 
 jobs:
+  changes:
+    name: Périmètre
+    # Décision du 28/11/2026 : une PR develop → main porte le même commit que le
+    # dernier push sur develop, déjà compilé et testé : on ne la recompile pas.
+    if: github.event_name != 'pull_request' || github.head_ref != 'develop'
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.detect.outputs.build }}
+      common: ${{ steps.detect.outputs.common }}
+      client: ${{ steps.detect.outputs.client }}
+      editor: ${{ steps.detect.outputs.editor }}
+      server: ${{ steps.detect.outputs.server }}
+      world: ${{ steps.detect.outputs.world }}
+      data: ${{ steps.detect.outputs.data }}
+    steps:
+      - name: Checkout (historique sans contenu, pour le diff)
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Détection du périmètre
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/scripts/detect-changes.sh
+
   build-linux:
+    needs: changes
+    # Toujours exécuté (contrôle requis) ; périmètre ignoré (PR develop → main) = vert.
+    if: always()
     # Épinglé : ubuntu-latest bascule vers Ubuntu 26 depuis le 19/10/2026. Les
     # images Docker (Dockerfile.master/shard) sont en ubuntu:24.04 : des binaires
     # compilés sur une glibc plus récente n'y tourneraient pas.
     runs-on: ubuntu-24.04
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/.vcpkg-cache
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 1500M
+      CCACHE_COMPRESS: "true"
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
     steps:
+      - name: Plan (périmètre → étapes)
+        id: plan
+        shell: bash
+        run: |
+          set -e
+          push=false; [ "${{ github.event_name }}" != "pull_request" ] && push=true
+          build="${{ needs.changes.outputs.build }}"
+          [ "${{ needs.changes.result }}" = "success" ] || build=false
+          any_code=false
+          for f in "${{ needs.changes.outputs.common }}" "${{ needs.changes.outputs.client }}" "${{ needs.changes.outputs.editor }}" "${{ needs.changes.outputs.server }}"; do
+            [ "$f" = "true" ] && any_code=true
+          done
+          # Un push produit le bundle Docker de déploiement : compilation complète.
+          code=false;  [ "$build" = "true" ] && { [ "$any_code" = "true" ] || [ "$push" = "true" ]; } && code=true
+          gen=false;   [ "$build" = "true" ] && { [ "${{ needs.changes.outputs.world }}" = "true" ] || [ "${{ needs.changes.outputs.server }}" = "true" ] || [ "$push" = "true" ]; } && gen=true
+          bundle=false; [ "$gen" = "true" ] && [ "$code" = "true" ] && bundle=true
+          publish=false; [ "$gen" = "true" ] && [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ] && publish=true
+          for k in build code gen bundle publish; do echo "$k=${!k}" >> "$GITHUB_OUTPUT"; echo "[plan] $k=${!k}"; done
+          if [ "$build" != "true" ]; then echo "[plan] Rien à compiler pour ce changement (documentation, portail, lore HTML…)."; fi
+
       - name: Checkout
+        if: steps.plan.outputs.build == 'true'
         uses: actions/checkout@v5
+        with:
+          # Historique : publish.py lit les fichiers suivis / modifiés par world_gen.
+          fetch-depth: 1
 
       - name: Vérifier la parité des migrations Docker (audit F1)
+        if: steps.plan.outputs.build == 'true'
         run: |
           set -e
           miss=0
@@ -32,11 +125,17 @@ jobs:
           done
           exit $miss
 
+      - name: Tests de l'outil de publication (publish.py)
+        if: steps.plan.outputs.build == 'true'
+        run: python3 tools/release/publish.py selftest
+
       - name: Install system dependencies
+        if: steps.plan.outputs.build == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             ninja-build \
+            ccache \
             libmysqlclient-dev \
             libmysqlclient21 \
             libvulkan-dev vulkan-utility-libraries-dev \
@@ -45,28 +144,70 @@ jobs:
             pkg-config \
             zip
 
+      # Archives binaires vcpkg (clé : manifeste + commit vcpkg épinglé) : OpenSSL,
+      # glfw… ne sont recompilés qu'au premier run, puis restaurés.
+      - name: Cache vcpkg binary archives
+        if: steps.plan.outputs.build == 'true'
+        uses: actions/cache@v5
+        with:
+          path: ${{ github.workspace }}/.vcpkg-cache
+          key: vcpkg-archives-linux-${{ env.VCPKG_COMMIT }}-${{ hashFiles('vcpkg.json') }}
+          restore-keys: |
+            vcpkg-archives-linux-${{ env.VCPKG_COMMIT }}-
+
+      # ccache : seuls les fichiers dont la source (ou un en-tête inclus) a changé
+      # sont recompilés ; le reste vient du cache du run précédent.
+      - name: Cache ccache
+        if: steps.plan.outputs.build == 'true'
+        uses: actions/cache@v5
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: ccache-linux-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-linux-${{ github.ref_name }}-
+            ccache-linux-main-
+            ccache-linux-
+
       # vcpkg épinglé : depuis glfw3 3.5.1 (vcpkg e208d9a, 08/2026), glfw3 dépend
       # sous Linux du port libx11 compilé depuis les sources (autotools absents du
       # runner) -> échec à Configure. On fige le dernier état vert (2026-07-21) ;
       # glfw3 utilise alors les en-têtes X11 système installés plus haut.
       - name: Clone vcpkg
+        if: steps.plan.outputs.build == 'true'
         run: |
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE" "$CCACHE_DIR"
           git clone https://github.com/Microsoft/vcpkg.git "$GITHUB_WORKSPACE/vcpkg"
-          git -C "$GITHUB_WORKSPACE/vcpkg" checkout --quiet 3ddaad9be959816602453ecb05533f8732464ef4
+          git -C "$GITHUB_WORKSPACE/vcpkg" checkout --quiet "$VCPKG_COMMIT"
 
       - name: Bootstrap vcpkg
+        if: steps.plan.outputs.build == 'true'
         run: bash "$GITHUB_WORKSPACE/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
 
       - name: Configure
+        if: steps.plan.outputs.build == 'true'
         env:
           VCPKG_ROOT: ${{ github.workspace }}/vcpkg
           VCPKG_DEFAULT_TRIPLET: x64-linux
         run: cmake --preset linux-x64-release
 
       - name: Build (Release)
+        if: steps.plan.outputs.code == 'true'
         env:
           VCPKG_ROOT: ${{ github.workspace }}/vcpkg
-        run: cmake --build --preset linux-x64-release
+        run: |
+          ccache --zero-stats >/dev/null
+          cmake --build --preset linux-x64-release
+          ccache --show-stats | head -20
+
+      # Monde ou données seuls : le générateur et l'outil de publication ne dépendent
+      # pas d'engine_core (quelques dizaines de fichiers au lieu de tout le moteur).
+      - name: Build (générateur de monde seul)
+        if: steps.plan.outputs.build == 'true' && steps.plan.outputs.code != 'true'
+        env:
+          VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+        run: |
+          cmake --build --preset linux-x64-release --target lcdlln_world_gen world_gen_tests lcdlln_release launcher_core_tests
+          (cd build/linux-x64-release && ctest --output-on-failure -R "^(world_gen_tests|launcher_core_tests)$")
 
       # Exécute les tests CTest compilés (entities, mail, anticheat, etc.).
       #
@@ -138,6 +279,7 @@ jobs:
       # échecs réels (pas des fausses alertes). FU-3/4/5/6/7 ont depuis
       # diagnostiqué et fixé chacun, restaurant la couverture intégrale.
       - name: Run tests (ctest)
+        if: steps.plan.outputs.code == 'true'
         env:
           VCPKG_ROOT: ${{ github.workspace }}/vcpkg
         working-directory: ${{ github.workspace }}/build/linux-x64-release
@@ -148,11 +290,13 @@ jobs:
       # Si une régression casse uniquement la cible world_editor_app, ce step échoue alors que
       # le step précédent (qui construit toutes les cibles) pourrait masquer le diagnostic.
       - name: Build explicite — cible world_editor_app
+        if: steps.plan.outputs.code == 'true'
         env:
           VCPKG_ROOT: ${{ github.workspace }}/vcpkg
         run: cmake --build --preset linux-x64-release --target world_editor_app
 
       - name: Vérifie présence des deux exécutables (jeu + éditeur)
+        if: steps.plan.outputs.code == 'true'
         run: |
           set -e
           BUILD_DIR="$GITHUB_WORKSPACE/build/linux-x64-release"
@@ -183,7 +327,10 @@ jobs:
       # exigé au boot du shard et du master) et carte générés dans game/data AVANT
       # l'assemblage du bundle Docker (sorties non versionnées, cf. docs/world/ROYAUMES.md).
       # Seconde carte « enfers » : départ de la Légion infernale (démons) et portails (docs/world/ENFERS.md).
+      # Généré UNE fois par commit, ici seulement : le paquet Windows ne régénère plus
+      # le monde (docs/CI.md) ; le launcher reçoit ces sorties via la couche « monde ».
       - name: Générer les mondes « royaumes » et « enfers » (tools/world_gen)
+        if: steps.plan.outputs.gen == 'true'
         run: |
           set -euo pipefail
           GEN=$(find "$GITHUB_WORKSPACE/build/linux-x64-release/pkg" -type f -name lcdlln_world_gen -print -quit)
@@ -191,7 +338,7 @@ jobs:
           # PORTAL.1 : --portal-out écrit l'affiche du portail web HORS de game/data
           # (jamais livrée au client) ; publiée par scripts/publish-portal-maps.sh.
           "$GEN" --content "$GITHUB_WORKSPACE/game/data" --world royaumes --portal-out "$GITHUB_WORKSPACE/build/portal-maps/royaumes"
-          # v1.0.122 : 742 cellules jouables (≈ 30 Mo de sorties chacune) : place disque restante.
+          # 1 350 cellules générées (≈ 38 Mo de sorties chacune, mesure du 28/11/2026) : place disque restante.
           df -h "$GITHUB_WORKSPACE" | tail -1
           STARTS="$GITHUB_WORKSPACE/game/data/world/royaumes/start_locations.json"
           test -s "$STARTS" || { echo "[FAIL] $STARTS absent"; exit 1; }
@@ -236,21 +383,36 @@ jobs:
             grep -q '"portal_count": 5' "$P" || { echo "[FAIL] 5 portails attendus dans $P"; exit 1; }
           done
 
+      # Launcher : couche « monde » du stockage par empreinte (push sur main). Seuls les
+      # objets absents de la version publiée sont compressés et envoyés (docs/LAUNCHER.md).
+      - name: Publier la couche monde (launcher)
+        if: steps.plan.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TOOL=$(find "$GITHUB_WORKSPACE/build/linux-x64-release/pkg" -type f -name lcdlln_release -print -quit)
+          test -n "$TOOL" || { echo "[FAIL] lcdlln_release introuvable"; exit 1; }
+          python3 tools/release/publish.py layer --sha "${{ github.sha }}" --tool "$TOOL"
+
       # Copie automatique sql/schema.sql + sql/migrations/ → deploy/docker/sql/ (Docker + MigrationRunner).
       # Réalisée dans pack-linux-docker-bundle.sh via scripts/sync-db-to-docker-deploy.sh (pas de copie manuelle en CI).
       # PORTAL.1 — conversion WebP des cartes du portail (scripts/publish-portal-maps.sh).
       - name: Outils d'image (ImageMagick + WebP)
+        if: steps.plan.outputs.bundle == 'true'
         run: |
           if ! command -v convert >/dev/null 2>&1 && ! command -v magick >/dev/null 2>&1; then
             sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick webp
           fi
 
       - name: Assembler deploy/docker (sync sql + binaires + lib MySQL + game/data)
+        if: steps.plan.outputs.bundle == 'true'
         env:
           BUILD_DIR: ${{ github.workspace }}/build/linux-x64-release
         run: bash "${{ github.workspace }}/scripts/pack-linux-docker-bundle.sh"
 
       - name: Zip Docker stack (deploy/docker)
+        if: steps.plan.outputs.bundle == 'true'
         run: |
           set -e
           cd "$GITHUB_WORKSPACE"
@@ -260,6 +422,7 @@ jobs:
           ls -la "$ZIP_NAME"
 
       - name: Upload Docker bundle artifact
+        if: steps.plan.outputs.bundle == 'true'
         uses: actions/upload-artifact@v6
         with:
           name: lcdlln-docker-linux-${{ github.sha }}

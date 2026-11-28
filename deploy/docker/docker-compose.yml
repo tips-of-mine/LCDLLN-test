@@ -235,6 +235,10 @@ services:
       # NE PAS mettre 127.0.0.1 ici : dans le conteneur portail cela pointerait
       # sur le portail lui-même, pas sur le master -> aucune pastille.
       MASTER_STATUS_URL: ${MASTER_STATUS_URL:-http://master:3842}
+      # Launcher (docs/LAUNCHER.md) : statut public /api/server-status (1 = maintenance)
+      # et dépôt des releases du client (journal des versions, lien de téléchargement).
+      LCDLLN_MAINTENANCE: ${LCDLLN_MAINTENANCE:-0}
+      RELEASE_REPO: ${RELEASE_REPO:-tips-of-mine/LCDLLN-test}
     expose:
       - "3000"
     ports:

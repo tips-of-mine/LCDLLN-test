@@ -6,8 +6,10 @@
 #include "src/shared/network/AuthRegisterPayloads.h"
 #include "src/shared/network/ByteReader.h"
 #include "src/shared/network/ByteWriter.h"
+#include "src/shared/network/ClientBuildInfo.h"
 #include "src/shared/network/PacketBuilder.h"
 #include "src/shared/network/ProtocolV1Constants.h"
+#include "src/shared/network/ServerProtocol.h"
 
 #include <vector>
 
@@ -21,6 +23,21 @@ namespace engine::network
 		AuthRequestPayload out;
 		if (!r.ReadString(out.login) || !r.ReadString(out.client_hash))
 			return std::nullopt;
+		// LAUNCHER.19 — bloc d'identité du build (7 octets), absent chez les anciens clients.
+		if (r.Remaining() >= 7u)
+		{
+			uint8_t channel = 0;
+			if (r.ReadU32(out.client_build) && r.ReadU16(out.protocol_version) && r.ReadBytes(&channel, 1))
+			{
+				out.channel = channel;
+				out.has_client_info = true;
+			}
+			else
+			{
+				out.client_build = 0;
+				out.protocol_version = 0;
+			}
+		}
 		return out;
 	}
 
@@ -67,14 +84,24 @@ namespace engine::network
 		return out;
 	}
 
-	std::vector<uint8_t> BuildAuthRequestPayload(std::string_view login, std::string_view client_hash)
+	std::vector<uint8_t> BuildAuthRequestPayloadWithBuild(std::string_view login, std::string_view client_hash,
+		uint32_t clientBuild, uint16_t protocolVersion, uint8_t channel)
 	{
 		std::vector<uint8_t> buf(kProtocolV1MaxPacketSize, 0u);
 		ByteWriter w(buf.data(), buf.size());
 		if (!w.WriteString(login) || !w.WriteString(client_hash))
 			return {};
+		if (!w.WriteU32(clientBuild) || !w.WriteU16(protocolVersion) || !w.WriteBytes(&channel, 1))
+			return {};
 		buf.resize(w.Offset());
 		return buf;
+	}
+
+	std::vector<uint8_t> BuildAuthRequestPayload(std::string_view login, std::string_view client_hash)
+	{
+		const ClientBuildInfo& info = GetClientBuildInfo();
+		return BuildAuthRequestPayloadWithBuild(login, client_hash, info.build, engine::server::kProtocolVersion,
+			static_cast<uint8_t>(info.channel));
 	}
 
 	std::vector<uint8_t> BuildRegisterRequestPayload(std::string_view login, std::string_view email, std::string_view client_hash,

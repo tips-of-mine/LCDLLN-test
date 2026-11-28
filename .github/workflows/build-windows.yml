@@ -1,24 +1,26 @@
-# Build engine (Windows, CMake + vcpkg + MSBuild)
+# Build engine (Windows, CMake + vcpkg + Ninja/MSVC + sccache)
 #
 # Découpé en JOBS PARALLÈLES par composant (retour utilisateur 2026-07-11) :
-#   - client        : le jeu (engine_app -> lcdlln.exe)
+#   - client        : le jeu (engine_app -> lcdlln.exe) + le launcher (lcdlln_launcher.exe)
 #   - editor        : l'éditeur de monde + le constructeur de carte
 #                     (world_editor_app -> lcdlln_world_editor.exe, zone_builder)
 #   - server-tools  : le serveur + les outils (server_app + migration/hlod/…)
 #
-# Pourquoi c'est plus rapide que l'ancien job unique : chaque job ne compile
-# QUE sa cible (pas les ~100 exécutables de test, qui sont validés par ctest
-# dans build-linux). Les jobs tournent en parallèle -> temps « au mur » réduit.
+# CI PAR PÉRIMÈTRE (LAUNCHER.1-9, docs/CI.md) : le job `changes` classe les fichiers
+# modifiés ; chaque job ne tourne que si son composant est concerné (le socle
+# partagé — src/shared, CMake, vcpkg — les déclenche tous). L'agrégateur
+# `build-windows` (contrôle REQUIS de main) est vert si chaque job a réussi ou a été
+# ignoré faute de changement.
 #
-# Cache : on persiste le dépôt d'ARCHIVES BINAIRES de vcpkg
-# (%LOCALAPPDATA%\vcpkg\archives). C'est le cache natif de vcpkg, clé par ABI :
-# OpenSSL/Vulkan/glfw ne sont recompilés qu'au 1er run (~8 min), puis restaurés
-# (~1 min) pour tous les jobs et tous les runs suivants. Le SDK Vulkan
-# (glslangValidator) est aussi caché.
+# Caches :
+#   - sccache (un cache par job) : générateur Ninja + MSVC (preset
+#     windows-ninja-release) ; le générateur Visual Studio ne permet pas de cache ;
+#   - archives binaires vcpkg, vcpkg épinglé sur le même commit que Linux ;
+#   - SDK Vulkan (glslangValidator).
 #
-# Contrepartie assumée : `engine_core` (bibliothèque partagée) est reconstruit
-# dans chaque job -> plus de minutes facturées, mais chaque job reste plus court
-# que l'ancien build monolithique.
+# Le paquet du jeu ne contient PLUS le monde généré (22 Go) : la génération se fait
+# une seule fois sous Linux et le launcher reçoit le monde via sa couche « monde ».
+# Paquet complet (avec monde) à la demande : workflow_dispatch, case « full_package ».
 name: Build Windows
 on:
   # develop : branche d'intégration (flux develop → main) ; les PR y sont
@@ -27,17 +29,80 @@ on:
     branches: [main, master, develop]
   pull_request:
     branches: [main, master, develop]
+  workflow_dispatch:
+    inputs:
+      full_package:
+        description: "Paquet client complet avec le monde généré (≈ 22 Go, test hors launcher)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: build-windows-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   VCPKG_DEFAULT_TRIPLET: x64-windows-release
+  VCPKG_COMMIT: 3ddaad9be959816602453ecb05533f8732464ef4
+  SCCACHE_CACHE_SIZE: 1500M
 
 jobs:
   # ---------------------------------------------------------------------------
-  # CLIENT (jeu)
+  # PÉRIMÈTRE + clé publique de signature du launcher
+  # ---------------------------------------------------------------------------
+  changes:
+    name: Périmètre
+    # Une PR develop → main porte le même commit que le dernier push sur develop,
+    # déjà compilé : on ne la recompile pas (décision du 28/11/2026).
+    if: github.event_name != 'pull_request' || github.head_ref != 'develop'
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.detect.outputs.build }}
+      client: ${{ steps.detect.outputs.client }}
+      editor: ${{ steps.detect.outputs.editor }}
+      server: ${{ steps.detect.outputs.server }}
+      pubkey: ${{ steps.key.outputs.pubkey }}
+    steps:
+      - name: Checkout (historique sans contenu, pour le diff)
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Détection du périmètre
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/scripts/detect-changes.sh
+      # Clé PUBLIQUE (64 octets X‖Y) dérivée du secret de signature des canaux et
+      # compilée dans le launcher. Secret absent = launcher de développement.
+      - name: Clé publique du launcher
+        id: key
+        env:
+          SIGNING_KEY: ${{ secrets.LCDLLN_RELEASE_SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::warning::Secret LCDLLN_RELEASE_SIGNING_KEY absent : launcher sans mise à jour (docs/LAUNCHER.md)."
+            exit 0
+          fi
+          umask 077
+          printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/k.pem"
+          hex=$(openssl ec -in "$RUNNER_TEMP/k.pem" -pubout -outform DER 2>/dev/null | tail -c 64 | xxd -p -c 256)
+          rm -f "$RUNNER_TEMP/k.pem"
+          if [ "${#hex}" -ne 128 ]; then echo "::error::Clé de signature illisible (ECDSA P-256 attendue)"; exit 1; fi
+          echo "pubkey=$hex" >> "$GITHUB_OUTPUT"
+
+  # ---------------------------------------------------------------------------
+  # CLIENT (jeu + launcher)
   # ---------------------------------------------------------------------------
   client:
     name: Client (jeu)
+    needs: changes
+    if: needs.changes.outputs.client == 'true'
     runs-on: windows-2022
+    env:
+      SCCACHE_DIR: ${{ github.workspace }}\.sccache
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -46,28 +111,58 @@ jobs:
           # empaquetées dans l'artefact ; sinon seuls les pointeurs LFS seraient copiés.
           lfs: true
 
-      # Cache natif de vcpkg (archives binaires ABI-keyed). Partagé entre jobs/runs.
+      # MSVC + Ninja (au lieu du générateur Visual Studio) : condition du cache sccache.
+      - name: Environnement MSVC (x64)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Installer sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
+      # sccache : seuls les fichiers dont la source (ou un en-tête inclus) a changé
+      # sont recompilés ; le reste vient du cache du run précédent de ce job.
+      - name: Cache sccache
+        uses: actions/cache@v5
+        with:
+          path: ${{ github.workspace }}\.sccache
+          key: sccache-windows-client-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            sccache-windows-client-${{ github.ref_name }}-
+            sccache-windows-client-main-
+            sccache-windows-client-
+
+      # Cache natif de vcpkg (archives binaires ABI-keyed). vcpkg ÉPINGLÉ sur le même
+      # commit que Linux : ABI stable d'un run à l'autre, donc cache réellement réutilisé.
       - name: Cache vcpkg binary archives
         uses: actions/cache@v5
         with:
           path: ~\AppData\Local\vcpkg\archives
-          key: vcpkg-archives-windows-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-archives-windows-${{ env.VCPKG_COMMIT }}-${{ hashFiles('vcpkg.json') }}
           restore-keys: |
-            vcpkg-archives-windows-
+            vcpkg-archives-windows-${{ env.VCPKG_COMMIT }}-
 
       - name: Clone + bootstrap vcpkg
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
           git clone https://github.com/Microsoft/vcpkg.git "$env:GITHUB_WORKSPACE\vcpkg"
+          git -C "$env:GITHUB_WORKSPACE\vcpkg" checkout --quiet $env:VCPKG_COMMIT
           & "$env:GITHUB_WORKSPACE\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
 
-      - name: Configure
+      - name: Configure (Ninja + MSVC + sccache)
         shell: pwsh
         env:
           VCPKG_ROOT: ${{ github.workspace }}\vcpkg
-        run: cmake --preset vs2022-x64
+          RELEASE_PUBKEY: ${{ needs.changes.outputs.pubkey }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Force -Path $env:SCCACHE_DIR | Out-Null
+          cmake --preset windows-ninja-release -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache "-DLCDLLN_RELEASE_PUBKEY_HEX=$env:RELEASE_PUBKEY"
 
-      - name: Build (client — engine_app + lcdlln_world_gen)
+      - name: Build (client — engine_app + launcher)
         shell: pwsh
         env:
           VCPKG_ROOT: ${{ github.workspace }}\vcpkg
@@ -76,20 +171,25 @@ jobs:
           # commande : un cmake --build en échec au milieu passait inaperçu (vu sur #1061).
           $ErrorActionPreference = "Stop"
           $PSNativeCommandUseErrorActionPreference = $true
-          cmake --build --preset vs2022-x64-release --target engine_app
-          cmake --build --preset vs2022-x64-release --target lcdlln_world_gen
+          sccache --zero-stats | Out-Null
+          cmake --build --preset windows-ninja-release --target engine_app
+          cmake --build --preset windows-ninja-release --target lcdlln_launcher
+          if ("${{ inputs.full_package }}" -eq "true") { cmake --build --preset windows-ninja-release --target lcdlln_world_gen }
           # FIX.7 — textures de repli du terrain (game/data/terrain/placeholders/*.png,
           # générées au build, ignorées par git) : sans elles, le client empaqueté
           # affichait le sol en magenta (« Couldn't load PBR layer … fallback magenta »).
-          cmake --build --preset vs2022-x64-release --target gen_terrain_placeholders
+          cmake --build --preset windows-ninja-release --target gen_terrain_placeholders
           if (-not (Test-Path "${{ github.workspace }}\game\data\terrain\placeholders\snow.png")) { throw "[FAIL] placeholders terrain non generes" }
+          sccache --show-stats
 
-      - name: Vérifie présence de l'exécutable jeu
+      - name: Vérifie présence des exécutables (jeu + launcher)
         shell: pwsh
         run: |
-          $exe = Get-ChildItem -Recurse -Path "$env:GITHUB_WORKSPACE\build" -Filter "lcdlln.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $exe) { Write-Host "[FAIL] lcdlln.exe introuvable"; exit 1 }
-          Write-Host "[OK] Game exe : $($exe.FullName)"
+          foreach ($n in @("lcdlln.exe", "lcdlln_launcher.exe")) {
+            $exe = Get-ChildItem -Recurse -Path "$env:GITHUB_WORKSPACE\build" -Filter $n -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $exe) { Write-Host "[FAIL] $n introuvable"; exit 1 }
+            Write-Host "[OK] $n : $($exe.FullName)"
+          }
 
       - name: Cache Vulkan SDK (glslangValidator)
         id: vk-sdk-cache
@@ -128,21 +228,23 @@ jobs:
           VCPKG_ROOT: ${{ github.workspace }}\vcpkg
         run: |
           . "${{ github.workspace }}\.github\scripts\package-windows.ps1"
-          Copy-ArtifactExes -Names @("lcdlln.exe")
+          Copy-ArtifactExes -Names @("lcdlln.exe", "lcdlln_launcher.exe")
           Copy-RuntimeDlls -IncludeGraphics
-          # Monde actif « royaumes » : cellules générées avant l'empaquetage de game/data.
-          Invoke-WorldGen -World "royaumes"
-          # Seconde carte « enfers » (9 cellules, départ des démons, portails) : toujours
-          # livrée avec le continent (docs/world/ENFERS.md).
-          Invoke-WorldGen -World "enfers"
-          # -StripServerOnly : secret_places.json (lieux secrets) reste côté serveur.
+          # Le monde n'est plus généré ici (une seule génération, sous Linux) :
+          # paquet complet seulement sur demande (workflow_dispatch « full_package »).
+          if ("${{ inputs.full_package }}" -eq "true") {
+            Invoke-WorldGen -World "royaumes"
+            Invoke-WorldGen -World "enfers"
+          }
+          # -StripServerOnly : fichiers réservés au serveur (lieux secrets, spawners…).
           Copy-GameData -StripServerOnly
           Copy-ClientConfig
 
+      # Artefact lu par release-client.yml (couches binaires + données du launcher).
       - name: Upload artifact (jeu)
         uses: actions/upload-artifact@v6
         with:
-          name: windows-client-${{ github.sha }}
+          name: ${{ inputs.full_package && 'windows-client-full' || 'windows-client' }}-${{ github.sha }}
           path: artifacts/
           if-no-files-found: error
           retention-days: 7
@@ -152,32 +254,67 @@ jobs:
   # ---------------------------------------------------------------------------
   editor:
     name: Editeur + carte
+    needs: changes
+    if: needs.changes.outputs.editor == 'true'
     runs-on: windows-2022
+    env:
+      SCCACHE_DIR: ${{ github.workspace }}\.sccache
     steps:
       - name: Checkout
         uses: actions/checkout@v5
         with:
           lfs: true
 
+      # MSVC + Ninja (au lieu du générateur Visual Studio) : condition du cache sccache.
+      - name: Environnement MSVC (x64)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Installer sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
+      # sccache : seuls les fichiers dont la source (ou un en-tête inclus) a changé
+      # sont recompilés ; le reste vient du cache du run précédent de ce job.
+      - name: Cache sccache
+        uses: actions/cache@v5
+        with:
+          path: ${{ github.workspace }}\.sccache
+          key: sccache-windows-editor-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            sccache-windows-editor-${{ github.ref_name }}-
+            sccache-windows-editor-main-
+            sccache-windows-editor-
+
+      # Cache natif de vcpkg (archives binaires ABI-keyed). vcpkg ÉPINGLÉ sur le même
+      # commit que Linux : ABI stable d'un run à l'autre, donc cache réellement réutilisé.
       - name: Cache vcpkg binary archives
         uses: actions/cache@v5
         with:
           path: ~\AppData\Local\vcpkg\archives
-          key: vcpkg-archives-windows-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-archives-windows-${{ env.VCPKG_COMMIT }}-${{ hashFiles('vcpkg.json') }}
           restore-keys: |
-            vcpkg-archives-windows-
+            vcpkg-archives-windows-${{ env.VCPKG_COMMIT }}-
 
       - name: Clone + bootstrap vcpkg
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
           git clone https://github.com/Microsoft/vcpkg.git "$env:GITHUB_WORKSPACE\vcpkg"
+          git -C "$env:GITHUB_WORKSPACE\vcpkg" checkout --quiet $env:VCPKG_COMMIT
           & "$env:GITHUB_WORKSPACE\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
 
-      - name: Configure
+      - name: Configure (Ninja + MSVC + sccache)
         shell: pwsh
         env:
           VCPKG_ROOT: ${{ github.workspace }}\vcpkg
-        run: cmake --preset vs2022-x64
+          RELEASE_PUBKEY: ${{ needs.changes.outputs.pubkey }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Force -Path $env:SCCACHE_DIR | Out-Null
+          cmake --preset windows-ninja-release -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache "-DLCDLLN_RELEASE_PUBKEY_HEX=$env:RELEASE_PUBKEY"
 
       - name: Build (éditeur + carte — world_editor_app, zone_builder, lcdlln_world_gen)
         shell: pwsh
@@ -188,11 +325,13 @@ jobs:
           # commande : un cmake --build en échec au milieu passait inaperçu (vu sur #1061).
           $ErrorActionPreference = "Stop"
           $PSNativeCommandUseErrorActionPreference = $true
-          cmake --build --preset vs2022-x64-release --target world_editor_app
-          cmake --build --preset vs2022-x64-release --target zone_builder
-          cmake --build --preset vs2022-x64-release --target lcdlln_world_gen
+          sccache --zero-stats | Out-Null
+          cmake --build --preset windows-ninja-release --target world_editor_app
+          cmake --build --preset windows-ninja-release --target zone_builder
+          cmake --build --preset windows-ninja-release --target lcdlln_world_gen
           # FIX.7 — mêmes textures de repli du terrain que le client.
-          cmake --build --preset vs2022-x64-release --target gen_terrain_placeholders
+          cmake --build --preset windows-ninja-release --target gen_terrain_placeholders
+          sccache --show-stats
 
       - name: Vérifie présence des exécutables (éditeur + carte)
         shell: pwsh
@@ -259,32 +398,67 @@ jobs:
   # ---------------------------------------------------------------------------
   server-tools:
     name: Serveur + outils
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
     runs-on: windows-2022
+    env:
+      SCCACHE_DIR: ${{ github.workspace }}\.sccache
     steps:
       - name: Checkout
         uses: actions/checkout@v5
         with:
           lfs: false # le serveur/outils n'ont pas besoin des assets LFS
 
+      # MSVC + Ninja (au lieu du générateur Visual Studio) : condition du cache sccache.
+      - name: Environnement MSVC (x64)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Installer sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
+      # sccache : seuls les fichiers dont la source (ou un en-tête inclus) a changé
+      # sont recompilés ; le reste vient du cache du run précédent de ce job.
+      - name: Cache sccache
+        uses: actions/cache@v5
+        with:
+          path: ${{ github.workspace }}\.sccache
+          key: sccache-windows-server-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            sccache-windows-server-${{ github.ref_name }}-
+            sccache-windows-server-main-
+            sccache-windows-server-
+
+      # Cache natif de vcpkg (archives binaires ABI-keyed). vcpkg ÉPINGLÉ sur le même
+      # commit que Linux : ABI stable d'un run à l'autre, donc cache réellement réutilisé.
       - name: Cache vcpkg binary archives
         uses: actions/cache@v5
         with:
           path: ~\AppData\Local\vcpkg\archives
-          key: vcpkg-archives-windows-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-archives-windows-${{ env.VCPKG_COMMIT }}-${{ hashFiles('vcpkg.json') }}
           restore-keys: |
-            vcpkg-archives-windows-
+            vcpkg-archives-windows-${{ env.VCPKG_COMMIT }}-
 
       - name: Clone + bootstrap vcpkg
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
           git clone https://github.com/Microsoft/vcpkg.git "$env:GITHUB_WORKSPACE\vcpkg"
+          git -C "$env:GITHUB_WORKSPACE\vcpkg" checkout --quiet $env:VCPKG_COMMIT
           & "$env:GITHUB_WORKSPACE\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
 
-      - name: Configure
+      - name: Configure (Ninja + MSVC + sccache)
         shell: pwsh
         env:
           VCPKG_ROOT: ${{ github.workspace }}\vcpkg
-        run: cmake --preset vs2022-x64
+          RELEASE_PUBKEY: ${{ needs.changes.outputs.pubkey }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Force -Path $env:SCCACHE_DIR | Out-Null
+          cmake --preset windows-ninja-release -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache "-DLCDLLN_RELEASE_PUBKEY_HEX=$env:RELEASE_PUBKEY"
 
       - name: Build (serveur + outils)
         shell: pwsh
@@ -295,11 +469,13 @@ jobs:
           # commande : un cmake --build en échec au milieu passait inaperçu (vu sur #1061).
           $ErrorActionPreference = "Stop"
           $PSNativeCommandUseErrorActionPreference = $true
-          cmake --build --preset vs2022-x64-release --target server_app
-          cmake --build --preset vs2022-x64-release --target migration_checksum
-          cmake --build --preset vs2022-x64-release --target hlod_builder
-          cmake --build --preset vs2022-x64-release --target gen_terrain_placeholders
-          cmake --build --preset vs2022-x64-release --target load_tester
+          sccache --zero-stats | Out-Null
+          cmake --build --preset windows-ninja-release --target server_app
+          cmake --build --preset windows-ninja-release --target migration_checksum
+          cmake --build --preset windows-ninja-release --target hlod_builder
+          cmake --build --preset windows-ninja-release --target gen_terrain_placeholders
+          cmake --build --preset windows-ninja-release --target load_tester
+          sccache --show-stats
 
       - name: Vérifie présence de l'exécutable serveur
         shell: pwsh
@@ -329,26 +505,25 @@ jobs:
   # ---------------------------------------------------------------------------
   # Agrégateur — reproduit le check REQUIS « build-windows ».
   # L'ancien job unique portait ce nom et la protection de branche `main`
-  # l'exige toujours ; le découpage en 3 jobs l'avait supprimé (merge bloqué :
-  # « Waiting for status to be reported »). Ce job réémet le contexte
-  # `build-windows`, vert UNIQUEMENT si les 3 jobs de build réussissent.
-  # (Alternative : retirer `build-windows` des required checks dans les
-  #  réglages de protection de branche et exiger les 3 nouveaux à la place.)
+  # l'exige toujours ; ce job réémet le contexte `build-windows`.
+  # Vert si chaque job de build a réussi OU a été ignoré faute de changement de
+  # son périmètre (CI par périmètre, docs/CI.md) ; rouge au moindre échec ou
+  # annulation.
   # ---------------------------------------------------------------------------
   build-windows:
     name: build-windows
-    needs: [client, editor, server-tools]
+    needs: [changes, client, editor, server-tools]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Statut agrégé des 3 builds Windows
+      - name: Statut agrégé des builds Windows
         shell: bash
         run: |
-          echo "client=${{ needs.client.result }} editor=${{ needs.editor.result }} server-tools=${{ needs.server-tools.result }}"
-          if [ "${{ needs.client.result }}" != "success" ] \
-             || [ "${{ needs.editor.result }}" != "success" ] \
-             || [ "${{ needs.server-tools.result }}" != "success" ]; then
-            echo "::error::Au moins un job de build Windows a échoué."
+          ok() { [ "$1" = "success" ] || [ "$1" = "skipped" ]; }
+          echo "changes=${{ needs.changes.result }} client=${{ needs.client.result }} editor=${{ needs.editor.result }} server-tools=${{ needs.server-tools.result }}"
+          if ! ok "${{ needs.changes.result }}" || ! ok "${{ needs.client.result }}" \
+             || ! ok "${{ needs.editor.result }}" || ! ok "${{ needs.server-tools.result }}"; then
+            echo "::error::Au moins un job de build Windows a échoué ou a été annulé."
             exit 1
           fi
-          echo "Tous les jobs de build Windows ont réussi."
+          echo "Tous les jobs de build Windows concernés ont réussi."

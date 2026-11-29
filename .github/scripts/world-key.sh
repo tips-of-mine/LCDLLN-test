@@ -39,8 +39,10 @@ mapfile -t CODE < <(printf '%s\n' "$DEPS" | awk '/^ /{print $1}' | while read -r
   case "$r" in "$ROOT"/*) echo "${r#"$ROOT"/}" ;; esac
 done | sort -u)
 
-# Garde-fou : le code ne doit citer aucun dossier exclu des données.
-BAD=$(cd "$ROOT" && grep -lE "\"($DENY)/" "${CODE[@]}" 2>/dev/null || true)
+# Garde-fou : le code du projet (fichiers suivis ; pas les bibliothèques tierces du
+# dossier de build, comme spdlog) ne doit citer aucun dossier exclu des données.
+mapfile -t OWN < <(cd "$ROOT" && git ls-files -- "${CODE[@]}")
+BAD=$(cd "$ROOT" && [ "${#OWN[@]}" -gt 0 ] && grep -lE "\"($DENY)/" "${OWN[@]}" 2>/dev/null || true)
 if [ -n "$BAD" ]; then
   echo "world-key : le générateur cite un dossier exclu de l'empreinte (DENY) dans :" >&2
   printf '  %s\n' $BAD >&2

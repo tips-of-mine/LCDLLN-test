@@ -389,7 +389,8 @@ namespace
 		else if (snap.state == LauncherState::UpdateAvailable)
 		{
 			fraction = 0.0f;
-			detail = FormatBytes(snap.downloadBytes) + " à télécharger, " + FormatBytes(snap.installBytes) + " sur le disque";
+			detail = (snap.downloadIsMaximum ? "jusqu'à " : "") + FormatBytes(snap.downloadBytes) + " à télécharger, "
+				+ FormatBytes(snap.installBytes) + " sur le disque";
 			if (!snap.enoughDisk)
 				detail += "  ·  " + std::string(kText.diskLow);
 		}

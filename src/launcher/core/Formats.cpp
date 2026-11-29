@@ -10,6 +10,7 @@ namespace lcdlln::launcher
 		constexpr std::string_view kManifestMagic = "#lcdlln-manifest 1";
 		constexpr std::string_view kStateMagic = "#lcdlln-state 1";
 		constexpr std::string_view kChannelMagic = "#lcdlln-channel 1";
+		constexpr std::string_view kRecipeMagic = "#lcdlln-recipe 1";
 
 		/// Découpe \p text en lignes (supporte CRLF) et appelle \p fn(ligne).
 		template <typename Fn>
@@ -210,6 +211,11 @@ namespace lcdlln::launcher
 			e.codec = static_cast<Codec>(codec);
 			if (c.size() >= 8)
 				e.flags = c[7];
+			if (c.size() >= 9 && !c[8].empty())
+				bad |= !ToInt(c[8], e.blocksCsize);
+			// Recette : objet stocké tel quel (sa taille brute est sa taille compressée).
+			if (e.IsBlockRecipe() && e.codec != Codec::Stored)
+				bad = true;
 			m.entries.push_back(std::move(e));
 		});
 		if (!magic || bad)
@@ -231,7 +237,59 @@ namespace lcdlln::launcher
 		{
 			s.append(e.path).append("\t").append(std::to_string(e.size)).append("\t").append(e.sha256).append("\t")
 				.append(e.pack).append("\t").append(std::to_string(e.offset)).append("\t").append(std::to_string(e.csize))
-				.append("\t").append(std::to_string(static_cast<unsigned>(e.codec))).append("\t").append(e.flags).append("\n");
+				.append("\t").append(std::to_string(static_cast<unsigned>(e.codec))).append("\t").append(e.flags);
+			if (e.IsBlockRecipe())
+				s.append("\t").append(std::to_string(e.blocksCsize));
+			s.append("\n");
+		}
+		return s;
+	}
+
+	std::optional<std::vector<BlockRef>> ParseRecipe(std::string_view text, uint64_t expectedSize)
+	{
+		std::vector<BlockRef> blocks;
+		bool magic = false;
+		bool bad = false;
+		uint64_t total = 0;
+		ForEachLine(text, [&](std::string_view line) {
+			if (bad || line.empty())
+				return;
+			if (line.front() == '#')
+			{
+				if (line == kRecipeMagic)
+					magic = true;
+				return;
+			}
+			const auto c = Split(line, '\t');
+			if (c.size() < 6 || blocks.size() >= kMaxRecipeBlocks)
+			{
+				bad = true;
+				return;
+			}
+			BlockRef b;
+			uint32_t codec = 0;
+			b.sha256 = c[1];
+			b.pack = c[2];
+			bad |= !ToInt(c[0], b.size) || !IsHex64(b.sha256) || !IsSafeRelativePath(b.pack) || !ToInt(c[3], b.offset)
+				|| !ToInt(c[4], b.csize) || !ToInt(c[5], codec) || codec >= kCodecCount || b.size == 0;
+			b.codec = static_cast<Codec>(codec);
+			total += b.size;
+			blocks.push_back(std::move(b));
+		});
+		if (!magic || bad || total != expectedSize)
+			return std::nullopt;
+		return blocks;
+	}
+
+	std::string SerializeRecipe(const std::vector<BlockRef>& blocks)
+	{
+		std::string s;
+		s.append(kRecipeMagic).append("\n");
+		for (const BlockRef& b : blocks)
+		{
+			s.append(std::to_string(b.size)).append("\t").append(b.sha256).append("\t").append(b.pack).append("\t")
+				.append(std::to_string(b.offset)).append("\t").append(std::to_string(b.csize)).append("\t")
+				.append(std::to_string(static_cast<unsigned>(b.codec))).append("\n");
 		}
 		return s;
 	}

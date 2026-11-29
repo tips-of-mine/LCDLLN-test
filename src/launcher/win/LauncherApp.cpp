@@ -11,6 +11,7 @@
 #endif
 #include <windows.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
@@ -434,6 +435,8 @@ namespace lcdlln::launcher::win
 			std::lock_guard<std::mutex> lock(m_mutex);
 			m_snap.downloadBytes = m_check.downloadCompressedBytes;
 			m_snap.installBytes = m_check.downloadRawBytes;
+			m_snap.downloadIsMaximum = std::any_of(m_check.download.begin(), m_check.download.end(),
+				[&](size_t i) { return m_manifest.entries[i].IsBlockRecipe(); });
 			m_snap.enoughDisk = m_check.enoughDisk;
 		}
 		if (m_check.download.empty() && m_check.remove.empty())

@@ -5,15 +5,18 @@
  * Couvre : SHA-256 (vecteurs FIPS), codecs (aller-retour sur données variées,
  * tailles limites, données corrompues sans plantage), formats texte (canal,
  * manifeste, état), plan de mise à jour, regroupement des plages, version du jeu,
- * conversion de signature DER → brute.
+ * conversion de signature DER → brute, découpage en blocs et recettes (A2),
+ * installation par blocs (reprise des blocs inchangés de l'ancienne version).
  */
 
+#include "src/launcher/core/Chunking.h"
 #include "src/launcher/core/Codec.h"
 #include "src/launcher/core/Formats.h"
 #include "src/launcher/core/Installer.h"
 #include "src/launcher/core/Sha256.h"
 #include "src/launcher/core/UpdatePlan.h"
 
+#include <algorithm>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -304,6 +307,51 @@ namespace
 			bytes.insert(bytes.end(), comp.begin(), comp.end());
 			return e;
 		}
+
+		/// Ajoute un fichier découpé en blocs (comme lcdlln_release --block-min-size) :
+		/// blocs inconnus ajoutés au paquet, recette ajoutée à la fin.
+		/// \param known Blocs déjà publiés (empreinte → bloc), complété par l'appel.
+		ManifestEntry AddChunked(const std::string& path, const std::string& content, bool fixed,
+			std::map<std::string, BlockRef>& known)
+		{
+			const auto* data = reinterpret_cast<const uint8_t*>(content.data());
+			const std::vector<ChunkSpan> spans = fixed ? FixedChunks(content.size()) : CdcChunks(data, content.size());
+			std::vector<BlockRef> blocks;
+			for (const ChunkSpan& sp : spans)
+			{
+				BlockRef b;
+				b.size = sp.size;
+				b.sha256 = Sha256Hex(data + sp.offset, sp.size);
+				const auto it = known.find(b.sha256);
+				if (it != known.end())
+				{
+					blocks.push_back(it->second);
+					continue;
+				}
+				std::vector<uint8_t> comp;
+				b.codec = PickBestCodec(data + sp.offset, sp.size, fixed, comp);
+				b.pack = "store-001/p-0.pack";
+				b.offset = bytes.size();
+				b.csize = comp.size();
+				bytes.insert(bytes.end(), comp.begin(), comp.end());
+				known.emplace(b.sha256, b);
+				blocks.push_back(b);
+			}
+			ManifestEntry e;
+			e.path = path;
+			e.size = content.size();
+			e.sha256 = Sha256Hex(content.data(), content.size());
+			e.pack = "store-001/p-0.pack";
+			const std::string recipe = SerializeRecipe(blocks);
+			e.offset = bytes.size();
+			e.csize = recipe.size();
+			e.codec = Codec::Stored;
+			e.flags = "gk";
+			for (const BlockRef& b : blocks)
+				e.blocksCsize += b.csize;
+			bytes.insert(bytes.end(), recipe.begin(), recipe.end());
+			return e;
+		}
 	};
 
 	std::string ReadAll(const fs::path& p)
@@ -430,6 +478,179 @@ static void TestInstallerEndToEnd()
 	fs::remove_all(base, ec);
 }
 
+/// Contenu pseudo-aléatoire peu compressible (déterministe).
+static std::string NoiseBytes(size_t n, uint32_t seed)
+{
+	std::mt19937 rng(seed);
+	std::string out(n, '\0');
+	for (char& c : out)
+		c = static_cast<char>(rng() & 0xFF);
+	return out;
+}
+
+static void TestChunking()
+{
+	const std::string data = NoiseBytes(9u << 20, 7);
+	const auto* p = reinterpret_cast<const uint8_t*>(data.data());
+	const std::vector<ChunkSpan> a = CdcChunks(p, data.size());
+	size_t pos = 0;
+	bool bounds = true;
+	for (size_t i = 0; i < a.size(); ++i)
+	{
+		bounds &= a[i].offset == pos && a[i].size <= kCdcMaxSize && (i + 1 == a.size() || a[i].size >= kCdcMinSize);
+		pos += a[i].size;
+	}
+	Check(pos == data.size() && bounds, "blocs CDC : couverture et bornes");
+	Check(a.size() >= 3 && a.size() <= 30, "blocs CDC : taille moyenne plausible (" + std::to_string(a.size()) + " blocs)");
+	const std::vector<ChunkSpan> again = CdcChunks(p, data.size());
+	Check(again.size() == a.size() && std::equal(a.begin(), a.end(), again.begin(), [](const ChunkSpan& x, const ChunkSpan& y) {
+		return x.offset == y.offset && x.size == y.size;
+	}), "blocs CDC : déterministes");
+
+	// Insertion de 3 octets au milieu : la plupart des blocs restent identiques.
+	std::string shifted = data;
+	shifted.insert(data.size() / 2, "abc");
+	auto hashes = [](const std::string& d) {
+		std::map<std::string, int> h;
+		for (const ChunkSpan& sp : CdcChunks(reinterpret_cast<const uint8_t*>(d.data()), d.size()))
+			++h[Sha256Hex(d.data() + sp.offset, sp.size)];
+		return h;
+	};
+	const auto h1 = hashes(data);
+	const auto h2 = hashes(shifted);
+	size_t common = 0;
+	for (const auto& [k, v] : h2)
+		common += h1.count(k);
+	Check(common + 2 >= h1.size(), "blocs CDC : une insertion ne change que les blocs voisins (" + std::to_string(common) + "/"
+		+ std::to_string(h1.size()) + ")");
+
+	const std::vector<ChunkSpan> f = FixedChunks(2500000, 1u << 20);
+	Check(f.size() == 3 && f[2].offset == 2u << 20 && f[2].size == 2500000 - (2u << 20), "blocs fixes : découpage");
+	Check(CdcChunks(p, 0).empty() && CdcChunks(p, 100).size() == 1, "blocs CDC : petits tampons");
+
+	// Recette : aller-retour et refus des incohérences.
+	std::vector<BlockRef> blocks(2);
+	blocks[0] = { 10, std::string(64, 'a'), "store-001/x-0.pack", 0, 8, Codec::Lz };
+	blocks[1] = { 5, std::string(64, 'b'), "store-001/x-0.pack", 8, 5, Codec::Stored };
+	const std::string text = SerializeRecipe(blocks);
+	const auto back = ParseRecipe(text, 15);
+	Check(back && back->size() == 2 && (*back)[1].offset == 8 && (*back)[0].codec == Codec::Lz, "recette : aller-retour");
+	Check(!ParseRecipe(text, 16), "recette : somme des tailles contrôlée");
+	Check(!ParseRecipe("#lcdlln-recipe 1\n10\t" + std::string(64, 'a') + "\t../x.pack\t0\t8\t1\n", 10),
+		"recette : chemin de paquet dangereux refusé");
+	Check(!ParseRecipe("10\t" + std::string(64, 'a') + "\tp.pack\t0\t8\t1\n", 10), "recette : en-tête obligatoire");
+
+	// Manifeste : 9e colonne des recettes, recette obligatoirement stockée telle quelle.
+	Manifest m;
+	ManifestEntry e;
+	e.path = "game/data/zones/c/terrain_splat.slap";
+	e.size = 15;
+	e.sha256 = std::string(64, 'c');
+	e.pack = "store-001/x-0.pack";
+	e.offset = 13;
+	e.csize = static_cast<uint64_t>(text.size());
+	e.flags = "gk";
+	e.blocksCsize = 13;
+	m.entries.push_back(e);
+	const auto mm = ParseManifest(SerializeManifest(m));
+	Check(mm && mm->entries[0].IsBlockRecipe() && mm->entries[0].blocksCsize == 13
+		&& mm->entries[0].DownloadEstimate() == e.csize + 13, "manifeste : colonne des blocs");
+	e.codec = Codec::Lz;
+	m.entries[0] = e;
+	Check(!ParseManifest(SerializeManifest(m)), "manifeste : recette compressée refusée");
+}
+
+static void TestInstallerBlocks()
+{
+	const fs::path base = fs::temp_directory_path() / "lcdlln_launcher_blocks_test";
+	std::error_code ec;
+	fs::remove_all(base, ec);
+	const fs::path store = base / "store";
+	const fs::path install = base / "install";
+	fs::create_directories(store / "store-001");
+	fs::create_directories(install);
+	auto writePack = [&](const LocalPack& p) {
+		std::ofstream o(store / "store-001/p-0.pack", std::ios::binary | std::ios::trunc);
+		o.write(reinterpret_cast<const char*>(p.bytes.data()), static_cast<std::streamsize>(p.bytes.size()));
+	};
+
+	const std::string meshV1 = NoiseBytes(6u << 20, 11);  // découpage par le contenu
+	std::string heightV1 = NoiseBytes(5u << 20, 12);      // découpage fixe (raster)
+	std::map<std::string, BlockRef> known;
+	LocalPack p1;
+	Manifest m1;
+	m1.baseUrl = store.string() + "/";
+	m1.entries.push_back(p1.AddChunked("game/data/meshes/a.mesh", meshV1, false, known));
+	m1.entries.push_back(p1.AddChunked("game/data/zones/c/terrain_height.r16h", heightV1, true, known));
+	writePack(p1);
+
+	RateLimiter limiter;
+	std::atomic<bool> cancel{ false };
+	{
+		Installer inst(install, LocalFetch);
+		inst.LoadState();
+		InstallCheck chk;
+		InstallProgress prog;
+		Check(inst.Check(m1, false, chk, prog, cancel), "blocs : analyse v1");
+		Check(chk.downloadCompressedBytes == m1.entries[0].DownloadEstimate() + m1.entries[1].DownloadEstimate(),
+			"blocs : volume annoncé = recettes + blocs");
+		std::string err;
+		Check(inst.Apply(m1, chk, prog, cancel, limiter, 2, err), "blocs : installation neuve (" + err + ")");
+		Check(ReadAll(install / "game/data/meshes/a.mesh") == meshV1, "blocs : fichier CDC reconstruit");
+		Check(ReadAll(install / "game/data/zones/c/terrain_height.r16h") == heightV1, "blocs : fichier fixe reconstruit");
+	}
+
+	// v2 : insertion au milieu du maillage, retouche en place du raster.
+	std::string meshV2 = meshV1;
+	meshV2.insert(3u << 20, "nouveau");
+	std::string heightV2 = heightV1;
+	for (size_t i = 0; i < 1000; ++i)
+		heightV2[(2u << 20) + 17 + i] ^= 0x5A;
+	LocalPack p2 = p1;
+	Manifest m2;
+	m2.baseUrl = m1.baseUrl;
+	m2.entries.push_back(p2.AddChunked("game/data/meshes/a.mesh", meshV2, false, known));
+	m2.entries.push_back(p2.AddChunked("game/data/zones/c/terrain_height.r16h", heightV2, true, known));
+	writePack(p2);
+	{
+		Installer inst(install, LocalFetch);
+		inst.LoadState();
+		InstallCheck chk;
+		InstallProgress prog;
+		Check(inst.Check(m2, false, chk, prog, cancel), "blocs : analyse v2");
+		Check(chk.download.size() == 2, "blocs : deux fichiers modifiés");
+		std::string err;
+		Check(inst.Apply(m2, chk, prog, cancel, limiter, 2, err), "blocs : mise à jour v2 (" + err + ")");
+		Check(ReadAll(install / "game/data/meshes/a.mesh") == meshV2, "blocs : maillage v2 exact");
+		Check(ReadAll(install / "game/data/zones/c/terrain_height.r16h") == heightV2, "blocs : raster v2 exact");
+		// Données aléatoires : chaque bloc téléchargé pèse ~ sa taille. Le maillage ne doit
+		// retélécharger que 1 à 2 blocs (~4 Mio au plus), le raster un seul bloc de 1 Mio.
+		const uint64_t total = meshV2.size() + heightV2.size();
+		std::cout << "[blocs] v2 : " << prog.networkBytes.load() << " octets téléchargés pour " << total << " octets" << std::endl;
+		Check(prog.networkBytes < total / 2, "blocs : seuls les blocs modifiés sont téléchargés ("
+			+ std::to_string(prog.networkBytes.load()) + " / " + std::to_string(total) + " octets)");
+	}
+
+	// Recette altérée : échec propre, installation intacte.
+	{
+		LocalPack p3 = p2;
+		Manifest m3 = m2;
+		std::string meshV3 = meshV2 + "x";
+		m3.entries[0] = p3.AddChunked("game/data/meshes/a.mesh", meshV3, false, known);
+		p3.bytes[static_cast<size_t>(m3.entries[0].offset) + 20] ^= 0x01; // corrompt la recette
+		writePack(p3);
+		Installer inst(install, LocalFetch);
+		inst.LoadState();
+		InstallCheck chk;
+		InstallProgress prog;
+		Check(inst.Check(m3, false, chk, prog, cancel), "blocs : analyse v3");
+		std::string err;
+		Check(!inst.Apply(m3, chk, prog, cancel, limiter, 1, err) && !err.empty(), "blocs : recette altérée refusée");
+		Check(ReadAll(install / "game/data/meshes/a.mesh") == meshV2, "blocs : installation intacte après échec");
+	}
+	fs::remove_all(base, ec);
+}
+
 int main()
 {
 	TestSha256();
@@ -438,6 +659,8 @@ int main()
 	TestPlan();
 	TestVersionAndSignature();
 	TestInstallerEndToEnd();
+	TestChunking();
+	TestInstallerBlocks();
 	if (s_fail != 0)
 	{
 		std::cerr << s_fail << " échec(s)" << std::endl;

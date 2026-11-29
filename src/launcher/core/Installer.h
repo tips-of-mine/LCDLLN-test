@@ -8,6 +8,9 @@
 //
 // Garanties :
 //  - chaque fichier est vérifié par SHA-256 après décompression, avant écriture ;
+//  - un fichier publié par blocs (entrée `k`, recette) est reconstruit en reprenant
+//    les blocs inchangés de l'ancienne version locale : seuls les blocs modifiés
+//    sont téléchargés (chaque bloc, puis le fichier entier, sont contrôlés) ;
 //  - les fichiers sont d'abord écrits à côté de leur cible (`.lcdlln-new`), puis
 //    tous renommés à la fin : une coupure en cours de téléchargement ne laisse
 //    jamais un fichier du jeu à moitié écrit ;
@@ -134,6 +137,19 @@ namespace lcdlln::launcher
 		/// Calcule le SHA-256 d'un fichier local (lecture par blocs, progression).
 		bool HashFile(const std::filesystem::path& p, std::string& hex, InstallProgress& progress,
 			const std::atomic<bool>& cancel) const;
+
+		/// Télécharge la plage [begin, end) d'un paquet (progression, débit et arrêt gérés par l'appelant).
+		using RangeFetch = std::function<bool(const std::string& pack, uint64_t begin, uint64_t end,
+			std::vector<uint8_t>& out, std::string& error)>;
+
+		/// Reconstruit le fichier d'une entrée `k` dans son `.lcdlln-new` à partir de sa recette :
+		/// les blocs présents dans l'ancienne version locale (même position, ou même bloc
+		/// par découpage CDC) sont recopiés, les autres téléchargés par plages contiguës,
+		/// décompressés et contrôlés un à un ; le fichier complet est contrôlé à la fin.
+		/// \param stop Arrêt demandé (annulation ou échec d'un autre fil).
+		/// \return false en cas d'échec ou d'arrêt (\p error renseigné).
+		bool BuildFromRecipe(const ManifestEntry& entry, const std::vector<BlockRef>& blocks, const RangeFetch& fetch,
+			InstallProgress& progress, const std::atomic<bool>& stop, std::string& error) const;
 
 		std::filesystem::path m_root;
 		FetchFunction m_fetch;

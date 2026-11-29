@@ -71,7 +71,7 @@ nouveaux sont publiés). Consolidation prévue à chaque version majeure (décis
 | Tag | Contenu |
 |---|---|
 | `store-001`, `store-002`… | Paquets d'objets `*.pack` (≤ 1,9 Gio) et manifestes `manifest-<build>.tsv`. Nouvelle release à 900 fichiers. |
-| `lcdlln-layers` | `layer-gen-<sha>.tsv` : couche monde publiée par Build Linux, et `layer-gen-<sha>.chunks.tsv` : ses nouveaux blocs |
+| `lcdlln-layers` | `layer-gen-<sha>.tsv` : couche monde publiée par Build Linux (générée, ou reprise par `layer-alias` quand le monde vient du cache, docs/CI.md §3), et `layer-gen-<sha>.chunks.tsv` : ses nouveaux blocs |
 | `lcdlln-state` | `state.json` (dernière version, marqueurs, launcher, 5 dernières notes), `channel-build-<n>.json` (modèles de canal), `lcdlln_launcher-L<n>.exe`, `chunks.tsv` (index cumulatif des blocs publiés, CI seulement) |
 | `channel-test` | `channel.txt`, `channel.txt.sig` |
 | `channel-live` | `channel.txt`, `channel.txt.sig`, `lcdlln_launcher.exe` (lien de téléchargement du portail) |

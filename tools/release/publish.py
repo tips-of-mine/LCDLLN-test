@@ -7,6 +7,8 @@ GitHub du dépôt de distribution. Sous-commandes :
   layer    (Build Linux, push sur main) publie la couche « monde » générée
            (game/data/zones, instances, world) : seuls les objets nouveaux sont
            compressés et téléversés ;
+  layer-alias (Build Linux, monde restauré du cache) recopie la couche monde du
+           commit qui a généré ce monde identique sous le nom du commit courant ;
   release  (release-client.yml) assemble la version : couche binaires + données
            (artefact du job Windows « client »), couche monde (ci-dessus, sinon
            celle de la version précédente), launcher, version.txt ; calcule la
@@ -514,6 +516,32 @@ def cmd_layer(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_layer_alias(args: argparse.Namespace) -> int:
+    """Couche « monde » d'un commit dont le monde a été restauré du cache (Build Linux).
+
+    Le générateur est déterministe : même empreinte d'entrées (world-key.sh) = même
+    monde. La couche du commit qui l'a généré est donc recopiée sous le nom du commit
+    courant, avec son index de blocs, sans rien recompresser ni republier.
+    """
+    gh = GitHub(args.repo)
+    work = Path(tempfile.mkdtemp(prefix="lcdlln-alias-"))
+    src = gh.download(LAYERS_TAG, f"layer-gen-{args.source}.tsv", work / "src")
+    if not src:
+        raise SystemExit(f"[publish] couche monde du commit {args.source[:12]} absente : relancez Build Linux "
+                         "(Run workflow, « regen_world » coché) pour régénérer le monde")
+    dst = work / f"layer-gen-{args.sha}.tsv"
+    shutil.copyfile(src, dst)
+    chunks_dst = work / f"layer-gen-{args.sha}{CHUNKS_SUFFIX}"
+    chunks_src = gh.download(LAYERS_TAG, f"layer-gen-{args.source}{CHUNKS_SUFFIX}", work / "src")
+    if chunks_src:
+        shutil.copyfile(chunks_src, chunks_dst)
+    else:
+        chunks_dst.write_text(CHUNKS_HEADER + "\n", encoding="utf-8")
+    gh.upload(LAYERS_TAG, [chunks_dst, dst])
+    print(f"[publish] couche monde reprise de {args.source[:12]} pour {args.sha[:12]}")
+    return 0
+
+
 def important_markers() -> dict:
     """Marqueurs de compatibilité lus dans le dépôt (critères « mise à jour importante »)."""
     proto = 0
@@ -837,6 +865,11 @@ def main() -> int:
     pl.add_argument("--tool", required=True, help="chemin de lcdlln_release")
     pl.add_argument("--repo", default=repo)
 
+    pa = sub.add_parser("layer-alias", help="reprend la couche monde d'un commit au monde identique (cache)")
+    pa.add_argument("--sha", required=True, help="commit courant")
+    pa.add_argument("--source", required=True, help="commit qui a généré ce monde")
+    pa.add_argument("--repo", default=repo)
+
     pr = sub.add_parser("release", help="publie une version sur le canal test")
     pr.add_argument("--sha", required=True)
     pr.add_argument("--tool", required=True)
@@ -857,6 +890,8 @@ def main() -> int:
     args = p.parse_args()
     if args.cmd == "layer":
         return cmd_layer(args)
+    if args.cmd == "layer-alias":
+        return cmd_layer_alias(args)
     if args.cmd == "release":
         return cmd_release(args)
     if args.cmd == "promote":

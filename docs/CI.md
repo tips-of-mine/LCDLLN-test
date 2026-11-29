@@ -29,7 +29,7 @@ base de la PR, et produit :
 | `client` | `src/client/`, `src/launcher/`, `game/data/`, `config.json`, `config/`, compilation des shaders |
 | `editor` | `src/world_editor/`, `src/client/`, `tools/zone_builder/`, `tools/world_gen/` |
 | `server` | `src/masterd/`, `src/shardd/`, `sql/`, `deploy/`, `scripts/`, `config*`, outils serveur, `tools/release/` |
-| `world` | `tools/world_gen/`, `tools/zone_builder/`, `src/shared/{world,core,routine}/`, `src/client/world/terrain/`, `game/data/{world,buildings,meshes/props}/` |
+| `world` | `tools/world_gen/`, `tools/zone_builder/`, `src/shared/{world,core,routine,platform}/`, `src/client/world/terrain/`, `game/data/{world,buildings,meshes/props,zones,instances}/` |
 | `data` | `game/data/` |
 
 En cas de doute (déclenchement manuel, nouvelle branche, historique illisible) :
@@ -42,9 +42,9 @@ Conséquences :
 | Docs, portail, lore HTML | rien (vert immédiat) | rien |
 | Lore → `world_master.json` | générateur seul (≈ 40 fichiers, sans moteur) + génération + contrôles | client (données) |
 | Client seul | compilation (ccache) + ctest | client + éditeur |
-| Serveur seul | compilation + ctest + monde + bundle | serveur |
+| Serveur seul | compilation + ctest + monde (en cache) + bundle | serveur |
 | `src/shared/` | tout | tout |
-| Push sur main | compilation + monde + bundle + couche monde | selon périmètre |
+| Push sur main | compilation + monde (en cache si ses entrées n'ont pas changé) + bundle + couche monde | selon périmètre |
 
 Une modification de `src/shared/core/Log.h` (incluse par 552 fichiers) recompile
 toujours presque tout : le découpage d'`engine_core` a été refusé (décision Q10).
@@ -62,6 +62,22 @@ toujours presque tout : le découpage d'`engine_core` a été refusé (décision
 - Cache GitHub : 10 Go gratuits par dépôt, éviction des entrées les moins
   récemment utilisées ; les 22 Go du monde ne peuvent pas y tenir (d'où la couche
   monde du launcher, dédupliquée par empreinte).
+- **Monde en cache** : le générateur est déterministe, ses sorties ne dépendent
+  que de ses entrées. `.github/scripts/world-key.sh` calcule leur empreinte
+  (sources du générateur et de ce qu'il compile, données lues, version du
+  compilateur ; fichiers suivis au commit courant). Si un monde de même empreinte
+  a déjà été généré sur main :
+  - Build Linux restaure ses sorties (sans les rasters de terrain, inutiles au
+    bundle Docker) au lieu de les régénérer (≈ 2 h 30 de gagnées) ;
+  - `publish.py layer-alias` reprend la couche monde du launcher du commit qui
+    l'a générée (aucun objet recompressé ni republié, ≈ 30 min de gagnées).
+
+  Le cache n'est écrit que sur main, après la publication de la couche monde :
+  un monde en cache a toujours sa couche publiée, et les PR n'évincent pas les
+  caches de main. Sur une PR ou develop, le cache de main est lu. Pour forcer une
+  régénération : *Actions → Build Linux → Run workflow*, case « regen_world ».
+  Toute nouvelle entrée du générateur doit être ajoutée à `world-key.sh` **et** au
+  périmètre `world` de `detect-changes.sh`.
 
 ## 4. Contrôles requis (protection de main)
 

@@ -257,6 +257,9 @@ def selftest() -> int:
     if parent:
         check(is_same_or_older(parent, head), "commit plus ancien refusé")
         check(not is_same_or_older(head, parent), "commit plus récent accepté")
+        layers_names = [f"layer-gen-{parent}.tsv", f"layer-gen-{head}.tsv", "layer-gen-x.tsv"]
+        check(latest_ancestor_layer(layers_names, head) == f"layer-gen-{head}.tsv", "couche monde la plus récente")
+        check(latest_ancestor_layer([f"layer-gen-{head}.tsv"], parent) == "", "couche monde d'un commit futur écartée")
     if failures:
         for f in failures:
             print(f"[FAIL] {f}", file=sys.stderr)
@@ -298,6 +301,39 @@ def is_same_or_older(sha: str, published: str) -> bool:
     if res.returncode != 1:
         print(f"::warning::Commit publié {published[:12]} introuvable localement : ordre non vérifié.")
     return False
+
+
+def latest_ancestor_layer(names: list[str], sha: str) -> str:
+    """Nom de la couche monde (`layer-gen-<commit>.tsv`) du commit ancêtre le plus récent de `sha`.
+
+    Chaîne vide si aucune. Les commits inconnus de l'historique local sont écartés.
+    """
+    best = ""
+    for name in names:
+        m = re.fullmatch(r"layer-gen-([0-9a-f]{40})\.tsv", name)
+        if not m or not is_same_or_older(m.group(1), sha):
+            continue
+        if not best or is_same_or_older(best[len("layer-gen-"):-4], m.group(1)):
+            best = name
+    return best
+
+
+def pubkey_hex(key_pem: str, work: Path) -> str:
+    """Clé publique X‖Y (128 caractères hex) de la clé privée ECDSA P-256, comme build-windows.yml."""
+    key = work / "pub-check.pem"
+    key.write_text(key_pem, encoding="utf-8")
+    os.chmod(key, 0o600)
+    try:
+        der = subprocess.run(["openssl", "ec", "-in", str(key), "-pubout", "-outform", "DER"],
+                             check=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
+    finally:
+        key.unlink(missing_ok=True)
+    return der[-64:].hex()
+
+
+def launcher_has_key(exe: Path, key_pem: str, work: Path) -> bool:
+    """Vrai si le launcher embarque la clé publique du secret (chaîne hex compilée par CMake)."""
+    return pubkey_hex(key_pem, work).encode("ascii") in exe.read_bytes()
 
 
 class GitHub:
@@ -546,6 +582,15 @@ def cmd_release(args: argparse.Namespace) -> int:
     launcher_exe = None
     if artifact and (artifact / "lcdlln.exe").exists():
         launcher_exe = artifact / "lcdlln_launcher.exe"
+        # Un launcher compilé sans la clé publique (build antérieur au secret) ne
+        # vérifierait aucun canal : jamais publié. Premier passage → rien n'est publié.
+        if launcher_exe.exists() and not launcher_has_key(launcher_exe, key_pem, work):
+            if not state.get("launcher"):
+                print("::warning::Launcher de l'artefact compilé sans la clé de signature : relancez "
+                      "Build Windows sur main (Run workflow) pour publier (docs/LAUNCHER.md §8).")
+                return 0
+            print("::warning::Launcher de l'artefact compilé sans la clé de signature : launcher non republié.")
+            launcher_exe = None
         root_files = sorted(p.relative_to(artifact).as_posix() for p in artifact.rglob("*")
                             if p.is_file() and not p.relative_to(artifact).as_posix().startswith("game/")
                             and p.name != "lcdlln_launcher.exe")
@@ -555,10 +600,20 @@ def cmd_release(args: argparse.Namespace) -> int:
             layers["d"] = pack_layer(tool, gh, store_tag, "data", args.sha, artifact / "game" / "data", "game/data/",
                                      None, base, "d", work)
     elif not base_rows:
-        raise SystemExit("[publish] première publication sans artefact client : relancez Build Windows (workflow_dispatch).")
+        # Cas normal tant que le job « client » est ignoré (aucun changement client) : pas d'erreur.
+        print("::warning::Première publication sans artefact client : relancez Build Windows sur main "
+              "(Run workflow) pour publier (docs/LAUNCHER.md §8).")
+        return 0
 
-    # Monde : couche publiée par Build Linux pour ce commit, sinon celle de la version précédente.
+    # Monde : couche publiée par Build Linux pour ce commit, sinon celle de la version
+    # précédente ; au premier passage, la plus récente couche d'un commit ancêtre (le monde
+    # n'est régénéré que lorsque son périmètre change).
     gen = gh.download(LAYERS_TAG, f"layer-gen-{args.sha}.tsv", work / "layers")
+    if not gen and not any("g" in r[7] for r in base_rows):
+        name = latest_ancestor_layer(gh.assets(LAYERS_TAG), args.sha)
+        gen = gh.download(LAYERS_TAG, name, work / "layers") if name else None
+        if gen:
+            print(f"[publish] couche monde reprise de {name}")
     if gen:
         _, layers["g"] = parse_manifest(gen.read_text(encoding="utf-8"))
     elif not any("g" in r[7] for r in base_rows):

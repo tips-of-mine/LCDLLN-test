@@ -203,9 +203,12 @@ dans les journaux) et le launcher affiche « Launcher de développement ».
    `https://lcdlln-portal.tips-of-mine.com` (défaut :
    `https://lcdlln-portal.tips-of-mine.com/api/server-status`).
 
-4. Pousser sur main (ou relancer *Build Windows* puis *Build Linux* via « Run
-   workflow ») : la première publication envoie tout (≈ 18 à 21 Go compressés) ;
-   les suivantes, seulement ce qui change.
+4. Relancer *Actions → Build Windows → Run workflow* sur main (sans cocher
+   « full_package ») : le launcher est recompilé avec la clé publique, puis
+   *Release client (test)* publie automatiquement. Inutile de relancer Build Linux :
+   la couche monde déjà publiée pour un commit ancêtre est reprise. La première
+   publication envoie tout (≈ 18 à 21 Go compressés) ; les suivantes, seulement ce qui
+   change. Un artefact dont le launcher n'embarque pas la clé n'est jamais publié.
 
 5. Portail : redéployer (nouvelles routes) ; variable `LCDLLN_MAINTENANCE=1`
    pendant une maintenance (voir `web-portal/README.md`).
@@ -224,4 +227,5 @@ dans les journaux) et le launcher affiche « Launcher de développement ».
 | « remplacement impossible (jeu ouvert ?) » | Fermer le jeu puis « Réessayer » |
 | Release client (test) : « aucune couche monde disponible » | Première publication sans génération : relancer Build Linux sur main |
 | Release client (test) : « première publication sans artefact client » | Relancer Build Windows sur main |
+| Release client (test) : « launcher … compilé sans la clé de signature » | Artefact antérieur au secret : relancer Build Windows sur main |
 | Message « client n'est plus à jour » en jeu | Protocole changé : relancer le launcher (et vérifier que le serveur est redéployé) |

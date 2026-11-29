@@ -36,7 +36,8 @@ jobs:
   publish:
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+      (contains(fromJSON('["push","workflow_dispatch"]'), github.event.workflow_run.event) &&
+       github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
@@ -64,8 +65,10 @@ jobs:
           sha="${{ steps.target.outputs.sha }}"
           ready=true
           for wf in build-linux.yml build-windows.yml; do
-            line=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "$wf" --commit "$sha" --event push \
-                    --json databaseId,status,conclusion -q '.[0] | "\(.databaseId) \(.status) \(.conclusion)"' || true)
+            # Run le plus récent du commit, push ou relance manuelle (« Run workflow »).
+            line=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "$wf" --commit "$sha" \
+                    --json databaseId,status,conclusion,event \
+                    -q '[.[] | select(.event == "push" or .event == "workflow_dispatch")][0] | "\(.databaseId) \(.status) \(.conclusion)"' || true)
             echo "[release] $wf : ${line:-aucun run}"
             set -- $line
             if [ "${2:-}" != "completed" ] || [ "${3:-}" != "success" ]; then ready=false; fi

@@ -88,7 +88,7 @@ jobs:
           fi
           umask 077
           printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/k.pem"
-          hex=$(openssl ec -in "$RUNNER_TEMP/k.pem" -pubout -outform DER 2>/dev/null | tail -c 64 | xxd -p -c 256)
+          hex=$(openssl ec -in "$RUNNER_TEMP/k.pem" -pubout -outform DER 2>/dev/null | tail -c 64 | od -An -tx1 | tr -d " \n")
           rm -f "$RUNNER_TEMP/k.pem"
           if [ "${#hex}" -ne 128 ]; then echo "::error::Clé de signature illisible (ECDSA P-256 attendue)"; exit 1; fi
           echo "pubkey=$hex" >> "$GITHUB_OUTPUT"

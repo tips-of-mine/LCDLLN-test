@@ -71,7 +71,9 @@ jobs:
   build-linux:
     needs: changes
     # Toujours exécuté (contrôle requis) ; périmètre ignoré (PR develop → main) = vert.
-    if: always()
+    # !cancelled() et non always() : always() rend le job insensible à l'annulation
+    # (concurrency), un nouveau push attendait alors la fin de l'ancien run (2 h et plus).
+    if: ${{ !cancelled() }}
     # Épinglé : ubuntu-latest bascule vers Ubuntu 26 depuis le 19/10/2026. Les
     # images Docker (Dockerfile.master/shard) sont en ubuntu:24.04 : des binaires
     # compilés sur une glibc plus récente n'y tourneraient pas.
@@ -100,7 +102,7 @@ jobs:
           code=false;  [ "$build" = "true" ] && { [ "$any_code" = "true" ] || [ "$push" = "true" ]; } && code=true
           gen=false;   [ "$build" = "true" ] && { [ "${{ needs.changes.outputs.world }}" = "true" ] || [ "${{ needs.changes.outputs.server }}" = "true" ] || [ "$push" = "true" ]; } && gen=true
           bundle=false; [ "$gen" = "true" ] && [ "$code" = "true" ] && bundle=true
-          publish=false; [ "$gen" = "true" ] && [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ] && publish=true
+          publish=false; [ "$gen" = "true" ] && { [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; } && [ "${{ github.ref }}" = "refs/heads/main" ] && publish=true
           for k in build code gen bundle publish; do echo "$k=${!k}" >> "$GITHUB_OUTPUT"; echo "[plan] $k=${!k}"; done
           if [ "$build" != "true" ]; then echo "[plan] Rien à compiler pour ce changement (documentation, portail, lore HTML…)."; fi
 
@@ -383,7 +385,8 @@ jobs:
             grep -q '"portal_count": 5' "$P" || { echo "[FAIL] 5 portails attendus dans $P"; exit 1; }
           done
 
-      # Launcher : couche « monde » du stockage par empreinte (push sur main). Seuls les
+      # Launcher : couche « monde » du stockage par empreinte (push ou « Run workflow » sur
+      # main, comme release-client.yml qui accepte les deux). Seuls les
       # objets absents de la version publiée sont compressés et envoyés (docs/LAUNCHER.md).
       - name: Publier la couche monde (launcher)
         if: steps.plan.outputs.publish == 'true'

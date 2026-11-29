@@ -75,7 +75,10 @@ function Copy-RuntimeDlls {
     $vcpkgBinCandidates = @(
         (Join-Path $env:VCPKG_ROOT "installed\$env:VCPKG_DEFAULT_TRIPLET\bin"),
         (Join-Path $env:GITHUB_WORKSPACE "build\vs2022-x64\vcpkg_installed\$env:VCPKG_DEFAULT_TRIPLET\bin"),
-        (Join-Path $env:GITHUB_WORKSPACE "build\vs2022-x64\vcpkg_installed\x64-windows\bin")
+        (Join-Path $env:GITHUB_WORKSPACE "build\vs2022-x64\vcpkg_installed\x64-windows\bin"),
+        # Preset CI windows-ninja-release (LAUNCHER.4).
+        (Join-Path $env:GITHUB_WORKSPACE "build\win-ninja\vcpkg_installed\$env:VCPKG_DEFAULT_TRIPLET\bin"),
+        (Join-Path $env:GITHUB_WORKSPACE "build\win-ninja\vcpkg_installed\x64-windows\bin")
     )
     $vcpkgDlls = @("libssl-3-x64.dll", "libcrypto-3-x64.dll", "glfw3.dll", "vulkan-1.dll")
     foreach ($bin in $vcpkgBinCandidates) {
@@ -108,10 +111,15 @@ function Invoke-WorldGen {
     Write-Host "[world_gen] monde '$World' généré dans $content"
 }
 
+# Fichiers lus seulement par le serveur : jamais livrés au joueur. Liste alignée sur
+# SERVER_ONLY de tools/release/publish.py (le launcher les exclut aussi) :
+# secret_places.json (v1.0.110 : gouffre, grottes des dragons, entrées ophidiennes),
+# spawners.json, passages.json, sea_lines.json, portals.json, gathering_nodes.json
+# (LAUNCHER.10 : aucun lecteur côté client, vérifié dans src/client et src/shared).
+$ServerOnlyFiles = @("secret_places.json", "spawners.json", "passages.json", "sea_lines.json", "portals.json", "gathering_nodes.json")
+
 # game/data (assets, shaders SPIR-V, icônes LFS) -> artifacts/game/data.
-# -StripServerOnly (paquet du JEU) : retire les fichiers réservés au serveur, à
-# savoir world/<monde>/secret_places.json (v1.0.110 : gouffre, grottes des dragons,
-# entrées ophidiennes — ne doivent jamais être lisibles par un joueur).
+# -StripServerOnly (paquet du JEU) : retire les fichiers de $ServerOnlyFiles.
 function Copy-GameData {
     param([switch]$StripServerOnly)
     Initialize-Artifacts
@@ -120,15 +128,14 @@ function Copy-GameData {
         $dst = Join-Path $Artifacts "game\data"
         Copy-Item -Recurse -Path $src -Destination $dst -Force
         if ($StripServerOnly) {
-            $worldDir = Join-Path $dst "world"
-            if (Test-Path $worldDir) {
-                Get-ChildItem -Path $worldDir -Recurse -File -Filter "secret_places.json" | ForEach-Object {
+            foreach ($name in $ServerOnlyFiles) {
+                Get-ChildItem -Path $dst -Recurse -File -Filter $name | ForEach-Object {
                     Remove-Item -LiteralPath $_.FullName -Force
-                    Write-Host "[package] fichier serveur retiré du paquet client : $($_.FullName)"
                 }
+                $left = Get-ChildItem -Path $dst -Recurse -File -Filter $name
+                if ($left) { throw "[package] $name encore présent dans le paquet client" }
             }
-            $left = Get-ChildItem -Path $dst -Recurse -File -Filter "secret_places.json"
-            if ($left) { throw "[package] secret_places.json encore présent dans le paquet client" }
+            Write-Host "[package] fichiers serveur retirés du paquet client : $($ServerOnlyFiles -join ', ')"
         }
     }
 }

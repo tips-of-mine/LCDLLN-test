@@ -282,6 +282,8 @@
   "auth.error.character_session_inactive": "A sessao de criacao de personagem nao esta ativa.",
   "auth.error.invalid_credentials": "Nome de utilizador ou palavra-passe incorretos.",
   "auth.error.already_logged_in": "Ja existe uma sessao ativa com este login. Se nao for voce, contacte o suporte e altere a sua palavra-passe imediatamente.",
+  "auth.error.client_outdated": "O seu cliente esta desatualizado. Feche o jogo e reinicie o launcher para instalar a versao mais recente.",
+  "auth.error.channel_restricted": "O canal de teste esta reservado a equipa. Mude para o canal Live nas definicoes do launcher.",
   "auth.info.register_ok": "Registo concluido. Introduza o codigo de verificacao enviado por email.",
   "auth.info.tag_id": "O seu TAG-ID:",
   "auth.email_confirmation.title": "Registo bem-sucedido",

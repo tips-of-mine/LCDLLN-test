@@ -9,7 +9,14 @@ if(MSVC)
   set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
   # Release : symboles (PDB) sans perte d'optimisation, pour que le journal de
   # plantage (filtre SEH du client) nomme fonction + ligne.
-  add_compile_options($<$<CONFIG:Release>:/Zi> $<$<CONFIG:Release>:/FS>)
+  # CI (LAUNCHER.4, docs/CI.md) : sccache ne met en cache que les objets compilés
+  # avec /Z7 (symboles DANS l'objet ; /Zi écrit un .pdb partagé non cachable). Le
+  # linker produit le même .pdb final dans les deux cas (/DEBUG:FULL ci-dessous).
+  if(CMAKE_CXX_COMPILER_LAUNCHER MATCHES "sccache")
+    add_compile_options($<$<CONFIG:Release>:/Z7>)
+  else()
+    add_compile_options($<$<CONFIG:Release>:/Zi> $<$<CONFIG:Release>:/FS>)
+  endif()
   # std::mutex sans constructeur constexpr (VS 2022 17.10+) : le binaire reste
   # compatible avec un MSVCP140.dll plus ancien (sinon accès 0x0 au premier lock).
   add_compile_definitions(_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR)
@@ -1298,6 +1305,11 @@ add_executable(chat_payloads_tests src/shared/network/ChatPayloadsTests.cpp)
 target_link_libraries(chat_payloads_tests PRIVATE engine_core)
 add_test(NAME chat_payloads_tests COMMAND chat_payloads_tests)
 
+# LAUNCHER.19 : bloc « identité du build » de l'AUTH_REQUEST (build, protocole, canal)
+add_executable(auth_request_client_info_tests src/shared/network/AuthRequestClientInfoTests.cpp)
+target_link_libraries(auth_request_client_info_tests PRIVATE engine_core)
+add_test(NAME auth_request_client_info_tests COMMAND auth_request_client_info_tests)
+
 # CMANGOS.18 (Phase 3.18 step 3): MAIL_*_REQUEST/RESPONSE payload round-trip tests
 add_executable(mail_payloads_tests src/shared/network/MailPayloadsTests.cpp)
 target_link_libraries(mail_payloads_tests PRIVATE engine_core)
@@ -2348,6 +2360,10 @@ add_subdirectory(tools/zone_builder)
 add_subdirectory(tools/world_gen)
 # M21.2: Migration checksum tool (SHA-256 of db/migrations/*.sql)
 add_subdirectory(tools/migration_checksum)
+# LAUNCHER.12-18 : launcher / patcher du client (cœur portable + exécutable Windows)
+# et outil de publication lcdlln_release (CI). Indépendants d'engine_core.
+add_subdirectory(src/launcher)
+add_subdirectory(tools/release)
 # M15.4: Server app (headless, no Vulkan)
 add_subdirectory(src)
 

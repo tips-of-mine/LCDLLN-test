@@ -77,6 +77,34 @@ portail) met à jour la roadmap dans la même PR :
 Le résumé de PR mentionne alors la ligne **Déploiement** correspondante
 (migration DB → redéploiement master requis).
 
+## Titres de PR, versions et launcher — à respecter dans CHAQUE PR
+
+Décisions du 28/11/2026 (détails : `docs/VERSIONING.md`, `docs/LAUNCHER.md`, `docs/CI.md`).
+
+- **Titre de PR structuré** (contrôlé par `pr-title.yml`) :
+  `[MAJ] Domaine : description` — `[MAJ]` seulement pour une mise à jour importante.
+  Domaines visibles : Carte, Monde, Combat, Classes, Quêtes, PNJ, Interface, Son,
+  Graphismes, Performance, Portail, Assets. Internes : Serveur, Client, Éditeur,
+  Refacto, CI, Docs, Outils. Le titre devient le commit fusionné et alimente le
+  journal des versions, l'accueil du portail et le launcher : description écrite
+  pour un joueur quand le domaine est visible.
+- **Version `AAAA.MM.U.C` automatique** : ne jamais écrire de numéro de version à la
+  main. Sont « importants » d'office : bump de `kProtocolVersion`, nouvelle migration
+  SQL, nouvelle constante `k…Version` de format, version mineure du lore.
+- **Bump de `kProtocolVersion`** : le Master refuse alors les clients restés sur
+  l'ancien protocole (`CLIENT_OUTDATED`) → toujours annoncer
+  « REDÉPLOIEMENT SERVEUR REQUIS » en lock-step avec la publication du client.
+- **Fichiers réservés au serveur** : un nouveau fichier lu seulement par le serveur
+  (comme `spawners.json`) doit être ajouté à `SERVER_ONLY` (`tools/release/publish.py`)
+  ET à `$ServerOnlyFiles` (`.github/scripts/package-windows.ps1`).
+- **Launcher** (`src/launcher/`) : aucune dépendance à `engine_core` ni bibliothèque
+  tierce autre que Dear ImGui (déjà livrée avec le jeu) ; le format du fichier de
+  canal (`format=1`) est figé (un ancien launcher doit toujours pouvoir se mettre
+  à jour) ; les formats évoluent de façon additive.
+- **Noms des contrôles requis** `build-linux` et `build-windows` : ne jamais les
+  renommer (protection de main) ; ils doivent rendre un statut même quand le
+  périmètre d'un changement fait sauter des étapes.
+
 ## Éditeur monde (`lcdlln_world_editor.exe`)
 
 L'éditeur monde est un binaire séparé (`--world-editor`) qui partage l'engine

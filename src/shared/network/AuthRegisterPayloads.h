@@ -17,11 +17,18 @@ namespace engine::network
 {
 	/// Payload AUTH_REQUEST reçu par le serveur (Client → Master).
 	/// Format binaire : [ uint16 login_len ][ login_utf8 ][ uint16 hash_len ][ client_hash_utf8 ]
+	///                  [ uint32 client_build ][ uint16 protocol_version ][ uint8 channel ]  (optionnel)
 	/// client_hash : chaîne encodée Argon2 calculée côté client (M20.2).
+	/// Bloc « identité du build » (LAUNCHER.19, 7 octets, additif) : absent chez les anciens
+	/// clients (has_client_info = false) ; un ancien Master l'ignore (octets de queue non lus).
 	struct AuthRequestPayload
 	{
 		std::string login;       ///< Identifiant de connexion saisi par l'utilisateur.
 		std::string client_hash; ///< Hash Argon2 du mot de passe (jamais le mot de passe en clair).
+		bool has_client_info = false;  ///< true si le bloc d'identité du build est présent.
+		uint32_t client_build = 0;     ///< Numéro interne du build client (0 = dev / inconnu).
+		uint16_t protocol_version = 0; ///< `kProtocolVersion` (UDP gameplay) compilé dans le client.
+		uint8_t channel = 0;           ///< Canal déclaré (valeurs de engine::network::ClientChannel).
 	};
 
 	/// Payload REGISTER_REQUEST reçu par le serveur (Client → Master).
@@ -52,8 +59,18 @@ namespace engine::network
 
 	/// Sérialise un payload AUTH_REQUEST (Client → Master).
 	/// Format : [ uint16 login_len ][ login ][ uint16 hash_len ][ client_hash ]
+	///          [ uint32 client_build ][ uint16 protocol_version ][ uint8 channel ]
+	/// Le bloc d'identité du build (LAUNCHER.19) est toujours ajouté : il provient de
+	/// GetClientBuildInfo() (ClientBuildInfo.h) et de `kProtocolVersion` (ServerProtocol.h).
 	/// @return Payload sérialisé, ou vecteur vide si une chaîne dépasse kProtocolV1MaxStringLength.
 	std::vector<uint8_t> BuildAuthRequestPayload(std::string_view login, std::string_view client_hash);
+
+	/// Variante explicite (tests, outils) : ajoute toujours le bloc d'identité du build.
+	/// \param clientBuild     Numéro interne du build (0 = dev).
+	/// \param protocolVersion Version du protocole gameplay du client (`kProtocolVersion`).
+	/// \param channel         Canal déclaré (engine::network::ClientChannel).
+	std::vector<uint8_t> BuildAuthRequestPayloadWithBuild(std::string_view login, std::string_view client_hash,
+		uint32_t clientBuild, uint16_t protocolVersion, uint8_t channel);
 
 	/// Sérialise un payload REGISTER_REQUEST (Client → Master).
 	/// Les champs optionnels ne sont sérialisés que si au moins un d'eux est non-vide,
@@ -75,7 +92,7 @@ namespace engine::network
 		uint8_t success = 0;               ///< 1 = authentification réussie, 0 = échec.
 		uint64_t session_id = 0;           ///< Session active (valide uniquement si success=1).
 		uint64_t server_time_sec = 0;      ///< Temps Unix serveur au moment de la réponse (succès uniquement).
-		uint32_t version_gate = 0;         ///< Version minimale client requise par le serveur (succès uniquement).
+		uint32_t version_gate = 0;         ///< Version du protocole gameplay du serveur (`kProtocolVersion`, LAUNCHER.19) ; 0 = ancien serveur.
 		NetErrorCode error_code = NetErrorCode::OK; ///< Code d'erreur (valide uniquement si success=0).
 	};
 

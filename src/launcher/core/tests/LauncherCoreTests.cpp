@@ -1,0 +1,448 @@
+/**
+ * LAUNCHER — tests du cœur portable du launcher (src/launcher/core).
+ * Aucun réseau, aucune API Windows : exécutés sous Linux par ctest (build-linux).
+ *
+ * Couvre : SHA-256 (vecteurs FIPS), codecs (aller-retour sur données variées,
+ * tailles limites, données corrompues sans plantage), formats texte (canal,
+ * manifeste, état), plan de mise à jour, regroupement des plages, version du jeu,
+ * conversion de signature DER → brute.
+ */
+
+#include "src/launcher/core/Codec.h"
+#include "src/launcher/core/Formats.h"
+#include "src/launcher/core/Installer.h"
+#include "src/launcher/core/Sha256.h"
+#include "src/launcher/core/UpdatePlan.h"
+
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <random>
+#include <string>
+#include <vector>
+
+using namespace lcdlln::launcher;
+
+namespace
+{
+	int s_fail = 0;
+
+	/// Enregistre un échec sans interrompre la suite.
+	void Check(bool cond, const std::string& msg)
+	{
+		if (!cond)
+		{
+			++s_fail;
+			std::cerr << "[FAIL] " << msg << std::endl;
+		}
+	}
+
+	/// Vérifie l'aller-retour d'un codec sur \p data.
+	void RoundTrip(Codec c, const std::vector<uint8_t>& data, const std::string& label)
+	{
+		const std::vector<uint8_t> comp = CompressWith(c, data.data(), data.size());
+		std::vector<uint8_t> back(data.size() + 1, 0xCD);
+		const bool ok = Decompress(c, comp.data(), comp.size(), back.data(), data.size());
+		Check(ok, label + " : décompression");
+		Check(ok && (data.empty() || std::memcmp(back.data(), data.data(), data.size()) == 0), label + " : octets identiques");
+		Check(back[data.size()] == 0xCD, label + " : pas d'écriture hors tampon");
+	}
+}
+
+static void TestSha256()
+{
+	Check(Sha256Hex("", 0) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256('')");
+	Check(Sha256Hex("abc", 3) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "sha256('abc')");
+	const char* two = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
+	Check(Sha256Hex(two, std::strlen(two)) == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1", "sha256(448 bits)");
+	std::string million(1000000, 'a');
+	Sha256 inc;
+	for (size_t i = 0; i < million.size(); i += 777)
+		inc.Update(million.data() + i, std::min<size_t>(777, million.size() - i));
+	Check(Sha256::ToHex(inc.Final()) == "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0", "sha256(1M 'a') incrémental");
+}
+
+static void TestCodecs()
+{
+	std::mt19937 rng(1234);
+	std::vector<std::vector<uint8_t>> samples;
+	samples.push_back({});
+	samples.push_back({ 42 });
+	samples.push_back(std::vector<uint8_t>(5, 7));
+	samples.push_back(std::vector<uint8_t>(300000, 9)); // un seul symbole, plusieurs blocs
+	{
+		std::vector<uint8_t> r(200000);
+		for (auto& b : r)
+			b = static_cast<uint8_t>(rng());
+		samples.push_back(r); // incompressible
+	}
+	{
+		std::vector<uint8_t> t;
+		const std::string phrase = "Les Chroniques de la Lune Noire ; ";
+		while (t.size() < 600000)
+			t.insert(t.end(), phrase.begin(), phrase.end());
+		t.push_back(1);
+		samples.push_back(t); // répétitions longues
+	}
+	{
+		// Pseudo-heightmap : relief lisse sur 16 bits (taille impaire pour l'octet final).
+		std::vector<uint8_t> h;
+		uint16_t v = 30000;
+		for (int i = 0; i < 2049 * 64; ++i)
+		{
+			v = static_cast<uint16_t>(v + static_cast<int>(rng() % 7) - 3);
+			h.push_back(static_cast<uint8_t>(v));
+			h.push_back(static_cast<uint8_t>(v >> 8));
+		}
+		h.push_back(0x5A);
+		samples.push_back(h);
+	}
+	{
+		// Masque peu varié (quelques valeurs fréquentes).
+		std::vector<uint8_t> m(400000);
+		for (auto& b : m)
+			b = static_cast<uint8_t>((rng() % 100) < 90 ? 0 : (rng() % 4) * 60);
+		samples.push_back(m);
+	}
+	const Codec codecs[] = { Codec::Stored, Codec::Lz, Codec::Huffman, Codec::Delta16Huffman };
+	for (size_t s = 0; s < samples.size(); ++s)
+		for (Codec c : codecs)
+			RoundTrip(c, samples[s], "échantillon " + std::to_string(s) + " codec " + std::to_string(static_cast<int>(c)));
+
+	// Le choix automatique doit compresser la pseudo-heightmap et restituer les octets.
+	{
+		const auto& h = samples[6];
+		std::vector<uint8_t> out;
+		const Codec best = PickBestCodec(h.data(), h.size(), true, out);
+		Check(out.size() < h.size() / 2, "PickBestCodec : heightmap compressée de plus de moitié");
+		std::vector<uint8_t> back(h.size());
+		Check(Decompress(best, out.data(), out.size(), back.data(), back.size()) && back == h, "PickBestCodec : aller-retour");
+	}
+
+	// Données corrompues : aucun plantage, échec ou octets différents (le SHA-256 tranche).
+	for (Codec c : { Codec::Lz, Codec::Huffman, Codec::Delta16Huffman })
+	{
+		const auto& src = samples[5];
+		std::vector<uint8_t> comp = CompressWith(c, src.data(), src.size());
+		for (int trial = 0; trial < 200; ++trial)
+		{
+			std::vector<uint8_t> bad = comp;
+			if (bad.empty())
+				break;
+			bad[rng() % bad.size()] ^= static_cast<uint8_t>(1u << (rng() % 8));
+			if (trial % 3 == 0)
+				bad.resize(rng() % bad.size());
+			std::vector<uint8_t> back(src.size());
+			(void)Decompress(c, bad.data(), bad.size(), back.data(), back.size());
+		}
+	}
+	std::vector<uint8_t> dummy(10);
+	Check(!Decompress(static_cast<Codec>(9), dummy.data(), dummy.size(), dummy.data(), dummy.size()), "codec inconnu refusé");
+	Check(!Decompress(Codec::Stored, dummy.data(), 5, dummy.data(), 10), "Stored : taille incohérente refusée");
+}
+
+static void TestFormats()
+{
+	Manifest m;
+	m.baseUrl = "https://github.com/o/r/releases/download/";
+	m.version = "2026.11.0.3";
+	m.build = 42;
+	m.entries.push_back({ "lcdlln.exe", 10, std::string(64, 'a'), "store-001/bin-0.pack", 0, 8, Codec::Lz, "" });
+	m.entries.push_back({ "game/data/zones/cell_n000_e000/terrain_height.r16h", 100, std::string(64, 'b'),
+		"store-001/data-0.pack", 1024, 50, Codec::Delta16Huffman, "g" });
+	m.entries.push_back({ "config.json", 5, std::string(64, 'c'), "store-001/bin-0.pack", 8, 5, Codec::Stored, "c" });
+	const auto parsed = ParseManifest(SerializeManifest(m));
+	Check(parsed.has_value(), "manifeste : aller-retour");
+	if (parsed)
+	{
+		Check(parsed->version == "2026.11.0.3" && parsed->build == 42 && parsed->baseUrl == m.baseUrl, "manifeste : en-tête");
+		Check(parsed->entries.size() == 3 && parsed->entries[1].codec == Codec::Delta16Huffman
+			&& parsed->entries[1].HasFlag('g') && parsed->entries[2].HasFlag('c'), "manifeste : entrées");
+	}
+	Check(!ParseManifest("#lcdlln-manifest 1\n../evil\t1\t" + std::string(64, 'a') + "\tp\t0\t1\t0\t\n").has_value(),
+		"manifeste : chemin remontant refusé");
+	Check(!ParseManifest("#lcdlln-manifest 1\nC:/x\t1\t" + std::string(64, 'a') + "\tp\t0\t1\t0\t\n").has_value(),
+		"manifeste : chemin absolu Windows refusé");
+	Check(!ParseManifest("x\t1\n").has_value(), "manifeste : en-tête manquant refusé");
+
+	ChannelInfo ch;
+	ch.format = 1;
+	ch.channel = "test";
+	ch.version = "2026.11.0.3";
+	ch.build = 42;
+	ch.manifestUrl = "https://x/manifest-42.tsv";
+	ch.manifestSha256 = std::string(64, 'd');
+	ch.manifestSize = 1234;
+	ch.launcherBuild = 3;
+	ch.launcherSha256 = std::string(64, 'e');
+	ch.launcherCodec = Codec::Lz;
+	ch.statusUrl = "https://portail/api/server-status";
+	ch.news.push_back({ "2026.11.0.3", "2026-11-28", "Carte", "Lhynn | et l'Oracle\tsur deux lignes" });
+	const auto pc = ParseChannel(SerializeChannel(ch));
+	Check(pc.has_value(), "canal : aller-retour");
+	if (pc)
+	{
+		Check(pc->channel == "test" && pc->build == 42 && pc->launcherBuild == 3 && pc->launcherCodec == Codec::Lz, "canal : champs");
+		Check(pc->news.size() == 1 && pc->news[0].domain == "Carte" && pc->news[0].text.find('|') == std::string::npos,
+			"canal : actualité nettoyée");
+	}
+	Check(!ParseChannel("#lcdlln-channel 1\nformat=2\nmanifest_url=x\nmanifest_sha256=" + std::string(64, 'a') + "\n").has_value(),
+		"canal : format inconnu refusé");
+
+	LocalState st;
+	st["lcdlln.exe"] = { 10, 123456, std::string(64, 'a'), "" };
+	st["config.json"] = { 5, 99, std::string(64, 'c'), "c" };
+	const LocalState back = ParseLocalState(SerializeLocalState(st));
+	Check(back.size() == 2 && back.at("config.json").flags == "c" && back.at("lcdlln.exe").mtime == 123456, "état : aller-retour");
+
+	Check(IsSafeRelativePath("game/data/a.bin"), "chemin sûr");
+	Check(!IsSafeRelativePath("game//a") && !IsSafeRelativePath("./a") && !IsSafeRelativePath("a\\b"), "chemins non sûrs");
+}
+
+static void TestPlan()
+{
+	Manifest m;
+	m.entries.push_back({ "missing.bin", 10, std::string(64, '1'), "p", 0, 4, Codec::Lz, "" });
+	m.entries.push_back({ "same.bin", 10, std::string(64, '2'), "p", 4, 4, Codec::Lz, "" });
+	m.entries.push_back({ "old.bin", 10, std::string(64, '3'), "p", 8, 4, Codec::Lz, "" });
+	m.entries.push_back({ "touched.bin", 10, std::string(64, '4'), "p", 12, 4, Codec::Lz, "" });
+	m.entries.push_back({ "config.json", 10, std::string(64, '5'), "p", 16, 4, Codec::Lz, "c" });
+	m.entries.push_back({ "config/server.ini", 10, std::string(64, '6'), "p", 20, 4, Codec::Lz, "c" });
+	LocalState st;
+	st["same.bin"] = { 10, 1, std::string(64, '2'), "" };
+	st["old.bin"] = { 10, 1, std::string(64, '9'), "" };
+	st["touched.bin"] = { 10, 1, std::string(64, '4'), "" };
+	st["config.json"] = { 10, 1, std::string(64, '0'), "c" };     // non modifié, ancienne version
+	st["config/server.ini"] = { 10, 1, std::string(64, '0'), "c" }; // modifié par le joueur
+	st["obsolete.bin"] = { 3, 1, std::string(64, '7'), "" };
+	std::map<std::string, LocalFileInfo> disk = {
+		{ "same.bin", { true, 10, 1 } },
+		{ "old.bin", { true, 10, 1 } },
+		{ "touched.bin", { true, 10, 2 } },
+		{ "config.json", { true, 10, 1 } },
+		{ "config/server.ini", { true, 11, 5 } },
+	};
+	StatFunction stat = [&](const std::string& p) {
+		const auto it = disk.find(p);
+		return it == disk.end() ? LocalFileInfo{} : it->second;
+	};
+	const UpdatePlan p = ComputeUpdatePlan(m, st, stat, false);
+	Check(p.download == std::vector<size_t>({ 0, 2, 4 }), "plan : téléchargements (absent, ancienne version, config non touchée)");
+	Check(p.upToDate == std::vector<size_t>({ 1 }), "plan : à jour");
+	Check(p.verify == std::vector<size_t>({ 3 }), "plan : à vérifier (date modifiée)");
+	Check(p.keptConfig == std::vector<size_t>({ 5 }), "plan : configuration du joueur conservée");
+	Check(p.remove == std::vector<std::string>({ "obsolete.bin" }), "plan : suppression");
+	Check(p.downloadCompressedBytes == 12 && p.downloadRawBytes == 30, "plan : volumes");
+	const UpdatePlan full = ComputeUpdatePlan(m, st, stat, true);
+	Check(full.verify.size() == 3, "plan : réparation re-hache tout fichier présent hors config");
+
+	Manifest r;
+	r.entries.push_back({ "a", 1, std::string(64, 'a'), "p1", 0, 100, Codec::Lz, "" });
+	r.entries.push_back({ "b", 1, std::string(64, 'a'), "p1", 150, 100, Codec::Lz, "" });
+	r.entries.push_back({ "c", 1, std::string(64, 'a'), "p1", 5000, 100, Codec::Lz, "" });
+	r.entries.push_back({ "d", 1, std::string(64, 'a'), "p2", 0, 100, Codec::Lz, "" });
+	r.entries.push_back({ "e", 1, std::string(64, 'a'), "p1", 0, 100, Codec::Lz, "" }); // même objet que a
+	const auto ranges = BuildFetchRanges(r, { 3, 2, 1, 0, 4 }, 1000, 10000);
+	Check(ranges.size() == 3, "plages : regroupement (p1 0-250 et a/e, p1 5000, p2)");
+	if (ranges.size() == 3)
+	{
+		Check(ranges[0].pack == "p1" && ranges[0].begin == 0 && ranges[0].end == 250 && ranges[0].entries.size() == 3, "plages : première");
+		Check(ranges[1].begin == 5000 && ranges[2].pack == "p2", "plages : suivantes");
+	}
+	const auto small = BuildFetchRanges(r, { 0, 1 }, 1000, 120);
+	Check(small.size() == 2, "plages : taille maximale respectée");
+}
+
+static void TestVersionAndSignature()
+{
+	GameVersion a, b;
+	Check(ParseGameVersion("2026.11.0.3", a) && a.year == 2026 && a.month == 11 && a.major == 0 && a.minor == 3, "version : analyse");
+	Check(ParseGameVersion("2026.12.0.0", b) && a < b, "version : ordre");
+	Check(!ParseGameVersion("2026.13.0.0", b) && !ParseGameVersion("2026.11.0", b) && !ParseGameVersion("2026.11.0.3.1", b)
+		&& !ParseGameVersion("2026.11.x.3", b), "version : refus des formats invalides");
+
+	// SEQUENCE { INTEGER (33 octets, zéro de signe) r, INTEGER (31 octets) s }
+	std::vector<uint8_t> der = { 0x30, 0x00, 0x02, 0x21, 0x00 };
+	for (int i = 0; i < 32; ++i)
+		der.push_back(static_cast<uint8_t>(0x80 + i));
+	der.push_back(0x02);
+	der.push_back(0x1F);
+	for (int i = 0; i < 31; ++i)
+		der.push_back(static_cast<uint8_t>(i + 1));
+	der[1] = static_cast<uint8_t>(der.size() - 2);
+	uint8_t raw[64];
+	Check(EcdsaDerToRaw(der.data(), der.size(), raw), "signature : DER valide");
+	Check(raw[0] == 0x80 && raw[31] == 0x80 + 31 && raw[32] == 0 && raw[33] == 1 && raw[63] == 31, "signature : r et s alignés");
+	der.push_back(0);
+	Check(!EcdsaDerToRaw(der.data(), der.size(), raw), "signature : octet en trop refusé");
+}
+
+namespace
+{
+	namespace fs = std::filesystem;
+
+	/// Paquet local construit en mémoire puis écrit sur disque (simule une release).
+	struct LocalPack
+	{
+		std::vector<uint8_t> bytes;
+
+		/// Ajoute un fichier au paquet et renvoie son entrée de manifeste.
+		ManifestEntry Add(const std::string& path, const std::string& content, const std::string& flags = {})
+		{
+			ManifestEntry e;
+			e.path = path;
+			e.size = content.size();
+			e.sha256 = Sha256Hex(content.data(), content.size());
+			e.pack = "store-001/p-0.pack";
+			std::vector<uint8_t> comp;
+			e.codec = PickBestCodec(reinterpret_cast<const uint8_t*>(content.data()), content.size(), false, comp);
+			e.offset = bytes.size();
+			e.csize = comp.size();
+			e.flags = flags;
+			bytes.insert(bytes.end(), comp.begin(), comp.end());
+			return e;
+		}
+	};
+
+	std::string ReadAll(const fs::path& p)
+	{
+		std::ifstream in(p, std::ios::binary);
+		return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+	}
+
+	/// Transport de test : lit la plage demandée dans un fichier local (URL = chemin).
+	bool LocalFetch(const std::string& url, uint64_t begin, uint64_t end, std::vector<uint8_t>& out, std::string& error,
+		const std::function<void(uint64_t)>& onBytes, const std::atomic<bool>&)
+	{
+		std::ifstream in(url, std::ios::binary);
+		if (!in)
+		{
+			error = "absent : " + url;
+			return false;
+		}
+		out.assign(static_cast<size_t>(end - begin), 0);
+		in.seekg(static_cast<std::streamoff>(begin));
+		in.read(reinterpret_cast<char*>(out.data()), static_cast<std::streamsize>(out.size()));
+		onBytes(out.size());
+		return static_cast<uint64_t>(in.gcount()) == end - begin;
+	}
+}
+
+static void TestInstallerEndToEnd()
+{
+	const fs::path base = fs::temp_directory_path() / "lcdlln_launcher_core_test";
+	std::error_code ec;
+	fs::remove_all(base, ec);
+	const fs::path store = base / "store";
+	const fs::path install = base / "install";
+	fs::create_directories(store / "store-001");
+	fs::create_directories(install);
+
+	// Version 1 : exécutable, donnée, configuration, fichier obsolète plus tard.
+	LocalPack p1;
+	Manifest m1;
+	m1.baseUrl = store.string() + "/";
+	m1.entries.push_back(p1.Add("lcdlln.exe", std::string(5000, 'x') + "v1"));
+	m1.entries.push_back(p1.Add("game/data/zones/c/terrain_splat.slap", std::string(70000, '\0')));
+	m1.entries.push_back(p1.Add("config.json", "{\"server\":\"a\"}", "c"));
+	m1.entries.push_back(p1.Add("game/data/old.bin", "obsolete"));
+	{
+		std::ofstream o(store / "store-001/p-0.pack", std::ios::binary);
+		o.write(reinterpret_cast<const char*>(p1.bytes.data()), static_cast<std::streamsize>(p1.bytes.size()));
+	}
+	RateLimiter limiter;
+	std::atomic<bool> cancel{ false };
+	{
+		Installer inst(install, LocalFetch);
+		inst.LoadState();
+		InstallCheck chk;
+		InstallProgress prog;
+		Check(inst.Check(m1, false, chk, prog, cancel), "installeur : analyse v1");
+		Check(chk.download.size() == 4, "installeur : installation neuve = tout télécharger");
+		std::string err;
+		Check(inst.Apply(m1, chk, prog, cancel, limiter, 2, err), "installeur : application v1 (" + err + ")");
+		Check(ReadAll(install / "lcdlln.exe").substr(5000) == "v1", "installeur : exécutable v1 écrit");
+		Check(fs::file_size(install / "game/data/zones/c/terrain_splat.slap") == 70000, "installeur : donnée écrite");
+		Check(fs::exists(install / Installer::kStateFileName), "installeur : état enregistré");
+	}
+	// Le joueur modifie sa configuration.
+	{
+		std::ofstream o(install / "config.json", std::ios::binary | std::ios::trunc);
+		o << "{\"server\":\"perso\"}";
+	}
+	// Version 2 : exécutable modifié, config modifiée côté serveur, old.bin retiré.
+	LocalPack p2 = p1;
+	Manifest m2;
+	m2.baseUrl = m1.baseUrl;
+	m2.entries.push_back(p2.Add("lcdlln.exe", std::string(5000, 'x') + "v2"));
+	m2.entries.push_back(m1.entries[1]);
+	m2.entries.push_back(p2.Add("config.json", "{\"server\":\"b\"}", "c"));
+	{
+		std::ofstream o(store / "store-001/p-0.pack", std::ios::binary | std::ios::trunc);
+		o.write(reinterpret_cast<const char*>(p2.bytes.data()), static_cast<std::streamsize>(p2.bytes.size()));
+	}
+	{
+		Installer inst(install, LocalFetch);
+		inst.LoadState();
+		InstallCheck chk;
+		InstallProgress prog;
+		Check(inst.Check(m2, false, chk, prog, cancel), "installeur : analyse v2");
+		Check(chk.download.size() == 1 && m2.entries[chk.download[0]].path == "lcdlln.exe", "installeur : seul l'exécutable change");
+		Check(chk.remove == std::vector<std::string>({ "game/data/old.bin" }), "installeur : obsolète supprimé");
+		std::string err;
+		Check(inst.Apply(m2, chk, prog, cancel, limiter, 2, err), "installeur : application v2 (" + err + ")");
+		Check(ReadAll(install / "lcdlln.exe").substr(5000) == "v2", "installeur : exécutable v2");
+		Check(ReadAll(install / "config.json") == "{\"server\":\"perso\"}", "installeur : configuration du joueur conservée");
+		Check(!fs::exists(install / "game/data/old.bin"), "installeur : old.bin supprimé");
+	}
+	// Corruption d'un fichier local : « Vérifier et réparer » le restaure.
+	{
+		std::ofstream o(install / "game/data/zones/c/terrain_splat.slap", std::ios::binary | std::ios::trunc);
+		o << "corrompu";
+	}
+	{
+		Installer inst(install, LocalFetch);
+		inst.LoadState();
+		InstallCheck chk;
+		InstallProgress prog;
+		Check(inst.Check(m2, true, chk, prog, cancel), "installeur : analyse réparation");
+		Check(chk.download.size() == 1, "installeur : fichier corrompu détecté");
+		std::string err;
+		Check(inst.Apply(m2, chk, prog, cancel, limiter, 1, err), "installeur : réparation (" + err + ")");
+		Check(fs::file_size(install / "game/data/zones/c/terrain_splat.slap") == 70000, "installeur : fichier réparé");
+	}
+	// Paquet absent : échec propre, installation intacte.
+	{
+		Manifest m3 = m2;
+		m3.entries[0] = p2.Add("lcdlln.exe", std::string(5000, 'x') + "v3");
+		m3.entries[0].pack = "store-001/absent.pack";
+		Installer inst(install, LocalFetch);
+		inst.LoadState();
+		InstallCheck chk;
+		InstallProgress prog;
+		Check(inst.Check(m3, false, chk, prog, cancel), "installeur : analyse v3");
+		std::string err;
+		Check(!inst.Apply(m3, chk, prog, cancel, limiter, 1, err) && !err.empty(), "installeur : échec réseau signalé");
+		Check(ReadAll(install / "lcdlln.exe").substr(5000) == "v2", "installeur : installation intacte après échec");
+	}
+	fs::remove_all(base, ec);
+}
+
+int main()
+{
+	TestSha256();
+	TestCodecs();
+	TestFormats();
+	TestPlan();
+	TestVersionAndSignature();
+	TestInstallerEndToEnd();
+	if (s_fail != 0)
+	{
+		std::cerr << s_fail << " échec(s)" << std::endl;
+		return 1;
+	}
+	std::cout << "launcher_core_tests OK" << std::endl;
+	return 0;
+}

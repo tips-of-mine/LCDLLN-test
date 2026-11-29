@@ -1,8 +1,10 @@
 #include "src/client/app/Engine.h"
+#include "src/shared/network/ClientBuildInfo.h"
 
 #include <cstdint>
 #include <cstdio>
 #include <memory>
+#include <string>
 
 #if defined(_WIN32)
 #  define WIN32_LEAN_AND_MEAN
@@ -14,10 +16,30 @@
 static std::unique_ptr<engine::Engine> g_engine;
 static int g_result = 1;
 
+/// Dossier de l'exécutable courant, avec séparateur final (vide si inconnu).
+/// Windows : GetModuleFileNameA ; ailleurs : dérivé de argv[0].
+static std::string ExeDirectory(int argc, char** argv)
+{
+	std::string path;
+#if defined(_WIN32)
+	char buf[MAX_PATH] = {};
+	const DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
+	if (n > 0 && n < MAX_PATH)
+		path.assign(buf, n);
+#endif
+	if (path.empty() && argc > 0 && argv[0] != nullptr)
+		path = argv[0];
+	const size_t slash = path.find_last_of("/\\");
+	return slash == std::string::npos ? std::string() : path.substr(0, slash + 1);
+}
+
 /// Runs the engine; returns exit code. Isolated so that main() can use __try/__except
 /// without triggering MSVC C2712 (no C++ object unwinding in the same function as __try).
 static int CreateAndRun(int argc, char** argv)
 {
+	// LAUNCHER.19 — identité du build (version.txt écrit par le launcher + canal passé
+	// en argument), envoyée au Master à l'AUTH. Avant tout thread réseau.
+	engine::network::InitClientBuildInfo(argc, argv, ExeDirectory(argc, argv));
 	g_engine = std::make_unique<engine::Engine>(argc, argv);
 	return g_engine->Run();
 }

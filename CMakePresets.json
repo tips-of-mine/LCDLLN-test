@@ -20,6 +20,23 @@
       }
     },
     {
+      "name": "windows-ninja-release",
+      "displayName": "Windows x64 Release (Ninja + MSVC) — CI avec sccache",
+      "description": "Utilisé par build-windows.yml (LAUNCHER.4) : Ninja permet le cache de compilation sccache, impossible avec le générateur Visual Studio. Nécessite un environnement MSVC (Developer PowerShell / msvc-dev-cmd).",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/win-ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_COMPILER": "cl",
+        "CMAKE_CXX_COMPILER": "cl",
+        "VCPKG_TARGET_TRIPLET": "x64-windows-release",
+        "CMAKE_TOOLCHAIN_FILE": {
+          "value": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+          "type": "FILEPATH"
+        }
+      }
+    },
+    {
       "name": "linux-x64",
       "displayName": "Linux x64 Debug (Ninja + GCC/Clang)",
       "generator": "Ninja",
@@ -56,6 +73,10 @@
       "name": "vs2022-x64-release",
       "configurePreset": "vs2022-x64",
       "configuration": "Release"
+    },
+    {
+      "name": "windows-ninja-release",
+      "configurePreset": "windows-ninja-release"
     },
     {
       "name": "linux-x64-debug",

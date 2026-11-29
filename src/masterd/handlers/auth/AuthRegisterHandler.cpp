@@ -11,6 +11,8 @@
 #include "src/shared/security/CaptchaVerifier.h"    // M33.3
 #include "src/masterd/email/LocalizedEmail.h"
 #include "src/shared/network/AuthRegisterPayloads.h"
+#include "src/shared/network/ClientBuildInfo.h"
+#include "src/shared/network/ServerProtocol.h"
 #include "src/shared/network/ErrorPacket.h"
 #include "src/shared/network/NetErrorCode.h"
 #include "src/shared/network/ProtocolV1Constants.h"
@@ -355,6 +357,41 @@ namespace engine::server
 			LOG_DEBUG(Auth, "[AUTH] HandleAuth result={} session_id={}", "FAIL", (unsigned long long)0);
 			return;
 		}
+		// LAUNCHER.19 — identité du build client (bloc optionnel de l'AUTH_REQUEST).
+		// Vérifiée APRÈS le mot de passe : un tiers ne peut pas sonder la version du serveur
+		// ni l'existence d'un compte de test sans identifiants valides.
+		if (parsed->has_client_info)
+		{
+			LOG_INFO(Auth, "[AUTH] client build={} protocol={} channel={} (serveur protocol={})",
+				parsed->client_build, parsed->protocol_version, static_cast<unsigned>(parsed->channel),
+				engine::server::kProtocolVersion);
+			// Protocole gameplay différent : le client ne pourrait pas jouer (paquets UDP
+			// rejetés sans message). On refuse ici avec un code explicite : le client
+			// invite le joueur à relancer le launcher (docs/LAUNCHER.md).
+			if (parsed->protocol_version != engine::server::kProtocolVersion)
+			{
+				m_authFailTotal.fetch_add(1, std::memory_order_relaxed);
+				LOG_WARN(Auth, "[AUTH] HandleAuth result=FAIL reason=client_outdated login={} client_protocol={} server_protocol={}",
+					login_norm, parsed->protocol_version, engine::server::kProtocolVersion);
+				if (m_auditLog) m_auditLog->LogLoginFail(ipKey, "client_outdated");
+				auto pkt = BuildAuthResponseErrorPacket(NetErrorCode::CLIENT_OUTDATED, requestId, sessionIdHeader);
+				if (!pkt.empty()) m_server->Send(connId, pkt);
+				return;
+			}
+			// Canal test réservé aux comptes GameMaster et au-dessus (décision du propriétaire,
+			// docs/LAUNCHER.md). Le canal est déclaré par le client : c'est une barrière
+			// d'usage, pas une protection anti-triche (un binaire test reste téléchargeable).
+			if (parsed->channel == static_cast<uint8_t>(ClientChannel::Test)
+				&& m_accountStore->GetRole(opt->account_id) < AccountRole::GameMaster)
+			{
+				m_authFailTotal.fetch_add(1, std::memory_order_relaxed);
+				LOG_WARN(Auth, "[AUTH] HandleAuth result=FAIL reason=channel_restricted login={}", login_norm);
+				if (m_auditLog) m_auditLog->LogLoginFail(ipKey, "channel_restricted");
+				auto pkt = BuildAuthResponseErrorPacket(NetErrorCode::CHANNEL_RESTRICTED, requestId, sessionIdHeader);
+				if (!pkt.empty()) m_server->Send(connId, pkt);
+				return;
+			}
+		}
 		uint64_t session_id = m_sessionManager->CreateSession(opt->account_id);
 		if (session_id == 0)
 		{
@@ -369,7 +406,9 @@ namespace engine::server
 		if (m_auditLog) m_auditLog->LogLoginSuccess(ipKey, opt->account_id, session_id);
 		if (m_auditLog) m_auditLog->LogSessionCreated(session_id, opt->account_id);
 		uint64_t server_time = ServerTimeSecondsSinceEpoch();
-		const uint32_t version_gate = 0;
+		// LAUNCHER.19 — version_gate = version du protocole gameplay attendue par ce serveur
+		// (le client compare sa propre kProtocolVersion ; 0 n'est plus jamais envoyé).
+		const uint32_t version_gate = engine::server::kProtocolVersion;
 		uint8_t one = 1;
 		auto pkt = BuildAuthResponsePacket(one, session_id, server_time, version_gate, requestId, sessionIdHeader);
 		if (!pkt.empty())

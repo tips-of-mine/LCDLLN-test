@@ -189,6 +189,16 @@ namespace engine::client
 				{
 					EnterAuthErrorPhase(Phase::Login, Tr("auth.error.already_logged_in"));
 				}
+				// LAUNCHER.19 — client périmé : relancer le launcher pour se mettre à jour.
+				else if (copy.flowAuthClientOutdated)
+				{
+					EnterAuthErrorPhase(Phase::Login, Tr("auth.error.client_outdated"));
+				}
+				// LAUNCHER.19 — canal test réservé aux comptes GameMaster et au-dessus.
+				else if (copy.flowAuthChannelRestricted)
+				{
+					EnterAuthErrorPhase(Phase::Login, Tr("auth.error.channel_restricted"));
+				}
 				// Masquer la distinction identifiant/mot de passe pour ne pas révéler
 				// si c'est le login ou le mot de passe qui est incorrect.
 				else if (copy.message == "Invalid credentials" || copy.message == "Account not found")
@@ -534,9 +544,14 @@ namespace engine::client
 		// (ALREADY_LOGGED_IN). On affiche un message dédié — l'utilisateur doit savoir
 		// que son compte est déjà en ligne, et contacter le support + changer son mot
 		// de passe si ce n'est pas lui.
+		// LAUNCHER.19 — client périmé et canal test réservé ont aussi leur message dédié.
 		const std::string flowErrorMsg = copy.flowAuthAlreadyLoggedIn
 			? Tr("auth.error.already_logged_in")
-			: copy.message;
+			: copy.flowAuthClientOutdated
+				? Tr("auth.error.client_outdated")
+				: copy.flowAuthChannelRestricted
+					? Tr("auth.error.channel_restricted")
+					: copy.message;
 		EnterAuthErrorPhase(Phase::Login, flowErrorMsg);
 		LOG_WARN(Core, "[AuthUiPresenter] Master/shard flow FAILED: {} (alreadyLoggedIn={})",
 			copy.message, copy.flowAuthAlreadyLoggedIn ? 1 : 0);
@@ -621,6 +636,11 @@ namespace engine::client
 							// au lieu du label réseau brut « Already logged in ».
 							if (auth->error_code == engine::network::NetErrorCode::ALREADY_LOGGED_IN)
 								local.flowAuthAlreadyLoggedIn = true;
+							// LAUNCHER.19 — client périmé / canal test réservé : messages dédiés.
+							if (auth->error_code == engine::network::NetErrorCode::CLIENT_OUTDATED)
+								local.flowAuthClientOutdated = true;
+							if (auth->error_code == engine::network::NetErrorCode::CHANNEL_RESTRICTED)
+								local.flowAuthChannelRestricted = true;
 							return;
 						}
 						auto er = engine::network::ParseErrorPayload(pl.data(), pl.size());
@@ -829,6 +849,10 @@ namespace engine::client
 				local.message = r.success ? (std::string("Shard ready (shard_id=") + std::to_string(r.shard_id) + ").") : r.errorMessage;
 				local.flowAuthAlreadyLoggedIn =
 					!r.success && r.authErrorCode == engine::network::NetErrorCode::ALREADY_LOGGED_IN;
+				local.flowAuthClientOutdated =
+					!r.success && r.authErrorCode == engine::network::NetErrorCode::CLIENT_OUTDATED;
+				local.flowAuthChannelRestricted =
+					!r.success && r.authErrorCode == engine::network::NetErrorCode::CHANNEL_RESTRICTED;
 				if (r.success)
 				{
 					// Phase 2 — la liste optionnelle est récupérée par le flow sur la connexion master ;

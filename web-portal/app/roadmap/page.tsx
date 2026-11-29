@@ -1,5 +1,6 @@
 import { query } from '@/lib/db/connection'
 import type { RowDataPacket } from 'mysql2/promise'
+import JournalMonth from '@/components/journal/JournalMonth'
 
 type RoadmapItem = RowDataPacket & {
   id: number
@@ -33,7 +34,7 @@ const STATUS_CARD_STYLE: Record<string, React.CSSProperties> = {
   planned: {},
 }
 
-export default async function RoadmapPage() {
+export default async function RoadmapPage({ searchParams }: { searchParams?: { mois?: string } }) {
   let items: RoadmapItem[] = []
   try {
     items = await query<RoadmapItem[]>(
@@ -104,6 +105,9 @@ export default async function RoadmapPage() {
           </div>
         ))}
       </div>
+
+      {/* LAUNCHER.21 — journal automatique des versions publiées (suivi global, remis à zéro chaque mois). */}
+      <JournalMonth month={searchParams?.mois} />
     </div>
   )
 }

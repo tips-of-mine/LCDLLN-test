@@ -27,6 +27,11 @@ on:
     # (une dépendance saine aujourd'hui peut devenir vulnérable demain).
     - cron: '0 6 * * 1'
 
+# LAUNCHER.1 : un nouveau push sur une PR annule l'analyse en cours de cette PR.
+concurrency:
+  group: trivy-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
   security-events: write # requis pour l'upload SARIF vers code scanning

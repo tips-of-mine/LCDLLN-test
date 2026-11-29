@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getSession } from "@/lib/auth/session";
+import JournalLatest from "@/components/journal/JournalLatest";
+import { launcherDownloadUrl } from "@/lib/releaseJournal";
 
 export default async function HomePage() {
   const session = await getSession();
@@ -25,8 +27,14 @@ export default async function HomePage() {
           <Link href="/roadmap" className="btn btn-ghost">
             Voir la roadmap
           </Link>
+          {/* LAUNCHER.21 — le launcher installe puis met à jour le jeu (docs/LAUNCHER.md). */}
+          <a href={launcherDownloadUrl()} className="btn btn-ghost">
+            Télécharger le jeu (Windows)
+          </a>
         </div>
       </div>
+
+      <JournalLatest />
 
       <div className="wp-stats">
         <div className="wp-stat">

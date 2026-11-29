@@ -1,0 +1,87 @@
+# CI GitHub Actions — compilation par périmètre
+
+Optimisations décidées le 28/11/2026 (lots LAUNCHER.1 à LAUNCHER.9). Constat de
+départ : 2 à 5 h par build, causées surtout par un paquet client de 22 Go
+(51 Go décompressés) envoyé à chaque push, la régénération du monde sous Windows,
+l'absence de cache de compilation et de cache vcpkg sous Linux.
+
+## 1. Workflows
+
+| Workflow | Déclenchement | Rôle |
+|---|---|---|
+| `build-linux.yml` | push main/develop, PR, manuel | Compilation + ctest, génération du monde, bundle Docker, couche monde du launcher (push main) — contrôle requis `build-linux` |
+| `build-windows.yml` | push main/develop, PR, manuel | Jobs client (jeu + launcher), éditeur, serveur ; agrégateur — contrôle requis `build-windows` |
+| `release-client.yml` | fin de Build Linux et Build Windows sur push main, manuel | Publication canal test (docs/LAUNCHER.md) |
+| `release-live.yml` | manuel | Promotion vers le canal live |
+| `pr-title.yml` | PR | Titre structuré (docs/VERSIONING.md) |
+| `trivy.yml` | push, PR, hebdomadaire | Analyse de sécurité |
+| Autres (`lore-city-services`, `assets-trees`, `decor-assets`, `audio-gen`, `skill-icons`, `graphify`) | inchangés (déjà filtrés par chemins) | |
+
+## 2. Détection du périmètre
+
+`.github/scripts/detect-changes.sh` compare le commit au précédent (push) ou à la
+base de la PR, et produit :
+
+| Indicateur | Fichiers |
+|---|---|
+| `build` | tout sauf `docs/`, `*.md`, `tickets/`, `web-portal/`, `legacy/`, `tools/lore/` et les workflows non liés au build |
+| `common` | `src/shared/`, CMake, `CMakePresets.json`, `vcpkg.json`, `cmake/`, `external/`, workflows de build, `.github/scripts/` → client + éditeur + serveur |
+| `client` | `src/client/`, `src/launcher/`, `game/data/`, `config.json`, `config/`, compilation des shaders |
+| `editor` | `src/world_editor/`, `src/client/`, `tools/zone_builder/`, `tools/world_gen/` |
+| `server` | `src/masterd/`, `src/shardd/`, `sql/`, `deploy/`, `scripts/`, `config*`, outils serveur, `tools/release/` |
+| `world` | `tools/world_gen/`, `tools/zone_builder/`, `src/shared/{world,core,routine}/`, `src/client/world/terrain/`, `game/data/{world,buildings,meshes/props}/` |
+| `data` | `game/data/` |
+
+En cas de doute (déclenchement manuel, nouvelle branche, historique illisible) :
+tout est reconstruit.
+
+Conséquences :
+
+| Changement | Linux | Windows |
+|---|---|---|
+| Docs, portail, lore HTML | rien (vert immédiat) | rien |
+| Lore → `world_master.json` | générateur seul (≈ 40 fichiers, sans moteur) + génération + contrôles | client (données) |
+| Client seul | compilation (ccache) + ctest | client + éditeur |
+| Serveur seul | compilation + ctest + monde + bundle | serveur |
+| `src/shared/` | tout | tout |
+| Push sur main | compilation + monde + bundle + couche monde | selon périmètre |
+
+Une modification de `src/shared/core/Log.h` (incluse par 552 fichiers) recompile
+toujours presque tout : le découpage d'`engine_core` a été refusé (décision Q10).
+
+## 3. Caches
+
+- **vcpkg** : épinglé sur le même commit sous Linux et Windows
+  (`VCPKG_COMMIT`) ; archives binaires en cache (Linux : nouveau ; Windows : clé
+  incluant le commit).
+- **ccache** (Linux) et **sccache** (Windows, un cache par job, 1,5 Go) : seuls les
+  fichiers dont la source ou un en-tête inclus change sont recompilés.
+- Windows passe du générateur Visual Studio au preset **`windows-ninja-release`**
+  (Ninja + MSVC, condition de sccache). Avec sccache, la CMake compile en `/Z7`
+  au lieu de `/Zi` (le `.pdb` final reste produit par le linker).
+- Cache GitHub : 10 Go gratuits par dépôt, éviction des entrées les moins
+  récemment utilisées ; les 22 Go du monde ne peuvent pas y tenir (d'où la couche
+  monde du launcher, dédupliquée par empreinte).
+
+## 4. Contrôles requis (protection de main)
+
+`build-linux` et `build-windows` rendent **toujours** un statut : le job
+`build-linux` s'exécute à chaque fois (étapes conditionnelles), l'agrégateur
+`build-windows` est vert si chaque job a réussi ou a été ignoré faute de
+changement. Les noms ne doivent pas changer.
+
+Une PR `develop → main` n'est pas recompilée (son commit a déjà été compilé par le
+push sur develop, décision N11). Sur une PR, un nouveau push annule le build en cours.
+
+## 5. Ce qui n'a pas été fait (et pourquoi)
+
+- **Option `LCDLLN_BUILD_TESTS`** : les jobs Windows ne compilent déjà que des
+  cibles nommées (les ~120 tests ne sont jamais construits sous Windows) ; envelopper
+  les ~120 blocs de tests de la CMake n'aurait réduit que la configuration, pour un
+  risque de régression non nul.
+- **Runner auto-hébergé** (Q9) et **découpage d'`engine_core`** (Q10) : refusés.
+
+## 6. Mesurer
+
+Comparer dans l'onglet Actions la durée d'un run avant / après ; les étapes
+« Build » affichent les statistiques ccache / sccache (taux de réussite du cache).

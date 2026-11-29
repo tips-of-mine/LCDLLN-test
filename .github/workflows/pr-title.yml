@@ -1,0 +1,27 @@
+# Titre de PR structuré (LAUNCHER.8, docs/VERSIONING.md) :
+#   « [MAJ] Domaine : description »  — [MAJ] facultatif (force une mise à jour importante)
+# Domaines (liste fermée, tools/release/publish.py) :
+#   visibles des joueurs : Carte, Monde, Combat, Classes, Quêtes, PNJ, Interface, Son,
+#                          Graphismes, Performance, Portail, Assets
+#   internes             : Serveur, Client, Éditeur, Refacto, CI, Docs, Outils
+# Le titre devient le message du commit fusionné : il alimente automatiquement les
+# notes de version, le journal du portail et les actualités du launcher.
+name: Titre de PR
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Contrôle du titre
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: python3 tools/release/publish.py check-title "$TITLE"

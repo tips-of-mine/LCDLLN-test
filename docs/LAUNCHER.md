@@ -1,0 +1,227 @@
+# Launcher et mises à jour du client
+
+Référence du launcher Windows (`lcdlln_launcher.exe`), du stockage de mise à jour
+et de la chaîne de publication. Décisions du propriétaire du 28/11/2026
+(analyse « Atelier LCDLLN », lots LAUNCHER.1 à LAUNCHER.21).
+
+Voir aussi : [VERSIONING.md](VERSIONING.md) (numéros de version, titres de PR,
+journal) et [CI.md](CI.md) (CI par périmètre).
+
+## 1. Vue d'ensemble
+
+```
+ Build Windows (job client)          Build Linux (push sur main)
+   lcdlln.exe, DLL, config,            génération du monde (une fois)
+   game/data versionné, SPIR-V          └─ publish.py layer → couche « monde »
+   lcdlln_launcher.exe                       (objets nouveaux seulement)
+        │ artefact windows-client-<sha>          │ layer-gen-<sha>.tsv
+        └──────────────┬─────────────────────────┘
+                       ▼
+         release-client.yml (les deux builds au vert)
+           publish.py release : couches binaires + données + monde + version,
+           launcher, version AAAA.MM.U.C, journal, canal TEST signé
+                       │
+                       ▼  (manuel) release-live.yml : publish.py promote
+                 canal LIVE signé (même manifeste, aucune recompilation)
+
+ Joueur : lcdlln_launcher.exe
+   1. canal signé (channel.txt + .sig) → vérification ECDSA P-256
+   2. launcher différent du publié → il se met à jour et redémarre
+   3. manifeste (empreinte contrôlée) → analyse de l'installation
+   4. « Mettre à jour » → ne télécharge que les objets qui ont changé
+   5. « Jouer » → lcdlln.exe --launcher-channel=<live|test>
+```
+
+Principes :
+
+- **Autonomie** : rien de tiers dans ce qui est livré au joueur. Le launcher
+  n'utilise que des API Windows (WinHTTP pour le HTTPS, CNG pour la signature,
+  Direct3D 11 pour l'affichage) et Dear ImGui, déjà utilisée par le jeu. SHA-256
+  et compression sont écrits dans le projet (`src/launcher/core`).
+- **Hébergement** : GitHub Releases du dépôt `tips-of-mine/LCDLLN-test`
+  (option CMake `LCDLLN_RELEASE_REPO` et variable `channel_base_url` de
+  `launcher.ini` pour un futur dépôt de distribution). Aucun fichier client sur
+  SLDOKP03. Les releases n'ont ni limite de volume total ni limite de bande
+  passante ; chaque fichier fait moins de 2 Gio, 1 000 fichiers au plus par release.
+- **Seul le fichier de canal est signé** : il contient l'empreinte du manifeste,
+  qui contient l'empreinte de chaque fichier. Un fichier altéré n'est jamais écrit.
+
+## 2. Composants du dépôt
+
+| Chemin | Rôle |
+|---|---|
+| `src/launcher/core/` | Cœur portable, testé sous Linux : `Sha256`, `Codec`, `Formats`, `UpdatePlan`, `Installer` |
+| `src/launcher/core/tests/LauncherCoreTests.cpp` | Tests ctest `launcher_core_tests` (vecteurs SHA-256, codecs, données corrompues, formats, plan, installation complète puis mise à jour, réparation, échec réseau) |
+| `src/launcher/win/` | Windows : `HttpClientWin` (WinHTTP, requêtes partielles, redirections), `CryptoWin` (CNG), `LauncherApp` (logique), `Main.cpp` (fenêtre sans cadre + interface) |
+| `src/launcher/CMakeLists.txt` | Cibles `launcher_core`, `launcher_core_tests`, `lcdlln_launcher` (Windows) ; aucune dépendance à `engine_core` |
+| `tools/release/ReleaseTool.cpp` | `lcdlln_release` : `pack`, `verify`, `extract`, `hash` (CI uniquement) |
+| `tools/release/publish.py` | Orchestration CI : `layer`, `release`, `promote`, `check-title`, `selftest` |
+| `tools/release/standalone/` | Construction autonome de `lcdlln_release` (sans vcpkg) |
+| `src/shared/network/ClientBuildInfo.h` | Identité du build envoyée au Master (`version.txt` + canal) |
+| `web-portal/app/api/server-status/` | Statut serveur public (`online` / `offline` / `maintenance`) |
+| `web-portal/lib/releaseJournal.ts` | Lecture du journal des versions (accueil, roadmap) |
+
+## 3. Releases GitHub utilisées
+
+Toutes sont des « prereleases » créées automatiquement. **Ne pas les supprimer** :
+les manifestes référencent les paquets des versions précédentes (seuls les objets
+nouveaux sont publiés). Consolidation prévue à chaque version majeure (décision N7).
+
+| Tag | Contenu |
+|---|---|
+| `store-001`, `store-002`… | Paquets d'objets `*.pack` (≤ 1,9 Gio) et manifestes `manifest-<build>.tsv`. Nouvelle release à 900 fichiers. |
+| `lcdlln-layers` | `layer-gen-<sha>.tsv` : couche monde publiée par Build Linux |
+| `lcdlln-state` | `state.json` (dernière version, marqueurs, launcher, 5 dernières notes), `channel-build-<n>.json` (modèles de canal), `lcdlln_launcher-L<n>.exe` |
+| `channel-test` | `channel.txt`, `channel.txt.sig` |
+| `channel-live` | `channel.txt`, `channel.txt.sig`, `lcdlln_launcher.exe` (lien de téléchargement du portail) |
+| `journal` | `journal-index.json`, `journal-AAAA-MM.json`, `journal-latest.json` |
+
+## 4. Formats
+
+### 4.1 Fichier de canal (`channel.txt`, signé)
+
+Texte UTF-8, une clé `cle=valeur` par ligne, première ligne `#lcdlln-channel 1`.
+**Format figé** (`format=1`) : un ancien launcher sait toujours se mettre à jour.
+Les clés inconnues sont ignorées.
+
+| Clé | Contenu |
+|---|---|
+| `format` | `1` |
+| `channel` | `live` ou `test` |
+| `version`, `build`, `commit`, `published` | Version publiée |
+| `manifest_url`, `manifest_sha256`, `manifest_size` | Manifeste et son empreinte |
+| `launcher_build`, `launcher_sha256`, `launcher_size` | Launcher publié |
+| `launcher_pack_url`, `launcher_offset`, `launcher_csize`, `launcher_codec` | Emplacement de l'objet launcher |
+| `status_url` | Statut serveur (portail) |
+| `news` (≤ 5, répétable) | `version|date|domaine|texte` |
+
+Signature `channel.txt.sig` : ECDSA P-256 sur SHA-256, encodage DER
+(`openssl dgst -sha256 -sign`). Le launcher la convertit en r‖s
+(`EcdsaDerToRaw`) pour `BCryptVerifySignature`.
+
+### 4.2 Manifeste (`manifest-<build>.tsv`)
+
+En-têtes `#lcdlln-manifest 1`, `#base_url <préfixe>`, `#version`, `#build`, puis
+une ligne par fichier, colonnes séparées par des tabulations :
+
+`chemin  taille  sha256  paquet  offset  taille_compressée  codec  drapeaux`
+
+- `chemin` : relatif à la racine d'installation, séparateur `/`, jamais `..`,
+  absolu ni `\` (refusé à l'analyse : `IsSafeRelativePath`).
+- `paquet` : relatif à `base_url` (`store-001/data-1a2b3c4d5e6f-0.pack`).
+- drapeaux : `b` binaires, `d` données versionnées, `g` monde généré, `v`
+  version.txt (couche d'origine), `c` configuration (modifications locales du
+  joueur conservées : `config.json`, `config/server.ini`).
+
+### 4.3 État local (`launcher_state.tsv`)
+
+`#lcdlln-state 1` puis `chemin  taille  date  sha256  drapeaux`. Simple cache : un
+fichier dont la taille et la date n'ont pas bougé depuis l'installation n'est pas
+re-haché. « Vérifier et réparer » ignore ce cache.
+
+### 4.4 Codecs (`src/launcher/core/Codec.h`)
+
+| Id | Nom | Usage | Format |
+|---|---|---|---|
+| 0 | Stored | Incompressible | octets bruts |
+| 1 | Lz | Binaires structurés | suite de jetons : `varint L`, `L` littéraux, puis (si la sortie n'est pas complète) `varint (longueur-4)`, `varint distance` ; fenêtre 256 Kio |
+| 2 | Huffman | Masques, cartes | blocs de 256 Kio : mode `0` brut, `2` + octet (bloc uniforme), `1` + 128 octets de longueurs (4 bits/symbole, ≤ 15) + `u32` taille + flux de bits (codes canoniques, poids faible d'abord) |
+| 3 | Delta16Huffman | Heightmaps `.r16h` | différence entre valeurs 16 bits voisines, puis Huffman |
+
+`lcdlln_release pack` essaie les codecs adaptés et garde le plus petit. Mesure sur
+données synthétiques : heightmap divisée par 3,2 (gzip : 1,6 sur les vraies). Le
+décodeur vérifie toutes les bornes (inégalité de Kraft, longueurs, distances) :
+un objet corrompu échoue proprement, et le SHA-256 du fichier tranche toujours.
+
+## 5. Fichiers jamais livrés au joueur
+
+Lus seulement par le serveur (vérifié dans `src/client` et `src/shared`) :
+`secret_places.json`, `spawners.json`, `passages.json`, `sea_lines.json`,
+`portals.json`, `gathering_nodes.json`. Liste unique dans
+`tools/release/publish.py` (`SERVER_ONLY`) et `.github/scripts/package-windows.ps1`
+(`$ServerOnlyFiles`) — **à tenir alignées**. `publish.py` échoue si l'un d'eux
+apparaît dans une couche.
+
+## 6. Comportement du launcher
+
+- Fenêtre sans cadre Windows ; la bande de titre déplace la fenêtre ; palette
+  `or_royal` du jeu ; police Segoe UI du système ; DPI respecté.
+- Panneau gauche : 5 dernières modifications visibles par les joueurs (mêmes
+  entrées que l'accueil du portail). Panneau droit : version installée / publiée,
+  statut serveur (pastille), build du launcher.
+- Installation dans le dossier du launcher, affiché dans l'interface avec un rappel avant la première installation (`launcher.ini`, `launcher_state.tsv`,
+  `version.txt` à côté de `lcdlln.exe`).
+- Téléchargement : objets regroupés en plages (trou ≤ 1 Mio, plage ≤ 64 Mio),
+  4 requêtes simultanées, limite de débit réglable ; chaque fichier est écrit en
+  `.lcdlln-new`, vérifié, puis tous sont renommés à la fin (aucun fichier à moitié
+  écrit) ; reprise après coupure ; contrôle de l'espace disque (+ 1 Go de marge).
+- Mise à jour du launcher : si son SHA-256 diffère du publié, il télécharge le
+  nouveau, se renomme en `.old`, installe le nouveau et redémarre avant de
+  toucher au jeu. `--no-self-update` pour un launcher de développement. Le
+  launcher n'est republié que si `src/launcher/` change (binaire non reproductible).
+- Paramètres : canal (Live / Test), limite de débit, fermeture au lancement du
+  jeu, « Vérifier et réparer ».
+- Hors ligne : si le canal est injoignable, le jeu installé reste jouable.
+
+## 7. Compatibilité client / serveur (LAUNCHER.19)
+
+- `AUTH_REQUEST` porte un bloc optionnel de 7 octets : `u32 client_build`,
+  `u16 protocol_version` (`kProtocolVersion`), `u8 channel` (0 inconnu, 1 live,
+  2 test). Un ancien Master l'ignore ; un ancien client (sans bloc) est accepté.
+- Le Master refuse, après vérification du mot de passe :
+  - `CLIENT_OUTDATED` (105) si `protocol_version` ≠ son `kProtocolVersion` ;
+  - `CHANNEL_RESTRICTED` (106) si le canal est `test` et le compte sous
+    GameMaster (barrière d'usage : le canal est déclaré par le client).
+- `version_gate` de `AUTH_RESPONSE` vaut désormais `kProtocolVersion` du serveur.
+- Le client lit `version.txt` (écrit par la publication) et le canal passé par le
+  launcher (`--launcher-channel=`), puis affiche un message dédié
+  (`auth.error.client_outdated`, `auth.error.channel_restricted`).
+- **Conséquence** : tout changement de `kProtocolVersion` impose le redéploiement
+  du serveur en même temps que la publication du client (règle CLAUDE.md).
+
+## 8. Mise en service (à faire une fois)
+
+Sans clé, tout compile et la CI reste verte, mais rien n'est publié (avertissement
+dans les journaux) et le launcher affiche « Launcher de développement ».
+
+1. **Créer la clé de signature** (PowerShell, OpenSSL fourni avec Git for Windows ;
+   n'affiche rien de secret) :
+
+   ```powershell
+   & "C:\Program Files\Git\usr\bin\openssl.exe" ecparam -name prime256v1 -genkey -noout -out "$env:USERPROFILE\lcdlln_release_signing.pem"
+   ```
+
+   Conserver une copie de ce fichier dans le coffre (Vault / OpenBao) : **perdre la
+   clé impose de redistribuer le launcher** (la clé publique y est compilée).
+
+2. **L'enregistrer comme secret du dépôt** : GitHub → *Settings → Secrets and
+   variables → Actions → New repository secret*, nom
+   `LCDLLN_RELEASE_SIGNING_KEY`, valeur = contenu complet du fichier `.pem`.
+   (Avec GitHub CLI : `Get-Content "$env:USERPROFILE\lcdlln_release_signing.pem" -Raw | gh secret set LCDLLN_RELEASE_SIGNING_KEY -R tips-of-mine/LCDLLN-test`.)
+
+3. *(Facultatif)* variable de dépôt `LCDLLN_STATUS_URL` si le portail n'est pas
+   `https://lcdlln-portal.tips-of-mine.com` (défaut :
+   `https://lcdlln-portal.tips-of-mine.com/api/server-status`).
+
+4. Pousser sur main (ou relancer *Build Windows* puis *Build Linux* via « Run
+   workflow ») : la première publication envoie tout (≈ 18 à 21 Go compressés) ;
+   les suivantes, seulement ce qui change.
+
+5. Portail : redéployer (nouvelles routes) ; variable `LCDLLN_MAINTENANCE=1`
+   pendant une maintenance (voir `web-portal/README.md`).
+
+6. Live : *Actions → Release client (live) → Run workflow* (build vide = dernier
+   build test). Le lien « Télécharger le jeu » du portail pointe alors sur
+   `channel-live/lcdlln_launcher.exe`.
+
+## 9. Dépannage
+
+| Symptôme | Cause probable |
+|---|---|
+| « Launcher de développement : clé de signature absente » | Secret absent au moment du build Windows |
+| « Fichier de mise à jour refusé (signature invalide) » | Clé de signature changée : redistribuer le launcher |
+| « Serveur de mise à jour injoignable » | Pas de réseau, proxy, ou canal jamais publié |
+| « remplacement impossible (jeu ouvert ?) » | Fermer le jeu puis « Réessayer » |
+| Release client (test) : « aucune couche monde disponible » | Première publication sans génération : relancer Build Linux sur main |
+| Release client (test) : « première publication sans artefact client » | Relancer Build Windows sur main |
+| Message « client n'est plus à jour » en jeu | Protocole changé : relancer le launcher (et vérifier que le serveur est redéployé) |

@@ -38,31 +38,30 @@ namespace lcdlln::launcher
 		// haute du hachage, la mieux mélangée par le décalage.
 		constexpr uint64_t kMaskStrict = ((1ull << 22) - 1) << 40;
 		constexpr uint64_t kMaskLoose = ((1ull << 18) - 1) << 40;
+	}
 
-		/// Longueur du prochain bloc commençant en \p data (\p size octets restants).
-		size_t NextCut(const uint8_t* data, size_t size)
+	size_t CdcNextCut(const uint8_t* data, size_t size)
+	{
+		if (size <= kCdcMinSize)
+			return size;
+		const auto& gear = GearTable();
+		const size_t limit = std::min(size, kCdcMaxSize);
+		const size_t normal = std::min(limit, kCdcAvgSize);
+		uint64_t hash = 0;
+		size_t i = kCdcMinSize;
+		for (; i < normal; ++i)
 		{
-			if (size <= kCdcMinSize)
-				return size;
-			const auto& gear = GearTable();
-			const size_t limit = std::min(size, kCdcMaxSize);
-			const size_t normal = std::min(limit, kCdcAvgSize);
-			uint64_t hash = 0;
-			size_t i = kCdcMinSize;
-			for (; i < normal; ++i)
-			{
-				hash = (hash << 1) + gear[data[i]];
-				if ((hash & kMaskStrict) == 0)
-					return i + 1;
-			}
-			for (; i < limit; ++i)
-			{
-				hash = (hash << 1) + gear[data[i]];
-				if ((hash & kMaskLoose) == 0)
-					return i + 1;
-			}
-			return limit;
+			hash = (hash << 1) + gear[data[i]];
+			if ((hash & kMaskStrict) == 0)
+				return i + 1;
 		}
+		for (; i < limit; ++i)
+		{
+			hash = (hash << 1) + gear[data[i]];
+			if ((hash & kMaskLoose) == 0)
+				return i + 1;
+		}
+		return limit;
 	}
 
 	std::vector<ChunkSpan> CdcChunks(const uint8_t* data, size_t size)
@@ -71,7 +70,7 @@ namespace lcdlln::launcher
 		size_t pos = 0;
 		while (pos < size)
 		{
-			const size_t len = NextCut(data + pos, size - pos);
+			const size_t len = CdcNextCut(data + pos, size - pos);
 			out.push_back({ pos, len });
 			pos += len;
 		}

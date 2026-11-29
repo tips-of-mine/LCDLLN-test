@@ -574,7 +574,7 @@ static void TestInstallerBlocks()
 		o.write(reinterpret_cast<const char*>(p.bytes.data()), static_cast<std::streamsize>(p.bytes.size()));
 	};
 
-	const std::string meshV1 = NoiseBytes(6u << 20, 11);  // découpage par le contenu
+	const std::string meshV1 = NoiseBytes(18u << 20, 11); // découpage par le contenu (plus grand que la fenêtre de lecture)
 	std::string heightV1 = NoiseBytes(5u << 20, 12);      // découpage fixe (raster)
 	std::map<std::string, BlockRef> known;
 	LocalPack p1;
@@ -602,7 +602,7 @@ static void TestInstallerBlocks()
 
 	// v2 : insertion au milieu du maillage, retouche en place du raster.
 	std::string meshV2 = meshV1;
-	meshV2.insert(3u << 20, "nouveau");
+	meshV2.insert(13u << 20, "nouveau"); // au-delà de la première fenêtre de 8 Mio
 	std::string heightV2 = heightV1;
 	for (size_t i = 0; i < 1000; ++i)
 		heightV2[(2u << 20) + 17 + i] ^= 0x5A;

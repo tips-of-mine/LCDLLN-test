@@ -5,6 +5,7 @@
 #include "src/launcher/core/Codec.h"
 #include "src/launcher/core/Sha256.h"
 
+#include <algorithm>
 #include <chrono>
 #include <fstream>
 #include <iterator>
@@ -47,21 +48,6 @@ namespace lcdlln::launcher
 				return false;
 			}
 			return true;
-		}
-
-		/// Lit un fichier entier. \return false si illisible.
-		bool ReadWhole(const fs::path& p, std::vector<uint8_t>& out)
-		{
-			std::ifstream in(p, std::ios::binary);
-			if (!in)
-				return false;
-			in.seekg(0, std::ios::end);
-			const std::streamoff size = in.tellg();
-			if (size < 0)
-				return false;
-			in.seekg(0, std::ios::beg);
-			out.resize(static_cast<size_t>(size));
-			return size == 0 || static_cast<bool>(in.read(reinterpret_cast<char*>(out.data()), size));
 		}
 
 		/// Chemin d'un fichier du manifeste sous la racine (séparateurs du système).
@@ -227,18 +213,69 @@ namespace lcdlln::launcher
 		constexpr uint64_t kMaxRange = 64u << 20; // taille maximale d'une plage (mémoire)
 
 		// Ancienne version locale : source des blocs inchangés (absente = installation neuve).
+		// Lue par morceaux (mémoire bornée à quelques Mio par fil, quelle que soit sa taille).
 		const fs::path target = Under(m_root, entry.path);
-		std::vector<uint8_t> old;
+		std::ifstream old;
+		uint64_t oldSize = 0;
 		{
 			std::error_code ec;
-			if (fs::is_regular_file(target, ec) && !ReadWhole(target, old))
-				old.clear();
+			if (fs::is_regular_file(target, ec))
+			{
+				oldSize = fs::file_size(target, ec);
+				if (ec)
+					oldSize = 0;
+				else
+					old.open(target, std::ios::binary);
+			}
 		}
+		// Lit [offset, offset + size) de l'ancienne version. \return false si illisible.
+		auto readOld = [&](uint64_t offset, uint64_t size, std::vector<uint8_t>& out) {
+			out.resize(static_cast<size_t>(size));
+			old.clear();
+			old.seekg(static_cast<std::streamoff>(offset));
+			return size == 0 || static_cast<bool>(old.read(reinterpret_cast<char*>(out.data()), static_cast<std::streamsize>(size)));
+		};
+		// Blocs CDC de l'ancienne version (empreinte → portion), calculés sur une fenêtre
+		// glissante : CdcNextCut ne lit jamais plus de kCdcMaxSize octets.
 		std::unordered_map<std::string, ChunkSpan> cdcIndex;
-		if (!old.empty())
+		if (old && oldSize > 0)
 		{
-			for (const ChunkSpan& span : CdcChunks(old.data(), old.size()))
-				cdcIndex.emplace(Sha256Hex(old.data() + span.offset, span.size), span);
+			std::vector<uint8_t> window;
+			size_t start = 0;         // début du bloc courant dans la fenêtre
+			uint64_t windowBase = 0;  // position dans le fichier de window[0]
+			uint64_t readPos = 0;
+			old.seekg(0);
+			while (true)
+			{
+				if (stop)
+				{
+					error = "mise à jour interrompue";
+					return false;
+				}
+				// Remplissage : au moins kCdcMaxSize octets disponibles, ou la fin du fichier.
+				if (window.size() - start < kCdcMaxSize && readPos < oldSize)
+				{
+					window.erase(window.begin(), window.begin() + static_cast<std::ptrdiff_t>(start));
+					windowBase += start;
+					start = 0;
+					const size_t want = static_cast<size_t>(std::min<uint64_t>(2 * kCdcMaxSize - window.size(), oldSize - readPos));
+					const size_t have = window.size();
+					window.resize(have + want);
+					if (!old.read(reinterpret_cast<char*>(window.data() + have), static_cast<std::streamsize>(want)))
+					{
+						cdcIndex.clear(); // fichier illisible : aucun bloc local réutilisé
+						break;
+					}
+					readPos += want;
+				}
+				const size_t avail = window.size() - start;
+				if (avail == 0)
+					break;
+				const size_t len = CdcNextCut(window.data() + start, avail);
+				cdcIndex.emplace(Sha256Hex(window.data() + start, len),
+					ChunkSpan{ static_cast<size_t>(windowBase + start), len });
+				start += len;
+			}
 		}
 
 		// Origine de chaque bloc : ancienne version locale, ou plage à télécharger.
@@ -252,6 +289,7 @@ namespace lcdlln::launcher
 		std::vector<std::optional<ChunkSpan>> local(blocks.size());
 		std::vector<size_t> rangeOf(blocks.size(), kNone);
 		std::vector<Plan> plans;
+		std::vector<uint8_t> scratch;
 		uint64_t pos = 0;
 		for (size_t i = 0; i < blocks.size(); ++i)
 		{
@@ -259,7 +297,8 @@ namespace lcdlln::launcher
 			const auto it = cdcIndex.find(b.sha256);
 			if (it != cdcIndex.end() && it->second.size == b.size)
 				local[i] = it->second;
-			else if (pos + b.size <= old.size() && Sha256Hex(old.data() + pos, static_cast<size_t>(b.size)) == b.sha256)
+			else if (old && pos + b.size <= oldSize && readOld(pos, b.size, scratch)
+				&& Sha256Hex(scratch.data(), scratch.size()) == b.sha256)
 				local[i] = ChunkSpan{ static_cast<size_t>(pos), static_cast<size_t>(b.size) };
 			pos += b.size;
 			if (local[i])
@@ -303,7 +342,12 @@ namespace lcdlln::launcher
 			const uint8_t* data = nullptr;
 			if (local[i])
 			{
-				data = old.data() + local[i]->offset;
+				if (!readOld(local[i]->offset, local[i]->size, scratch))
+				{
+					error = "lecture impossible : " + PathText(target);
+					return false;
+				}
+				data = scratch.data();
 			}
 			else
 			{

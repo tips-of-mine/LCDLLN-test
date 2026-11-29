@@ -43,6 +43,12 @@ namespace lcdlln::launcher
 		size_t size = 0;
 	};
 
+	/// Longueur du premier bloc CDC d'un tampon de \p size octets. Ne lit que les
+	/// min(size, kCdcMaxSize) premiers octets : un appelant qui lit un fichier par
+	/// morceaux obtient les mêmes blocs que CdcChunks tant qu'il fournit au moins
+	/// kCdcMaxSize octets (ou tout le reste du fichier).
+	size_t CdcNextCut(const uint8_t* data, size_t size);
+
 	/// Découpe \p size octets par le contenu (CDC). Les blocs couvrent tout le
 	/// tampon, dans l'ordre ; seul le dernier peut être plus petit que kCdcMinSize.
 	std::vector<ChunkSpan> CdcChunks(const uint8_t* data, size_t size);

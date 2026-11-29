@@ -346,7 +346,7 @@ jobs:
         if: steps.plan.outputs.gen == 'true'
         run: |
           set -euo pipefail
-          KEY=$(bash .github/scripts/world-key.sh)
+          KEY=$(bash .github/scripts/world-key.sh build/linux-x64-release)
           echo "key=$KEY" >> "$GITHUB_OUTPUT"
           echo "[monde] empreinte des entrées : $KEY"
 
@@ -358,17 +358,21 @@ jobs:
           path: |
             build/world-cache
             build/portal-maps
-          key: world-${{ steps.worldkey.outputs.key }}
+          # Clé exacte jamais trouvée : on prend l'entrée la plus récente de cette
+          # empreinte (préfixe). Une régénération forcée (regen_world) enregistre une
+          # entrée plus récente, qui remplace alors l'ancienne (entrées immuables).
+          key: world-${{ steps.worldkey.outputs.key }}-restore-${{ github.run_id }}
+          restore-keys: world-${{ steps.worldkey.outputs.key }}-
 
       - name: Réinstaller le monde en cache
-        if: steps.worldcache.outputs.cache-hit == 'true'
+        if: steps.worldcache.outputs.cache-matched-key != ''
         run: |
           set -euo pipefail
           tar -xf build/world-cache/world.tar -C "$GITHUB_WORKSPACE"
           echo "[monde] sorties reprises du commit $(cat build/world-cache/gen-sha.txt) (aucune génération)"
 
       - name: Générer les mondes « royaumes » et « enfers » (tools/world_gen)
-        if: steps.plan.outputs.gen == 'true' && steps.worldcache.outputs.cache-hit != 'true'
+        if: steps.plan.outputs.gen == 'true' && steps.worldcache.outputs.cache-matched-key == ''
         run: |
           set -euo pipefail
           GEN=$(find "$GITHUB_WORKSPACE/build/linux-x64-release/pkg" -type f -name lcdlln_world_gen -print -quit)
@@ -425,7 +429,7 @@ jobs:
       # main, comme release-client.yml qui accepte les deux). Seuls les
       # objets absents de la version publiée sont compressés et envoyés (docs/LAUNCHER.md).
       - name: Publier la couche monde (launcher)
-        if: steps.plan.outputs.publish == 'true' && steps.worldcache.outputs.cache-hit != 'true'
+        if: steps.plan.outputs.publish == 'true' && steps.worldcache.outputs.cache-matched-key == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -436,7 +440,7 @@ jobs:
 
       # Monde restauré : la couche du commit qui l'a généré est reprise telle quelle.
       - name: Reprendre la couche monde (launcher)
-        if: steps.plan.outputs.publish == 'true' && steps.worldcache.outputs.cache-hit == 'true'
+        if: steps.plan.outputs.publish == 'true' && steps.worldcache.outputs.cache-matched-key != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -450,7 +454,7 @@ jobs:
       # couche publiée, et les PR n'évincent pas les caches de main (10 Go par dépôt).
       - name: Préparer le monde pour le cache
         id: worldsave
-        if: steps.plan.outputs.publish == 'true' && steps.worldcache.outputs.cache-hit != 'true'
+        if: steps.plan.outputs.publish == 'true' && steps.worldcache.outputs.cache-matched-key == ''
         run: |
           set -euo pipefail
           mkdir -p build/world-cache
@@ -468,7 +472,7 @@ jobs:
           path: |
             build/world-cache
             build/portal-maps
-          key: world-${{ steps.worldkey.outputs.key }}
+          key: world-${{ steps.worldkey.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Copie automatique sql/schema.sql + sql/migrations/ → deploy/docker/sql/ (Docker + MigrationRunner).
       # Réalisée dans pack-linux-docker-bundle.sh via scripts/sync-db-to-docker-deploy.sh (pas de copie manuelle en CI).

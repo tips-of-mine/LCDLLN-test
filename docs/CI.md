@@ -63,10 +63,16 @@ toujours presque tout : le découpage d'`engine_core` a été refusé (décision
   récemment utilisées ; les 22 Go du monde ne peuvent pas y tenir (d'où la couche
   monde du launcher, dédupliquée par empreinte).
 - **Monde en cache** : le générateur est déterministe, ses sorties ne dépendent
-  que de ses entrées. `.github/scripts/world-key.sh` calcule leur empreinte
-  (sources du générateur et de ce qu'il compile, données lues, version du
-  compilateur ; fichiers suivis au commit courant). Si un monde de même empreinte
-  a déjà été généré sur main :
+  que de ses entrées. `.github/scripts/world-key.sh` calcule leur empreinte :
+  - le code réellement compilé dans `lcdlln_world_gen` (sources et en-têtes relevés
+    par le compilateur, `ninja -t deps`), ses options de compilation et la version
+    du compilateur ;
+  - les données : tout `game/data` suivi, sauf les dossiers que le générateur ne
+    lit jamais (`DENY` : icônes, interface, sons d'interface, traductions…), plus
+    tout fichier cité par un `world_master.json`. Si le code du générateur cite un
+    dossier de `DENY`, le calcul échoue (garde-fou).
+
+  Si un monde de même empreinte a déjà été généré sur main :
   - Build Linux restaure ses sorties (sans les rasters de terrain, inutiles au
     bundle Docker) au lieu de les régénérer (≈ 2 h 30 de gagnées) ;
   - `publish.py layer-alias` reprend la couche monde du launcher du commit qui
@@ -75,9 +81,11 @@ toujours presque tout : le découpage d'`engine_core` a été refusé (décision
   Le cache n'est écrit que sur main, après la publication de la couche monde :
   un monde en cache a toujours sa couche publiée, et les PR n'évincent pas les
   caches de main. Sur une PR ou develop, le cache de main est lu. Pour forcer une
-  régénération : *Actions → Build Linux → Run workflow*, case « regen_world ».
-  Toute nouvelle entrée du générateur doit être ajoutée à `world-key.sh` **et** au
-  périmètre `world` de `detect-changes.sh`.
+  régénération : *Actions → Build Linux → Run workflow*, case « regen_world » ; le
+  monde régénéré est enregistré sous une entrée plus récente, qui remplace
+  l'ancienne (la restauration prend la plus récente de l'empreinte).
+  Un nouveau dossier de données lu par le générateur doit être retiré de `DENY`
+  dans `world-key.sh` (le garde-fou le signale s'il est cité dans le code).
 
 ## 4. Contrôles requis (protection de main)
 

@@ -532,7 +532,7 @@ Les clés utilisées dans les écrans auth commencent par `auth.`, `common.`, `l
 | `.github/workflows/release-client.yml` / `release-live.yml` | Publication du client sur les canaux test (auto) / live (manuel) — [`docs/LAUNCHER.md`](docs/LAUNCHER.md). |
 | `.github/workflows/pr-title.yml` | Titre de PR structuré `[MAJ] Domaine : description` — [`docs/VERSIONING.md`](docs/VERSIONING.md). |
 | `.github/scripts/detect-changes.sh` | Détection du périmètre d'un push / d'une PR (CI par périmètre). |
-| `src/launcher/` | **Launcher / patcher** : cœur portable (`core/` : SHA-256, codecs, manifeste, plan, installeur, testé sous Linux) + exécutable Windows `lcdlln_launcher.exe` (`win/` : WinHTTP, CNG, ImGui + D3D11). |
+| `src/launcher/` | **Launcher / patcher** : cœur portable (`core/` : SHA-256, codecs, découpage en blocs, manifeste et recettes, plan, installeur par fichiers ou par blocs, testé sous Linux) + exécutable Windows `lcdlln_launcher.exe` (`win/` : WinHTTP, CNG, ImGui + D3D11). |
 | `tools/release/` | `lcdlln_release` (stockage par empreinte) + `publish.py` (versions `AAAA.MM.U.C`, journal, canaux signés). |
 | `.gitea/workflows/build-test-linux.yml` | Tests Linux sur Gitea. |
 | `cmake/LCDLLNHelpers.cmake` | Helpers CMake réutilisables (`lcdlln_add_simple_test()`). Parité [cmangos-tbc/cmake/](https://github.com/cmangos/mangos-tbc/tree/master/cmake). |

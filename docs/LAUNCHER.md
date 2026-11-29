@@ -28,7 +28,8 @@ journal) et [CI.md](CI.md) (CI par périmètre).
    1. canal signé (channel.txt + .sig) → vérification ECDSA P-256
    2. launcher différent du publié → il se met à jour et redémarre
    3. manifeste (empreinte contrôlée) → analyse de l'installation
-   4. « Mettre à jour » → ne télécharge que les objets qui ont changé
+   4. « Mettre à jour » → ne télécharge que les objets qui ont changé ; pour un
+      gros fichier publié par blocs, seulement les blocs modifiés (§4.5)
    5. « Jouer » → lcdlln.exe --launcher-channel=<live|test>
 ```
 
@@ -50,8 +51,8 @@ Principes :
 
 | Chemin | Rôle |
 |---|---|
-| `src/launcher/core/` | Cœur portable, testé sous Linux : `Sha256`, `Codec`, `Formats`, `UpdatePlan`, `Installer` |
-| `src/launcher/core/tests/LauncherCoreTests.cpp` | Tests ctest `launcher_core_tests` (vecteurs SHA-256, codecs, données corrompues, formats, plan, installation complète puis mise à jour, réparation, échec réseau) |
+| `src/launcher/core/` | Cœur portable, testé sous Linux : `Sha256`, `Codec`, `Chunking`, `Formats`, `UpdatePlan`, `Installer` |
+| `src/launcher/core/tests/LauncherCoreTests.cpp` | Tests ctest `launcher_core_tests` (vecteurs SHA-256, codecs, données corrompues, formats, plan, installation complète puis mise à jour, réparation, échec réseau, découpage en blocs, mise à jour par blocs, recette altérée) |
 | `src/launcher/win/` | Windows : `HttpClientWin` (WinHTTP, requêtes partielles, redirections), `CryptoWin` (CNG), `LauncherApp` (logique), `Main.cpp` (fenêtre sans cadre + interface) |
 | `src/launcher/CMakeLists.txt` | Cibles `launcher_core`, `launcher_core_tests`, `lcdlln_launcher` (Windows) ; aucune dépendance à `engine_core` |
 | `tools/release/ReleaseTool.cpp` | `lcdlln_release` : `pack`, `verify`, `extract`, `hash` (CI uniquement) |
@@ -70,8 +71,8 @@ nouveaux sont publiés). Consolidation prévue à chaque version majeure (décis
 | Tag | Contenu |
 |---|---|
 | `store-001`, `store-002`… | Paquets d'objets `*.pack` (≤ 1,9 Gio) et manifestes `manifest-<build>.tsv`. Nouvelle release à 900 fichiers. |
-| `lcdlln-layers` | `layer-gen-<sha>.tsv` : couche monde publiée par Build Linux |
-| `lcdlln-state` | `state.json` (dernière version, marqueurs, launcher, 5 dernières notes), `channel-build-<n>.json` (modèles de canal), `lcdlln_launcher-L<n>.exe` |
+| `lcdlln-layers` | `layer-gen-<sha>.tsv` : couche monde publiée par Build Linux, et `layer-gen-<sha>.chunks.tsv` : ses nouveaux blocs |
+| `lcdlln-state` | `state.json` (dernière version, marqueurs, launcher, 5 dernières notes), `channel-build-<n>.json` (modèles de canal), `lcdlln_launcher-L<n>.exe`, `chunks.tsv` (index cumulatif des blocs publiés, CI seulement) |
 | `channel-test` | `channel.txt`, `channel.txt.sig` |
 | `channel-live` | `channel.txt`, `channel.txt.sig`, `lcdlln_launcher.exe` (lien de téléchargement du portail) |
 | `journal` | `journal-index.json`, `journal-AAAA-MM.json`, `journal-latest.json` |
@@ -111,7 +112,12 @@ une ligne par fichier, colonnes séparées par des tabulations :
 - `paquet` : relatif à `base_url` (`store-001/data-1a2b3c4d5e6f-0.pack`).
 - drapeaux : `b` binaires, `d` données versionnées, `g` monde généré, `v`
   version.txt (couche d'origine), `c` configuration (modifications locales du
-  joueur conservées : `config.json`, `config/server.ini`).
+  joueur conservées : `config.json`, `config/server.ini`), `k` fichier publié par
+  blocs (l'objet est sa recette, §4.5).
+- 9e colonne, entrées `k` seulement : somme des tailles compressées des blocs
+  (volume maximal affiché avant la mise à jour). Les lecteurs plus anciens
+  ignorent les colonnes en trop ; un ancien launcher se met de toute façon à jour
+  lui-même avant de lire le manifeste.
 
 ### 4.3 État local (`launcher_state.tsv`)
 
@@ -132,6 +138,43 @@ re-haché. « Vérifier et réparer » ignore ce cache.
 données synthétiques : heightmap divisée par 3,2 (gzip : 1,6 sur les vraies). Le
 décodeur vérifie toutes les bornes (inégalité de Kraft, longueurs, distances) :
 un objet corrompu échoue proprement, et le SHA-256 du fichier tranche toujours.
+
+
+### 4.5 Correctifs par blocs (A2)
+
+Un fichier d'au moins 2 Mio (`BLOCK_MIN_SIZE` de `publish.py`, couches binaires,
+données et monde ; jamais le launcher ni `version.txt`) est découpé en blocs
+(`src/launcher/core/Chunking.h`), chaque bloc étant un objet compressé à part :
+
+- **par le contenu** (CDC, hachage « gear » à la FastCDC ; blocs de 256 Kio à
+  4 Mio, 1 Mio en moyenne) : une insertion ou une suppression ne change que les
+  blocs voisins ;
+- **fixe** (1 Mio, aligné) pour les rasters 16 bits `.r16h`, modifiés en place,
+  dont le codec Delta16 exige un alignement pair.
+
+L'entrée `k` du manifeste pointe vers la **recette**, objet stocké tel quel
+(codec 0) : `#lcdlln-recipe 1` puis une ligne par bloc, dans l'ordre du fichier :
+
+`taille  sha256  paquet  offset  taille_compressée  codec`
+
+La publication écrit les recettes d'une couche ensemble, en fin de paquet (une
+seule requête pour toutes). Côté CI, `chunks.tsv` (`#lcdlln-chunks 1`,
+`sha256  taille  paquet  offset  taille_compressée  codec`) recense les blocs déjà
+publiés : un bloc inchangé n'est jamais republié. La couche monde écrit ses
+nouveaux blocs dans `layer-gen-<sha>.chunks.tsv`, fusionné dans `chunks.tsv` par
+la publication de la version.
+
+Côté joueur, le launcher reconstruit le fichier dans son `.lcdlln-new` : chaque
+bloc est cherché dans l'ancienne version installée (même position, ou même bloc
+CDC), sinon téléchargé par plages contiguës, décompressé et contrôlé ; le fichier
+entier est contrôlé à la fin par le SHA-256 du manifeste. Les garanties restent
+celles des fichiers simples (bascule en fin de mise à jour, reprise, refus d'un
+objet altéré). Avant la mise à jour, le volume affiché est un majorant
+(« jusqu'à … à télécharger »).
+
+Exemples mesurés par les tests (données aléatoires, pire cas pour la compression) :
+7 octets insérés au milieu d'un fichier de 6 Mio et 1 000 octets modifiés dans un
+raster de 5 Mio → 3,3 Mo téléchargés au lieu de 11,5 Mo.
 
 ## 5. Fichiers jamais livrés au joueur
 
@@ -228,4 +271,5 @@ dans les journaux) et le launcher affiche « Launcher de développement ».
 | Release client (test) : « aucune couche monde disponible » | Première publication sans génération : relancer Build Linux sur main |
 | Release client (test) : « première publication sans artefact client » | Relancer Build Windows sur main |
 | Release client (test) : « launcher … compilé sans la clé de signature » | Artefact antérieur au secret : relancer Build Windows sur main |
+| « recette illisible » / « bloc illisible » | Objet altéré ou paquet tronqué : « Réessayer » ; si cela persiste, republier (relancer Build Windows sur main) |
 | Message « client n'est plus à jour » en jeu | Protocole changé : relancer le launcher (et vérifier que le serveur est redéployé) |

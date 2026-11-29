@@ -16,6 +16,7 @@ get_filename_component(LCDLLN_LAUNCHER_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..
 add_library(launcher_core STATIC
   core/Sha256.cpp
   core/Codec.cpp
+  core/Chunking.cpp
   core/Formats.cpp
   core/UpdatePlan.cpp
   core/Installer.cpp

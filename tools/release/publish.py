@@ -81,6 +81,14 @@ GEN_PREFIXES = ["game/data/zones/", "game/data/instances/", "game/data/world/"]
 #: Extensions compressées avec le filtre delta 16 bits (heightmaps).
 DELTA16_EXT = [".r16h"]
 
+#: Correctifs par blocs (A2) : fichiers d'au moins cette taille découpés en blocs
+#: (couches binaires, données et monde ; jamais le launcher ni version.txt).
+BLOCK_MIN_SIZE = 2 * 1024 * 1024
+#: Index cumulatif des blocs publiés (release d'état), et suffixe de celui d'une couche monde.
+CHUNKS_NAME = "chunks.tsv"
+CHUNKS_SUFFIX = ".chunks.tsv"
+CHUNKS_HEADER = "#lcdlln-chunks 1"
+
 STATE_TAG = "lcdlln-state"
 LAYERS_TAG = "lcdlln-layers"
 JOURNAL_TAG = "journal"
@@ -186,8 +194,26 @@ def parse_manifest(text: str) -> tuple[dict, list[list[str]]]:
         cols = line.split("\t")
         while len(cols) < 8:
             cols.append("")
-        rows.append(cols[:8])
+        # 9e colonne (somme des blocs) seulement pour les recettes `k`.
+        rows.append(cols[:9] if "k" in cols[7] and len(cols) > 8 else cols[:8])
     return headers, rows
+
+
+def merge_chunk_indexes(texts: list[str]) -> str:
+    """Fusionne des index de blocs (`#lcdlln-chunks 1`) : union par empreinte, premier vu gardé.
+
+    Un bloc publié ne bouge jamais (paquets conservés) : l'union est sûre, même si
+    plusieurs publications concurrentes ont ajouté le même bloc à des endroits différents.
+    """
+    seen: dict[str, str] = {}
+    for text in texts:
+        for line in text.splitlines():
+            if not line or line.startswith("#"):
+                continue
+            sha = line.split("\t", 1)[0]
+            if len(sha) == 64 and sha not in seen:
+                seen[sha] = line
+    return CHUNKS_HEADER + "\n" + "".join(seen[k] + "\n" for k in sorted(seen))
 
 
 def merge_layers(base_rows: list[list[str]], layers: dict[str, list[list[str]]]) -> list[list[str]]:
@@ -249,6 +275,13 @@ def selftest() -> int:
     paths = {r[0]: r for r in merged}
     check(paths["a.exe"][2] == "e" * 64 and paths["version.txt"][1] == "2", "couches remplacées")
     check(paths["game/data/zones/c/h.r16h"][2] == "z" * 64 and "game/data/x" in paths, "couches absentes conservées")
+    _, krows = parse_manifest("#lcdlln-manifest 1\na\t5\t" + "a" * 64 + "\tp\t0\t9\t0\tgk\t42\nb\t1\t" + "b" * 64
+                              + "\tp\t9\t1\t0\tg\n")
+    check(krows[0][7:] == ["gk", "42"] and len(krows[1]) == 8, "manifeste : colonne des blocs conservée")
+    merged_idx = merge_chunk_indexes([CHUNKS_HEADER + "\n" + "c" * 64 + "\t1\tp\t0\t1\t0\n",
+                                      CHUNKS_HEADER + "\n" + "c" * 64 + "\t1\tq\t5\t1\t0\n" + "d" * 64 + "\t2\tq\t6\t2\t1\n"])
+    check(merged_idx.splitlines() == [CHUNKS_HEADER, "c" * 64 + "\t1\tp\t0\t1\t0", "d" * 64 + "\t2\tq\t6\t2\t1"],
+          "index de blocs : union, premier emplacement gardé")
     # Ordre des publications (clone éventuellement superficiel : parent testé s'il existe).
     head = git("rev-parse", "HEAD")
     check(not is_same_or_older(head, ""), "aucune version publiée")
@@ -401,10 +434,21 @@ def pick_store_tag(gh: GitHub, state: dict) -> str:
     return tag
 
 
+def load_chunks(gh: GitHub, work: Path) -> Optional[Path]:
+    """Index cumulatif des blocs publiés (release d'état) ; None au premier passage."""
+    return gh.download(STATE_TAG, CHUNKS_NAME, work / "chunks")
+
+
 def pack_layer(tool: Path, gh: GitHub, store_tag: str, kind: str, sha: str, root: Path, prefix: str,
                files: Optional[list[str]], base: Optional[Path], flags: str, work: Path,
-               config_paths: Optional[list[str]] = None) -> list[list[str]]:
-    """Construit une couche avec lcdlln_release et téléverse ses nouveaux paquets."""
+               config_paths: Optional[list[str]] = None, chunks: Optional[Path] = None,
+               blocks: bool = True) -> list[list[str]]:
+    """Construit une couche avec lcdlln_release et téléverse ses nouveaux paquets.
+
+    \\param chunks Index des blocs déjà publiés (réutilisés sans être republiés).
+    \\param blocks False pour une couche jamais découpée (launcher, version.txt) ; sinon
+                  l'index des nouveaux blocs est écrit dans `layer-<kind>-<sha>.chunks.tsv`.
+    """
     out_dir = work / f"pack-{kind}"
     shutil.rmtree(out_dir, ignore_errors=True)
     out_dir.mkdir(parents=True)
@@ -425,6 +469,10 @@ def pack_layer(tool: Path, gh: GitHub, store_tag: str, kind: str, sha: str, root
         cmd += ["--delta16-ext", ext]
     for c in config_paths or []:
         cmd += ["--config-path", c]
+    if blocks:
+        cmd += ["--block-min-size", str(BLOCK_MIN_SIZE), "--chunks-out", str(layer.with_name(layer.stem + CHUNKS_SUFFIX))]
+        if chunks:
+            cmd += ["--chunks", str(chunks)]
     run(cmd)
     run([str(tool), "verify", "--manifest", str(layer), "--pack-root", str(out_dir), "--only-local"])
     packs = sorted((out_dir / store_tag).glob("*.pack")) if (out_dir / store_tag).exists() else []
@@ -457,9 +505,10 @@ def cmd_layer(args: argparse.Namespace) -> int:
     rel = [p[len("game/data/"):] for p in files]
     store_tag = pick_store_tag(gh, state)
     rows = pack_layer(Path(args.tool), gh, store_tag, "gen", args.sha, root, "game/data/", rel,
-                      base_manifest(gh, state, work), "g", work)
+                      base_manifest(gh, state, work), "g", work, chunks=load_chunks(gh, work))
     gh.ensure_release(LAYERS_TAG, "Publication du client : couches", "Manifestes de couche par commit (internes).")
-    gh.upload(LAYERS_TAG, [work / f"layer-gen-{args.sha}.tsv"])
+    # Index des nouveaux blocs d'abord : `release` le fusionne dans l'index cumulatif.
+    gh.upload(LAYERS_TAG, [work / f"layer-gen-{args.sha}{CHUNKS_SUFFIX}", work / f"layer-gen-{args.sha}.tsv"])
     # La release de stockage choisie est mémorisée par `release` (state.json).
     print(f"[publish] couche monde publiée ({len(rows)} fichiers, release {store_tag})")
     return 0
@@ -575,6 +624,8 @@ def cmd_release(args: argparse.Namespace) -> int:
     _, base_rows = parse_manifest(base.read_text(encoding="utf-8")) if base else ({}, [])
     store_tag = pick_store_tag(gh, state)
     layers: dict[str, list[list[str]]] = {}
+    chunks = load_chunks(gh, work)
+    chunk_texts = [chunks.read_text(encoding="utf-8")] if chunks else []
 
     # Binaires + données versionnées : artefact du job Windows « client » (absent si
     # ce job a été ignoré faute de changement → couches de la version précédente).
@@ -595,10 +646,12 @@ def cmd_release(args: argparse.Namespace) -> int:
                             if p.is_file() and not p.relative_to(artifact).as_posix().startswith("game/")
                             and p.name != "lcdlln_launcher.exe")
         layers["b"] = pack_layer(tool, gh, store_tag, "bin", args.sha, artifact, "", root_files, base, "b", work,
-                                 CONFIG_PATHS)
+                                 CONFIG_PATHS, chunks=chunks)
+        chunk_texts.append((work / f"layer-bin-{args.sha}{CHUNKS_SUFFIX}").read_text(encoding="utf-8"))
         if (artifact / "game" / "data").exists():
             layers["d"] = pack_layer(tool, gh, store_tag, "data", args.sha, artifact / "game" / "data", "game/data/",
-                                     None, base, "d", work)
+                                     None, base, "d", work, chunks=chunks)
+            chunk_texts.append((work / f"layer-data-{args.sha}{CHUNKS_SUFFIX}").read_text(encoding="utf-8"))
     elif not base_rows:
         # Cas normal tant que le job « client » est ignoré (aucun changement client) : pas d'erreur.
         print("::warning::Première publication sans artefact client : relancez Build Windows sur main "
@@ -616,6 +669,9 @@ def cmd_release(args: argparse.Namespace) -> int:
             print(f"[publish] couche monde reprise de {name}")
     if gen:
         _, layers["g"] = parse_manifest(gen.read_text(encoding="utf-8"))
+        gen_chunks = gh.download(LAYERS_TAG, gen.name[:-len(".tsv")] + CHUNKS_SUFFIX, work / "layers")
+        if gen_chunks:
+            chunk_texts.append(gen_chunks.read_text(encoding="utf-8"))
     elif not any("g" in r[7] for r in base_rows):
         raise SystemExit("[publish] aucune couche monde disponible : relancez Build Linux sur main.")
 
@@ -631,7 +687,8 @@ def cmd_release(args: argparse.Namespace) -> int:
     vdir.mkdir(exist_ok=True)
     (vdir / "version.txt").write_text(
         f"version={vtext}\nbuild={build}\ncommit={args.sha}\ndate={now.date().isoformat()}\n", encoding="utf-8")
-    layers["v"] = pack_layer(tool, gh, store_tag, "version", args.sha, vdir, "", ["version.txt"], None, "v", work)
+    layers["v"] = pack_layer(tool, gh, store_tag, "version", args.sha, vdir, "", ["version.txt"], None, "v", work,
+                             blocks=False)
 
     # Launcher : republié seulement si ses sources ont changé (binaire non reproductible).
     launcher = dict(state.get("launcher", {}))
@@ -641,7 +698,8 @@ def cmd_release(args: argparse.Namespace) -> int:
         ldir = work / "launcher"
         ldir.mkdir(exist_ok=True)
         shutil.copy2(launcher_exe, ldir / "lcdlln_launcher.exe")
-        rows = pack_layer(tool, gh, store_tag, "launcher", args.sha, ldir, "", ["lcdlln_launcher.exe"], None, "l", work)
+        rows = pack_layer(tool, gh, store_tag, "launcher", args.sha, ldir, "", ["lcdlln_launcher.exe"], None, "l", work,
+                          blocks=False)
         r = rows[0]
         lbuild = int(launcher.get("build", 0)) + 1
         asset = ldir / f"lcdlln_launcher-L{lbuild}.exe"
@@ -703,6 +761,11 @@ def cmd_release(args: argparse.Namespace) -> int:
         "markers": markers, "launcher": launcher, "latest_notes": latest,
         "builds": {k: builds[k] for k in sorted(builds, key=int)[-40:]},
     })
+    # Index cumulatif des blocs (avant l'état : un état publié ne référence jamais un index absent).
+    if len(chunk_texts) > (1 if chunks else 0):
+        cpath = work / CHUNKS_NAME
+        cpath.write_text(merge_chunk_indexes(chunk_texts), encoding="utf-8")
+        gh.upload(STATE_TAG, [cpath])
     save_state(gh, work, state)
     why = ", ".join(reasons) if reasons else "correction"
     print(f"[publish] version {vtext} (build {build}, {why}) publiée sur le canal test : {len(rows)} fichiers")

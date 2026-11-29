@@ -25,7 +25,7 @@ namespace lcdlln::launcher
 
 			auto addDownload = [&]() {
 				plan.download.push_back(i);
-				plan.downloadCompressedBytes += e.csize;
+				plan.downloadCompressedBytes += e.DownloadEstimate();
 				plan.downloadRawBytes += e.size;
 			};
 

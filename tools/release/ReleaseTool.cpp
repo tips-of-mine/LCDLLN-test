@@ -7,6 +7,12 @@
 // (même SHA-256 dans le manifeste de base) n'est ni recompressé ni republié : une
 // mise à jour ne pousse que ce qui a changé.
 //
+// Correctifs par blocs (A2) : un fichier d'au moins --block-min-size octets est
+// découpé en blocs (src/launcher/core/Chunking.h) ; chaque bloc est un objet, et le
+// manifeste pointe vers une « recette » (drapeau `k`) qui les énumère. Un bloc déjà
+// publié (index --chunks) n'est pas republié ; le launcher, lui, reprend les blocs
+// inchangés de l'ancienne version installée et ne télécharge que les autres.
+//
 // Sous-commandes :
 //   pack     construit une couche (binaires, données, monde) et écrit son manifeste ;
 //            les paquets sont écrits sous --pack-dir/<--pack-name>-<n>.pack ;
@@ -18,6 +24,7 @@
 // Partage le code de décodage du launcher (src/launcher/core) : ce que la CI écrit
 // est relu par exactement le même code que celui du joueur.
 
+#include "src/launcher/core/Chunking.h"
 #include "src/launcher/core/Codec.h"
 #include "src/launcher/core/Formats.h"
 #include "src/launcher/core/Sha256.h"
@@ -120,8 +127,66 @@ namespace
 		std::string error;
 		ManifestEntry entry;            ///< Chemin, taille, empreinte, drapeaux (+ emplacement si réutilisé).
 		bool reused = false;            ///< Objet déjà publié (manifeste de base).
-		std::vector<uint8_t> compressed; ///< Données à écrire si !reused.
+		std::vector<uint8_t> compressed; ///< Données à écrire si !reused (fichier simple).
+		std::vector<BlockRef> blocks;   ///< Fichier découpé (drapeau `k`) : blocs dans l'ordre.
+		std::vector<std::vector<uint8_t>> blockData; ///< Bloc compressé à écrire (vide = déjà publié).
 	};
+
+	/// Lit un index de blocs publiés (`#lcdlln-chunks 1`, puis
+	/// `sha256  taille  paquet  position  taille_compressée  codec`).
+	/// \return false si le fichier est illisible ou invalide.
+	bool ReadChunkIndex(const fs::path& p, std::map<std::string, BlockRef>& out)
+	{
+		const auto text = ReadText(p);
+		if (!text || text->rfind("#lcdlln-chunks 1", 0) != 0)
+			return false;
+		size_t s = 0;
+		while (s < text->size())
+		{
+			size_t e = text->find('\n', s);
+			if (e == std::string::npos)
+				e = text->size();
+			const std::string line = text->substr(s, e - s);
+			s = e + 1;
+			if (line.empty() || line[0] == '#')
+				continue;
+			std::vector<std::string> c;
+			size_t from = 0;
+			while (true)
+			{
+				const size_t tab = line.find('\t', from);
+				c.push_back(line.substr(from, tab == std::string::npos ? std::string::npos : tab - from));
+				if (tab == std::string::npos)
+					break;
+				from = tab + 1;
+			}
+			// Contrôle de la ligne en la relisant comme une recette d'un seul bloc.
+			if (c.size() < 6)
+				return false;
+			const std::string one = "#lcdlln-recipe 1\n" + c[1] + "\t" + c[0] + "\t" + c[2] + "\t" + c[3] + "\t" + c[4] + "\t" + c[5] + "\n";
+			uint64_t size = 0;
+			try
+			{
+				size = std::stoull(c[1]);
+			}
+			catch (const std::exception&)
+			{
+				return false;
+			}
+			const auto block = ParseRecipe(one, size);
+			if (!block)
+				return false;
+			out.emplace(block->front().sha256, block->front());
+		}
+		return true;
+	}
+
+	/// Ligne d'index de blocs (format de ReadChunkIndex).
+	std::string ChunkIndexLine(const BlockRef& b)
+	{
+		return b.sha256 + "\t" + std::to_string(b.size) + "\t" + b.pack + "\t" + std::to_string(b.offset) + "\t"
+			+ std::to_string(b.csize) + "\t" + std::to_string(static_cast<unsigned>(b.codec)) + "\n";
+	}
 
 	/// Sous-commande `pack` (voir docs/LAUNCHER.md §« Publication »).
 	int CmdPack(const Args& a)
@@ -146,6 +211,8 @@ namespace
 			return std::set<std::string>(v.begin(), v.end());
 		}();
 		const std::vector<std::string> delta16Ext = a.All("delta16-ext");
+		const uint64_t blockMinSize = std::stoull(a.Get("block-min-size", "0")); // 0 = pas de découpage
+		const std::string chunksOut = a.Get("chunks-out");
 		const std::string extraFlags = a.Get("flags");
 		const unsigned threads = std::max(1u, static_cast<unsigned>(std::stoul(a.Get("threads", std::to_string(
 			std::max(1u, std::thread::hardware_concurrency()))))));
@@ -168,6 +235,17 @@ namespace
 			}
 			for (const ManifestEntry& e : base->entries)
 				published.emplace(e.sha256, e);
+		}
+
+		// Blocs déjà publiés : SHA-256 → emplacement.
+		std::map<std::string, BlockRef> publishedBlocks;
+		for (const std::string& idx : a.All("chunks"))
+		{
+			if (!ReadChunkIndex(idx, publishedBlocks))
+			{
+				std::cerr << "pack : index de blocs illisible ou invalide : " << idx << "\n";
+				return 2;
+			}
 		}
 
 		// Liste des fichiers : --list (un chemin relatif par ligne) ou parcours complet.
@@ -254,6 +332,10 @@ namespace
 					if (configPaths.count(r.entry.path))
 						r.entry.flags += "c";
 					const auto pub = published.find(r.entry.sha256);
+					bool delta = false;
+					for (const std::string& ext : delta16Ext)
+						if (rel.size() >= ext.size() && rel.compare(rel.size() - ext.size(), ext.size(), ext) == 0)
+							delta = true;
 					if (pub != published.end())
 					{
 						r.reused = true;
@@ -261,13 +343,35 @@ namespace
 						r.entry.offset = pub->second.offset;
 						r.entry.csize = pub->second.csize;
 						r.entry.codec = pub->second.codec;
+						if (pub->second.IsBlockRecipe())
+						{
+							r.entry.flags += "k";
+							r.entry.blocksCsize = pub->second.blocksCsize;
+						}
+					}
+					else if (blockMinSize > 0 && data.size() >= blockMinSize && !r.entry.HasFlag('c'))
+					{
+						// Découpage : blocs fixes alignés pour les rasters 16 bits (codec Delta16),
+						// par le contenu sinon.
+						r.entry.flags += "k";
+						const std::vector<ChunkSpan> spans = delta ? FixedChunks(data.size()) : CdcChunks(data.data(), data.size());
+						r.blocks.resize(spans.size());
+						r.blockData.resize(spans.size());
+						for (size_t k = 0; k < spans.size(); ++k)
+						{
+							BlockRef& b = r.blocks[k];
+							const uint8_t* src = data.data() + spans[k].offset;
+							b.size = spans[k].size;
+							b.sha256 = Sha256Hex(src, spans[k].size);
+							const auto known = publishedBlocks.find(b.sha256);
+							if (known != publishedBlocks.end() && known->second.size == b.size)
+								b = known->second;
+							else
+								b.codec = PickBestCodec(src, spans[k].size, delta, r.blockData[k]);
+						}
 					}
 					else
 					{
-						bool delta = false;
-						for (const std::string& ext : delta16Ext)
-							if (rel.size() >= ext.size() && rel.compare(rel.size() - ext.size(), ext.size(), ext) == 0)
-								delta = true;
 						r.entry.codec = PickBestCodec(data.data(), data.size(), delta, r.compressed);
 						r.entry.csize = r.compressed.size();
 					}
@@ -292,6 +396,41 @@ namespace
 		size_t reusedCount = 0, newCount = 0;
 		std::string failure;
 		auto currentPackName = [&] { return packName + "-" + std::to_string(packIndex) + ".pack"; };
+		// Écrit un objet dans le paquet courant (nouveau paquet si la limite est atteinte).
+		// \return false si le paquet ne peut être créé (\p failure renseigné).
+		auto writeObject = [&](const std::vector<uint8_t>& bytes, std::string& outPack, uint64_t& outOffset) {
+			if (!pack.is_open() || packSize + bytes.size() > kPackLimit)
+			{
+				if (pack.is_open())
+				{
+					pack.close();
+					++packIndex;
+				}
+				packSize = 0;
+				const fs::path packPath = packDir / fs::path(currentPackName());
+				fs::create_directories(packPath.parent_path());
+				pack.open(packPath, std::ios::binary | std::ios::trunc);
+				if (!pack)
+				{
+					failure = "création du paquet impossible";
+					return false;
+				}
+			}
+			outPack = currentPackName();
+			outOffset = packSize;
+			if (!bytes.empty())
+				pack.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+			packSize += bytes.size();
+			return true;
+		};
+		std::map<std::string, BlockRef> runBlocks;   // blocs écrits pendant ce passage
+		std::string chunksText = "#lcdlln-chunks 1\n";
+		size_t blockNew = 0, blockReused = 0;
+		uint64_t blockNewRaw = 0, blockReusedRaw = 0;
+		// Recettes en attente : écrites ensemble à la fin (une seule plage à télécharger).
+		std::vector<std::pair<size_t, std::vector<BlockRef>>> pendingRecipes; // index dans layer.entries
+		std::map<std::string, size_t> recipeBySha; // fichier découpé déjà vu → index de son entrée
+		std::vector<std::pair<size_t, size_t>> recipeDuplicates; // (entrée, entrée de référence)
 		for (size_t i = 0; i < files.size(); ++i)
 		{
 			WorkResult r;
@@ -310,7 +449,48 @@ namespace
 			}
 			if (!failure.empty())
 				continue;
-			if (!r.reused)
+			if (!r.reused && r.entry.IsBlockRecipe())
+			{
+				const auto seen = recipeBySha.find(r.entry.sha256);
+				if (seen != recipeBySha.end())
+				{
+					recipeDuplicates.emplace_back(layer.entries.size(), seen->second);
+				}
+				else
+				{
+					for (size_t k = 0; k < r.blocks.size() && failure.empty(); ++k)
+					{
+						BlockRef& b = r.blocks[k];
+						if (!b.pack.empty())
+						{
+							++blockReused;
+							blockReusedRaw += b.size;
+							continue;
+						}
+						const auto again = runBlocks.find(b.sha256);
+						if (again != runBlocks.end())
+						{
+							b = again->second;
+							++blockReused;
+							blockReusedRaw += b.size;
+							continue;
+						}
+						if (!writeObject(r.blockData[k], b.pack, b.offset))
+							break;
+						b.csize = r.blockData[k].size();
+						runBlocks.emplace(b.sha256, b);
+						chunksText += ChunkIndexLine(b);
+						++blockNew;
+						blockNewRaw += b.size;
+						newCompressed += b.csize;
+					}
+					recipeBySha.emplace(r.entry.sha256, layer.entries.size());
+					pendingRecipes.emplace_back(layer.entries.size(), std::move(r.blocks));
+					++newCount;
+					newRaw += r.entry.size;
+				}
+			}
+			else if (!r.reused)
 			{
 				const auto dup = runObjects.find(r.entry.sha256);
 				if (dup != runObjects.end())
@@ -322,28 +502,8 @@ namespace
 				}
 				else
 				{
-					if (!pack.is_open() || packSize + r.compressed.size() > kPackLimit)
-					{
-						if (pack.is_open())
-						{
-							pack.close();
-							++packIndex;
-						}
-						packSize = 0;
-						const fs::path packPath = packDir / fs::path(currentPackName());
-						fs::create_directories(packPath.parent_path());
-						pack.open(packPath, std::ios::binary | std::ios::trunc);
-						if (!pack)
-						{
-							failure = "création du paquet impossible";
-							continue;
-						}
-					}
-					r.entry.pack = currentPackName();
-					r.entry.offset = packSize;
-					if (!r.compressed.empty())
-						pack.write(reinterpret_cast<const char*>(r.compressed.data()), static_cast<std::streamsize>(r.compressed.size()));
-					packSize += r.compressed.size();
+					if (!writeObject(r.compressed, r.entry.pack, r.entry.offset))
+						continue;
 					runObjects.emplace(r.entry.sha256, r.entry);
 					++newCount;
 					newRaw += r.entry.size;
@@ -359,6 +519,34 @@ namespace
 		}
 		for (std::thread& t : pool)
 			t.join();
+
+		// Recettes des fichiers découpés, contiguës en fin de paquet ; puis leurs doublons.
+		for (auto& [index, blocks] : pendingRecipes)
+		{
+			if (!failure.empty())
+				break;
+			ManifestEntry& e = layer.entries[index];
+			const std::string text = SerializeRecipe(blocks);
+			const std::vector<uint8_t> bytes(text.begin(), text.end());
+			if (!writeObject(bytes, e.pack, e.offset))
+				break;
+			e.csize = bytes.size();
+			e.codec = Codec::Stored;
+			e.blocksCsize = 0;
+			for (const BlockRef& b : blocks)
+				e.blocksCsize += b.csize;
+			newCompressed += e.csize;
+		}
+		for (const auto& [index, ref] : recipeDuplicates)
+		{
+			const ManifestEntry& src = layer.entries[ref];
+			ManifestEntry& e = layer.entries[index];
+			e.pack = src.pack;
+			e.offset = src.offset;
+			e.csize = src.csize;
+			e.codec = src.codec;
+			e.blocksCsize = src.blocksCsize;
+		}
 		if (pack.is_open())
 			pack.close();
 		if (!failure.empty())
@@ -373,39 +561,100 @@ namespace
 			std::cerr << "pack : écriture du manifeste impossible\n";
 			return 1;
 		}
+		if (!chunksOut.empty())
+		{
+			std::ofstream co(chunksOut, std::ios::binary | std::ios::trunc);
+			co << chunksText;
+			if (!co)
+			{
+				std::cerr << "pack : écriture de l'index de blocs impossible\n";
+				return 1;
+			}
+		}
 		std::printf("[pack] %zu fichier(s) : %zu réutilisé(s) (%.2f Go), %zu nouveau(x) %.2f Go -> %.2f Go compressés, %u paquet(s)\n",
 			layer.entries.size(), reusedCount, reusedBytes / 1e9, newCount, newRaw / 1e9, newCompressed / 1e9,
 			newCount ? packIndex + 1 : 0u);
+		if (blockNew + blockReused > 0)
+			std::printf("[pack] blocs : %zu nouveau(x) (%.2f Go), %zu déjà publié(s) (%.2f Go)\n", blockNew, blockNewRaw / 1e9,
+				blockReused, blockReusedRaw / 1e9);
 		return 0;
 	}
 
-	/// Lit un objet d'un paquet local et le décompresse ; vérifie l'empreinte.
-	bool LoadObject(const fs::path& packRoot, const ManifestEntry& e, std::vector<uint8_t>& raw, std::string& error)
+	/// Lit et décompresse un objet d'un paquet local, puis contrôle son empreinte.
+	/// \param what Nom affiché dans les messages d'erreur.
+	bool LoadRaw(const fs::path& packRoot, const std::string& packName, uint64_t offset, uint64_t csize, Codec codec,
+		uint64_t size, const std::string& sha256, const std::string& what, std::vector<uint8_t>& raw, std::string& error)
 	{
-		std::ifstream in(packRoot / fs::path(e.pack), std::ios::binary);
+		std::ifstream in(packRoot / fs::path(packName), std::ios::binary);
 		if (!in)
 		{
-			error = "paquet absent : " + e.pack;
+			error = "paquet absent : " + packName;
 			return false;
 		}
-		std::vector<uint8_t> comp(static_cast<size_t>(e.csize));
-		in.seekg(static_cast<std::streamoff>(e.offset));
-		if (e.csize > 0 && !in.read(reinterpret_cast<char*>(comp.data()), static_cast<std::streamsize>(e.csize)))
+		std::vector<uint8_t> comp(static_cast<size_t>(csize));
+		in.seekg(static_cast<std::streamoff>(offset));
+		if (csize > 0 && !in.read(reinterpret_cast<char*>(comp.data()), static_cast<std::streamsize>(csize)))
 		{
-			error = "objet tronqué : " + e.path;
+			error = "objet tronqué : " + what;
 			return false;
 		}
-		raw.assign(static_cast<size_t>(e.size), 0);
-		if (!Decompress(e.codec, comp.data(), comp.size(), raw.data(), raw.size()))
+		raw.assign(static_cast<size_t>(size), 0);
+		if (!Decompress(codec, comp.data(), comp.size(), raw.data(), raw.size()))
 		{
-			error = "décompression impossible : " + e.path;
+			error = "décompression impossible : " + what;
 			return false;
 		}
-		if (Sha256Hex(raw.data(), raw.size()) != e.sha256)
+		if (!sha256.empty() && Sha256Hex(raw.data(), raw.size()) != sha256)
+		{
+			error = "empreinte incorrecte : " + what;
+			return false;
+		}
+		return true;
+	}
+
+	/// Charge le fichier d'une entrée du manifeste depuis des paquets locaux ; une entrée
+	/// `k` est reconstruite depuis sa recette et ses blocs.
+	/// \param onlyLocal Contrôle seulement les blocs présents localement (couche en cours
+	///                  de publication : ses blocs déjà publiés sont ailleurs) ; \p complete
+	///                  vaut alors false si le fichier n'a pas pu être reconstruit en entier.
+	bool LoadObject(const fs::path& packRoot, const ManifestEntry& e, std::vector<uint8_t>& raw, std::string& error,
+		bool onlyLocal = false, bool* complete = nullptr)
+	{
+		if (complete)
+			*complete = true;
+		if (!e.IsBlockRecipe())
+			return LoadRaw(packRoot, e.pack, e.offset, e.csize, e.codec, e.size, e.sha256, e.path, raw, error);
+		std::vector<uint8_t> recipeBytes;
+		if (!LoadRaw(packRoot, e.pack, e.offset, e.csize, Codec::Stored, e.csize, {}, e.path + " (recette)", recipeBytes, error))
+			return false;
+		const auto blocks = ParseRecipe(std::string_view(reinterpret_cast<const char*>(recipeBytes.data()), recipeBytes.size()), e.size);
+		if (!blocks)
+		{
+			error = "recette invalide : " + e.path;
+			return false;
+		}
+		raw.clear();
+		raw.reserve(static_cast<size_t>(e.size));
+		bool whole = true;
+		std::vector<uint8_t> part;
+		for (const BlockRef& b : *blocks)
+		{
+			if (onlyLocal && !fs::exists(packRoot / fs::path(b.pack)))
+			{
+				whole = false;
+				continue;
+			}
+			if (!LoadRaw(packRoot, b.pack, b.offset, b.csize, b.codec, b.size, b.sha256, e.path + " (bloc)", part, error))
+				return false;
+			raw.insert(raw.end(), part.begin(), part.end());
+		}
+		if (whole && Sha256Hex(raw.data(), raw.size()) != e.sha256)
 		{
 			error = "empreinte incorrecte : " + e.path;
 			return false;
 		}
+		if (complete)
+			*complete = whole;
 		return true;
 	}
 
@@ -431,7 +680,7 @@ namespace
 				continue;
 			std::vector<uint8_t> raw;
 			std::string err;
-			if (!LoadObject(packRoot, e, raw, err))
+			if (!LoadObject(packRoot, e, raw, err, onlyLocal))
 			{
 				std::cerr << "verify : " << err << "\n";
 				return 1;
@@ -500,6 +749,7 @@ int main(int argc, char** argv)
 		             "  pack    --root DIR --pack-dir DIR --pack-name NOM --out COUCHE.tsv [--prefix P] [--base M.tsv]...\n"
 		             "          [--list F] [--exclude-name N]... [--exclude-prefix P]... [--config-path P]...\n"
 		             "          [--delta16-ext .r16h]... [--flags g] [--threads N]\n"
+		             "          [--block-min-size OCTETS] [--chunks INDEX.tsv]... [--chunks-out INDEX.tsv]\n"
 		             "  verify  --manifest M.tsv --pack-root DIR [--only-local]\n"
 		             "  extract --manifest M.tsv --pack-root DIR --out DIR\n"
 		             "  hash    --file F\n";

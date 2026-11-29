@@ -1,14 +1,18 @@
 // Moteur d'installation portable du launcher (voir Installer.h).
 #include "src/launcher/core/Installer.h"
 
+#include "src/launcher/core/Chunking.h"
 #include "src/launcher/core/Codec.h"
 #include "src/launcher/core/Sha256.h"
 
+#include <algorithm>
 #include <chrono>
 #include <fstream>
 #include <iterator>
+#include <optional>
 #include <system_error>
 #include <thread>
+#include <unordered_map>
 
 namespace fs = std::filesystem;
 
@@ -181,7 +185,7 @@ namespace lcdlln::launcher
 			else
 			{
 				out.download.push_back(i);
-				out.downloadCompressedBytes += e.csize;
+				out.downloadCompressedBytes += e.DownloadEstimate();
 				out.downloadRawBytes += e.size;
 			}
 		}
@@ -199,6 +203,186 @@ namespace lcdlln::launcher
 		std::string ignored;
 		(void)SaveState(ignored); // cache : une erreur d'écriture n'empêche pas de continuer
 		progress.phase = static_cast<int>(InstallPhase::Idle);
+		return true;
+	}
+
+	bool Installer::BuildFromRecipe(const ManifestEntry& entry, const std::vector<BlockRef>& blocks, const RangeFetch& fetch,
+		InstallProgress& progress, const std::atomic<bool>& stop, std::string& error) const
+	{
+		constexpr uint64_t kMaxGap = 1u << 20;   // octets inutiles tolérés entre deux blocs d'une plage
+		constexpr uint64_t kMaxRange = 64u << 20; // taille maximale d'une plage (mémoire)
+
+		// Ancienne version locale : source des blocs inchangés (absente = installation neuve).
+		// Lue par morceaux (mémoire bornée à quelques Mio par fil, quelle que soit sa taille).
+		const fs::path target = Under(m_root, entry.path);
+		std::ifstream old;
+		uint64_t oldSize = 0;
+		{
+			std::error_code ec;
+			if (fs::is_regular_file(target, ec))
+			{
+				oldSize = fs::file_size(target, ec);
+				if (ec)
+					oldSize = 0;
+				else
+					old.open(target, std::ios::binary);
+			}
+		}
+		// Lit [offset, offset + size) de l'ancienne version. \return false si illisible.
+		auto readOld = [&](uint64_t offset, uint64_t size, std::vector<uint8_t>& out) {
+			out.resize(static_cast<size_t>(size));
+			old.clear();
+			old.seekg(static_cast<std::streamoff>(offset));
+			return size == 0 || static_cast<bool>(old.read(reinterpret_cast<char*>(out.data()), static_cast<std::streamsize>(size)));
+		};
+		// Blocs CDC de l'ancienne version (empreinte → portion), calculés sur une fenêtre
+		// glissante : CdcNextCut ne lit jamais plus de kCdcMaxSize octets.
+		std::unordered_map<std::string, ChunkSpan> cdcIndex;
+		if (old && oldSize > 0)
+		{
+			std::vector<uint8_t> window;
+			size_t start = 0;         // début du bloc courant dans la fenêtre
+			uint64_t windowBase = 0;  // position dans le fichier de window[0]
+			uint64_t readPos = 0;
+			old.seekg(0);
+			while (true)
+			{
+				if (stop)
+				{
+					error = "mise à jour interrompue";
+					return false;
+				}
+				// Remplissage : au moins kCdcMaxSize octets disponibles, ou la fin du fichier.
+				if (window.size() - start < kCdcMaxSize && readPos < oldSize)
+				{
+					window.erase(window.begin(), window.begin() + static_cast<std::ptrdiff_t>(start));
+					windowBase += start;
+					start = 0;
+					const size_t want = static_cast<size_t>(std::min<uint64_t>(2 * kCdcMaxSize - window.size(), oldSize - readPos));
+					const size_t have = window.size();
+					window.resize(have + want);
+					if (!old.read(reinterpret_cast<char*>(window.data() + have), static_cast<std::streamsize>(want)))
+					{
+						cdcIndex.clear(); // fichier illisible : aucun bloc local réutilisé
+						break;
+					}
+					readPos += want;
+				}
+				const size_t avail = window.size() - start;
+				if (avail == 0)
+					break;
+				const size_t len = CdcNextCut(window.data() + start, avail);
+				cdcIndex.emplace(Sha256Hex(window.data() + start, len),
+					ChunkSpan{ static_cast<size_t>(windowBase + start), len });
+				start += len;
+			}
+		}
+
+		// Origine de chaque bloc : ancienne version locale, ou plage à télécharger.
+		constexpr size_t kNone = static_cast<size_t>(-1);
+		struct Plan
+		{
+			std::string pack;
+			uint64_t begin = 0;
+			uint64_t end = 0;
+		};
+		std::vector<std::optional<ChunkSpan>> local(blocks.size());
+		std::vector<size_t> rangeOf(blocks.size(), kNone);
+		std::vector<Plan> plans;
+		std::vector<uint8_t> scratch;
+		uint64_t pos = 0;
+		for (size_t i = 0; i < blocks.size(); ++i)
+		{
+			const BlockRef& b = blocks[i];
+			const auto it = cdcIndex.find(b.sha256);
+			if (it != cdcIndex.end() && it->second.size == b.size)
+				local[i] = it->second;
+			else if (old && pos + b.size <= oldSize && readOld(pos, b.size, scratch)
+				&& Sha256Hex(scratch.data(), scratch.size()) == b.sha256)
+				local[i] = ChunkSpan{ static_cast<size_t>(pos), static_cast<size_t>(b.size) };
+			pos += b.size;
+			if (local[i])
+				continue;
+			if (!plans.empty())
+			{
+				Plan& r = plans.back();
+				if (r.pack == b.pack && b.offset >= r.end && b.offset - r.end <= kMaxGap && b.offset + b.csize - r.begin <= kMaxRange)
+				{
+					r.end = b.offset + b.csize;
+					rangeOf[i] = plans.size() - 1;
+					continue;
+				}
+			}
+			plans.push_back(Plan{ b.pack, b.offset, b.offset + b.csize });
+			rangeOf[i] = plans.size() - 1;
+		}
+
+		// Écriture séquentielle du `.lcdlln-new` ; une seule plage en mémoire à la fois.
+		const fs::path tmp = Under(m_root, entry.path + kTempSuffix);
+		std::error_code ec;
+		fs::create_directories(tmp.parent_path(), ec);
+		std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+		if (!out)
+		{
+			error = "écriture impossible : " + PathText(tmp);
+			return false;
+		}
+		Sha256 hash;
+		size_t current = kNone;
+		std::vector<uint8_t> buffer;
+		std::vector<uint8_t> raw;
+		for (size_t i = 0; i < blocks.size(); ++i)
+		{
+			if (stop)
+			{
+				error = "mise à jour interrompue";
+				return false;
+			}
+			const BlockRef& b = blocks[i];
+			const uint8_t* data = nullptr;
+			if (local[i])
+			{
+				if (!readOld(local[i]->offset, local[i]->size, scratch))
+				{
+					error = "lecture impossible : " + PathText(target);
+					return false;
+				}
+				data = scratch.data();
+			}
+			else
+			{
+				const Plan& plan = plans[rangeOf[i]];
+				if (rangeOf[i] != current)
+				{
+					if (!fetch(plan.pack, plan.begin, plan.end, buffer, error))
+						return false;
+					current = rangeOf[i];
+				}
+				raw.assign(static_cast<size_t>(b.size), 0);
+				if (!Decompress(b.codec, buffer.data() + (b.offset - plan.begin), static_cast<size_t>(b.csize), raw.data(), raw.size())
+					|| Sha256Hex(raw.data(), raw.size()) != b.sha256)
+				{
+					error = "bloc illisible : " + entry.path;
+					return false;
+				}
+				data = raw.data();
+			}
+			out.write(reinterpret_cast<const char*>(data), static_cast<std::streamsize>(b.size));
+			hash.Update(data, static_cast<size_t>(b.size));
+			progress.doneBytes += b.size;
+		}
+		out.close();
+		if (!out)
+		{
+			error = "écriture impossible : " + PathText(tmp);
+			return false;
+		}
+		if (Sha256::ToHex(hash.Final()) != entry.sha256)
+		{
+			error = "empreinte incorrecte : " + entry.path;
+			return false;
+		}
+		++progress.doneFiles;
 		return true;
 	}
 
@@ -228,7 +412,13 @@ namespace lcdlln::launcher
 			remaining.push_back(i);
 		}
 
-		const std::vector<FetchRange> ranges = BuildFetchRanges(manifest, remaining);
+		// Fichiers publiés par blocs (recettes) : traités après les objets simples.
+		std::vector<size_t> plain;
+		std::vector<size_t> recipes;
+		for (size_t i : remaining)
+			(manifest.entries[i].IsBlockRecipe() ? recipes : plain).push_back(i);
+
+		const std::vector<FetchRange> ranges = BuildFetchRanges(manifest, plain);
 		std::atomic<size_t> nextRange{ 0 };
 		std::atomic<bool> stop{ false };
 		std::mutex errorMutex;
@@ -295,6 +485,88 @@ namespace lcdlln::launcher
 			pool.emplace_back(worker);
 		for (std::thread& t : pool)
 			t.join();
+		pool.clear();
+
+		if (!stop && !cancel && !recipes.empty())
+		{
+			// Plage d'un paquet, avec progression, limite de débit et arrêt partagés.
+			const RangeFetch fetchRange = [&](const std::string& pack, uint64_t begin, uint64_t end,
+				std::vector<uint8_t>& out, std::string& err) {
+				const bool ok = m_fetch(manifest.baseUrl + pack, begin, end, out, err,
+					[&](uint64_t got) {
+						progress.networkBytes += got;
+						if (cancel)
+							stop = true;
+						limiter.Consume(got);
+					},
+					stop);
+				if (ok && out.size() != end - begin)
+				{
+					err = "réponse incomplète pour " + pack;
+					return false;
+				}
+				return ok;
+			};
+			// Exécute fn(0..count-1) sur n fils ; s'arrête au premier échec.
+			auto parallelFor = [&](size_t count, const std::function<void(size_t)>& fn) {
+				std::atomic<size_t> next{ 0 };
+				for (unsigned t = 0; t < n; ++t)
+				{
+					pool.emplace_back([&]() {
+						while (!stop && !cancel)
+						{
+							const size_t k = next.fetch_add(1);
+							if (k >= count)
+								return;
+							fn(k);
+						}
+					});
+				}
+				for (std::thread& t : pool)
+					t.join();
+				pool.clear();
+			};
+
+			// 1) Recettes : petits objets stockés tels quels, regroupés par la publication.
+			const std::vector<FetchRange> recipeRanges = BuildFetchRanges(manifest, recipes);
+			std::unordered_map<size_t, std::vector<BlockRef>> recipeBlocks;
+			std::mutex recipeMutex;
+			parallelFor(recipeRanges.size(), [&](size_t r) {
+				const FetchRange& range = recipeRanges[r];
+				std::vector<uint8_t> buffer;
+				std::string err;
+				if (!fetchRange(range.pack, range.begin, range.end, buffer, err))
+				{
+					fail(err);
+					return;
+				}
+				for (size_t idx : range.entries)
+				{
+					const ManifestEntry& e = manifest.entries[idx];
+					const char* text = reinterpret_cast<const char*>(buffer.data() + (e.offset - range.begin));
+					auto blocks = ParseRecipe(std::string_view(text, static_cast<size_t>(e.csize)), e.size);
+					if (!blocks)
+					{
+						fail("recette illisible : " + e.path);
+						return;
+					}
+					std::lock_guard<std::mutex> lock(recipeMutex);
+					recipeBlocks[idx] = std::move(*blocks);
+				}
+			});
+
+			// 2) Reconstruction des fichiers, un fichier par fil.
+			if (!stop && !cancel)
+			{
+				parallelFor(recipes.size(), [&](size_t k) {
+					const size_t idx = recipes[k];
+					std::string err;
+					if (!BuildFromRecipe(manifest.entries[idx], recipeBlocks.at(idx), fetchRange, progress, stop, err))
+						fail(err);
+				});
+			}
+		}
+
 		if (cancel)
 		{
 			error = "mise à jour interrompue";

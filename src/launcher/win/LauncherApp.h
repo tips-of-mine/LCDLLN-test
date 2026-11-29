@@ -62,6 +62,8 @@ namespace lcdlln::launcher::win
 		ServerStatus server = ServerStatus::Unknown;
 		uint64_t downloadBytes = 0;       ///< Volume réseau de la mise à jour en attente.
 		uint64_t installBytes = 0;        ///< Volume disque de la mise à jour en attente.
+		bool downloadIsMaximum = false;   ///< Fichiers par blocs : volume réseau majorant (blocs déjà
+		                                  ///< présents localement non retéléchargés).
 		bool enoughDisk = true;
 		bool gameInstalled = false;       ///< lcdlln.exe présent.
 		std::string installDir;           ///< Dossier d'installation (UTF-8) = dossier du launcher.

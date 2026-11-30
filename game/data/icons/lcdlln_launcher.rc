@@ -1,0 +1,7 @@
+// Icône embarquée pour lcdlln_launcher.exe. Fichier .ico source : lcdlln_launcher.ico (même dossier).
+// Visuel : sceau-médaillon de grimoire (voir game/data/icons/CREDITS.md).
+#include <windows.h>
+
+#define IDI_LCDLLN_LAUNCHER_ICON 103
+
+IDI_LCDLLN_LAUNCHER_ICON ICON DISCARDABLE "lcdlln_launcher.ico"

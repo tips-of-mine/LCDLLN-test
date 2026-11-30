@@ -1,46 +1,9 @@
-# Génère lcdlln_client.ico et lcdlln_world_editor.ico (multi-résolution PNG embarqués).
+# Génère lcdlln_world_editor.ico (multi-résolution PNG embarqués).
+# lcdlln_client.ico et lcdlln_launcher.ico ne sont plus générés ici : ce sont des visuels générés (Stable Diffusion XL),
+# produits depuis game/data/icons/sources/ (voir game/data/icons/CREDITS.md). Ce script ne doit pas les écraser.
 # Usage : powershell -NoProfile -ExecutionPolicy Bypass -File tools/gen_exe_icons.ps1
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing
-
-function Draw-GameIcon([int]$s) {
-    $bmp = New-Object System.Drawing.Bitmap $s, $s
-    $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-    $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-    $bg = [System.Drawing.Color]::FromArgb(255, 13, 15, 20)
-    $g.Clear($bg)
-    $gold = [System.Drawing.Color]::FromArgb(255, 201, 169, 110)
-    $purple = [System.Drawing.Color]::FromArgb(255, 120, 80, 180)
-    $cx = [float]($s / 2.0)
-    $cy = [float]($s / 2.0)
-    $r = [float]($s * 0.38)
-    $brushMoon = New-Object System.Drawing.SolidBrush $gold
-    $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $path.AddEllipse($cx - $r, $cy - $r, 2.0 * $r, 2.0 * $r)
-    $biteR = [float]($r * 0.92)
-    $biteX = [float]($cx + $r * 0.42)
-    $path2 = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $path2.AddEllipse($biteX - $biteR, $cy - $biteR, 2.0 * $biteR, 2.0 * $biteR)
-    $region = New-Object System.Drawing.Region $path
-    $region.Exclude($path2)
-    $g.FillRegion($brushMoon, $region)
-    $pw = [float][math]::Max(1.0, $s / 32.0)
-    $penGold = New-Object System.Drawing.Pen -ArgumentList @($gold, $pw)
-    $g.DrawEllipse($penGold, $cx - $r, $cy - $r, 2.0 * $r, 2.0 * $r)
-    if ($s -ge 32) {
-        $gp = New-Object System.Drawing.Drawing2D.GraphicsPath
-        $w = [float]($s * 0.06)
-        $gp.AddLine($cx - $w, $cy + $r * 0.15, $cx, $cy + $r * 0.55)
-        $gp.AddLine($cx, $cy + $r * 0.55, $cx + $w * 1.2, $cy - $r * 0.35)
-        $g.DrawPath($penGold, $gp)
-    }
-    $brP = New-Object System.Drawing.SolidBrush $purple
-    $dot = [float][math]::Max(1.0, $s / 16.0)
-    $g.FillEllipse($brP, ($cx - $r * 0.25 - $dot / 2.0), ($cy - $r * 0.55 - $dot / 2.0), $dot, $dot)
-    $g.Dispose()
-    return $bmp
-}
 
 function Draw-EditorIcon([int]$s) {
     $bmp = New-Object System.Drawing.Bitmap $s, $s
@@ -123,10 +86,7 @@ if (-not (Test-Path $iconsDir)) {
 }
 
 $sizes = @(16, 32, 48, 64, 256)
-$gameBmps = foreach ($sz in $sizes) { Draw-GameIcon $sz }
 $editBmps = foreach ($sz in $sizes) { Draw-EditorIcon $sz }
-Write-PngIco (Join-Path $iconsDir "lcdlln_client.ico") @($gameBmps)
 Write-PngIco (Join-Path $iconsDir "lcdlln_world_editor.ico") @($editBmps)
-foreach ($x in $gameBmps) { $x.Dispose() }
 foreach ($x in $editBmps) { $x.Dispose() }
-Write-Host "Wrote lcdlln_client.ico and lcdlln_world_editor.ico -> $iconsDir"
+Write-Host "Wrote lcdlln_world_editor.ico -> $iconsDir"

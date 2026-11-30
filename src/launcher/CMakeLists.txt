@@ -67,7 +67,7 @@ if(WIN32)
     win/LauncherApp.cpp
     win/HttpClientWin.cpp
     win/CryptoWin.cpp
-    "${LCDLLN_LAUNCHER_REPO_ROOT}/game/data/icons/lcdlln_client.rc"
+    "${LCDLLN_LAUNCHER_REPO_ROOT}/game/data/icons/lcdlln_launcher.rc"
   )
   target_link_libraries(lcdlln_launcher PRIVATE launcher_core imgui_launcher
     d3d11 dxgi d3dcompiler winhttp bcrypt dwmapi shell32 gdi32)

@@ -109,7 +109,7 @@ une ligne par fichier, colonnes séparées par des tabulations :
 
 - `chemin` : relatif à la racine d'installation, séparateur `/`, jamais `..`,
   absolu ni `\` (refusé à l'analyse : `IsSafeRelativePath`).
-- `paquet` : relatif à `base_url` (`store-001/data-1a2b3c4d5e6f-0.pack`).
+- `paquet` : relatif à `base_url` (`store-001/data-1a2b3c4d5e6f-20261130081500-0.pack` : couche, commit, horodatage du passage — un paquet publié n'est jamais réécrit).
 - drapeaux : `b` binaires, `d` données versionnées, `g` monde généré, `v`
   version.txt (couche d'origine), `c` configuration (modifications locales du
   joueur conservées : `config.json`, `config/server.ini`), `k` fichier publié par

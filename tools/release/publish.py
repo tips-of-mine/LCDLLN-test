@@ -468,8 +468,12 @@ def pack_layer(tool: Path, gh: GitHub, store_tag: str, kind: str, sha: str, root
     shutil.rmtree(out_dir, ignore_errors=True)
     out_dir.mkdir(parents=True)
     layer = work / f"layer-{kind}-{sha}.tsv"
+    # Nom de paquet unique par passage : un paquet publié n'est jamais réécrit
+    # (`--clobber`), même si la même couche est republiée pour le même commit
+    # (relance, recompression) — les manifestes existants y pointent toujours.
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d%H%M%S")
     cmd = [str(tool), "pack", "--root", str(root), "--pack-dir", str(out_dir),
-           "--pack-name", f"{store_tag}/{kind}-{sha[:12]}", "--out", str(layer), "--flags", flags]
+           "--pack-name", f"{store_tag}/{kind}-{sha[:12]}-{stamp}", "--out", str(layer), "--flags", flags]
     if prefix:
         cmd += ["--prefix", prefix]
     if files is not None:

@@ -11,10 +11,12 @@
 #include "src/shared/core/Log.h"
 #include "src/shared/platform/FileSystem.h"
 #include "src/shared/platform/Window.h"
+#include "src/client/render/FontVMetrics.h"
 #include "src/client/render/SharedFontHandles.h"
 #include "src/client/render/vk/VkDeviceContext.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <string>
 #include <string_view>
@@ -246,7 +248,16 @@ namespace engine::render
 			0x2190, 0x2193, // fleches gauche/haut/droite/bas
 			0,
 		};
-		auto loadAuthFontFromConfig = [&io, cfg](std::string_view relativePath, float pixelHeight, const char* role) -> bool {
+		// Chargement d'une police d'UI (Windlass, Morpheus) avec correction des metriques
+		// verticales (FontVMetrics) : Windlass declare une boite hhea plus petite que ses
+		// glyphes (descent +75), ce qui faisait chevaucher les lignes d'un meme texte renvoye
+		// a la ligne (chat, CGU, sous-titres...). La correction garde la taille VISUELLE des
+		// glyphes pour pixelHeight et porte l'interligne a 1,25 x la hauteur de capitale ;
+		// ImGui recoit donc une taille plus grande (13 -> 21 px pour Windlass), qui est
+		// l'interligne. Les polices deja correctes (Morpheus) ne sont pas modifiees.
+		// outCapPx (optionnel) : hauteur visuelle des capitales, pour aligner les replis fusionnes.
+		auto loadAuthFontFromConfig = [&io, cfg](std::string_view relativePath, float pixelHeight, const char* role,
+			float* outCapPx) -> bool {
 			if (cfg == nullptr || relativePath.empty())
 			{
 				return false;
@@ -256,6 +267,21 @@ namespace engine::render
 			{
 				LOG_WARN(Render, "[WorldEditorImGui] Police {} introuvable ou vide : {}", role, relativePath);
 				return false;
+			}
+			namespace fv = engine::render::font_vmetrics;
+			const float requestedPx = pixelHeight;
+			const fv::Analysis before = fv::Analyze(bytes.data(), bytes.size());
+			const fv::FixResult fix = fv::FixLineMetrics(bytes, requestedPx);
+			if (fix.patched)
+			{
+				LOG_INFO(Render, "[WorldEditorImGui] Police {} : metriques verticales corrigees (hhea {}/{} -> {}/{}), interligne {} px pour des glyphes de {} px",
+					role, before.ascent, before.descent, fix.newAscent, fix.newDescent, fix.pixelHeight, requestedPx);
+				pixelHeight = fix.pixelHeight;
+			}
+			if (outCapPx != nullptr)
+			{
+				// Taille visuelle conservee par la correction : on la mesure sur la police d'origine.
+				*outCapPx = fv::CapHeightPx(before, requestedPx);
 			}
 			// L'atlas ImGui prend la propriete du buffer (FontDataOwnedByAtlas par defaut = true) et le
 			// liberera via IM_FREE - on doit donc l'allouer via IM_ALLOC, pas reutiliser le std::vector
@@ -335,6 +361,9 @@ namespace engine::render
 			// ProggyClean ~13 px ; charger Windlass a la meme taille respecte donc tous les
 			// gabarits existants. On peut surcharger via render.auth_ui.imgui.font_pixel_height
 			// si on veut grossir/reduire globalement l'UI auth ImGui sans toucher aux scales.
+			// Depuis la correction FontVMetrics (2026-11-30), cette valeur fixe la taille
+			// VISUELLE des glyphes Windlass (inchangee) ; ImGui::GetFontSize() vaut l'interligne
+			// corrige (21 px pour 13), donc tout gabarit derive de GetFontSize() s'agrandit.
 			//
 			// arialLoaded=true (editeur monde) court-circuite Windlass pour qu'Arial reste
 			// la police par defaut. L'editeur n'utilise pas les ecrans auth, donc Windlass
@@ -342,9 +371,12 @@ namespace engine::render
 			const std::string uiFontPath = cfg->GetString("render.auth_ui.font_path", "");
 			const float uiFontPx = static_cast<float>(std::clamp<int64_t>(
 				cfg->GetInt("render.auth_ui.imgui.font_pixel_height", 13), 11, 32));
+			// uiCapPx : hauteur visuelle des capitales Windlass ; sert a fusionner les replis
+			// (Morpheus pour les accents, Arial pour la ponctuation) a la meme hauteur.
+			float uiCapPx = 0.f;
 			if (!arialLoaded)
 			{
-				loadAuthFontFromConfig(uiFontPath, uiFontPx, "UI");
+				loadAuthFontFromConfig(uiFontPath, uiFontPx, "UI", &uiCapPx);
 			}
 
 			// Fallback merge : Windlass.ttf ne contient pas les caracteres accentues, '*' (utilise
@@ -365,6 +397,49 @@ namespace engine::render
 				// accents et le tiret cadratin dans TOUTES les interfaces in-game.
 				// Si Arial est introuvable, repli sur ProggyClean (ASCII seulement —
 				// couvre * [ ] @ mais laisse accents/typographie en '?').
+				namespace fv = engine::render::font_vmetrics;
+
+				// Accents FR (arbitrage du proprietaire, 2026-11-30) : Windlass n'a aucune
+				// lettre accentuee ; elles viennent de Morpheus (police "valeurs" du jeu,
+				// render.auth_ui.value_font_path), fusionnee AVANT Arial pour etre prioritaire
+				// sur ces codepoints (ImGui ne remplace jamais un glyphe deja fusionne).
+				// Taille calculee pour que ses capitales aient la hauteur visuelle de celles de
+				// Windlass ; avant, Arial a 13 px rendait des accents deux fois trop petits.
+				static const ImWchar kAccentRanges[] = {
+					0x00C0, 0x00FF, // lettres accentuees Latin-1 (A grave ... y trema)
+					0x0152, 0x0153, // OE / oe lies
+					0,
+				};
+				const std::string accentFontPath = cfg->GetString("render.auth_ui.value_font_path", "");
+				if (uiCapPx > 0.f && !accentFontPath.empty())
+				{
+					std::vector<uint8_t> bytesAccent = engine::platform::FileSystem::ReadAllBytesContent(*cfg, accentFontPath);
+					const fv::Analysis accentMetrics = fv::Analyze(bytesAccent.data(), bytesAccent.size());
+					const float accentPx = fv::PixelHeightForCapHeight(accentMetrics, uiCapPx);
+					if (!bytesAccent.empty() && accentPx > 0.f)
+					{
+						void* atlasAccent = IM_ALLOC(bytesAccent.size());
+						std::memcpy(atlasAccent, bytesAccent.data(), bytesAccent.size());
+						ImFontConfig accentCfg{};
+						accentCfg.MergeMode = true;
+						if (io.Fonts->AddFontFromMemoryTTF(atlasAccent, static_cast<int>(bytesAccent.size()),
+							std::round(accentPx), &accentCfg, kAccentRanges) != nullptr)
+						{
+							LOG_INFO(Render, "[WorldEditorImGui] Accents : {} fusionnee sur Windlass ({:.0f} px, capitales {:.1f} px)",
+								accentFontPath, std::round(accentPx), uiCapPx);
+						}
+						else
+						{
+							IM_FREE(atlasAccent);
+							LOG_WARN(Render, "[WorldEditorImGui] Accents : AddFontFromMemoryTTF a echoue ({}) ; repli Arial", accentFontPath);
+						}
+					}
+					else
+					{
+						LOG_WARN(Render, "[WorldEditorImGui] Accents : police {} illisible ; repli Arial", accentFontPath);
+					}
+				}
+
 				bool richFallbackLoaded = false;
 				const std::string fbArialPath = cfg->GetString("editor.font.arial_path", "C:/Windows/Fonts/arial.ttf");
 				std::vector<uint8_t> bytesFbArial = engine::platform::FileSystem::ReadAllBytes(std::filesystem::path(fbArialPath));
@@ -379,9 +454,14 @@ namespace engine::render
 					std::memcpy(atlasFbArial, bytesFbArial.data(), bytesFbArial.size());
 					ImFontConfig fbCfg{};
 					fbCfg.MergeMode = true; // fusionne dans la fonte Windlass par defaut
-					// Taille alignee sur la fonte UI Windlass pour une hauteur coherente.
+					// Taille choisie pour que les capitales Arial aient la hauteur visuelle de
+					// celles de Windlass (guillemets, tirets, symboles a la bonne echelle).
+					// Repli sur uiFontPx si la mesure est impossible.
+					const fv::Analysis arialMetrics = fv::Analyze(bytesFbArial.data(), bytesFbArial.size());
+					const float arialCapPx = fv::PixelHeightForCapHeight(arialMetrics, uiCapPx);
+					const float arialPx = (uiCapPx > 0.f && arialCapPx > 0.f) ? std::round(arialCapPx) : uiFontPx;
 					ImFont* fbFont = io.Fonts->AddFontFromMemoryTTF(atlasFbArial, static_cast<int>(bytesFbArial.size()),
-						uiFontPx, &fbCfg, kRichFallbackRanges);
+						arialPx, &fbCfg, kRichFallbackRanges);
 					if (fbFont != nullptr)
 					{
 						richFallbackLoaded = true;
@@ -409,10 +489,12 @@ namespace engine::render
 			{
 				// Police "valeurs" Morpheus : utile uniquement pour l'UI auth (nom du
 				// perso, montant en or...). Pas pertinent dans l'editeur monde.
-				loadAuthFontFromConfig(valueFontPath, valueFontPx, "valeurs");
+				loadAuthFontFromConfig(valueFontPath, valueFontPx, "valeurs", nullptr);
 			}
 
-			// Fonte password : 2eme passe sur Windlass a 24 px (plus large que la
+			// Fonte password : volontairement NON corrigee par FontVMetrics (champ d'une seule
+			// ligne, aucun chevauchement possible ; la correction agrandirait le champ).
+			// 2eme passe sur Windlass a 24 px (plus large que la
 			// fonte UI standard 13 px), avec un merge ProggyClean immediat pour le
 			// glyph '*' qui n'est pas dans Windlass. Le pointeur est partage via
 			// SharedFontHandles::g_largePasswordFont pour que DrawAuthGoldField

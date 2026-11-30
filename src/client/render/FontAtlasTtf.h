@@ -26,6 +26,8 @@ namespace engine::render
 		bool IsValid() const;
 		int AtlasWidth() const;
 		int AtlasHeight() const;
+		/// Taille visuelle demandée à BuildFromMemory (les métriques de ligne peuvent être plus
+		/// grandes si la police a été corrigée par FontVMetrics).
 		float PixelHeight() const;
 		int LineTopToBaselinePx() const;
 		int LineHeightPx() const;

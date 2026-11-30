@@ -412,6 +412,7 @@ add_library(engine_core
   src/client/render/Camera.cpp
   src/client/render/AuthGlyphPass.cpp
   src/client/render/FontAtlasTtf.cpp
+  src/client/render/FontVMetrics.cpp
   src/client/render/AuthLogoPass.cpp
   src/client/render/auth/AuthUiRendererCore.cpp
   src/client/render/auth/AuthImGuiCommon.cpp
@@ -1530,6 +1531,15 @@ if(MSVC)
   target_compile_options(catalog_parity_tests PRIVATE /W4 /permissive- /Zc:preprocessor)
 endif()
 add_test(NAME catalog_parity_tests COMMAND catalog_parity_tests ${CMAKE_SOURCE_DIR}/game/data)
+
+# Polices UI — correction des metriques verticales (Windlass : lignes qui se chevauchaient).
+# Test CPU pur sur les vraies polices de game/data/fonts (stb_truetype fourni par engine_core).
+add_executable(font_vmetrics_tests src/client/render/tests/FontVMetricsTests.cpp)
+target_link_libraries(font_vmetrics_tests PRIVATE engine_core)
+if(MSVC)
+  target_compile_options(font_vmetrics_tests PRIVATE /W4 /permissive- /Zc:preprocessor)
+endif()
+add_test(NAME font_vmetrics_tests COMMAND font_vmetrics_tests ${CMAKE_SOURCE_DIR}/game/data/fonts)
 
 # Tests unitaires CPU pour TexturePreviewCache (ResampleRgba8Box, GenerateProceduralAlbedoLayer).
 # Pas de dependance Vulkan : tournables en CI sans GPU.

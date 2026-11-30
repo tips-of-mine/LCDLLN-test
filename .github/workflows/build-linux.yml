@@ -25,6 +25,11 @@ on:
   pull_request:
     branches: [main, master, develop]
   workflow_dispatch:
+    inputs:
+      regen_world:
+        description: "Régénérer le monde même s'il est en cache (docs/CI.md §3)"
+        type: boolean
+        default: false
 
 # Un nouveau push sur une PR annule le build en cours de cette PR (inutile de finir
 # un build déjà dépassé). Les push sur main / develop ne s'annulent jamais.
@@ -329,10 +334,45 @@ jobs:
       # exigé au boot du shard et du master) et carte générés dans game/data AVANT
       # l'assemblage du bundle Docker (sorties non versionnées, cf. docs/world/ROYAUMES.md).
       # Seconde carte « enfers » : départ de la Légion infernale (démons) et portails (docs/world/ENFERS.md).
-      # Généré UNE fois par commit, ici seulement : le paquet Windows ne régénère plus
-      # le monde (docs/CI.md) ; le launcher reçoit ces sorties via la couche « monde ».
-      - name: Générer les mondes « royaumes » et « enfers » (tools/world_gen)
+      # Généré ici seulement (le paquet Windows ne régénère plus le monde, docs/CI.md),
+      # et seulement si ses entrées ont changé (sinon restauré du cache, ci-dessus) ;
+      # le launcher reçoit ces sorties via la couche « monde ».
+      # Monde en cache (docs/CI.md §3) : le générateur est déterministe, ses sorties ne
+      # dépendent que de ses entrées (.github/scripts/world-key.sh). Même empreinte
+      # qu'un monde déjà généré sur main → sorties restaurées au lieu de 2 h 30 de
+      # génération ; la couche monde du launcher est reprise (publish.py layer-alias).
+      - name: Empreinte des entrées du monde
+        id: worldkey
         if: steps.plan.outputs.gen == 'true'
+        run: |
+          set -euo pipefail
+          KEY=$(bash .github/scripts/world-key.sh build/linux-x64-release)
+          echo "key=$KEY" >> "$GITHUB_OUTPUT"
+          echo "[monde] empreinte des entrées : $KEY"
+
+      - name: Restaurer le monde (cache)
+        id: worldcache
+        if: steps.plan.outputs.gen == 'true' && inputs.regen_world != true
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            build/world-cache
+            build/portal-maps
+          # Clé exacte jamais trouvée : on prend l'entrée la plus récente de cette
+          # empreinte (préfixe). Une régénération forcée (regen_world) enregistre une
+          # entrée plus récente, qui remplace alors l'ancienne (entrées immuables).
+          key: world-${{ steps.worldkey.outputs.key }}-restore-${{ github.run_id }}
+          restore-keys: world-${{ steps.worldkey.outputs.key }}-
+
+      - name: Réinstaller le monde en cache
+        if: steps.worldcache.outputs.cache-matched-key != ''
+        run: |
+          set -euo pipefail
+          tar -xf build/world-cache/world.tar -C "$GITHUB_WORKSPACE"
+          echo "[monde] sorties reprises du commit $(cat build/world-cache/gen-sha.txt) (aucune génération)"
+
+      - name: Générer les mondes « royaumes » et « enfers » (tools/world_gen)
+        if: steps.plan.outputs.gen == 'true' && steps.worldcache.outputs.cache-matched-key == ''
         run: |
           set -euo pipefail
           GEN=$(find "$GITHUB_WORKSPACE/build/linux-x64-release/pkg" -type f -name lcdlln_world_gen -print -quit)
@@ -389,7 +429,7 @@ jobs:
       # main, comme release-client.yml qui accepte les deux). Seuls les
       # objets absents de la version publiée sont compressés et envoyés (docs/LAUNCHER.md).
       - name: Publier la couche monde (launcher)
-        if: steps.plan.outputs.publish == 'true'
+        if: steps.plan.outputs.publish == 'true' && steps.worldcache.outputs.cache-matched-key == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -397,6 +437,42 @@ jobs:
           TOOL=$(find "$GITHUB_WORKSPACE/build/linux-x64-release/pkg" -type f -name lcdlln_release -print -quit)
           test -n "$TOOL" || { echo "[FAIL] lcdlln_release introuvable"; exit 1; }
           python3 tools/release/publish.py layer --sha "${{ github.sha }}" --tool "$TOOL"
+
+      # Monde restauré : la couche du commit qui l'a généré est reprise telle quelle.
+      - name: Reprendre la couche monde (launcher)
+        if: steps.plan.outputs.publish == 'true' && steps.worldcache.outputs.cache-matched-key != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Couche source absente (échec) : relancer Build Linux avec « regen_world ».
+          python3 tools/release/publish.py layer-alias --sha "${{ github.sha }}" --source "$(cat build/world-cache/gen-sha.txt)"
+
+      # Mise en cache des sorties nécessaires au bundle Docker (sans les rasters de
+      # terrain ni les instances « enfers », exclus du bundle), sur main seulement et
+      # après la publication de la couche monde : un monde en cache a toujours sa
+      # couche publiée, et les PR n'évincent pas les caches de main (10 Go par dépôt).
+      - name: Préparer le monde pour le cache
+        id: worldsave
+        if: steps.plan.outputs.publish == 'true' && steps.worldcache.outputs.cache-matched-key == ''
+        run: |
+          set -euo pipefail
+          mkdir -p build/world-cache
+          git ls-files -z --others --modified -- game/data \
+            | grep -zvE '\.(r16h|slap|grms|gndm)$|^game/data/instances/zone_enfers_' \
+            | tar --null -T - -cf build/world-cache/world.tar
+          echo "${{ github.sha }}" > build/world-cache/gen-sha.txt
+          ls -la build/world-cache
+          du -sh build/portal-maps
+
+      - name: Mettre le monde en cache
+        if: steps.worldsave.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            build/world-cache
+            build/portal-maps
+          key: world-${{ steps.worldkey.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Copie automatique sql/schema.sql + sql/migrations/ → deploy/docker/sql/ (Docker + MigrationRunner).
       # Réalisée dans pack-linux-docker-bundle.sh via scripts/sync-db-to-docker-deploy.sh (pas de copie manuelle en CI).

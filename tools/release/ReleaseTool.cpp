@@ -42,8 +42,10 @@
 #include <mutex>
 #include <optional>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -211,6 +213,38 @@ namespace
 			return std::set<std::string>(v.begin(), v.end());
 		}();
 		const std::vector<std::string> delta16Ext = a.All("delta16-ext");
+		// Rasters du terrain : --raster EXT:entête:largeur:hauteur:canaux:octets (codec Raster).
+		std::vector<std::pair<std::string, RasterLayout>> rasters;
+		for (const std::string& spec : a.All("raster"))
+		{
+			std::vector<std::string> f;
+			size_t from = 0;
+			while (true)
+			{
+				const size_t c = spec.find(':', from);
+				f.push_back(spec.substr(from, c == std::string::npos ? std::string::npos : c - from));
+				if (c == std::string::npos)
+					break;
+				from = c + 1;
+			}
+			RasterLayout l;
+			try
+			{
+				if (f.size() != 6)
+					throw std::invalid_argument(spec);
+				l.headerSize = std::stoull(f[1]);
+				l.width = std::stoull(f[2]);
+				l.height = std::stoull(f[3]);
+				l.channels = static_cast<unsigned>(std::stoul(f[4]));
+				l.bytesPerSample = static_cast<unsigned>(std::stoul(f[5]));
+			}
+			catch (const std::exception&)
+			{
+				std::cerr << "pack : --raster invalide (EXT:entête:largeur:hauteur:canaux:octets) : " << spec << "\n";
+				return 2;
+			}
+			rasters.emplace_back(f[0], l);
+		}
 		const uint64_t blockMinSize = std::stoull(a.Get("block-min-size", "0")); // 0 = pas de découpage
 		const std::string chunksOut = a.Get("chunks-out");
 		const std::string extraFlags = a.Get("flags");
@@ -332,10 +366,18 @@ namespace
 					if (configPaths.count(r.entry.path))
 						r.entry.flags += "c";
 					const auto pub = published.find(r.entry.sha256);
+					auto endsWith = [&](const std::string& ext) {
+						return rel.size() >= ext.size() && rel.compare(rel.size() - ext.size(), ext.size(), ext) == 0;
+					};
 					bool delta = false;
 					for (const std::string& ext : delta16Ext)
-						if (rel.size() >= ext.size() && rel.compare(rel.size() - ext.size(), ext.size(), ext) == 0)
-							delta = true;
+						delta |= endsWith(ext);
+					// Géométrie raster, retenue seulement si la taille du fichier y correspond
+					// exactement (sinon : codecs génériques, sans risque).
+					const RasterLayout* raster = nullptr;
+					for (const auto& [ext, layout] : rasters)
+						if (endsWith(ext) && layout.Matches(data.size()))
+							raster = &layout;
 					if (pub != published.end())
 					{
 						r.reused = true;
@@ -351,10 +393,14 @@ namespace
 					}
 					else if (blockMinSize > 0 && data.size() >= blockMinSize && !r.entry.HasFlag('c'))
 					{
-						// Découpage : blocs fixes alignés pour les rasters 16 bits (codec Delta16),
-						// par le contenu sinon.
+						// Découpage : lignes entières pour les rasters (chaque bloc reste une image
+						// pour le codec Raster), blocs fixes alignés pour les autres fichiers 16 bits
+						// (codec Delta16), par le contenu sinon.
 						r.entry.flags += "k";
-						const std::vector<ChunkSpan> spans = delta ? FixedChunks(data.size()) : CdcChunks(data.data(), data.size());
+						const size_t rowBytes = raster ? static_cast<size_t>(raster->width * raster->channels * raster->bytesPerSample) : 0;
+						const std::vector<ChunkSpan> spans = raster
+							? RasterRowChunks(static_cast<size_t>(raster->headerSize), rowBytes, static_cast<size_t>(raster->height))
+							: delta ? FixedChunks(data.size()) : CdcChunks(data.data(), data.size());
 						r.blocks.resize(spans.size());
 						r.blockData.resize(spans.size());
 						for (size_t k = 0; k < spans.size(); ++k)
@@ -367,12 +413,21 @@ namespace
 							if (known != publishedBlocks.end() && known->second.size == b.size)
 								b = known->second;
 							else
-								b.codec = PickBestCodec(src, spans[k].size, delta, r.blockData[k]);
+							{
+								RasterLayout part;
+								if (raster)
+								{
+									part = *raster;
+									part.headerSize = k == 0 ? raster->headerSize : 0;
+									part.height = (spans[k].size - part.headerSize) / rowBytes;
+								}
+								b.codec = PickBestCodec(src, spans[k].size, delta, r.blockData[k], raster ? &part : nullptr);
+							}
 						}
 					}
 					else
 					{
-						r.entry.codec = PickBestCodec(data.data(), data.size(), delta, r.compressed);
+						r.entry.codec = PickBestCodec(data.data(), data.size(), delta, r.compressed, raster);
 						r.entry.csize = r.compressed.size();
 					}
 				}
@@ -750,6 +805,7 @@ int main(int argc, char** argv)
 		             "          [--list F] [--exclude-name N]... [--exclude-prefix P]... [--config-path P]...\n"
 		             "          [--delta16-ext .r16h]... [--flags g] [--threads N]\n"
 		             "          [--block-min-size OCTETS] [--chunks INDEX.tsv]... [--chunks-out INDEX.tsv]\n"
+		             "          [--raster EXT:entête:largeur:hauteur:canaux:octets]...\n"
 		             "  verify  --manifest M.tsv --pack-root DIR [--only-local]\n"
 		             "  extract --manifest M.tsv --pack-root DIR --out DIR\n"
 		             "  hash    --file F\n";

@@ -83,6 +83,19 @@ GEN_PREFIXES = ["game/data/zones/", "game/data/instances/", "game/data/world/"]
 #: Extensions compressées avec le filtre delta 16 bits (heightmaps).
 DELTA16_EXT = [".r16h"]
 
+#: Rasters du terrain compressés par le codec Raster (Codec.h) :
+#: extension → (en-tête, largeur, hauteur, canaux, octets par échantillon).
+#: Un fichier dont la taille ne correspond pas exactement garde les codecs
+#: génériques (aucun risque si le générateur change de résolution, seulement
+#: une compression moins bonne : mettre alors cette table à jour).
+RASTERS = {
+    ".slap": (12, 2048, 2048, 4, 1),   # splat : 4 poids 8 bits
+    ".r16h": (12, 2049, 2049, 1, 2),   # relief 16 bits
+    ".grms": (12, 2048, 2048, 1, 1),   # masque d'herbe
+    ".gndm": (36, 2048, 2048, 1, 1),   # masque de sol
+    ".frms": (40, 1024, 1024, 1, 1),   # masque de forêt
+}
+
 #: Correctifs par blocs (A2) : fichiers d'au moins cette taille découpés en blocs
 #: (couches binaires, données et monde ; jamais le launcher ni version.txt).
 BLOCK_MIN_SIZE = 2 * 1024 * 1024
@@ -455,8 +468,12 @@ def pack_layer(tool: Path, gh: GitHub, store_tag: str, kind: str, sha: str, root
     shutil.rmtree(out_dir, ignore_errors=True)
     out_dir.mkdir(parents=True)
     layer = work / f"layer-{kind}-{sha}.tsv"
+    # Nom de paquet unique par passage : un paquet publié n'est jamais réécrit
+    # (`--clobber`), même si la même couche est republiée pour le même commit
+    # (relance, recompression) — les manifestes existants y pointent toujours.
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d%H%M%S")
     cmd = [str(tool), "pack", "--root", str(root), "--pack-dir", str(out_dir),
-           "--pack-name", f"{store_tag}/{kind}-{sha[:12]}", "--out", str(layer), "--flags", flags]
+           "--pack-name", f"{store_tag}/{kind}-{sha[:12]}-{stamp}", "--out", str(layer), "--flags", flags]
     if prefix:
         cmd += ["--prefix", prefix]
     if files is not None:
@@ -471,6 +488,8 @@ def pack_layer(tool: Path, gh: GitHub, store_tag: str, kind: str, sha: str, root
         cmd += ["--delta16-ext", ext]
     for c in config_paths or []:
         cmd += ["--config-path", c]
+    for ext, (hdr, w, h, c, b) in RASTERS.items():
+        cmd += ["--raster", f"{ext}:{hdr}:{w}:{h}:{c}:{b}"]
     if blocks:
         cmd += ["--block-min-size", str(BLOCK_MIN_SIZE), "--chunks-out", str(layer.with_name(layer.stem + CHUNKS_SUFFIX))]
         if chunks:
@@ -506,8 +525,12 @@ def cmd_layer(args: argparse.Namespace) -> int:
         return 0
     rel = [p[len("game/data/"):] for p in files]
     store_tag = pick_store_tag(gh, state)
+    # --repack : rien n'est repris des versions publiées (nouveaux codecs appliqués à
+    # tout le monde, pour les nouvelles installations) ; les anciens paquets restent.
+    base = None if args.repack else base_manifest(gh, state, work)
+    chunks = None if args.repack else load_chunks(gh, work)
     rows = pack_layer(Path(args.tool), gh, store_tag, "gen", args.sha, root, "game/data/", rel,
-                      base_manifest(gh, state, work), "g", work, chunks=load_chunks(gh, work))
+                      base, "g", work, chunks=chunks)
     gh.ensure_release(LAYERS_TAG, "Publication du client : couches", "Manifestes de couche par commit (internes).")
     # Index des nouveaux blocs d'abord : `release` le fusionne dans l'index cumulatif.
     gh.upload(LAYERS_TAG, [work / f"layer-gen-{args.sha}{CHUNKS_SUFFIX}", work / f"layer-gen-{args.sha}.tsv"])
@@ -864,6 +887,8 @@ def main() -> int:
     pl.add_argument("--sha", required=True)
     pl.add_argument("--tool", required=True, help="chemin de lcdlln_release")
     pl.add_argument("--repo", default=repo)
+    pl.add_argument("--repack", action="store_true",
+                    help="recompresse tout le monde (aucune reprise des objets publiés)")
 
     pa = sub.add_parser("layer-alias", help="reprend la couche monde d'un commit au monde identique (cache)")
     pa.add_argument("--sha", required=True, help="commit courant")

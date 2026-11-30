@@ -30,6 +30,10 @@ on:
         description: "Régénérer le monde même s'il est en cache (docs/CI.md §3)"
         type: boolean
         default: false
+      repack_world:
+        description: "Régénérer et recompresser toute la couche monde du launcher (nouveaux codecs, docs/LAUNCHER.md §4.4)"
+        type: boolean
+        default: false
 
 # Un nouveau push sur une PR annule le build en cours de cette PR (inutile de finir
 # un build déjà dépassé). Les push sur main / develop ne s'annulent jamais.
@@ -352,7 +356,7 @@ jobs:
 
       - name: Restaurer le monde (cache)
         id: worldcache
-        if: steps.plan.outputs.gen == 'true' && inputs.regen_world != true
+        if: steps.plan.outputs.gen == 'true' && inputs.regen_world != true && inputs.repack_world != true
         uses: actions/cache/restore@v5
         with:
           path: |
@@ -436,7 +440,9 @@ jobs:
           set -euo pipefail
           TOOL=$(find "$GITHUB_WORKSPACE/build/linux-x64-release/pkg" -type f -name lcdlln_release -print -quit)
           test -n "$TOOL" || { echo "[FAIL] lcdlln_release introuvable"; exit 1; }
-          python3 tools/release/publish.py layer --sha "${{ github.sha }}" --tool "$TOOL"
+          REPACK=""
+          [ "${{ inputs.repack_world }}" = "true" ] && REPACK="--repack"
+          python3 tools/release/publish.py layer --sha "${{ github.sha }}" --tool "$TOOL" $REPACK
 
       # Monde restauré : la couche du commit qui l'a généré est reprise telle quelle.
       - name: Reprendre la couche monde (launcher)

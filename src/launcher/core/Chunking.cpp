@@ -77,6 +77,25 @@ namespace lcdlln::launcher
 		return out;
 	}
 
+	std::vector<ChunkSpan> RasterRowChunks(size_t headerSize, size_t rowBytes, size_t rows, size_t blockSize)
+	{
+		std::vector<ChunkSpan> out;
+		if (rowBytes == 0)
+			return out;
+		const size_t perBlock = std::max<size_t>(1, blockSize / rowBytes);
+		size_t pos = 0;
+		for (size_t row = 0; row < rows; row += perBlock)
+		{
+			const size_t n = std::min(perBlock, rows - row);
+			const size_t len = n * rowBytes + (row == 0 ? headerSize : 0);
+			out.push_back({ pos, len });
+			pos += len;
+		}
+		if (rows == 0 && headerSize > 0)
+			out.push_back({ 0, headerSize });
+		return out;
+	}
+
 	std::vector<ChunkSpan> FixedChunks(size_t size, size_t blockSize)
 	{
 		std::vector<ChunkSpan> out;

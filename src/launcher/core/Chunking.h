@@ -53,6 +53,13 @@ namespace lcdlln::launcher
 	/// tampon, dans l'ordre ; seul le dernier peut être plus petit que kCdcMinSize.
 	std::vector<ChunkSpan> CdcChunks(const uint8_t* data, size_t size);
 
+	/// Découpe un raster (en-tête de \p headerSize octets puis \p rows lignes de
+	/// \p rowBytes octets) en blocs de lignes entières d'environ \p blockSize octets ;
+	/// le premier bloc contient l'en-tête. Chaque bloc reste ainsi une image complète
+	/// que le codec Raster peut compresser (Codec.h).
+	std::vector<ChunkSpan> RasterRowChunks(size_t headerSize, size_t rowBytes, size_t rows,
+		size_t blockSize = kFixedBlockSize);
+
 	/// Découpe \p size octets en blocs fixes de \p blockSize (dernier bloc plus court).
 	std::vector<ChunkSpan> FixedChunks(size_t size, size_t blockSize = kFixedBlockSize);
 }

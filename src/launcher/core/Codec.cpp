@@ -425,6 +425,367 @@ namespace lcdlln::launcher
 		}
 	}
 
+	namespace
+	{
+		// ---------------------------------------------------------------------
+		// Raster : prédiction MED (LOCO-I) + codeur par plages binaire adaptatif
+		// ---------------------------------------------------------------------
+		//
+		// Flux : varint largeur, varint hauteur, u8 canaux, u8 octets par
+		// échantillon (1|2), u8 mode, varint taille d'en-tête, en-tête brut, puis
+		// les résidus codés par plages. Mode 1 (plusieurs canaux) : le résidu codé
+		// d'un canal est son résidu MED plus ceux des canaux précédents du même
+		// pixel, ce qui annule les canaux liés par une somme constante (poids du
+		// splat : c0 + c1 + c2 = 255) ; l'encodeur garde le plus petit des deux modes. Les échantillons sont entrelacés par pixel ;
+		// chaque canal est prédit sur son propre plan (voisins gauche a, haut b,
+		// haut-gauche c) et le résidu (signé, ramené par zigzag) est codé bit à
+		// bit sur un arbre de 256 probabilités, choisi selon le canal et l'activité
+		// locale |a-c| + |b-c| (6 classes). 16 bits : résidu < 255 codé tel quel,
+		// sinon 255 puis les deux octets de (résidu - 255) sur des arbres dédiés.
+
+		constexpr unsigned kRcProbBits = 11;
+		constexpr uint32_t kRcProbInit = 1u << (kRcProbBits - 1);
+		constexpr unsigned kRcMoveBits = 5;
+		constexpr uint32_t kRcTop = 1u << 24;
+		constexpr unsigned kRasterClasses = 6;
+		constexpr unsigned kRasterMaxChannels = 8;
+
+		/// Codeur par plages (schéma LZMA : probabilités sur 11 bits).
+		class RangeEncoder
+		{
+		public:
+			explicit RangeEncoder(std::vector<uint8_t>& out) : m_out(out) {}
+
+			void Bit(uint16_t& p, unsigned bit)
+			{
+				const uint32_t bound = (m_range >> kRcProbBits) * p;
+				if (bit == 0)
+				{
+					m_range = bound;
+					p = static_cast<uint16_t>(p + (((1u << kRcProbBits) - p) >> kRcMoveBits));
+				}
+				else
+				{
+					m_low += bound;
+					m_range -= bound;
+					p = static_cast<uint16_t>(p - (p >> kRcMoveBits));
+				}
+				while (m_range < kRcTop)
+				{
+					m_range <<= 8;
+					ShiftLow();
+				}
+			}
+
+			/// Octet sur un arbre de 256 probabilités (p[1..255]).
+			void Byte(uint16_t* tree, unsigned value)
+			{
+				unsigned node = 1;
+				for (int i = 7; i >= 0; --i)
+				{
+					const unsigned bit = (value >> i) & 1u;
+					Bit(tree[node], bit);
+					node = (node << 1) | bit;
+				}
+			}
+
+			void Flush()
+			{
+				for (int i = 0; i < 5; ++i)
+					ShiftLow();
+			}
+
+		private:
+			void ShiftLow()
+			{
+				if (static_cast<uint32_t>(m_low) < 0xFF000000u || (m_low >> 32) != 0)
+				{
+					const uint8_t carry = static_cast<uint8_t>(m_low >> 32);
+					uint8_t temp = m_cache;
+					do
+					{
+						m_out.push_back(static_cast<uint8_t>(temp + carry));
+						temp = 0xFF;
+					} while (--m_cacheSize != 0);
+					m_cache = static_cast<uint8_t>(m_low >> 24);
+				}
+				++m_cacheSize;
+				m_low = (m_low & 0x00FFFFFFu) << 8;
+			}
+
+			std::vector<uint8_t>& m_out;
+			uint64_t m_low = 0;
+			uint32_t m_range = 0xFFFFFFFFu;
+			uint8_t m_cache = 0;
+			uint64_t m_cacheSize = 1;
+		};
+
+		/// Décodeur par plages ; toute lecture au-delà du flux est signalée.
+		class RangeDecoder
+		{
+		public:
+			RangeDecoder(const uint8_t* in, size_t size) : m_in(in), m_size(size)
+			{
+				for (int i = 0; i < 5; ++i)
+					m_code = (m_code << 8) | Next();
+			}
+
+			unsigned Bit(uint16_t& p)
+			{
+				const uint32_t bound = (m_range >> kRcProbBits) * p;
+				unsigned bit;
+				if (m_code < bound)
+				{
+					m_range = bound;
+					p = static_cast<uint16_t>(p + (((1u << kRcProbBits) - p) >> kRcMoveBits));
+					bit = 0;
+				}
+				else
+				{
+					m_code -= bound;
+					m_range -= bound;
+					p = static_cast<uint16_t>(p - (p >> kRcMoveBits));
+					bit = 1;
+				}
+				while (m_range < kRcTop)
+				{
+					m_range <<= 8;
+					m_code = (m_code << 8) | Next();
+				}
+				return bit;
+			}
+
+			unsigned Byte(uint16_t* tree)
+			{
+				unsigned node = 1;
+				for (int i = 0; i < 8; ++i)
+					node = (node << 1) | Bit(tree[node]);
+				return node - 256;
+			}
+
+			/// false si le flux a été lu au-delà de sa fin (données tronquées ou altérées).
+			bool Ok() const { return !m_overrun; }
+
+		private:
+			uint32_t Next()
+			{
+				if (m_pos < m_size)
+					return m_in[m_pos++];
+				m_overrun = true;
+				return 0;
+			}
+
+			const uint8_t* m_in;
+			size_t m_size;
+			size_t m_pos = 0;
+			uint32_t m_code = 0;
+			uint32_t m_range = 0xFFFFFFFFu;
+			bool m_overrun = false;
+		};
+
+		/// Modèle adaptatif du codec Raster : arbres par canal et par classe d'activité.
+		struct RasterModel
+		{
+			explicit RasterModel(unsigned channels)
+				: low(size_t(channels) * kRasterClasses * 256, static_cast<uint16_t>(kRcProbInit))
+				, escHi(size_t(channels) * 256, static_cast<uint16_t>(kRcProbInit))
+				, escLo(size_t(channels) * 256, static_cast<uint16_t>(kRcProbInit))
+			{
+			}
+			std::vector<uint16_t> low;   ///< résidu (ou 255 = échappement) : canal × classe
+			std::vector<uint16_t> escHi; ///< 16 bits : octet haut de (résidu - 255)
+			std::vector<uint16_t> escLo; ///< 16 bits : octet bas de (résidu - 255)
+		};
+
+		/// Classe d'activité locale (0..5) d'après |a-c| + |b-c|.
+		inline unsigned ActivityClass(uint32_t a, uint32_t b, uint32_t c, unsigned shift)
+		{
+			const uint32_t g = ((a > c ? a - c : c - a) + (b > c ? b - c : c - b)) >> shift;
+			if (g == 0)
+				return 0;
+			if (g < 3)
+				return 1;
+			if (g < 8)
+				return 2;
+			if (g < 24)
+				return 3;
+			if (g < 72)
+				return 4;
+			return 5;
+		}
+
+		/// Prédiction MED (LOCO-I) à partir des voisins gauche, haut, haut-gauche.
+		inline uint32_t PredictMed(uint32_t a, uint32_t b, uint32_t c)
+		{
+			const uint32_t mn = std::min(a, b);
+			const uint32_t mx = std::max(a, b);
+			if (c >= mx)
+				return mn;
+			if (c <= mn)
+				return mx;
+			return a + b - c;
+		}
+
+		/// Parcours commun au codeur et au décodeur : appelle \p step(index, pred, classe, canal)
+		/// pour chaque échantillon, dans l'ordre, avec les voisins déjà connus.
+		/// \p sample(i) renvoie la valeur de l'échantillon i (déjà traité).
+		template <typename Sample, typename Step>
+		void ForEachSample(uint64_t width, uint64_t height, unsigned channels, unsigned shift, Sample sample, Step step)
+		{
+			const uint64_t stride = width * channels;
+			for (uint64_t y = 0; y < height; ++y)
+			{
+				for (uint64_t x = 0; x < width; ++x)
+				{
+					for (unsigned ch = 0; ch < channels; ++ch)
+					{
+						const uint64_t i = y * stride + x * channels + ch;
+						uint32_t pred = 0;
+						unsigned cls = 0;
+						if (y == 0 && x > 0)
+							pred = sample(i - channels);
+						else if (y > 0 && x == 0)
+							pred = sample(i - stride);
+						else if (y > 0)
+						{
+							const uint32_t a = sample(i - channels);
+							const uint32_t b = sample(i - stride);
+							const uint32_t c = sample(i - stride - channels);
+							pred = PredictMed(a, b, c);
+							cls = ActivityClass(a, b, c, shift);
+						}
+						step(i, pred, cls, ch);
+					}
+				}
+			}
+		}
+
+		std::vector<uint8_t> RasterCompressMode(const RasterLayout& l, const uint8_t* data, unsigned mode)
+		{
+			std::vector<uint8_t> out;
+			PutVarint(out, l.width);
+			PutVarint(out, l.height);
+			out.push_back(static_cast<uint8_t>(l.channels));
+			out.push_back(static_cast<uint8_t>(l.bytesPerSample));
+			out.push_back(static_cast<uint8_t>(mode));
+			PutVarint(out, l.headerSize);
+			out.insert(out.end(), data, data + l.headerSize);
+			const uint8_t* px = data + l.headerSize;
+			RasterModel model(l.channels);
+			uint32_t carry = 0; // mode 1 : somme des résidus des canaux précédents du pixel
+			RangeEncoder rc(out);
+			const bool wide = l.bytesPerSample == 2;
+			const uint32_t mask = wide ? 0xFFFFu : 0xFFu;
+			auto sample = [&](uint64_t i) -> uint32_t {
+				return wide ? static_cast<uint32_t>(px[i * 2] | (px[i * 2 + 1] << 8)) : px[i];
+			};
+			ForEachSample(l.width, l.height, l.channels, wide ? 4u : 0u, sample,
+				[&](uint64_t i, uint32_t pred, unsigned cls, unsigned ch) {
+					uint32_t r = (sample(i) - pred) & mask;
+					if (mode == 1)
+					{
+						const uint32_t own = r;
+						r = (r + (ch == 0 ? 0u : carry)) & mask;
+						carry = ch == 0 ? own : (carry + own) & mask;
+					}
+					// zigzag du résidu signé
+					const int32_t sr = wide ? static_cast<int16_t>(r) : static_cast<int8_t>(r);
+					const uint32_t zz = static_cast<uint32_t>((sr << 1) ^ (sr >> 31)) & mask;
+					uint16_t* tree = &model.low[(size_t(ch) * kRasterClasses + cls) * 256];
+					if (!wide || zz < 255)
+					{
+						rc.Byte(tree, zz);
+						return;
+					}
+					rc.Byte(tree, 255);
+					const uint32_t rest = zz - 255;
+					rc.Byte(&model.escHi[size_t(ch) * 256], rest >> 8);
+					rc.Byte(&model.escLo[size_t(ch) * 256], rest & 0xFFu);
+				});
+			rc.Flush();
+			return out;
+		}
+
+		std::vector<uint8_t> RasterCompress(const RasterLayout& l, const uint8_t* data)
+		{
+			std::vector<uint8_t> best = RasterCompressMode(l, data, 0);
+			if (l.channels > 1)
+			{
+				std::vector<uint8_t> alt = RasterCompressMode(l, data, 1);
+				if (alt.size() < best.size())
+					best = std::move(alt);
+			}
+			return best;
+		}
+
+		bool RasterDecompress(const uint8_t* in, size_t inSize, uint8_t* out, size_t rawSize)
+		{
+			size_t pos = 0;
+			uint64_t width = 0, height = 0, headerSize = 0;
+			if (!GetVarint(in, inSize, pos, width) || !GetVarint(in, inSize, pos, height) || pos + 3 > inSize)
+				return false;
+			const unsigned channels = in[pos++];
+			const unsigned bps = in[pos++];
+			const unsigned mode = in[pos++];
+			if (!GetVarint(in, inSize, pos, headerSize))
+				return false;
+			if (mode > 1 || channels == 0 || channels > kRasterMaxChannels || (bps != 1 && bps != 2) || width == 0 || height == 0
+				|| width > (1u << 20) || height > (1u << 20) || headerSize > rawSize
+				|| (rawSize - headerSize) / (width * channels * bps) != height
+				|| (rawSize - headerSize) % (width * channels * bps) != 0 || inSize - pos < headerSize)
+				return false;
+			std::memcpy(out, in + pos, static_cast<size_t>(headerSize));
+			pos += static_cast<size_t>(headerSize);
+			uint8_t* px = out + headerSize;
+			RasterModel model(channels);
+			RangeDecoder rc(in + pos, inSize - pos);
+			uint32_t carry = 0;
+			const bool wide = bps == 2;
+			const uint32_t mask = wide ? 0xFFFFu : 0xFFu;
+			auto sample = [&](uint64_t i) -> uint32_t {
+				return wide ? static_cast<uint32_t>(px[i * 2] | (px[i * 2 + 1] << 8)) : px[i];
+			};
+			ForEachSample(width, height, channels, wide ? 4u : 0u, sample,
+				[&](uint64_t i, uint32_t pred, unsigned cls, unsigned ch) {
+					uint16_t* tree = &model.low[(size_t(ch) * kRasterClasses + cls) * 256];
+					uint32_t zz = rc.Byte(tree);
+					if (wide && zz == 255)
+					{
+						const uint32_t hi = rc.Byte(&model.escHi[size_t(ch) * 256]);
+						const uint32_t lo = rc.Byte(&model.escLo[size_t(ch) * 256]);
+						zz = (255 + ((hi << 8) | lo)) & mask;
+					}
+					uint32_t r = ((zz >> 1) ^ (0u - (zz & 1u))) & mask;
+					if (mode == 1)
+					{
+						r = (r - (ch == 0 ? 0u : carry)) & mask;
+						carry = ch == 0 ? r : (carry + r) & mask;
+					}
+					const uint32_t v = (pred + r) & mask;
+					if (wide)
+					{
+						px[i * 2] = static_cast<uint8_t>(v);
+						px[i * 2 + 1] = static_cast<uint8_t>(v >> 8);
+					}
+					else
+						px[i] = static_cast<uint8_t>(v);
+				});
+			return rc.Ok();
+		}
+	}
+
+	bool RasterLayout::Matches(size_t size) const
+	{
+		return channels >= 1 && channels <= kRasterMaxChannels && (bytesPerSample == 1 || bytesPerSample == 2) && width > 0
+			&& height > 0 && size == headerSize + width * height * channels * bytesPerSample;
+	}
+
+	std::vector<uint8_t> CompressRaster(const RasterLayout& layout, const uint8_t* data, size_t size)
+	{
+		(void)size;
+		return RasterCompress(layout, data);
+	}
+
 	void Delta16Encode(uint8_t* data, size_t size)
 	{
 		const size_t count = size / 2;
@@ -490,21 +851,38 @@ namespace lcdlln::launcher
 				return false;
 			Delta16Decode(out, rawSize);
 			return true;
+		case Codec::Raster:
+			return RasterDecompress(in, inSize, out, rawSize);
 		default:
 			return false;
 		}
 	}
 
-	Codec PickBestCodec(const uint8_t* data, size_t size, bool tryDelta16, std::vector<uint8_t>& out)
+	Codec PickBestCodec(const uint8_t* data, size_t size, bool tryDelta16, std::vector<uint8_t>& out,
+		const RasterLayout* raster)
 	{
 		Codec best = Codec::Stored;
 		out.assign(data, data + size);
 		if (size < 64)
 			return best;
-		const Codec candidates[] = { Codec::Lz, Codec::Huffman, Codec::Delta16Huffman };
+		if (raster && raster->Matches(size))
+		{
+			std::vector<uint8_t> tmp = CompressRaster(*raster, data, size);
+			if (tmp.size() < out.size())
+			{
+				out = std::move(tmp);
+				best = Codec::Raster;
+			}
+		}
+		const bool isRaster = best == Codec::Raster;
+		const Codec candidates[] = { Codec::Huffman, Codec::Lz, Codec::Delta16Huffman };
 		for (Codec c : candidates)
 		{
-			if (c == Codec::Delta16Huffman && !tryDelta16)
+			if (c == Codec::Delta16Huffman && (!tryDelta16 || isRaster))
+				continue;
+			// Image : le dictionnaire (lent) ne gagne que sur les images presque vides
+			// (meilleur résultat déjà au-delà de 8:1) ; inutile de l'essayer sinon.
+			if (c == Codec::Lz && isRaster && out.size() * 8 > size)
 				continue;
 			std::vector<uint8_t> tmp = CompressWith(c, data, size);
 			if (tmp.size() < out.size())

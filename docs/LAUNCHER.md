@@ -133,9 +133,34 @@ re-haché. « Vérifier et réparer » ignore ce cache.
 | 1 | Lz | Binaires structurés | suite de jetons : `varint L`, `L` littéraux, puis (si la sortie n'est pas complète) `varint (longueur-4)`, `varint distance` ; fenêtre 256 Kio |
 | 2 | Huffman | Masques, cartes | blocs de 256 Kio : mode `0` brut, `2` + octet (bloc uniforme), `1` + 128 octets de longueurs (4 bits/symbole, ≤ 15) + `u32` taille + flux de bits (codes canoniques, poids faible d'abord) |
 | 3 | Delta16Huffman | Heightmaps `.r16h` | différence entre valeurs 16 bits voisines, puis Huffman |
+| 4 | Raster | Rasters du terrain (splat, relief, herbe, sol, forêt) | `varint largeur`, `varint hauteur`, `u8 canaux` (1-8), `u8 octets/échantillon` (1-2), `u8 mode` (0-1), `varint taille d'en-tête`, en-tête brut, puis résidus codés par plages (schéma LZMA, probabilités 11 bits) |
 
-`lcdlln_release pack` essaie les codecs adaptés et garde le plus petit. Mesure sur
-données synthétiques : heightmap divisée par 3,2 (gzip : 1,6 sur les vraies). Le
+`lcdlln_release pack` essaie les codecs adaptés et garde le plus petit.
+
+**Codec Raster** : chaque échantillon est prédit par ses voisins du même canal
+(gauche `a`, haut `b`, haut-gauche `c`, prédicteur MED de LOCO-I) ; le résidu
+signé, ramené par zigzag, est codé bit à bit sur un arbre de 256 probabilités
+adaptatives choisi selon le canal et l'activité locale `|a-c| + |b-c|` (6 classes).
+En 16 bits, un résidu ≥ 255 est codé 255 puis ses deux octets. Mode 1 (plusieurs
+canaux) : le résidu codé d'un canal s'ajoute à ceux des canaux précédents du
+pixel, ce qui annule les canaux liés par une somme constante (poids du splat :
+`c0 + c1 + c2 = 255`) ; l'encodeur garde le meilleur des deux modes. La géométrie
+de chaque type de fichier est dans `RASTERS` (`tools/release/publish.py`) ; un
+fichier dont la taille ne correspond pas garde les codecs génériques. Découpé en
+blocs (§4.5), un raster l'est par lignes entières : chaque bloc reste une image.
+
+Mesures sur des cellules réelles (taux de compression, avant → après) : splat
+1,8 → 4,2 ; relief 1,8 → 3,3 ; forêt 1,2-7 → 2-11 ; herbe 1,3-1,6 → 1,4-1,7.
+Monde complet estimé : ≈ 28 Go → ≈ 18 Go à télécharger pour une installation
+neuve. Décodage : 25 à 80 Mo/s par fil.
+
+**Recompression (une fois, après l'ajout d'un codec)** : les objets déjà publiés
+ne sont jamais recompressés (réutilisation par empreinte). Pour que les nouvelles
+installations profitent d'un nouveau codec : *Actions → Build Linux → Run
+workflow* (main), case **repack_world** ; la couche monde est régénérée puis
+entièrement recompressée et republiée (≈ 18 Go envoyés, environ 1 h de plus), puis
+publiée sur le canal test comme d'habitude. Les joueurs déjà installés ne
+retéléchargent rien (les fichiers sont identiques, seule leur compression change). Le
 décodeur vérifie toutes les bornes (inégalité de Kraft, longueurs, distances) :
 un objet corrompu échoue proprement, et le SHA-256 du fichier tranche toujours.
 

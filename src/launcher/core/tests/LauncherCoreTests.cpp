@@ -5,7 +5,8 @@
  * Couvre : SHA-256 (vecteurs FIPS), codecs (aller-retour sur données variées,
  * tailles limites, données corrompues sans plantage), formats texte (canal,
  * manifeste, état), plan de mise à jour, regroupement des plages, version du jeu,
- * conversion de signature DER → brute, découpage en blocs et recettes (A2),
+ * conversion de signature DER → brute, codec Raster (images du terrain),
+ * découpage en blocs et recettes (A2),
  * installation par blocs (reprise des blocs inchangés de l'ancienne version).
  */
 
@@ -144,6 +145,91 @@ static void TestCodecs()
 	std::vector<uint8_t> dummy(10);
 	Check(!Decompress(static_cast<Codec>(9), dummy.data(), dummy.size(), dummy.data(), dummy.size()), "codec inconnu refusé");
 	Check(!Decompress(Codec::Stored, dummy.data(), 5, dummy.data(), 10), "Stored : taille incohérente refusée");
+}
+
+static void TestRasterCodec()
+{
+	std::mt19937 rng(5);
+	// Splat synthétique : 3 poids de somme 255 + alpha nul, relief doux + bruit.
+	RasterLayout splat{ 12, 64, 48, 4, 1 };
+	std::vector<uint8_t> s(12 + 64 * 48 * 4);
+	for (size_t i = 0; i < 12; ++i)
+		s[i] = static_cast<uint8_t>(i * 7);
+	for (size_t y = 0; y < 48; ++y)
+		for (size_t x = 0; x < 64; ++x)
+		{
+			uint8_t* p = &s[12 + (y * 64 + x) * 4];
+			const unsigned w0 = std::min<unsigned>(255, static_cast<unsigned>(x * 3 + y + (rng() % 3)));
+			const unsigned w1 = std::min<unsigned>(255 - w0, static_cast<unsigned>(y * 2));
+			p[0] = static_cast<uint8_t>(w0);
+			p[1] = static_cast<uint8_t>(w1);
+			p[2] = static_cast<uint8_t>(255 - w0 - w1);
+			p[3] = 0;
+		}
+	Check(splat.Matches(s.size()) && !splat.Matches(s.size() + 1), "raster : géométrie contrôlée");
+	const std::vector<uint8_t> cs = CompressRaster(splat, s.data(), s.size());
+	std::vector<uint8_t> back(s.size());
+	Check(Decompress(Codec::Raster, cs.data(), cs.size(), back.data(), back.size()) && back == s, "raster 8 bits, 4 canaux : aller-retour");
+	Check(cs.size() * 4 < s.size(), "raster : poids liés bien compressés (" + std::to_string(cs.size()) + " / " + std::to_string(s.size()) + ")");
+
+	// Relief 16 bits (valeurs extrêmes comprises : échappement des grands résidus).
+	RasterLayout height{ 12, 33, 17, 1, 2 };
+	std::vector<uint8_t> h(12 + 33 * 17 * 2);
+	for (size_t i = 0; i < 33 * 17; ++i)
+	{
+		const uint16_t v = (i % 97 == 0) ? static_cast<uint16_t>(rng()) : static_cast<uint16_t>(20000 + (i % 33) * 40 + (i / 33) * 25);
+		h[12 + i * 2] = static_cast<uint8_t>(v);
+		h[12 + i * 2 + 1] = static_cast<uint8_t>(v >> 8);
+	}
+	const std::vector<uint8_t> ch = CompressRaster(height, h.data(), h.size());
+	back.assign(h.size(), 0);
+	Check(Decompress(Codec::Raster, ch.data(), ch.size(), back.data(), back.size()) && back == h, "raster 16 bits : aller-retour");
+
+	// Bloc de lignes sans en-tête, une seule ligne, une seule colonne.
+	RasterLayout row{ 0, 64, 1, 4, 1 };
+	const std::vector<uint8_t> cr = CompressRaster(row, s.data() + 12, 256);
+	back.assign(256, 0);
+	Check(Decompress(Codec::Raster, cr.data(), cr.size(), back.data(), back.size())
+		&& std::equal(back.begin(), back.end(), s.begin() + 12), "raster : une ligne");
+	RasterLayout col{ 0, 1, 200, 1, 2 };
+	const std::vector<uint8_t> cc = CompressRaster(col, h.data() + 12, 400);
+	back.assign(400, 0);
+	Check(Decompress(Codec::Raster, cc.data(), cc.size(), back.data(), back.size())
+		&& std::equal(back.begin(), back.end(), h.begin() + 12), "raster : une colonne");
+
+	// Choix automatique, refus des flux incohérents.
+	std::vector<uint8_t> picked;
+	Check(PickBestCodec(s.data(), s.size(), false, picked, &splat) == Codec::Raster, "raster retenu par PickBestCodec");
+	back.assign(s.size(), 0);
+	Check(!Decompress(Codec::Raster, cs.data(), cs.size(), back.data(), back.size() - 1), "raster : taille attendue contrôlée");
+	Check(!Decompress(Codec::Raster, cs.data(), cs.size() / 2, back.data(), back.size()), "raster : flux tronqué refusé");
+	std::vector<uint8_t> bad = cs;
+	bad[2] = 9; // 9 canaux : hors bornes
+	Check(!Decompress(Codec::Raster, bad.data(), bad.size(), back.data(), back.size()), "raster : en-tête invalide refusé");
+	// Octets altérés dans les résidus : décodage borné, sans accès hors tampon.
+	bad = cs;
+	for (size_t i = 40; i < bad.size(); i += 13)
+		bad[i] ^= 0x5A;
+	const bool ok = Decompress(Codec::Raster, bad.data(), bad.size(), back.data(), back.size());
+	Check(!ok || back != s, "raster : données altérées détectées ou différentes");
+	// Altérations aléatoires (une par essai) : jamais d'accès hors tampon (ASan) ni de plantage.
+	for (int t = 0; t < 400; ++t)
+	{
+		bad = (t % 2) ? cs : ch;
+		bad[rng() % bad.size()] ^= static_cast<uint8_t>(1u + rng() % 255);
+		back.assign((t % 2) ? s.size() : h.size(), 0);
+		(void)Decompress(Codec::Raster, bad.data(), bad.size(), back.data(), back.size());
+	}
+
+	// Blocs de lignes entières.
+	const std::vector<ChunkSpan> rc = RasterRowChunks(12, 8192, 2048, 1u << 20);
+	Check(rc.size() == 16 && rc[0].size == 12 + 128 * 8192 && rc[1].offset == rc[0].size && rc[15].size == 128 * 8192,
+		"raster : blocs de lignes entières");
+	const std::vector<ChunkSpan> odd = RasterRowChunks(12, 4098, 2049, 1u << 20);
+	size_t total = 0;
+	for (const ChunkSpan& c : odd)
+		total += c.size;
+	Check(total == 12 + size_t(4098) * 2049 && (odd.back().size % 4098) == 0, "raster : dernier bloc de lignes partiel");
 }
 
 static void TestFormats()
@@ -655,6 +741,7 @@ int main()
 {
 	TestSha256();
 	TestCodecs();
+	TestRasterCodec();
 	TestFormats();
 	TestPlan();
 	TestVersionAndSignature();

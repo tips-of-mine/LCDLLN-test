@@ -81,7 +81,9 @@ toujours presque tout : le découpage d'`engine_core` a été refusé (décision
   Le cache n'est écrit que sur main, après la publication de la couche monde :
   un monde en cache a toujours sa couche publiée, et les PR n'évincent pas les
   caches de main. Sur une PR ou develop, le cache de main est lu. Pour forcer une
-  régénération : *Actions → Build Linux → Run workflow*, case « regen_world » ; le
+  régénération : *Actions → Build Linux → Run workflow*, case « regen_world » (ou
+  « repack_world », qui recompresse en plus toute la couche monde du launcher,
+  docs/LAUNCHER.md §4.4) ; le
   monde régénéré est enregistré sous une entrée plus récente, qui remplace
   l'ancienne (la restauration prend la plus récente de l'empreinte).
   Un nouveau dossier de données lu par le générateur doit être retiré de `DENY`

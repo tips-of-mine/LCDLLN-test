@@ -1,4 +1,5 @@
 #include "src/client/render/FontAtlasTtf.h"
+#include "src/client/render/FontVMetrics.h"
 
 #include "src/shared/core/Log.h"
 
@@ -85,6 +86,17 @@ namespace engine::render
 		auto data = std::make_unique<FontAtlasTtfData>();
 		data->ttfCopy.assign(ttfBytes, ttfBytes + ttfSize);
 
+		// Correction des metriques verticales (FontVMetrics) : Windlass declare une boite hhea
+		// plus petite que ses glyphes, d'ou des lignes qui se chevauchent. La copie memoire est
+		// corrigee ; bakeHeight garde la taille visuelle demandee et vaut l'interligne corrige.
+		const font_vmetrics::FixResult vfix = font_vmetrics::FixLineMetrics(data->ttfCopy, pixelHeight);
+		const float bakeHeight = vfix.pixelHeight;
+		if (vfix.patched)
+		{
+			LOG_INFO(Render, "[FontAtlasTtf] Metriques verticales corrigees : interligne {:.0f} px pour des glyphes de {:.0f} px",
+				bakeHeight, pixelHeight);
+		}
+
 		stbtt_fontinfo info{};
 		if (stbtt_InitFont(&info, data->ttfCopy.data(), stbtt_GetFontOffsetForIndex(data->ttfCopy.data(), 0)) == 0)
 		{
@@ -96,12 +108,12 @@ namespace engine::render
 		int descent = 0;
 		int lineGap = 0;
 		stbtt_GetFontVMetrics(&info, &ascent, &descent, &lineGap);
-		const float scale = stbtt_ScaleForPixelHeight(&info, pixelHeight);
+		const float scale = stbtt_ScaleForPixelHeight(&info, bakeHeight);
 		data->lineTopToBaselinePx = static_cast<int>(std::lround(static_cast<float>(ascent) * scale));
 		data->lineHeightPx = static_cast<int>(std::lround(static_cast<float>(ascent - descent + lineGap) * scale));
 		if (data->lineHeightPx < 8)
 		{
-			data->lineHeightPx = static_cast<int>(pixelHeight);
+			data->lineHeightPx = static_cast<int>(bakeHeight);
 		}
 
 		data->atlas.assign(static_cast<size_t>(atlasW) * static_cast<size_t>(atlasH), 0u);
@@ -115,11 +127,11 @@ namespace engine::render
 		stbtt_PackSetOversampling(&pc, 1, 1);
 
 		stbtt_pack_range ranges[2]{};
-		ranges[0].font_size = pixelHeight;
+		ranges[0].font_size = bakeHeight;
 		ranges[0].first_unicode_codepoint_in_range = 32;
 		ranges[0].num_chars = 96;
 		ranges[0].chardata_for_range = data->ascii;
-		ranges[1].font_size = pixelHeight;
+		ranges[1].font_size = bakeHeight;
 		ranges[1].first_unicode_codepoint_in_range = 160;
 		ranges[1].num_chars = 96;
 		ranges[1].chardata_for_range = data->lat1;

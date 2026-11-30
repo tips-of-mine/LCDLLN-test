@@ -73,8 +73,10 @@ toujours presque tout : le découpage d'`engine_core` a été refusé (décision
     dossier de `DENY`, le calcul échoue (garde-fou).
 
   Si un monde de même empreinte a déjà été généré sur main :
-  - Build Linux restaure ses sorties (sans les rasters de terrain, inutiles au
-    bundle Docker) au lieu de les régénérer (≈ 2 h 30 de gagnées) ;
+  - Build Linux restaure ses sorties (mêmes exclusions que le bundle Docker :
+    rasters de terrain et instances des cellules, réservés au client ; ≈ 1,5 Go au
+    lieu de 9,4 Go, le cache GitHub étant limité à 10 Go par dépôt) au lieu de les
+    régénérer (≈ 2 h 30 de gagnées) ;
   - `publish.py layer-alias` reprend la couche monde du launcher du commit qui
     l'a générée (aucun objet recompressé ni republié, ≈ 30 min de gagnées).
 

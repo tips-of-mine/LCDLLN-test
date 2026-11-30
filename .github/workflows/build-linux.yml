@@ -143,8 +143,8 @@ jobs:
       - name: Install system dependencies
         if: steps.plan.outputs.build == 'true'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y \
             ninja-build \
             ccache \
             libmysqlclient-dev \
@@ -454,8 +454,10 @@ jobs:
           # Couche source absente (échec) : relancer Build Linux avec « regen_world ».
           python3 tools/release/publish.py layer-alias --sha "${{ github.sha }}" --source "$(cat build/world-cache/gen-sha.txt)"
 
-      # Mise en cache des sorties nécessaires au bundle Docker (sans les rasters de
-      # terrain ni les instances « enfers », exclus du bundle), sur main seulement et
+      # Mise en cache des sorties nécessaires au bundle Docker, avec les mêmes
+      # exclusions que scripts/pack-linux-docker-bundle.sh (rasters de terrain et
+      # instances des cellules, réservés au client : ≈ 8 Go de moins, le cache GitHub
+      # étant limité à 10 Go par dépôt), sur main seulement et
       # après la publication de la couche monde : un monde en cache a toujours sa
       # couche publiée, et les PR n'évincent pas les caches de main (10 Go par dépôt).
       - name: Préparer le monde pour le cache
@@ -465,7 +467,7 @@ jobs:
           set -euo pipefail
           mkdir -p build/world-cache
           git ls-files -z --others --modified -- game/data \
-            | grep -zvE '\.(r16h|slap|grms|gndm)$|^game/data/instances/zone_enfers_' \
+            | grep -zvE '\.(r16h|slap|grms|gndm)$|^game/data/instances/zone_(cell|enfers)_' \
             | tar --null -T - -cf build/world-cache/world.tar
           echo "${{ github.sha }}" > build/world-cache/gen-sha.txt
           ls -la build/world-cache
@@ -487,7 +489,9 @@ jobs:
         if: steps.plan.outputs.bundle == 'true'
         run: |
           if ! command -v convert >/dev/null 2>&1 && ! command -v magick >/dev/null 2>&1; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick webp
+            # Miroirs Ubuntu parfois indisponibles (503) : nouvelles tentatives.
+            sudo apt-get -o Acquire::Retries=5 update -qq
+            sudo apt-get -o Acquire::Retries=5 install -y -qq imagemagick webp
           fi
 
       - name: Assembler deploy/docker (sync sql + binaires + lib MySQL + game/data)

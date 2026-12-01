@@ -307,6 +307,7 @@ namespace
 	NewsTextures g_newsTextures;
 	ImageHandle g_zoomImage;      ///< Image agrandie (gardée en vie tant que la vue est ouverte).
 	bool g_zoomRequested = false; ///< Ouvrir la vue agrandie à la prochaine image.
+	int g_zoomOpenedFrame = -1;   ///< Image ImGui de l'ouverture (le clic d'ouverture ne ferme pas la vue).
 
 	/// Texture d'une image (créée au premier affichage).
 	/// \return nullptr si l'image est absente ou si Direct3D a refusé la texture.
@@ -414,6 +415,7 @@ namespace
 		{
 			ImGui::OpenPopup("##newsZoom");
 			g_zoomRequested = false;
+			g_zoomOpenedFrame = ImGui::GetFrameCount();
 		}
 		ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
 		if (!ImGui::BeginPopupModal("##newsZoom", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize))
@@ -433,7 +435,9 @@ namespace
 			}
 			ImGui::Image(ToTextureId(view), ImVec2(w, h));
 		}
-		if (!view || ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+		// Fermeture par un clic ultérieur seulement : celui qui a ouvert la vue est ignoré.
+		const bool laterClick = ImGui::GetFrameCount() > g_zoomOpenedFrame && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+		if (!view || laterClick || ImGui::IsKeyPressed(ImGuiKey_Escape))
 		{
 			ImGui::CloseCurrentPopup();
 			g_zoomImage.reset();

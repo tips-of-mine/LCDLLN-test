@@ -127,7 +127,11 @@ namespace lcdlln::launcher::win
 
 	LauncherApp::~LauncherApp()
 	{
-		JoinWorker();
+		// Interruption maintenue jusqu'à la fin de TOUS les fils (JoinWorker la remettrait à
+		// false) : statut et images d'actualités s'arrêtent aussi, la fermeture reste immédiate.
+		m_cancel = true;
+		if (m_worker.joinable())
+			m_worker.join();
 		if (m_statusThread.joinable())
 			m_statusThread.join();
 		if (m_newsThread.joinable())

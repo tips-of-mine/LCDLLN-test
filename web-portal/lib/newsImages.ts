@@ -8,7 +8,7 @@
 import { randomBytes } from "crypto";
 import { promises as fs } from "fs";
 import path from "path";
-import { query } from "@/lib/db/connection";
+import { getPool, query } from "@/lib/db/connection";
 import type { RowDataPacket, ResultSetHeader } from "mysql2/promise";
 
 export const NEWS_IMAGES_MAX = 4;
@@ -91,6 +91,7 @@ export async function fetchImagesFor(newsIds: number[]): Promise<Map<number, New
  * Enregistre une image envoyée pour une actualité.
  * \return message d'erreur pour l'administrateur, ou null si l'image est ajoutée.
  * Effet de bord : écrit un fichier dans NEWS_IMAGES_DIR (supprimé si l'insertion échoue).
+ * Le comptage et l'insertion sont faits sous verrou de l'actualité (envois simultanés).
  */
 export async function addNewsImage(newsId: number, buf: Buffer): Promise<string | null> {
   if (buf.length === 0) return "Fichier vide";
@@ -99,30 +100,46 @@ export async function addNewsImage(newsId: number, buf: Buffer): Promise<string 
   if (!info) return "Format refusé : PNG ou JPEG uniquement";
   if (info.width < 1 || info.height < 1 || info.width > NEWS_IMAGE_MAX_SIDE || info.height > NEWS_IMAGE_MAX_SIDE)
     return `Dimensions limitées à ${NEWS_IMAGE_MAX_SIDE} × ${NEWS_IMAGE_MAX_SIDE} pixels`;
-  const exists = await query<RowDataPacket[]>("SELECT id FROM news_items WHERE id = ?", [newsId]);
-  if (exists.length === 0) return "Actualité introuvable";
-  const count = await query<RowDataPacket[]>(
-    "SELECT COUNT(*) AS n, COALESCE(MAX(position), -1) + 1 AS next_pos FROM news_images WHERE news_id = ?",
-    [newsId]
-  );
-  const { n, next_pos } = count[0] as { n: number; next_pos: number };
-  if (n >= NEWS_IMAGES_MAX) return `${NEWS_IMAGES_MAX} images au plus par actualité`;
-
-  const fileName = `${randomBytes(16).toString("hex")}.${info.ext}`;
-  const dir = newsImagesDir();
-  await fs.mkdir(dir, { recursive: true });
-  const filePath = path.join(dir, fileName);
-  await fs.writeFile(filePath, buf, { flag: "wx" });
+  const pool = getPool();
+  if (!pool) throw new Error("DATABASE_URL non configuré");
+  // Transaction + verrou sur l'actualité : deux envois simultanés ne peuvent pas
+  // dépasser la limite de 4 images (le second attend le premier, puis recompte).
+  const conn = await pool.getConnection();
+  let filePath: string | null = null;
   try {
-    await query<ResultSetHeader>(
+    await conn.beginTransaction();
+    const [exists] = await conn.execute<RowDataPacket[]>("SELECT id FROM news_items WHERE id = ? FOR UPDATE", [newsId]);
+    if (exists.length === 0) {
+      await conn.rollback();
+      return "Actualité introuvable";
+    }
+    const [count] = await conn.execute<RowDataPacket[]>(
+      "SELECT COUNT(*) AS n, COALESCE(MAX(position), -1) + 1 AS next_pos FROM news_images WHERE news_id = ?",
+      [newsId]
+    );
+    const { n, next_pos } = count[0] as { n: number; next_pos: number };
+    if (n >= NEWS_IMAGES_MAX) {
+      await conn.rollback();
+      return `${NEWS_IMAGES_MAX} images au plus par actualité`;
+    }
+    const fileName = `${randomBytes(16).toString("hex")}.${info.ext}`;
+    const dir = newsImagesDir();
+    await fs.mkdir(dir, { recursive: true });
+    filePath = path.join(dir, fileName);
+    await fs.writeFile(filePath, buf, { flag: "wx" });
+    await conn.execute<ResultSetHeader>(
       "INSERT INTO news_images (news_id, position, file_name, mime, width, height, bytes) VALUES (?, ?, ?, ?, ?, ?, ?)",
       [newsId, next_pos, fileName, info.mime, info.width, info.height, buf.length]
     );
+    await conn.commit();
+    return null;
   } catch (err) {
-    await fs.unlink(filePath).catch(() => undefined);
+    await conn.rollback().catch(() => undefined);
+    if (filePath) await fs.unlink(filePath).catch(() => undefined);
     throw err;
+  } finally {
+    conn.release();
   }
-  return null;
 }
 
 /** Supprime des fichiers d'images (les absents sont ignorés). */

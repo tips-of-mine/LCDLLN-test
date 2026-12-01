@@ -8,7 +8,7 @@
 //
 // Disposition (maquette validée le 28/11/2026, docs/LAUNCHER.md) :
 //   barre de titre : nom du jeu, canal, Paramètres, Réduire, Fermer ;
-//   gauche  : 5 dernières entrées du journal des versions ;
+//   gauche  : onglets « Actualités » (portail) et « Mises à jour » (journal des versions) ;
 //   droite  : versions installée / disponible, statut du serveur, launcher ;
 //   bas     : état, barre de progression (volume, débit, temps restant), bouton principal.
 
@@ -50,7 +50,9 @@ namespace
 		const char* settings = "Paramètres";
 		const char* minimize = "_";
 		const char* close = "X";
-		const char* news = "Journal des versions";
+		const char* news = "Mises à jour";
+		const char* portalNews = "Actualités";
+		const char* readMore = "En savoir plus";
 		const char* noNews = "Aucune actualité pour le moment.";
 		const char* installed = "Version installée";
 		const char* available = "Version disponible";
@@ -256,6 +258,54 @@ namespace
 		}
 	};
 
+	/// Ouvre une adresse https:// dans le navigateur par défaut (lien d'actualité).
+	/// Le flux est déjà filtré (ParseNewsFeed) ; le préfixe est contrôlé de nouveau ici.
+	void OpenHttpsLink(const std::string& url)
+	{
+		if (url.rfind("https://", 0) != 0)
+			return;
+		const int n = MultiByteToWideChar(CP_UTF8, 0, url.data(), static_cast<int>(url.size()), nullptr, 0);
+		if (n <= 0)
+			return;
+		std::wstring w(static_cast<size_t>(n), L'\0');
+		MultiByteToWideChar(CP_UTF8, 0, url.data(), static_cast<int>(url.size()), w.data(), n);
+		ShellExecuteW(g_hwnd, L"open", w.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+	}
+
+	/// Onglet « Mises à jour » : 5 dernières entrées du journal des versions.
+	void DrawJournal(const std::vector<NewsItem>& news)
+	{
+		if (news.empty())
+			ImGui::TextDisabled("%s", kText.noNews);
+		for (const NewsItem& n : news)
+		{
+			ImGui::TextDisabled("%s  ·  %s  ·  %s", n.date.c_str(), n.version.c_str(), n.domain.c_str());
+			ImGui::PushTextWrapPos(0.0f);
+			ImGui::TextUnformatted(n.text.c_str());
+			ImGui::PopTextWrapPos();
+			ImGui::Spacing();
+		}
+	}
+
+	/// Onglet « Actualités » : annonces du portail (titre, date, texte, lien facultatif).
+	void DrawPortalNews(const std::vector<PortalNews>& news, const LnTheme::Palette& p)
+	{
+		int id = 0;
+		for (const PortalNews& n : news)
+		{
+			ImGui::PushID(id++);
+			ImGui::TextDisabled("%s", n.date.c_str());
+			ImGui::PushTextWrapPos(0.0f);
+			ImGui::TextColored(Col(p.accent), "%s", n.title.c_str());
+			ImGui::TextUnformatted(n.text.c_str());
+			ImGui::PopTextWrapPos();
+			if (!n.link.empty() && ImGui::SmallButton(kText.readMore))
+				OpenHttpsLink(n.link);
+			ImGui::Spacing();
+			ImGui::PopID();
+		}
+	}
+
 	/// Dessine une image complète du launcher.
 	void DrawFrame(LauncherApp& app, SpeedMeter& speed, LauncherSettings& editSettings, bool& openSettings, std::string& playError)
 	{
@@ -299,17 +349,30 @@ namespace
 		const float leftWidth = io.DisplaySize.x * 0.6f - 24 * scale;
 		ImGui::SetCursorPos(ImVec2(16 * scale, bodyTop));
 		ImGui::BeginChild("##news", ImVec2(leftWidth, bodyHeight), ImGuiChildFlags_Borders);
-		ImGui::TextColored(Col(p.accent), "%s", kText.news);
-		ImGui::Separator();
-		if (snap.news.empty())
-			ImGui::TextDisabled("%s", kText.noNews);
-		for (const NewsItem& n : snap.news)
+		// Onglets « Actualités » (portail) et « Mises à jour » (journal) ; journal seul
+		// quand le portail ne répond pas ou n'a rien publié.
+		if (!snap.portalNews.empty())
 		{
-			ImGui::TextDisabled("%s  ·  %s  ·  %s", n.date.c_str(), n.version.c_str(), n.domain.c_str());
-			ImGui::PushTextWrapPos(0.0f);
-			ImGui::TextUnformatted(n.text.c_str());
-			ImGui::PopTextWrapPos();
-			ImGui::Spacing();
+			if (ImGui::BeginTabBar("##newsTabs"))
+			{
+				if (ImGui::BeginTabItem(kText.portalNews))
+				{
+					DrawPortalNews(snap.portalNews, p);
+					ImGui::EndTabItem();
+				}
+				if (ImGui::BeginTabItem(kText.news))
+				{
+					DrawJournal(snap.news);
+					ImGui::EndTabItem();
+				}
+				ImGui::EndTabBar();
+			}
+		}
+		else
+		{
+			ImGui::TextColored(Col(p.accent), "%s", kText.news);
+			ImGui::Separator();
+			DrawJournal(snap.news);
 		}
 		ImGui::EndChild();
 

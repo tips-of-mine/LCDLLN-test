@@ -109,4 +109,5 @@ jobs:
             --sha "${{ steps.target.outputs.sha }}" \
             --tool "$GITHUB_WORKSPACE/build/release-tool/pkg/tools/lcdlln_release" \
             --artifact "$art" \
-            --status-url "${{ vars.LCDLLN_STATUS_URL || 'https://lcdlln-portal.tips-of-mine.com/api/server-status' }}"
+            --status-url "${{ vars.LCDLLN_STATUS_URL || 'https://lcdlln-portal.tips-of-mine.com/api/server-status' }}" \
+            --news-url "${{ vars.LCDLLN_NEWS_URL || 'https://lcdlln-portal.tips-of-mine.com/api/news?format=tsv' }}"

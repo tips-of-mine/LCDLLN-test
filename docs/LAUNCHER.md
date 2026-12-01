@@ -96,6 +96,7 @@ Les clés inconnues sont ignorées.
 | `launcher_build`, `launcher_sha256`, `launcher_size` | Launcher publié |
 | `launcher_pack_url`, `launcher_offset`, `launcher_csize`, `launcher_codec` | Emplacement de l'objet launcher |
 | `status_url` | Statut serveur (portail) |
+| `news_url` (facultative) | Actualités du portail, format `#lcdlln-news 1` (§6) ; absente = journal seul |
 | `news` (≤ 5, répétable) | `version|date|domaine|texte` |
 
 Signature `channel.txt.sig` : ECDSA P-256 sur SHA-256, encodage DER
@@ -241,9 +242,19 @@ apparaît dans une couche.
 
 - Fenêtre sans cadre Windows ; la bande de titre déplace la fenêtre ; palette
   `or_royal` du jeu ; police Segoe UI du système ; DPI respecté.
-- Panneau gauche : 5 dernières modifications visibles par les joueurs (mêmes
-  entrées que l'accueil du portail). Panneau droit : version installée / publiée,
-  statut serveur (pastille), build du launcher.
+- Panneau gauche, deux onglets :
+  - « Actualités » : 5 dernières annonces publiées depuis `/admin/news` du portail,
+    lues à chaque ouverture sur `news_url` (`GET /api/news?format=tsv`, cache 5 min) :
+    `#lcdlln-news 1` puis `date  titre  lien  texte` (tabulations). Le lien, s'il
+    commence par `https://`, s'ouvre dans le navigateur (« En savoir plus ») ;
+  - « Mises à jour » : 5 dernières modifications visibles par les joueurs (journal,
+    mêmes entrées que l'accueil du portail).
+
+  Sans actualité, ou si le portail ne répond pas, seul le journal s'affiche.
+  `news_url` vient de la variable GitHub `LCDLLN_NEWS_URL` (défaut : portail de
+  production) ; elle apparaît dans le canal à la publication suivante.
+- Panneau droit : version installée / publiée, statut serveur (pastille), build
+  du launcher.
 - Installation dans le dossier du launcher, affiché dans l'interface avec un rappel avant la première installation (`launcher.ini`, `launcher_state.tsv`,
   `version.txt` à côté de `lcdlln.exe`).
 - Téléchargement : objets regroupés en plages (trou ≤ 1 Mio, plage ≤ 64 Mio),

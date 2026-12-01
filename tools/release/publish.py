@@ -188,6 +188,9 @@ def serialize_channel(info: dict) -> str:
     lines = ["#lcdlln-channel 1"]
     for k in keys:
         lines.append(f"{k}={info.get(k, '')}")
+    if info.get("news_url"):
+        # Clé additive (format=1 inchangé) : un ancien launcher l'ignore.
+        lines.append(f"news_url={info['news_url']}")
     for n in info.get("news", [])[:5]:
         lines.append("news=" + "|".join(sanitize_news(str(n[f])) for f in ("version", "date", "domain", "text")))
     return "\n".join(lines) + "\n"
@@ -346,6 +349,9 @@ def selftest() -> int:
     ch = serialize_channel({"format": 1, "channel": "test", "news": [
         {"version": "2026.11.0.3", "date": "2026-11-28", "domain": "Carte", "text": "a|b\nc"}]})
     check("news=2026.11.0.3|2026-11-28|Carte|a b c" in ch and ch.startswith("#lcdlln-channel 1\n"), "canal")
+    check("news_url=" not in ch, "canal : pas de news_url vide")
+    check("news_url=https://p/api/news?format=tsv\n" in serialize_channel({"format": 1, "news_url": "https://p/api/news?format=tsv"}),
+          "canal : adresse des actualités")
     base = [["a.exe", "1", "x" * 64, "p", "0", "1", "0", "b"],
             ["game/data/x", "1", "y" * 64, "p", "1", "1", "0", "d"],
             ["game/data/zones/c/h.r16h", "1", "z" * 64, "p", "2", "1", "3", "g"],
@@ -871,7 +877,7 @@ def cmd_release(args: argparse.Namespace) -> int:
         "launcher_build": launcher.get("build", 0), "launcher_sha256": launcher.get("sha256", ""),
         "launcher_size": launcher.get("size", 0), "launcher_pack_url": base_url + lpack if lpack else "",
         "launcher_offset": launcher.get("offset", 0), "launcher_csize": launcher.get("csize", 0),
-        "launcher_codec": launcher.get("codec", 0), "status_url": args.status_url, "news": latest,
+        "launcher_codec": launcher.get("codec", 0), "status_url": args.status_url, "news_url": args.news_url, "news": latest,
     }
     cdir = work / "channel"
     cdir.mkdir(exist_ok=True)
@@ -1225,6 +1231,7 @@ def main() -> int:
     pr.add_argument("--tool", required=True)
     pr.add_argument("--artifact", default="", help="dossier de l'artefact windows-client-<sha>")
     pr.add_argument("--status-url", default="")
+    pr.add_argument("--news-url", default="", help="actualités du portail (#lcdlln-news 1) ; vide = onglet absent")
     pr.add_argument("--summary", default=os.environ.get("GITHUB_STEP_SUMMARY", ""))
     pr.add_argument("--repo", default=repo)
 

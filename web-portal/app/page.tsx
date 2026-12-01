@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSession } from "@/lib/auth/session";
 import JournalLatest from "@/components/journal/JournalLatest";
+import NewsLatest from "@/components/news/NewsLatest";
 import { launcherDownloadUrl } from "@/lib/releaseJournal";
 
 export default async function HomePage() {
@@ -33,6 +34,8 @@ export default async function HomePage() {
           </a>
         </div>
       </div>
+
+      <NewsLatest />
 
       <JournalLatest />
 

@@ -239,6 +239,9 @@ services:
       # et dépôt des releases du client (journal des versions, lien de téléchargement).
       LCDLLN_MAINTENANCE: ${LCDLLN_MAINTENANCE:-0}
       RELEASE_REPO: ${RELEASE_REPO:-tips-of-mine/LCDLLN-test}
+      # Adresse publique du portail (.env) : liens des e-mails et liens « /… » des
+      # actualités transmis au launcher (absolus). Vide = liens d'actualité omis.
+      PORTAL_URL: ${PORTAL_URL:-}
     expose:
       - "3000"
     ports:

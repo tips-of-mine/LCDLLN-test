@@ -11,6 +11,10 @@ namespace lcdlln::launcher
 		constexpr std::string_view kStateMagic = "#lcdlln-state 1";
 		constexpr std::string_view kChannelMagic = "#lcdlln-channel 1";
 		constexpr std::string_view kRecipeMagic = "#lcdlln-recipe 1";
+		constexpr std::string_view kNewsMagic = "#lcdlln-news 1";
+		constexpr size_t kNewsTitleMax = 512;  ///< Octets (le portail limite à 120 caractères).
+		constexpr size_t kNewsTextMax = 4096;  ///< Octets (le portail limite à 1 000 caractères).
+		constexpr size_t kNewsLinkMax = 512;
 
 		/// Découpe \p text en lignes (supporte CRLF) et appelle \p fn(ligne).
 		template <typename Fn>
@@ -63,6 +67,28 @@ namespace lcdlln::launcher
 				return false;
 			for (char c : s)
 				if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')))
+					return false;
+			return true;
+		}
+
+		/// Tronque \p s à \p maxBytes octets sans couper un caractère UTF-8.
+		std::string TruncateUtf8(std::string_view s, size_t maxBytes)
+		{
+			if (s.size() <= maxBytes)
+				return std::string(s);
+			size_t n = maxBytes;
+			while (n > 0 && (static_cast<unsigned char>(s[n]) & 0xC0) == 0x80)
+				--n;
+			return std::string(s.substr(0, n));
+		}
+
+		/// Lien d'actualité ouvrable : https://, sans espace ni caractère de contrôle.
+		bool IsSafeNewsLink(std::string_view s)
+		{
+			if (s.size() > kNewsLinkMax || s.size() <= 8 || s.substr(0, 8) != "https://")
+				return false;
+			for (char c : s)
+				if (static_cast<unsigned char>(c) <= 0x20 || c == 0x7F || c == '"')
 					return false;
 			return true;
 		}
@@ -132,6 +158,7 @@ namespace lcdlln::launcher
 				info.launcherCodec = static_cast<Codec>(codec);
 			}
 			else if (key == "status_url") info.statusUrl = val;
+			else if (key == "news_url") info.newsUrl = val;
 			else if (key == "news")
 			{
 				const auto parts = Split(val, '|');
@@ -170,9 +197,43 @@ namespace lcdlln::launcher
 		kv("launcher_csize", std::to_string(info.launcherCsize));
 		kv("launcher_codec", std::to_string(static_cast<unsigned>(info.launcherCodec)));
 		kv("status_url", info.statusUrl);
+		if (!info.newsUrl.empty())
+			kv("news_url", info.newsUrl);
 		for (const NewsItem& n : info.news)
 			kv("news", Sanitize(n.version) + "|" + Sanitize(n.date) + "|" + Sanitize(n.domain) + "|" + Sanitize(n.text));
 		return s;
+	}
+
+	std::optional<std::vector<PortalNews>> ParseNewsFeed(std::string_view text)
+	{
+		bool first = true;
+		bool magic = false;
+		std::vector<PortalNews> out;
+		ForEachLine(text, [&](std::string_view line) {
+			if (first)
+			{
+				// L'en-tête doit être la première ligne (BOM UTF-8 éventuel toléré).
+				first = false;
+				if (line.size() >= 3 && line.substr(0, 3) == "\xEF\xBB\xBF")
+					line.remove_prefix(3);
+				magic = line == kNewsMagic;
+				return;
+			}
+			if (!magic || line.empty() || line.front() == '#' || out.size() >= kMaxPortalNews)
+				return;
+			const auto parts = Split(line, '\t');
+			if (parts.size() != 4 || parts[1].empty() || parts[3].empty())
+				return;
+			PortalNews n;
+			n.date = TruncateUtf8(parts[0], 10);
+			n.title = TruncateUtf8(parts[1], kNewsTitleMax);
+			n.link = IsSafeNewsLink(parts[2]) ? std::string(parts[2]) : std::string();
+			n.text = TruncateUtf8(parts[3], kNewsTextMax);
+			out.push_back(std::move(n));
+		});
+		if (!magic)
+			return std::nullopt;
+		return out;
 	}
 
 	std::optional<Manifest> ParseManifest(std::string_view text)

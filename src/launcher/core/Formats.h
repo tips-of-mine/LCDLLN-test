@@ -92,8 +92,21 @@ namespace lcdlln::launcher
 		uint64_t launcherCsize = 0;
 		Codec launcherCodec = Codec::Stored;
 		std::string statusUrl;        ///< URL du statut serveur (portail) ; vide = pas d'indicateur.
+		std::string newsUrl;          ///< URL des actualités du portail (format `#lcdlln-news 1`) ; vide = onglet absent.
 		std::vector<NewsItem> news;   ///< 5 dernières entrées du journal au plus.
 	};
+
+	/// Actualité du portail (GET /api/news?format=tsv, onglet « Actualités » du launcher).
+	struct PortalNews
+	{
+		std::string date;  ///< AAAA-MM-JJ.
+		std::string title;
+		std::string link;  ///< Adresse https:// (vide si absente ou refusée).
+		std::string text;
+	};
+
+	/// Nombre maximal d'actualités du portail retenues.
+	inline constexpr size_t kMaxPortalNews = 5;
 
 	/// Un bloc d'une recette : contenu décompressé (taille, empreinte) et objet qui le contient.
 	///
@@ -132,6 +145,13 @@ namespace lcdlln::launcher
 
 	/// Sérialise un fichier de canal (utilisé par les tests ; la CI écrit le même format en Python).
 	std::string SerializeChannel(const ChannelInfo& info);
+
+	/// Analyse le flux d'actualités du portail : `#lcdlln-news 1` puis une ligne par
+	/// actualité `date  titre  lien  texte` (tabulations). Lignes mal formées ignorées,
+	/// \ref kMaxPortalNews actualités au plus, titres et textes tronqués (UTF-8 préservé),
+	/// lien gardé seulement s'il commence par `https://` sans espace ni caractère de contrôle
+	/// (le launcher l'ouvre dans le navigateur). \return nullopt sans l'en-tête.
+	std::optional<std::vector<PortalNews>> ParseNewsFeed(std::string_view text);
 
 	/// Analyse un manifeste. \return nullopt si l'en-tête ou une ligne est invalide.
 	std::optional<Manifest> ParseManifest(std::string_view text);

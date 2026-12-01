@@ -120,6 +120,18 @@ export default async function AdminHomePage() {
           </div>
         </Link>
 
+        <Link href="/admin/news" style={{ textDecoration: "none" }}>
+          <div className="wp-card interactive">
+            <div style={{ fontSize: 28, marginBottom: 8 }}>📰</div>
+            <h3 style={{ margin: "0 0 8px", fontFamily: "var(--font-display)", color: "var(--ln-accent)" }}>Actualités</h3>
+            <p style={{ margin: "0 0 12px", fontSize: 14, color: "var(--ln-muted)" }}>
+              Rédiger et publier les annonces affichées sur l&apos;accueil, la page Actualités
+              et dans le launcher.
+            </p>
+            <span className="wp-badge active">CRUD</span>
+          </div>
+        </Link>
+
         <Link href="/admin/faq" style={{ textDecoration: "none" }}>
           <div className="wp-card interactive">
             <div style={{ fontSize: 28, marginBottom: 8 }}>❓</div>

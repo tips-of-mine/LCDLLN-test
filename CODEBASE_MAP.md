@@ -508,6 +508,8 @@ Les clés utilisées dans les écrans auth commencent par `auth.`, `common.`, `l
 | `sql/migrations/0076_character_map_discovery.sql` | Carte à découvrir : masque des cases explorées (125 m) par personnage et par cellule (`character_map_discovery`), opcodes 208–210 (`MapDiscoveryHandler`, `MysqlMapDiscoveryStore`). |
 | `sql/migrations/0087_roadmap_items_v6.sql` | Roadmap publique v6 : rattrapage juillet → novembre 2026 (monde des Royaumes, carte à découvrir, Enfers, PNJ d'ambiance, bateaux, cinématiques, eau, anniversaires, cimetières, sauvegarde fiable, HdV/courrier, commandes MJ ; en cours : monde plus peuplé, optimisation ; planifié : voir plus loin). Insertions idempotentes par titre, statuts gardés. Règle de mise à jour : `CLAUDE.md` § Roadmap publique. |
 | `sql/migrations/0088_roadmap_items_v7.sql` | Roadmap publique v7 : « Cartes du monde sur le portail » (PORTAL.1), « Villes et lieux vus du ciel » (PORTAL.2). |
+| `sql/migrations/0112_news_items.sql` | Table `news_items` : actualités du portail et du launcher (`/admin/news`, `GET /api/news`). |
+| `sql/migrations/0113_roadmap_items_v31.sql` | Roadmap publique v31 : « Les actualités de l'équipe dans le launcher ». |
 | `game/data/persistence/db/migrations/0002_characters_equipment.sql` | Schéma de l'équipement porté par personnage (`character_equipment`). Le store runtime shard est un fichier KV texte (clés `equipment.<slot>.item_id`) ; ce `.sql` versionne le schéma cible. |
 | `src/masterd/migrations/MigrationRunner.h/.cpp` | Applique les migrations au démarrage du serveur (découverte auto par numéro de version). |
 | `src/shared/db/ConnectionPool.h/.cpp` | Pool de connexions MySQL réutilisables. |
@@ -637,14 +639,18 @@ Appliquer `data-race="elfes|orcs|nains|morts_vivants|corrompus|divins|demons|hum
 | `web-portal/app/page.tsx` | Page d'accueil : hero, stats, grille fonctionnalités, accès rapide. |
 | `web-portal/app/login/page.tsx` | Connexion : logo lune, `wp-card`, champs `.field`, `wp-alert error`. |
 | `web-portal/app/roadmap/page.tsx` | Roadmap dynamique : lecture depuis `roadmap_items` DB, `wp-timeline`. |
+| `web-portal/app/actualites/page.tsx` | Actualités publiées (`news_items`), cartes `components/news/NewsCard.tsx` ; les 5 dernières aussi sur l'accueil (`components/news/NewsLatest.tsx`). |
+| `web-portal/lib/news.ts` | Actualités : lecture, validation (lien `/…` ou `https://`), format TSV du launcher (`#lcdlln-news 1`). |
+| `web-portal/app/api/news/route.ts` | `GET /api/news` public (JSON, ou `?format=tsv` pour l'onglet « Actualités » du launcher). |
 | `web-portal/app/bugs/page.tsx` | Signalement bugs : affiche `BugReportForm` si authentifié, sinon message "Connexion requise". |
 | `web-portal/app/support/page.tsx` | FAQ dynamique : lecture depuis `faq_items` DB (published=1), accordéon. |
 | `web-portal/app/contact/page.tsx` | Contact : infos + formulaire dans `wp-grid-2`. |
-| `web-portal/app/admin/page.tsx` | Hub admin : 6 modules (CGU, acceptations, joueurs, roadmap, FAQ, bugs). |
+| `web-portal/app/admin/page.tsx` | Hub admin : 7 modules (CGU, acceptations, joueurs, roadmap, actualités, FAQ, bugs). |
 | `web-portal/app/admin/cgu/page.tsx` | CGU admin CRUD : draft/published/retired avec règles métier strictes. |
 | `web-portal/app/admin/acceptances/page.tsx` | Suivi acceptations CGU (lecture seule). |
 | `web-portal/app/admin/players/page.tsx` | Gestion joueurs : liste paginée, filtres, actions (email, statut, personnages). |
 | `web-portal/app/admin/roadmap/page.tsx` | Roadmap admin CRUD : ajouter/modifier/supprimer items. |
+| `web-portal/app/admin/news/page.tsx` | Actualités admin (game_master+) : créer, modifier, publier/dépublier, supprimer — API `/api/admin/news`. |
 | `web-portal/app/admin/faq/page.tsx` | FAQ admin CRUD : questions/réponses publiées ou archivées. |
 | `web-portal/app/admin/bugs/page.tsx` | Suivi bugs : changement statut, commentaire admin, attribution exploits. |
 | `web-portal/app/player/page.tsx` | Hub espace joueur : nav vers 5 sections + sections existantes. |

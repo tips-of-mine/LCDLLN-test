@@ -1,0 +1,53 @@
+# Nettoyage du stockage du launcher (docs/LAUNCHER.md §4.6).
+#
+# MANUEL (décision du 01/12/2026) : Actions → « Release client (nettoyage) » → Run
+# workflow. Supprime les paquets (store-NNN) que plus aucune version conservée
+# n'utilise : builds des canaux test et live + « keep » builds précédents (retour
+# arrière possible par Release client (live)). Simulation par défaut : le bilan
+# s'affiche dans le résumé du run ; cocher « apply » pour supprimer réellement.
+# Refuse de tourner pendant une publication (Build Linux, Release client) ; même
+# groupe de concurrence que les publications.
+name: Release client (nettoyage)
+
+on:
+  workflow_dispatch:
+    inputs:
+      keep:
+        description: "Builds précédents conservés en plus des canaux test et live"
+        required: false
+        default: "3"
+      apply:
+        description: "Supprimer réellement (sinon simulation)"
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: release-client
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  prune:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          # Historique complet : distinguer les couches monde déjà publiées des couches en attente.
+          fetch-depth: 0
+      - name: Nettoyer le stockage
+        env:
+          KEEP: ${{ inputs.keep }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          set -euo pipefail
+          case "${KEEP:-3}" in ''|*[!0-9]*) echo "::error::keep doit être un entier (reçu : $KEEP)"; exit 1;; esac
+          flag=""
+          [ "$APPLY" = "true" ] && flag="--apply"
+          python3 tools/release/publish.py prune --keep "${KEEP:-3}" $flag

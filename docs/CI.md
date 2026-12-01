@@ -13,6 +13,7 @@ l'absence de cache de compilation et de cache vcpkg sous Linux.
 | `build-windows.yml` | push main/develop, PR, manuel | Jobs client (jeu + launcher), éditeur, serveur ; agrégateur — contrôle requis `build-windows` |
 | `release-client.yml` | fin de Build Linux et Build Windows sur push main, manuel | Publication canal test (docs/LAUNCHER.md) |
 | `release-live.yml` | manuel | Promotion vers le canal live |
+| `release-prune.yml` | manuel | Nettoyage du stockage du launcher (simulation par défaut, docs/LAUNCHER.md §4.6) |
 | `pr-title.yml` | PR | Titre structuré (docs/VERSIONING.md) |
 | `trivy.yml` | push, PR, hebdomadaire | Analyse de sécurité |
 | Autres (`lore-city-services`, `assets-trees`, `decor-assets`, `audio-gen`, `skill-icons`, `graphify`) | inchangés (déjà filtrés par chemins) | |

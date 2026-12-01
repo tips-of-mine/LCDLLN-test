@@ -15,6 +15,8 @@ GitHub du dépôt de distribution. Sous-commandes :
            version AAAA.MM.U.C, met à jour le journal, signe le canal test ;
   promote  (release-live.yml, déclenchement manuel) promeut une version test
            vers le canal live, sans recompilation ;
+  prune    (release-prune.yml, déclenchement manuel) supprime les paquets que
+           plus aucune version conservée n'utilise (simulation par défaut) ;
   selftest vérifie les fonctions pures (version, titres de PR) sans réseau.
 
 Releases GitHub utilisées (toutes en « prerelease ») :
@@ -252,6 +254,69 @@ def merge_layers(base_rows: list[list[str]], layers: dict[str, list[list[str]]])
     return [result[p] for p in sorted(result)]
 
 
+def kept_builds(builds: list[int], test_build: int, live_build: int, keep: int) -> set[int]:
+    """Builds conservés par `prune` : canaux test et live, plus les `keep` builds précédant le build test.
+
+    Un build plus récent que le build test n'existe pas (le build test est toujours le dernier
+    publié) ; s'il apparaissait, il serait conservé par prudence.
+    """
+    kept = {b for b in (test_build, live_build) if b > 0}
+    older = sorted((b for b in builds if b < test_build), reverse=True)
+    kept.update(older[:max(keep, 0)])
+    kept.update(b for b in builds if b > test_build)
+    return kept
+
+
+def merge_spans(items: list[tuple[int, int]], max_gap: int, max_span: int) -> list[tuple[int, int]]:
+    """Regroupe des plages (début, longueur) d'un même paquet en lectures HTTP contiguës.
+
+    Deux plages séparées de moins de `max_gap` octets sont lues ensemble, sans dépasser
+    `max_span` octets par lecture (une plage plus longue reste seule). Renvoie (début, fin exclue).
+    """
+    spans: list[tuple[int, int]] = []
+    for off, size in sorted(items):
+        end = off + size
+        if spans and off - spans[-1][1] <= max_gap and end - spans[-1][0] <= max_span:
+            spans[-1] = (spans[-1][0], max(spans[-1][1], end))
+        else:
+            spans.append((off, end))
+    return spans
+
+
+def parse_recipe_blocks(text: str) -> list[list[str]]:
+    """Blocs d'une recette `#lcdlln-recipe 1` → lignes d'index (empreinte, taille, paquet, position, csize, codec).
+
+    Lève ValueError si la recette est mal formée : `prune` ne supprime rien sur une lecture douteuse.
+    """
+    lines = text.splitlines()
+    if not lines or lines[0] != "#lcdlln-recipe 1":
+        raise ValueError("en-tête de recette absent")
+    out = []
+    for line in lines[1:]:
+        if not line:
+            continue
+        c = line.split("\t")
+        if len(c) != 6 or len(c[1]) != 64 or not c[2].startswith(STORE_PREFIX):
+            raise ValueError(f"ligne de recette invalide : {line[:80]}")
+        out.append([c[1], c[0], c[2], c[3], c[4], c[5]])
+    if not out:
+        raise ValueError("recette vide")
+    return out
+
+
+def filter_chunk_index(text: str, kept_packs: set[str], fresh: list[list[str]]) -> str:
+    """Index de blocs après `prune` : blocs des recettes conservées d'abord, puis anciennes entrées
+    dont le paquet est conservé.
+
+    Les recettes conservées passent en premier : un bloc republié (recompression) garde ainsi
+    l'emplacement encore téléchargeable plutôt que celui d'un paquet supprimé.
+    """
+    fresh_text = CHUNKS_HEADER + "\n" + "".join("\t".join(r) + "\n" for r in fresh)
+    old = [line for line in text.splitlines()
+           if line and not line.startswith("#") and len(line.split("\t")) > 2 and line.split("\t")[2] in kept_packs]
+    return merge_chunk_indexes([fresh_text, CHUNKS_HEADER + "\n" + "".join(x + "\n" for x in old)])
+
+
 def selftest() -> int:
     """Tests des fonctions pures (exécutés par build-linux)."""
     failures = []
@@ -297,6 +362,24 @@ def selftest() -> int:
                                       CHUNKS_HEADER + "\n" + "c" * 64 + "\t1\tq\t5\t1\t0\n" + "d" * 64 + "\t2\tq\t6\t2\t1\n"])
     check(merged_idx.splitlines() == [CHUNKS_HEADER, "c" * 64 + "\t1\tp\t0\t1\t0", "d" * 64 + "\t2\tq\t6\t2\t1"],
           "index de blocs : union, premier emplacement gardé")
+    check(kept_builds([1, 2, 3, 4, 5, 6, 7], 7, 7, 3) == {4, 5, 6, 7}, "rétention : 3 builds précédents")
+    check(kept_builds([1, 2, 3, 4, 5, 6, 7], 7, 2, 3) == {2, 4, 5, 6, 7}, "rétention : build live ancien gardé")
+    check(kept_builds([5, 6, 7], 7, 7, 0) == {7}, "rétention : seulement le build en ligne")
+    check(merge_spans([(100, 10), (0, 10), (5000, 10)], 1000, 4096) == [(0, 110), (5000, 5010)],
+          "lectures de recettes regroupées")
+    check(merge_spans([(0, 10), (20, 5000)], 1000, 4096) == [(0, 10), (20, 5020)], "lecture plafonnée")
+    rb = parse_recipe_blocks("#lcdlln-recipe 1\n5\t" + "a" * 64 + "\tstore-001/x.pack\t0\t3\t2\n")
+    check(rb == [["a" * 64, "5", "store-001/x.pack", "0", "3", "2"]], "recette analysée")
+    try:
+        parse_recipe_blocks("pas une recette")
+        check(False, "recette invalide refusée")
+    except ValueError:
+        pass
+    idx = filter_chunk_index(CHUNKS_HEADER + "\n" + "a" * 64 + "\t5\tstore-001/old.pack\t0\t3\t2\n"
+                             + "b" * 64 + "\t1\tstore-001/x.pack\t9\t1\t0\n"
+                             + "c" * 64 + "\t1\tstore-001/old.pack\t9\t1\t0\n", {"store-001/x.pack"}, rb)
+    check(idx.splitlines() == [CHUNKS_HEADER, "a" * 64 + "\t5\tstore-001/x.pack\t0\t3\t2",
+                               "b" * 64 + "\t1\tstore-001/x.pack\t9\t1\t0"], "index de blocs nettoyé")
     # Ordre des publications (clone éventuellement superficiel : parent testé s'il existe).
     head = git("rev-parse", "HEAD")
     check(not is_same_or_older(head, ""), "aucune version publiée")
@@ -878,6 +961,243 @@ def cmd_promote(args: argparse.Namespace) -> int:
     return 0
 
 
+#: Workflows qui publient des paquets ou lisent l'index des blocs : `prune` ne tourne pas en même temps.
+PUBLISH_WORKFLOWS = ["build-linux.yml", "release-client.yml", "release-live.yml"]
+
+
+def busy_publishers(repo: str) -> list[str]:
+    """Runs de publication en cours ou en attente sur main (hors run courant)."""
+    own = os.environ.get("GITHUB_RUN_ID", "")
+    busy = []
+    for wf in PUBLISH_WORKFLOWS:
+        for status in ("in_progress", "queued", "waiting", "pending", "requested"):
+            r = run(["gh", "api", f"repos/{repo}/actions/workflows/{wf}/runs?status={status}&branch=main&per_page=50",
+                     "--jq", ".workflow_runs[] | [.id, .name] | @tsv"], check=False, capture=True)
+            if r.returncode != 0:
+                raise SystemExit(f"[prune] état des runs {wf} illisible : arrêt par prudence.")
+            for line in r.stdout.splitlines():
+                rid, _, name = line.partition("\t")
+                if rid and rid != own:
+                    busy.append(f"{name} (run {rid}, {status})")
+    return busy
+
+
+def release_assets(repo: str, tag: str) -> dict[str, int]:
+    """Fichiers d'une release → taille en octets (liste paginée, sans limite de nombre)."""
+    rid = run(["gh", "api", f"repos/{repo}/releases/tags/{tag}", "--jq", ".id"], capture=True).stdout.strip()
+    out = run(["gh", "api", "--paginate", f"repos/{repo}/releases/{rid}/assets?per_page=100",
+               "--jq", ".[] | [.name, .size] | @tsv"], capture=True).stdout
+    sizes = {}
+    for line in out.splitlines():
+        name, _, size = line.partition("\t")
+        if name:
+            sizes[name] = int(size)
+    return sizes
+
+
+def fetch_range(url: str, start: int, end: int) -> bytes:
+    """Octets [start, end) d'un fichier de release public (requête HTTP Range, 3 essais)."""
+    import urllib.request
+
+    last = ""
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"Range": f"bytes={start}-{end - 1}",
+                                                       "User-Agent": "lcdlln-prune"})
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                data = resp.read()
+                if resp.status == 206 and len(data) == end - start:
+                    return data
+                last = f"réponse {resp.status}, {len(data)} octets au lieu de {end - start}"
+        except OSError as e:  # URLError, timeout, coupure
+            last = str(e)
+    raise SystemExit(f"[prune] lecture impossible de {url} [{start}, {end}) : {last}")
+
+
+def recipe_blocks(base_url: str, recipes: set[tuple[str, int, int]]) -> dict[tuple[str, int, int], list[list[str]]]:
+    """Lit les recettes de blocs (stockées sans compression dans les paquets) par lectures groupées.
+
+    \\param recipes Ensemble (paquet, position, taille) des recettes à lire.
+    """
+    by_pack: dict[str, list[tuple[int, int]]] = {}
+    for pack, off, size in recipes:
+        by_pack.setdefault(pack, []).append((off, size))
+    out: dict[tuple[str, int, int], list[list[str]]] = {}
+    for pack, items in sorted(by_pack.items()):
+        for start, end in merge_spans(items, 1 << 20, 64 << 20):
+            data = fetch_range(base_url + pack, start, end)
+            for off, size in items:
+                if start <= off and off + size <= end:
+                    text = data[off - start:off - start + size].decode("utf-8")
+                    try:
+                        out[(pack, off, size)] = parse_recipe_blocks(text)
+                    except ValueError as e:
+                        raise SystemExit(f"[prune] recette illisible ({pack} @ {off}) : {e}")
+    return out
+
+
+def manifest_refs(rows: list[list[str]], recipes: dict[tuple[str, int, int], list[list[str]]]) -> set[str]:
+    """Paquets nécessaires à un manifeste : ses objets et, pour les entrées `k`, les blocs de leurs recettes."""
+    packs = set()
+    for r in rows:
+        packs.add(r[3])
+        if "k" in r[7]:
+            packs.update(b[2] for b in recipes[(r[3], int(r[4]), int(r[5]))])
+    return packs
+
+
+def recipe_keys(rows: list[list[str]]) -> set[tuple[str, int, int]]:
+    return {(r[3], int(r[4]), int(r[5])) for r in rows if "k" in r[7]}
+
+
+def cmd_prune(args: argparse.Namespace) -> int:
+    """Supprime les paquets que plus aucune version conservée n'utilise (déclenchement manuel).
+
+    Conservés : builds des canaux test et live + `--keep` builds précédents (retour arrière
+    possible par promote), couches monde encore utilisables et couches pas encore publiées.
+    Sans `--apply`, n'affiche que le bilan. L'index des blocs et l'état sont réécrits avant
+    toute suppression : une publication ultérieure ne référence jamais un paquet supprimé.
+    """
+    gh = GitHub(args.repo)
+    work = Path(tempfile.mkdtemp(prefix="lcdlln-prune-"))
+    busy = busy_publishers(args.repo)
+    if busy:
+        raise SystemExit("[prune] publication en cours, relancez plus tard : " + "; ".join(busy))
+    state = load_state(gh, work)
+    if not state.get("build"):
+        raise SystemExit("[prune] aucune version publiée.")
+    base_url = f"https://github.com/{args.repo}/releases/download/"
+    records = state.get("builds", {})
+    keep = kept_builds([int(b) for b in records], int(state["build"]), int(state.get("live_build", 0)), args.keep)
+    missing = [b for b in keep if str(b) not in records]
+    if missing:
+        raise SystemExit(f"[prune] builds conservés sans trace dans l'état : {missing} — arrêt.")
+
+    # 1. Manifestes et launchers des builds conservés.
+    manifests: dict[int, list[list[str]]] = {}
+    kept_packs: set[str] = set()
+    for b in sorted(keep):
+        tpl = gh.download(STATE_TAG, records[str(b)]["template"], work / "templates")
+        if not tpl:
+            raise SystemExit(f"[prune] modèle de canal du build {b} introuvable — arrêt.")
+        channel = json.loads(tpl.read_text(encoding="utf-8"))
+        tag, name = channel["manifest_url"][len(base_url):].split("/", 1)
+        m = gh.download(tag, name, work / "manifests")
+        if not m:
+            raise SystemExit(f"[prune] manifeste du build {b} introuvable — arrêt.")
+        manifests[b] = parse_manifest(m.read_text(encoding="utf-8"))[1]
+        if channel.get("launcher_pack_url", "").startswith(base_url):
+            kept_packs.add(channel["launcher_pack_url"][len(base_url):])
+    if state.get("launcher", {}).get("pack"):
+        kept_packs.add(state["launcher"]["pack"])
+
+    # 2. Couches monde : celles d'un commit pas encore publié sont toujours conservées.
+    layers: dict[str, list[list[str]]] = {}
+    for name in gh.assets(LAYERS_TAG):
+        if re.fullmatch(r"layer-gen-[0-9a-f]{40}\.tsv", name):
+            p = gh.download(LAYERS_TAG, name, work / "layers")
+            if not p:
+                raise SystemExit(f"[prune] couche {name} illisible — arrêt.")
+            layers[name] = parse_manifest(p.read_text(encoding="utf-8"))[1]
+
+    keys: set[tuple[str, int, int]] = set()
+    for rows in list(manifests.values()) + list(layers.values()):
+        keys |= recipe_keys(rows)
+    print(f"[prune] lecture de {len(keys)} recette(s) de blocs…")
+    recipes = recipe_blocks(base_url, keys)
+    for rows in manifests.values():
+        kept_packs |= manifest_refs(rows, recipes)
+    published = state.get("commit", "")
+    kept_layers, dropped_layers = [], []
+    for name, rows in sorted(layers.items()):
+        refs = manifest_refs(rows, recipes)
+        if not is_same_or_older(name[len("layer-gen-"):-4], published):
+            kept_packs |= refs
+            kept_layers.append(name)
+    for name, rows in sorted(layers.items()):
+        if name in kept_layers:
+            continue
+        (kept_layers if manifest_refs(rows, recipes) <= kept_packs else dropped_layers).append(name)
+
+    # 3. Inventaire du stockage.
+    tags = [t for t in run(["gh", "api", "--paginate", f"repos/{args.repo}/releases?per_page=100",
+                            "--jq", ".[].tag_name"], capture=True).stdout.split() if t.startswith(STORE_PREFIX)]
+    packs: dict[str, int] = {}
+    old_manifests: list[tuple[str, str]] = []
+    for tag in tags:
+        for name, size in release_assets(args.repo, tag).items():
+            if name.endswith(".pack"):
+                packs[f"{tag}/{name}"] = size
+            mm = re.fullmatch(r"manifest-(\d+)\.tsv", name)
+            if mm and int(mm.group(1)) not in keep:
+                old_manifests.append((tag, name))
+    absent = sorted(kept_packs - set(packs))
+    if absent:
+        print(f"::warning::Paquets référencés mais absents du stockage : {', '.join(absent[:5])}")
+    drop_packs = sorted(set(packs) - kept_packs)
+    state_assets = gh.assets(STATE_TAG)
+    kept_templates = {records[str(b)]["template"] for b in keep}
+    kept_launchers = {records[str(b)].get("launcher_asset", "") for b in keep} | {state.get("launcher", {}).get("asset", "")}
+    drop_state = sorted(a for a in state_assets
+                        if (re.fullmatch(r"channel-build-\d+\.json", a) and a not in kept_templates)
+                        or (re.fullmatch(r"lcdlln_launcher-L\d+\.exe", a) and a not in kept_launchers))
+
+    gb = 1e9
+    freed = sum(packs[p] for p in drop_packs)
+    kept_size = sum(packs.get(p, 0) for p in kept_packs)
+    report = [
+        f"Builds conservés : {', '.join(str(b) for b in sorted(keep))} (test {state['build']}, "
+        f"live {state.get('live_build', '-')}, {args.keep} précédent(s))",
+        f"Paquets conservés : {len(kept_packs & set(packs))} ({kept_size / gb:.2f} Go)",
+        f"Paquets supprimés : {len(drop_packs)} ({freed / gb:.2f} Go)",
+        f"Couches monde : {len(kept_layers)} conservée(s), {len(dropped_layers)} supprimée(s)",
+        f"Manifestes supprimés : {len(old_manifests)} ; fichiers d'état supprimés : {len(drop_state)}",
+    ]
+    for line in report:
+        print(f"[prune] {line}")
+    if args.summary:
+        with open(args.summary, "a", encoding="utf-8") as s:
+            s.write(f"### Nettoyage du stockage{'' if args.apply else ' (simulation)'}\n\n")
+            s.write("".join(f"- {line}\n" for line in report) + "\n")
+    if not args.apply:
+        print("[prune] simulation : rien n'a été supprimé (relancer avec « apply » coché).")
+        return 0
+
+    # 4. Index des blocs et état d'abord (jamais de référence vers un paquet supprimé)…
+    if busy_publishers(args.repo):
+        raise SystemExit("[prune] une publication a démarré pendant l'analyse : rien n'a été supprimé, relancez.")
+    fresh = []
+    for key in sorted(recipes):
+        if all(b[2] in kept_packs for b in recipes[key]):
+            fresh.extend(recipes[key])
+    chunks = load_chunks(gh, work)
+    cpath = work / CHUNKS_NAME
+    cpath.write_text(filter_chunk_index(chunks.read_text(encoding="utf-8") if chunks else "", kept_packs, fresh),
+                     encoding="utf-8")
+    gh.upload(STATE_TAG, [cpath])
+    state["builds"] = {k: v for k, v in records.items() if int(k) in keep}
+    save_state(gh, work, state)
+
+    # 5. …puis suppressions : couches, modèles, manifestes, paquets.
+    def delete(tag: str, name: str) -> None:
+        run(["gh", "release", "delete-asset", tag, name, "-R", args.repo, "-y"])
+
+    layer_assets = set(gh.assets(LAYERS_TAG))
+    for name in dropped_layers:
+        delete(LAYERS_TAG, name)
+        if name[:-4] + CHUNKS_SUFFIX in layer_assets:
+            delete(LAYERS_TAG, name[:-4] + CHUNKS_SUFFIX)
+    for name in drop_state:
+        delete(STATE_TAG, name)
+    for tag, name in old_manifests:
+        delete(tag, name)
+    for p in drop_packs:
+        tag, name = p.split("/", 1)
+        delete(tag, name)
+    print(f"[prune] terminé : {freed / gb:.2f} Go libérés.")
+    return 0
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -907,6 +1227,12 @@ def main() -> int:
     pp.add_argument("--build", default="latest")
     pp.add_argument("--repo", default=repo)
 
+    pn = sub.add_parser("prune", help="supprime les paquets que plus aucune version conservée n'utilise")
+    pn.add_argument("--keep", type=int, default=3, help="builds conservés en plus des canaux test et live")
+    pn.add_argument("--apply", action="store_true", help="supprime réellement (sinon simulation)")
+    pn.add_argument("--summary", default=os.environ.get("GITHUB_STEP_SUMMARY", ""))
+    pn.add_argument("--repo", default=repo)
+
     pt = sub.add_parser("check-title", help="contrôle un titre de PR")
     pt.add_argument("title")
 
@@ -921,6 +1247,8 @@ def main() -> int:
         return cmd_release(args)
     if args.cmd == "promote":
         return cmd_promote(args)
+    if args.cmd == "prune":
+        return cmd_prune(args)
     if args.cmd == "check-title":
         if title_is_valid(args.title):
             print("Titre conforme.")

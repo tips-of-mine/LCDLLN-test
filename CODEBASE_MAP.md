@@ -530,6 +530,7 @@ Les clés utilisées dans les écrans auth commencent par `auth.`, `common.`, `l
 | `.github/workflows/build-windows.yml` | CI build Windows (Ninja + MSVC + sccache), jobs par périmètre — voir [`docs/CI.md`](docs/CI.md). |
 | `.github/workflows/build-linux.yml` | CI build Linux (GCC + ccache), génération unique du monde, couche monde du launcher. |
 | `.github/workflows/release-client.yml` / `release-live.yml` | Publication du client sur les canaux test (auto) / live (manuel) — [`docs/LAUNCHER.md`](docs/LAUNCHER.md). |
+| `.github/workflows/release-prune.yml` | Nettoyage manuel des paquets du launcher que plus aucune version conservée n'utilise (simulation par défaut) — [`docs/LAUNCHER.md`](docs/LAUNCHER.md) §4.6. |
 | `.github/workflows/pr-title.yml` | Titre de PR structuré `[MAJ] Domaine : description` — [`docs/VERSIONING.md`](docs/VERSIONING.md). |
 | `.github/scripts/detect-changes.sh` | Détection du périmètre d'un push / d'une PR (CI par périmètre). |
 | `src/launcher/` | **Launcher / patcher** : cœur portable (`core/` : SHA-256, codecs (dont Raster pour les cartes du terrain), découpage en blocs, manifeste et recettes, plan, installeur par fichiers ou par blocs, testé sous Linux) + exécutable Windows `lcdlln_launcher.exe` (`win/` : WinHTTP, CNG, ImGui + D3D11). |

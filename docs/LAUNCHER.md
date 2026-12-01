@@ -24,6 +24,8 @@ journal) et [CI.md](CI.md) (CI par périmètre).
                        ▼  (manuel) release-live.yml : publish.py promote
                  canal LIVE signé (même manifeste, aucune recompilation)
 
+ (manuel) release-prune.yml : publish.py prune → paquets inutilisés supprimés (§4.6)
+
  Joueur : lcdlln_launcher.exe
    1. canal signé (channel.txt + .sig) → vérification ECDSA P-256
    2. launcher différent du publié → il se met à jour et redémarre
@@ -56,7 +58,7 @@ Principes :
 | `src/launcher/win/` | Windows : `HttpClientWin` (WinHTTP, requêtes partielles, redirections), `CryptoWin` (CNG), `LauncherApp` (logique), `Main.cpp` (fenêtre sans cadre + interface) |
 | `src/launcher/CMakeLists.txt` | Cibles `launcher_core`, `launcher_core_tests`, `lcdlln_launcher` (Windows) ; aucune dépendance à `engine_core` |
 | `tools/release/ReleaseTool.cpp` | `lcdlln_release` : `pack`, `verify`, `extract`, `hash` (CI uniquement) |
-| `tools/release/publish.py` | Orchestration CI : `layer`, `release`, `promote`, `check-title`, `selftest` |
+| `tools/release/publish.py` | Orchestration CI : `layer`, `layer-alias`, `release`, `promote`, `prune`, `check-title`, `selftest` |
 | `tools/release/standalone/` | Construction autonome de `lcdlln_release` (sans vcpkg) |
 | `src/shared/network/ClientBuildInfo.h` | Identité du build envoyée au Master (`version.txt` + canal) |
 | `web-portal/app/api/server-status/` | Statut serveur public (`online` / `offline` / `maintenance`) |
@@ -64,9 +66,9 @@ Principes :
 
 ## 3. Releases GitHub utilisées
 
-Toutes sont des « prereleases » créées automatiquement. **Ne pas les supprimer** :
-les manifestes référencent les paquets des versions précédentes (seuls les objets
-nouveaux sont publiés). Consolidation prévue à chaque version majeure (décision N7).
+Toutes sont des « prereleases » créées automatiquement. **Ne rien y supprimer à la
+main** : les manifestes référencent les paquets des versions précédentes (seuls les
+objets nouveaux sont publiés). Le nettoyage passe par `release-prune.yml` (§4.6).
 
 | Tag | Contenu |
 |---|---|
@@ -200,6 +202,31 @@ objet altéré). Avant la mise à jour, le volume affiché est un majorant
 Exemples mesurés par les tests (données aléatoires, pire cas pour la compression) :
 7 octets insérés au milieu d'un fichier de 6 Mio et 1 000 octets modifiés dans un
 raster de 5 Mio → 3,3 Mo téléchargés au lieu de 11,5 Mo.
+
+### 4.6 Nettoyage du stockage (`release-prune.yml`)
+
+Chaque publication ajoute des paquets ; ceux des anciennes versions restent
+référencés tant qu'une version conservée les utilise. Le nettoyage est **manuel**
+(Actions → « Release client (nettoyage) » → Run workflow, décision du 01/12/2026) :
+
+- **conservés** : les builds des canaux test et live, plus `keep` builds précédents
+  (3 par défaut : retour arrière possible avec « Release client (live) ») ; les
+  couches monde dont tous les paquets restent, et celles d'un commit pas encore
+  publié ;
+- **calcul** : un paquet est gardé s'il porte un objet d'un manifeste conservé ou
+  un bloc d'une de ses recettes (recettes lues par requêtes partielles), ou le
+  launcher d'un build conservé ;
+- **simulation par défaut** : le bilan (paquets et Go supprimés, couches, manifestes)
+  s'affiche dans le résumé du run ; cocher « apply » pour supprimer ;
+- **ordre sûr** : `chunks.tsv` (blocs des recettes conservées d'abord) et
+  `state.json` (builds retirés, que `promote` refuse alors) sont réécrits avant
+  toute suppression ; puis couches, modèles de canal, launchers, manifestes et
+  paquets inutilisés sont supprimés. Le run refuse de démarrer, et de supprimer,
+  pendant un Build Linux ou une publication sur main.
+
+Un joueur n'est pas concerné : le launcher ne lit que le manifeste du canal en
+ligne, toujours conservé. Après un nettoyage, une couche monde supprimée ne peut
+plus être reprise du cache : Build Linux le signale (relancer avec « regen_world »).
 
 ## 5. Fichiers jamais livrés au joueur
 

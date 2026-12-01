@@ -141,6 +141,7 @@ namespace engine::render
 		float m_optUiScalePct = 100.f;
 		float m_optPanelOpacityPct = 70.f;
 		bool m_optShowTooltipsUi = true;
+		bool m_optShowChatTimestamps = false;
 		int m_optPreferredServer = 2;
 
 		/// B2/ST4 — Drapeau « écran d'options rendu en contexte in-game » mis à jour

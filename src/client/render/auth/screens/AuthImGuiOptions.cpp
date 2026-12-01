@@ -390,6 +390,7 @@ namespace engine::render
 			mir.uiScalePercent = std::clamp(m_optUiScalePct, 80.f, 140.f);
 			mir.panelOpacityPercent = std::clamp(m_optPanelOpacityPct, 40.f, 100.f);
 			mir.showTooltipUi = m_optShowTooltipsUi;
+			mir.showChatTimestamps = m_optShowChatTimestamps;
 			mir.preferredServerIndex = static_cast<uint32_t>(std::clamp(m_optPreferredServer, 0, 2));
 			m_authPresenter->ImGuiApplyLanguageOptionsMenu(*m_authCfg, mir);
 			m_optDirty = false;
@@ -609,6 +610,7 @@ namespace engine::render
 				markDirty();
 			}
 			toggleRow("options.interface.tooltips", &m_optShowTooltipsUi, "options.interface.tooltips_hint");
+			toggleRow("options.interface.chat_timestamps", &m_optShowChatTimestamps, "options.interface.chat_timestamps_hint");
 			// Thème de l'interface : application live (aperçu immédiat sur l'écran
 			// auth) + persistance ui_theme.json, comme le sélecteur in-game. Hors du
 			// modèle staged (Appliquer/Annuler) : un thème se prévisualise en direct.

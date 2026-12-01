@@ -75,6 +75,7 @@ namespace engine::client
 		m.uiScalePercent = m_uiScalePercentPending;
 		m.panelOpacityPercent = m_panelOpacityPercentPending;
 		m.showTooltipUi = m_showTooltipUiPending;
+		m.showChatTimestamps = m_showChatTimestampsPending;
 		m.preferredServerIndex = m_preferredServerIndexPending;
 		return m;
 	}
@@ -113,6 +114,7 @@ namespace engine::client
 		m_uiScalePercentPending = std::clamp(mirror.uiScalePercent, 80.f, 140.f);
 		m_panelOpacityPercentPending = std::clamp(mirror.panelOpacityPercent, 40.f, 100.f);
 		m_showTooltipUiPending = mirror.showTooltipUi;
+		m_showChatTimestampsPending = mirror.showChatTimestamps;
 		m_preferredServerIndexPending = mirror.preferredServerIndex > 2u ? 2u : mirror.preferredServerIndex;
 		CommitLanguageOptionsMenuApply(cfg);
 	}
@@ -181,6 +183,7 @@ namespace engine::client
 		m_uiScalePercentPending = m_uiScalePercent;
 		m_panelOpacityPercentPending = m_panelOpacityPercent;
 		m_showTooltipUiPending = m_showTooltipUi;
+		m_showChatTimestampsPending = m_showChatTimestamps;
 		m_preferredServerIndexPending = m_preferredServerIndex;
 		m_optionsSubMenu = OptionsSubMenu::Root;
 		m_optionsRootSelection = 0;
@@ -284,6 +287,7 @@ namespace engine::client
 		m_uiScalePercent = m_uiScalePercentPending;
 		m_panelOpacityPercent = m_panelOpacityPercentPending;
 		m_showTooltipUi = m_showTooltipUiPending;
+		m_showChatTimestamps = m_showChatTimestampsPending;
 		m_preferredServerIndex = m_preferredServerIndexPending;
 		m_pendingVideoSettings.applyRequested = true;
 		m_pendingVideoSettings.fullscreen = m_videoFullscreen;
@@ -305,6 +309,7 @@ namespace engine::client
 		m_pendingGameSettings.gameplayUdpEnabled = m_gameplayUdpEnabled;
 		m_pendingGameSettings.allowInsecureDev = m_allowInsecureDev;
 		m_pendingGameSettings.authTimeoutMs = m_authTimeoutMs;
+		m_pendingGameSettings.showChatTimestamps = m_showChatTimestamps;
 		ApplyLocaleSelection(false);
 	}
 #endif

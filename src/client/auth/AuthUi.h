@@ -156,6 +156,8 @@ namespace engine::client
 			bool gameplayUdpEnabled = false;
 			bool allowInsecureDev = true;
 			uint32_t authTimeoutMs = 5000;
+			/// Affichage de l'heure devant chaque ligne du chat (render.chat_imgui.show_timestamps).
+			bool showChatTimestamps = false;
 		};
 
 		struct VisualState
@@ -630,6 +632,8 @@ namespace engine::client
 			float uiScalePercent = 100.f;
 			float panelOpacityPercent = 70.f;
 			bool showTooltipUi = true;
+			/// Heure devant chaque ligne du chat (désactivée par défaut).
+			bool showChatTimestamps = false;
 			/// 0 = Europe (Morneplaine), 1 = Europe (Korvath), 2 = Automatique.
 			uint32_t preferredServerIndex = 2u;
 		};
@@ -1129,6 +1133,8 @@ namespace engine::client
 		float m_panelOpacityPercentPending = 70.f;
 		bool m_showTooltipUi = true;
 		bool m_showTooltipUiPending = true;
+		bool m_showChatTimestamps = false;
+		bool m_showChatTimestampsPending = false;
 		uint32_t m_preferredServerIndex = 2u;
 		uint32_t m_preferredServerIndexPending = 2u;
 		GameSettingsCommand m_pendingGameSettings{};

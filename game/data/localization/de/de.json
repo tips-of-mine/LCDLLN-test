@@ -519,6 +519,8 @@
   "options.interface.panel_opacity": "Panel-Transparenz",
   "options.interface.tooltips": "Tooltips anzeigen",
   "options.interface.tooltips_hint": "Deaktiviert kontextbezogene Hilfeblasen.",
+  "options.interface.chat_timestamps": "Uhrzeit im Chat anzeigen",
+  "options.interface.chat_timestamps_hint": "Zeigt die Uhrzeit (HH:MM) vor jeder Chatnachricht an.",
   "options.interface.theme": "Oberflaechen-Theme",
   "options.interface.theme.or_royal": "Koenigliches Gold",
   "options.interface.theme.sylve_emeraude": "Smaragdwald",

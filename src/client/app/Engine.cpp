@@ -157,6 +157,11 @@ namespace engine
 			if (cfg.LoadFromFile("minimap_settings.json"))
 				LOG_INFO(Core, "[Boot] minimap_settings.json applique (zoom radar persistant)");
 
+			// Heure dans le chat (render.chat_imgui.show_timestamps, false par defaut) :
+			// fichier dedie chat_settings.json, ecrit par Options > Interface.
+			if (cfg.LoadFromFile("chat_settings.json"))
+				LOG_INFO(Core, "[Boot] chat_settings.json applique (heure du chat)");
+
 			engine::core::Config persisted;
 			if (!persisted.LoadFromFile("user_settings.json"))
 			{
@@ -4419,6 +4424,18 @@ namespace engine
 			m_cfg.SetValue("client.gameplay_udp.enabled", gameCmd.gameplayUdpEnabled);
 			m_cfg.SetValue("client.allow_insecure_dev", gameCmd.allowInsecureDev);
 			m_cfg.SetValue("client.auth_ui.timeout_ms", static_cast<int64_t>(gameCmd.authTimeoutMs));
+			// Heure dans le chat : appliquee tout de suite (ChatImGuiRenderer relit m_cfg
+			// chaque frame) et persistee dans un fichier dedie, comme minimap_settings.json
+			// (un echec n'altere jamais user_settings.json).
+			if (m_cfg.GetBool("render.chat_imgui.show_timestamps", false) != gameCmd.showChatTimestamps)
+			{
+				m_cfg.SetValue("render.chat_imgui.show_timestamps", gameCmd.showChatTimestamps);
+				engine::core::Config chatCfg;
+				chatCfg.SetValue("render.chat_imgui.show_timestamps", gameCmd.showChatTimestamps);
+				if (!chatCfg.SaveToFile("chat_settings.json"))
+					LOG_WARN(Core, "[Options] echec persistance heure du chat (chat_settings.json)");
+				LOG_INFO(Core, "[Options] Heure dans le chat : {}", gameCmd.showChatTimestamps ? "affichee" : "masquee");
+			}
 			// Garde-fou réseau (ST1, étape 4) : on ne (ré)initialise / n'arrête le réseau
 			// gameplay QUE pendant l'auth. En jeu (session active), appliquer un réglage
 			// "game settings" ne doit PAS couper la session UDP de façon intempestive via

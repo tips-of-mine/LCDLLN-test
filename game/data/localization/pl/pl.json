@@ -519,6 +519,8 @@
   "options.interface.panel_opacity": "Przezroczystosc panelu",
   "options.interface.tooltips": "Pokazuj podpowiedzi",
   "options.interface.tooltips_hint": "Wylacza kontekstowe dymki pomocy.",
+  "options.interface.chat_timestamps": "Pokazuj godzinę na czacie",
+  "options.interface.chat_timestamps_hint": "Dodaje godzinę (HH:MM) przed każdą wiadomością na czacie.",
   "options.interface.theme": "Motyw interfejsu",
   "options.interface.theme.or_royal": "Zloto Krolewskie",
   "options.interface.theme.sylve_emeraude": "Szmaragdowy Las",

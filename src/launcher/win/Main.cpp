@@ -8,7 +8,7 @@
 //
 // Disposition (maquette validée le 28/11/2026, docs/LAUNCHER.md) :
 //   barre de titre : nom du jeu, canal, Paramètres, Réduire, Fermer ;
-//   gauche  : onglets « Actualités » (portail) et « Mises à jour » (journal des versions) ;
+//   gauche  : onglets « Actualités » (portail, vignettes d'images) et « Mises à jour » (journal) ;
 //   droite  : versions installée / disponible, statut du serveur, launcher ;
 //   bas     : état, barre de progression (volume, débit, temps restant), bouton principal.
 
@@ -28,6 +28,7 @@
 
 #include <chrono>
 #include <cstdio>
+#include <map>
 #include <memory>
 #include <string>
 
@@ -287,23 +288,157 @@ namespace
 		}
 	}
 
-	/// Onglet « Actualités » : annonces du portail (titre, date, texte, lien facultatif).
-	void DrawPortalNews(const std::vector<PortalNews>& news, const LnTheme::Palette& p)
+	/// Textures Direct3D des images d'actualités (fil principal uniquement).
+	/// Recréées quand le lot d'images change (LauncherSnapshot::newsImagesGeneration).
+	struct NewsTextures
 	{
-		int id = 0;
-		for (const PortalNews& n : news)
+		uint32_t generation = UINT32_MAX;
+		std::map<const DecodedImage*, ID3D11ShaderResourceView*> views; ///< nullptr = création échouée.
+
+		/// Libère toutes les textures. Doit précéder la libération du périphérique D3D.
+		void Reset()
 		{
-			ImGui::PushID(id++);
+			for (auto& [img, view] : views)
+				if (view)
+					view->Release();
+			views.clear();
+		}
+	};
+	NewsTextures g_newsTextures;
+	ImageHandle g_zoomImage;      ///< Image agrandie (gardée en vie tant que la vue est ouverte).
+	bool g_zoomRequested = false; ///< Ouvrir la vue agrandie à la prochaine image.
+
+	/// Texture d'une image (créée au premier affichage).
+	/// \return nullptr si l'image est absente ou si Direct3D a refusé la texture.
+	/// Contrainte : fil principal (g_device), après CreateDevice.
+	ID3D11ShaderResourceView* NewsTexture(const ImageHandle& img)
+	{
+		if (!img || !g_device || img->width == 0 || img->height == 0)
+			return nullptr;
+		auto it = g_newsTextures.views.find(img.get());
+		if (it != g_newsTextures.views.end())
+			return it->second;
+		ID3D11ShaderResourceView* view = nullptr;
+		D3D11_TEXTURE2D_DESC desc{};
+		desc.Width = img->width;
+		desc.Height = img->height;
+		desc.MipLevels = 1;
+		desc.ArraySize = 1;
+		desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+		desc.SampleDesc.Count = 1;
+		desc.Usage = D3D11_USAGE_IMMUTABLE;
+		desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+		D3D11_SUBRESOURCE_DATA data{ img->rgba.data(), img->width * 4, 0 };
+		ID3D11Texture2D* tex = nullptr;
+		if (SUCCEEDED(g_device->CreateTexture2D(&desc, &data, &tex)))
+		{
+			D3D11_SHADER_RESOURCE_VIEW_DESC vd{};
+			vd.Format = desc.Format;
+			vd.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+			vd.Texture2D.MipLevels = 1;
+			if (FAILED(g_device->CreateShaderResourceView(tex, &vd, &view)))
+				view = nullptr;
+			tex->Release();
+		}
+		g_newsTextures.views[img.get()] = view;
+		return view;
+	}
+
+	ImTextureID ToTextureId(ID3D11ShaderResourceView* view)
+	{
+		return static_cast<ImTextureID>(reinterpret_cast<uintptr_t>(view));
+	}
+
+	/// Onglet « Actualités » : annonces du portail (titre, date, texte, lien facultatif,
+	/// vignettes des images ; un clic sur une vignette ouvre la vue agrandie).
+	/// \param images Images décodées par actualité (peut être plus courte que \p news pendant le chargement).
+	/// \param scale  Facteur DPI de l'interface.
+	void DrawPortalNews(const std::vector<PortalNews>& news, const std::vector<std::vector<ImageHandle>>& images,
+		const LnTheme::Palette& p, float scale)
+	{
+		const float thumbHeight = 64.0f * scale;
+		const float thumbMaxWidth = 160.0f * scale;
+		for (size_t i = 0; i < news.size(); ++i)
+		{
+			const PortalNews& n = news[i];
+			ImGui::PushID(static_cast<int>(i));
 			ImGui::TextDisabled("%s", n.date.c_str());
 			ImGui::PushTextWrapPos(0.0f);
 			ImGui::TextColored(Col(p.accent), "%s", n.title.c_str());
 			ImGui::TextUnformatted(n.text.c_str());
 			ImGui::PopTextWrapPos();
+			if (i < images.size())
+			{
+				bool first = true;
+				for (size_t k = 0; k < images[i].size(); ++k)
+				{
+					const ImageHandle& img = images[i][k];
+					ID3D11ShaderResourceView* view = NewsTexture(img);
+					if (!view)
+						continue;
+					float w = thumbHeight * static_cast<float>(img->width) / static_cast<float>(img->height);
+					float h = thumbHeight;
+					if (w > thumbMaxWidth)
+					{
+						h *= thumbMaxWidth / w;
+						w = thumbMaxWidth;
+					}
+					// Retour à la ligne quand la vignette dépasse la largeur du panneau.
+					if (!first)
+					{
+						const float right = ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + w;
+						if (right < ImGui::GetWindowPos().x + ImGui::GetContentRegionMax().x)
+							ImGui::SameLine();
+					}
+					first = false;
+					ImGui::PushID(static_cast<int>(k));
+					if (ImGui::ImageButton("##thumb", ToTextureId(view), ImVec2(w, h)))
+					{
+						g_zoomImage = img;
+						g_zoomRequested = true;
+					}
+					ImGui::PopID();
+				}
+			}
 			if (!n.link.empty() && ImGui::SmallButton(kText.readMore))
 				OpenHttpsLink(n.link);
 			ImGui::Spacing();
 			ImGui::PopID();
 		}
+	}
+
+	/// Vue agrandie d'une image d'actualité (fenêtre modale ; clic ou Échap pour fermer).
+	void DrawZoomedImage(const ImGuiIO& io)
+	{
+		if (g_zoomRequested)
+		{
+			ImGui::OpenPopup("##newsZoom");
+			g_zoomRequested = false;
+		}
+		ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+		if (!ImGui::BeginPopupModal("##newsZoom", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize))
+			return;
+		ID3D11ShaderResourceView* view = NewsTexture(g_zoomImage);
+		if (view)
+		{
+			const float maxW = io.DisplaySize.x * 0.85f;
+			const float maxH = io.DisplaySize.y * 0.85f;
+			float w = static_cast<float>(g_zoomImage->width);
+			float h = static_cast<float>(g_zoomImage->height);
+			const float k = (w / maxW > h / maxH) ? maxW / w : maxH / h;
+			if (k < 1.0f)
+			{
+				w *= k;
+				h *= k;
+			}
+			ImGui::Image(ToTextureId(view), ImVec2(w, h));
+		}
+		if (!view || ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+		{
+			ImGui::CloseCurrentPopup();
+			g_zoomImage.reset();
+		}
+		ImGui::EndPopup();
 	}
 
 	/// Dessine une image complète du launcher.
@@ -314,6 +449,12 @@ namespace
 		const InstallProgress& prog = app.Progress();
 		ImGuiIO& io = ImGui::GetIO();
 		const float scale = g_scale;
+		// Nouveau lot d'images d'actualités : anciennes textures libérées, recréées à l'affichage.
+		if (snap.newsImagesGeneration != g_newsTextures.generation)
+		{
+			g_newsTextures.Reset();
+			g_newsTextures.generation = snap.newsImagesGeneration;
+		}
 
 		ImGui::SetNextWindowPos(ImVec2(0, 0));
 		ImGui::SetNextWindowSize(io.DisplaySize);
@@ -357,7 +498,7 @@ namespace
 			{
 				if (ImGui::BeginTabItem(kText.portalNews))
 				{
-					DrawPortalNews(snap.portalNews, p);
+					DrawPortalNews(snap.portalNews, snap.portalNewsImages, p, scale);
 					ImGui::EndTabItem();
 				}
 				if (ImGui::BeginTabItem(kText.news))
@@ -375,6 +516,7 @@ namespace
 			DrawJournal(snap.news);
 		}
 		ImGui::EndChild();
+		DrawZoomedImage(io);
 
 		ImGui::SetCursorPos(ImVec2(16 * scale + leftWidth + 16 * scale, bodyTop));
 		ImGui::BeginChild("##info", ImVec2(io.DisplaySize.x - leftWidth - 48 * scale, bodyHeight), ImGuiChildFlags_Borders);
@@ -668,6 +810,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
 		app.Cancel();
 	}
 
+	g_zoomImage.reset();
+	g_newsTextures.Reset(); // avant la libération du périphérique D3D
 	ImGui_ImplDX11_Shutdown();
 	ImGui_ImplWin32_Shutdown();
 	ImGui::DestroyContext();

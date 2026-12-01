@@ -67,10 +67,11 @@ if(WIN32)
     win/LauncherApp.cpp
     win/HttpClientWin.cpp
     win/CryptoWin.cpp
+    win/NewsImages.cpp
     "${LCDLLN_LAUNCHER_REPO_ROOT}/game/data/icons/lcdlln_launcher.rc"
   )
   target_link_libraries(lcdlln_launcher PRIVATE launcher_core imgui_launcher
-    d3d11 dxgi d3dcompiler winhttp bcrypt dwmapi shell32 gdi32)
+    d3d11 dxgi d3dcompiler winhttp bcrypt dwmapi shell32 gdi32 windowscodecs ole32)
   target_compile_definitions(lcdlln_launcher PRIVATE
     UNICODE _UNICODE
     LCDLLN_RELEASE_REPO="${LCDLLN_RELEASE_REPO}"

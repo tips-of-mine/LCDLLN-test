@@ -225,6 +225,9 @@ services:
     volumes:
       # SMTP : web-portal cherche process.cwd()/../config/smtp.local.json = /config/smtp.local.json
       - ./config/smtp.local.json:/config/smtp.local.json:ro
+      # Images des actualités (/admin/news) : volume Docker nommé, indépendant du
+      # dossier d'installation (survit à une réinstallation). À inclure dans les sauvegardes.
+      - lcdlln-news-images:/data/news-images
     environment:
       NODE_ENV: production
       # Aligné sur MYSQL_USER / MYSQL_PASSWORD / MYSQL_DATABASE du service mysql
@@ -328,3 +331,8 @@ services:
       - "--collect.global_variables"
     expose:
       - "9104"
+
+volumes:
+  # Images des actualités du portail (docs : web-portal/README.md).
+  lcdlln-news-images:
+    name: lcdlln-news-images

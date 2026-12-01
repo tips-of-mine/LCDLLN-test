@@ -55,7 +55,7 @@ Principes :
 |---|---|
 | `src/launcher/core/` | Cœur portable, testé sous Linux : `Sha256`, `Codec`, `Chunking`, `Formats`, `UpdatePlan`, `Installer` |
 | `src/launcher/core/tests/LauncherCoreTests.cpp` | Tests ctest `launcher_core_tests` (vecteurs SHA-256, codecs, données corrompues, formats, plan, installation complète puis mise à jour, réparation, échec réseau, découpage en blocs, mise à jour par blocs, recette altérée) |
-| `src/launcher/win/` | Windows : `HttpClientWin` (WinHTTP, requêtes partielles, redirections), `CryptoWin` (CNG), `LauncherApp` (logique), `Main.cpp` (fenêtre sans cadre + interface) |
+| `src/launcher/win/` | Windows : `HttpClientWin` (WinHTTP, requêtes partielles, redirections), `CryptoWin` (CNG), `NewsImages` (images d'actualités : WIC + cache disque), `LauncherApp` (logique), `Main.cpp` (fenêtre sans cadre + interface) |
 | `src/launcher/CMakeLists.txt` | Cibles `launcher_core`, `launcher_core_tests`, `lcdlln_launcher` (Windows) ; aucune dépendance à `engine_core` |
 | `tools/release/ReleaseTool.cpp` | `lcdlln_release` : `pack`, `verify`, `extract`, `hash` (CI uniquement) |
 | `tools/release/publish.py` | Orchestration CI : `layer`, `layer-alias`, `release`, `promote`, `prune`, `check-title`, `selftest` |
@@ -245,8 +245,13 @@ apparaît dans une couche.
 - Panneau gauche, deux onglets :
   - « Actualités » : 5 dernières annonces publiées depuis `/admin/news` du portail,
     lues à chaque ouverture sur `news_url` (`GET /api/news?format=tsv`, cache 5 min) :
-    `#lcdlln-news 1` puis `date  titre  lien  texte` (tabulations). Le lien, s'il
-    commence par `https://`, s'ouvre dans le navigateur (« En savoir plus ») ;
+    `#lcdlln-news 1` puis `date  titre  lien  texte` (tabulations), et une ligne
+    `#image  adresse` par image (4 au plus ; ligne `#` ignorée par un launcher plus
+    ancien). Le lien, s'il commence par `https://`, s'ouvre dans le navigateur
+    (« En savoir plus »). Les images (PNG / JPEG, https seulement) s'affichent en
+    vignettes ; un clic les agrandit dans le launcher (clic ou Échap pour fermer).
+    Décodage par WIC (composant Windows), réduction à 1 600 px, cache disque
+    `launcher_cache/news/` du dossier d'installation (fichiers non utilisés supprimés) ;
   - « Mises à jour » : 5 dernières modifications visibles par les joueurs (journal,
     mêmes entrées que l'accueil du portail).
 

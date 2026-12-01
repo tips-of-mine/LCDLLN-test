@@ -1,10 +1,10 @@
 // GET /api/news — 5 dernières actualités publiées (public).
 //
-//  - JSON par défaut : {"items":[{id,title,body,link,date}]} ;
+//  - JSON par défaut : {"items":[{id,title,body,link,date,images:[{url,width,height}]}]} ;
 //  - ?format=tsv : format texte lu par le launcher (lib/news.ts, newsToTsv).
 // Aucune donnée joueur. Cache de 5 min : le launcher l'interroge à chaque ouverture.
 import { NextResponse } from "next/server";
-import { fetchPublishedNews, newsToTsv, absoluteNewsLink, NEWS_LATEST } from "@/lib/news";
+import { fetchPublishedNews, newsToTsv, absoluteNewsLink, absoluteImageUrl, NEWS_LATEST } from "@/lib/news";
 import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +28,7 @@ export async function GET(request: Request) {
           body: n.body,
           link: absoluteNewsLink(n.link_url) || null,
           date: n.published_at,
+          images: n.images.map((img) => ({ url: absoluteImageUrl(img) || img.url, width: img.width, height: img.height })),
         })),
       },
       { headers: { "Cache-Control": CACHE } }

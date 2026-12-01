@@ -300,6 +300,16 @@ static void TestFormats()
 		Check((*nf)[3].title == "N0", "actualités : lignes invalides ignorées");
 	}
 	Check(!ParseNewsFeed("<html>erreur</html>\n#lcdlln-news 1\n").has_value(), "actualités : en-tête en première ligne seulement");
+	const auto withImages = ParseNewsFeed("#lcdlln-news 1\n#image\thttps://p/orpheline.png\n"
+		"2026-12-01\tA\t\tT\n#image\thttps://p/1.png\n#image\tjavascript:x\n#image\thttps://p/2.jpg\n"
+		"#image\thttps://p/3.png\n#image\thttps://p/4.png\n#image\thttps://p/5.png\n2026-12-01\tB\t\tT\n");
+	Check(withImages && withImages->size() == 2, "actualités : images sans effet sur le nombre d'actualités");
+	if (withImages && withImages->size() == 2)
+	{
+		Check((*withImages)[0].images.size() == kMaxNewsImages && (*withImages)[0].images[0] == "https://p/1.png"
+			&& (*withImages)[0].images[1] == "https://p/2.jpg", "actualités : images (4 au plus, https seulement)");
+		Check((*withImages)[1].images.empty(), "actualités : image orpheline ignorée");
+	}
 	const auto longNews = ParseNewsFeed("#lcdlln-news 1\nd\t" + std::string(600, 'a') + "\t\t" + std::string(4095, 'b') + "\xC3\xA9\n");
 	Check(longNews && longNews->size() == 1 && (*longNews)[0].title.size() == 512 && (*longNews)[0].text.size() == 4095,
 		"actualités : troncature sans couper un caractère UTF-8");

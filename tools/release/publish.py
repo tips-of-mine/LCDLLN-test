@@ -1068,6 +1068,11 @@ def cmd_prune(args: argparse.Namespace) -> int:
         raise SystemExit("[prune] aucune version publiée.")
     base_url = f"https://github.com/{args.repo}/releases/download/"
     records = state.get("builds", {})
+    older = sorted(int(b) for b in records if int(b) < int(state["build"]))
+    if args.keep > len(older) and older and older[0] > 1:
+        # L'état ne garde que les 40 derniers builds : au-delà, les plus anciens sont déjà sans trace.
+        raise SystemExit(f"[prune] keep={args.keep} dépasse l'historique conservé ({len(older)} build(s) "
+                         f"précédent(s), depuis le build {older[0]}) : choisissez au plus {len(older)}.")
     keep = kept_builds([int(b) for b in records], int(state["build"]), int(state.get("live_build", 0)), args.keep)
     missing = [b for b in keep if str(b) not in records]
     if missing:
@@ -1147,7 +1152,7 @@ def cmd_prune(args: argparse.Namespace) -> int:
     kept_size = sum(packs.get(p, 0) for p in kept_packs)
     report = [
         f"Builds conservés : {', '.join(str(b) for b in sorted(keep))} (test {state['build']}, "
-        f"live {state.get('live_build', '-')}, {args.keep} précédent(s))",
+        f"live {state.get('live_build', '-')}, {min(args.keep, len(older))} précédent(s))",
         f"Paquets conservés : {len(kept_packs & set(packs))} ({kept_size / gb:.2f} Go)",
         f"Paquets supprimés : {len(drop_packs)} ({freed / gb:.2f} Go)",
         f"Couches monde : {len(kept_layers)} conservée(s), {len(dropped_layers)} supprimée(s)",

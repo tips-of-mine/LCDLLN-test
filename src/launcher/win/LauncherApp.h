@@ -58,7 +58,8 @@ namespace lcdlln::launcher::win
 		std::string availableVersion;     ///< Version publiée sur le canal.
 		uint32_t launcherBuild = 0;       ///< Build du launcher publié (0 = inconnu).
 		bool launcherIsDev = false;       ///< Launcher différent du publié et mise à jour désactivée.
-		std::vector<NewsItem> news;       ///< 5 dernières entrées du journal.
+		std::vector<NewsItem> news;       ///< 5 dernières entrées du journal (onglet « Mises à jour »).
+		std::vector<PortalNews> portalNews; ///< Actualités du portail (onglet « Actualités ») ; vide = onglet absent.
 		ServerStatus server = ServerStatus::Unknown;
 		uint64_t downloadBytes = 0;       ///< Volume réseau de la mise à jour en attente.
 		uint64_t installBytes = 0;        ///< Volume disque de la mise à jour en attente.
@@ -107,6 +108,9 @@ namespace lcdlln::launcher::win
 		bool SelfUpdateIfNeeded(const ChannelInfo& channel, std::string& error);
 		/// Interroge le portail (fil séparé, sans bloquer l'analyse).
 		void FetchServerStatus(const std::string& url);
+		/// Lit les actualités du portail (fil séparé) ; un échec laisse le journal seul.
+		/// \param url Adresse `news_url` du canal signé ; vide = pas d'onglet « Actualités ».
+		void FetchPortalNews(const std::string& url);
 		/// Met à jour l'état et le message (thread-safe).
 		void SetState(LauncherState state, const std::string& message);
 		/// Charge / enregistre `launcher.ini`.
@@ -129,6 +133,7 @@ namespace lcdlln::launcher::win
 		Installer m_installer;
 		std::thread m_worker;
 		std::thread m_statusThread;
+		std::thread m_newsThread;
 		std::atomic<bool> m_cancel{ false };
 		std::atomic<bool> m_updateRequested{ false };
 		std::atomic<bool> m_exitRequested{ false };

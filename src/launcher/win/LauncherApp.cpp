@@ -130,6 +130,8 @@ namespace lcdlln::launcher::win
 		JoinWorker();
 		if (m_statusThread.joinable())
 			m_statusThread.join();
+		if (m_newsThread.joinable())
+			m_newsThread.join();
 	}
 
 	void LauncherApp::JoinWorker()
@@ -373,6 +375,31 @@ namespace lcdlln::launcher::win
 		});
 	}
 
+	void LauncherApp::FetchPortalNews(const std::string& url)
+	{
+		if (m_newsThread.joinable())
+			m_newsThread.join();
+		if (url.empty())
+		{
+			std::lock_guard<std::mutex> lock(m_mutex);
+			m_snap.portalNews.clear();
+			return;
+		}
+		m_newsThread = std::thread([this, url] {
+			std::vector<uint8_t> body;
+			std::string err;
+			std::vector<PortalNews> news;
+			// 64 Kio suffisent largement à 5 actualités ; au-delà la réponse est refusée.
+			if (HttpGet(url, 0, 0, body, err, nullptr, m_cancel, 64 * 1024))
+			{
+				if (auto parsed = ParseNewsFeed(ToString(body)))
+					news = std::move(*parsed);
+			}
+			std::lock_guard<std::mutex> lock(m_mutex);
+			m_snap.portalNews = std::move(news);
+		});
+	}
+
 	void LauncherApp::Run(bool repair)
 	{
 		SetState(LauncherState::Starting, StateLabel(LauncherState::Starting));
@@ -397,6 +424,7 @@ namespace lcdlln::launcher::win
 			m_snap.news = ch.news;
 		}
 		FetchServerStatus(ch.statusUrl);
+		FetchPortalNews(ch.newsUrl);
 		if (SelfUpdateIfNeeded(ch, error))
 			return; // le nouveau launcher a démarré
 		if (!error.empty())

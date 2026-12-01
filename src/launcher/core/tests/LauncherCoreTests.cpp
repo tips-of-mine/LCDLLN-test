@@ -268,17 +268,41 @@ static void TestFormats()
 	ch.launcherSha256 = std::string(64, 'e');
 	ch.launcherCodec = Codec::Lz;
 	ch.statusUrl = "https://portail/api/server-status";
+	ch.newsUrl = "https://portail/api/news?format=tsv";
 	ch.news.push_back({ "2026.11.0.3", "2026-11-28", "Carte", "Lhynn | et l'Oracle\tsur deux lignes" });
 	const auto pc = ParseChannel(SerializeChannel(ch));
 	Check(pc.has_value(), "canal : aller-retour");
 	if (pc)
 	{
 		Check(pc->channel == "test" && pc->build == 42 && pc->launcherBuild == 3 && pc->launcherCodec == Codec::Lz, "canal : champs");
+		Check(pc->newsUrl == ch.newsUrl, "canal : adresse des actualités");
 		Check(pc->news.size() == 1 && pc->news[0].domain == "Carte" && pc->news[0].text.find('|') == std::string::npos,
 			"canal : actualité nettoyée");
 	}
 	Check(!ParseChannel("#lcdlln-channel 1\nformat=2\nmanifest_url=x\nmanifest_sha256=" + std::string(64, 'a') + "\n").has_value(),
 		"canal : format inconnu refusé");
+
+	// Actualités du portail : lignes invalides ignorées, liens non https refusés, 5 au plus.
+	std::string feed = "\xEF\xBB\xBF#lcdlln-news 1\r\n"
+		"2026-12-01\tPatch \xC3\xA9t\xC3\xA9\thttps://portail/roadmap\tTexte\r\n"
+		"2026-12-01\tPiege\tjavascript:alert(1)\tTexte\n"
+		"2026-12-01\tEspace\thttps://a b\tTexte\n"
+		"ligne sans tabulation\n"
+		"2026-12-01\t\t\tTitre vide ignore\n";
+	for (int i = 0; i < 6; ++i)
+		feed += "2026-11-30\tN" + std::to_string(i) + "\t\tT\n";
+	const auto nf = ParseNewsFeed(feed);
+	Check(nf.has_value() && nf->size() == kMaxPortalNews, "actualités : 5 au plus");
+	if (nf && nf->size() == kMaxPortalNews)
+	{
+		Check((*nf)[0].title == "Patch \xC3\xA9t\xC3\xA9" && (*nf)[0].link == "https://portail/roadmap", "actualités : champs");
+		Check((*nf)[1].link.empty() && (*nf)[2].link.empty(), "actualités : liens dangereux refusés");
+		Check((*nf)[3].title == "N0", "actualités : lignes invalides ignorées");
+	}
+	Check(!ParseNewsFeed("<html>erreur</html>\n#lcdlln-news 1\n").has_value(), "actualités : en-tête en première ligne seulement");
+	const auto longNews = ParseNewsFeed("#lcdlln-news 1\nd\t" + std::string(600, 'a') + "\t\t" + std::string(4095, 'b') + "\xC3\xA9\n");
+	Check(longNews && longNews->size() == 1 && (*longNews)[0].title.size() == 512 && (*longNews)[0].text.size() == 4095,
+		"actualités : troncature sans couper un caractère UTF-8");
 
 	LocalState st;
 	st["lcdlln.exe"] = { 10, 123456, std::string(64, 'a'), "" };

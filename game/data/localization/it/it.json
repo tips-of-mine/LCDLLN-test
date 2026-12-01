@@ -519,6 +519,8 @@
   "options.interface.panel_opacity": "Opacita pannello",
   "options.interface.tooltips": "Mostra suggerimenti",
   "options.interface.tooltips_hint": "Disabilita le bolle di aiuto contestuali.",
+  "options.interface.chat_timestamps": "Mostra l'ora nella chat",
+  "options.interface.chat_timestamps_hint": "Aggiunge l'ora (HH:MM) prima di ogni messaggio della chat.",
   "options.interface.theme": "Tema interfaccia",
   "options.interface.theme.or_royal": "Oro Reale",
   "options.interface.theme.sylve_emeraude": "Silvano Smeraldo",

@@ -519,6 +519,8 @@
   "options.interface.panel_opacity": "Opacidad del panel",
   "options.interface.tooltips": "Mostrar informacion emergente",
   "options.interface.tooltips_hint": "Desactiva las burbujas de ayuda contextual.",
+  "options.interface.chat_timestamps": "Mostrar la hora en el chat",
+  "options.interface.chat_timestamps_hint": "Añade la hora (HH:MM) delante de cada mensaje del chat.",
   "options.interface.theme": "Tema de interfaz",
   "options.interface.theme.or_royal": "Oro Real",
   "options.interface.theme.sylve_emeraude": "Silvano Esmeralda",

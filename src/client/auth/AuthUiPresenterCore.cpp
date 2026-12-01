@@ -269,6 +269,10 @@ namespace engine::client
 		m_mouseSensitivityPending = m_mouseSensitivity;
 		m_invertY = cfg.GetBool("controls.invert_y", false);
 		m_invertYPending = m_invertY;
+		// Heure dans le chat : desactivee par defaut ; valeur persistee dans
+		// chat_settings.json (fusionne dans cfg au boot, cf. Engine.cpp).
+		m_showChatTimestamps = cfg.GetBool("render.chat_imgui.show_timestamps", false);
+		m_showChatTimestampsPending = m_showChatTimestamps;
 		m_useZqsd = cfg.GetString("controls.movement_layout", "wasd") == "zqsd";
 		m_useZqsdPending = m_useZqsd;
 		m_pendingControlSettings = {};

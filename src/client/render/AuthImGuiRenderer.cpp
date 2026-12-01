@@ -206,6 +206,7 @@ namespace engine::render
 		m_optUiScalePct = 100.f;
 		m_optPanelOpacityPct = 70.f;
 		m_optShowTooltipsUi = true;
+		m_optShowChatTimestamps = false;
 		m_optPreferredServer = 2;
 	}
 
@@ -242,6 +243,7 @@ namespace engine::render
 		m_optUiScalePct = std::clamp(m.uiScalePercent, 80.f, 140.f);
 		m_optPanelOpacityPct = std::clamp(m.panelOpacityPercent, 40.f, 100.f);
 		m_optShowTooltipsUi = m.showTooltipUi;
+		m_optShowChatTimestamps = m.showChatTimestamps;
 		m_optPreferredServer = static_cast<int>(m.preferredServerIndex > 2u ? 2u : m.preferredServerIndex);
 		const auto& locs = m_authPresenter->GetAvailableLocales();
 		if (!locs.empty())

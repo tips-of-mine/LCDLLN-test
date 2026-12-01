@@ -60,16 +60,21 @@ namespace engine::render
 		m_cfg = cfg;
 	}
 
-	void ChatImGuiRenderer::Render([[maybe_unused]] float viewportW, float viewportH, bool inWorldShard)
+	void ChatImGuiRenderer::Render(float viewportW, float viewportH, bool inWorldShard)
 	{
 		if (m_chat == nullptr || !m_chat->IsInitialized())
 			return;
 
-		// Geometrie configurable. Defaults augmentes a 640x300 px ancre en bas-gauche, marge 24 px,
-		// pour que le panneau soit clairement visible (plaintes utilisateurs : "le chat ne s'affiche pas").
-		const float panelW = m_cfg ? static_cast<float>(m_cfg->GetInt("render.chat_imgui.width_px", 640)) : 640.f;
-		const float panelH = m_cfg ? static_cast<float>(m_cfg->GetInt("render.chat_imgui.height_px", 300)) : 300.f;
+		// Geometrie configurable, ancree en bas-gauche, marge 24 px. Largeur par defaut 960 px
+		// (2026-12-01, 640 auparavant) : une ligne d'aide serveur complete, heure comprise
+		// ("21:24 [SRV] SYSTEM: /forward — Avancer tout droit d'une distance donnee.", ~850 px
+		// en Windlass 13 px) tient sur une seule ligne. Bornee a la largeur de la vue.
 		const float margin = m_cfg ? static_cast<float>(m_cfg->GetInt("render.chat_imgui.anchor_margin_px", 24)) : 24.f;
+		const float panelWCfg = m_cfg ? static_cast<float>(m_cfg->GetInt("render.chat_imgui.width_px", 960)) : 960.f;
+		const float panelW = (viewportW > 2.f * margin) ? std::min(panelWCfg, viewportW - 2.f * margin) : panelWCfg;
+		const float panelH = m_cfg ? static_cast<float>(m_cfg->GetInt("render.chat_imgui.height_px", 300)) : 300.f;
+		// Heure devant chaque ligne : option Options > Interface, desactivee par defaut.
+		const bool showTimestamps = m_cfg != nullptr && m_cfg->GetBool("render.chat_imgui.show_timestamps", false);
 
 		const float posX = margin;
 		const float posY = std::max(0.f, viewportH - panelH - margin);
@@ -180,19 +185,22 @@ namespace engine::render
 					continue;
 
 				const ImVec4 color = ArgbToIm(engine::net::ChannelColorArgb(msg.channel));
-				const std::string hhmm = engine::net::FormatTimeHHMMLocal(msg.timestampUnixMs);
+				// Prefixe horaire "HH:MM " seulement si l'option est activee.
+				const std::string timePrefix = showTimestamps
+					? engine::net::FormatTimeHHMMLocal(msg.timestampUnixMs) + " "
+					: std::string();
 				// Format epure demande : canal Say (defaut) -> pas de tag, separateur
-				// « - » : "HH:MM - sender: text". Autres canaux -> tag entre crochets
-				// (l'info canal reste, en plus de la couleur).
+				// « - » : "HH:MM - sender: text" (sans heure : "sender: text"). Autres
+				// canaux -> tag entre crochets (l'info canal reste, en plus de la couleur).
 				if (msg.channel == engine::net::ChatChannel::Say)
 				{
-					ImGui::TextColored(color, "%s - %s: %s",
-						hhmm.c_str(), msg.sender.c_str(), msg.text.c_str());
+					ImGui::TextColored(color, "%s%s%s: %s",
+						timePrefix.c_str(), showTimestamps ? "- " : "", msg.sender.c_str(), msg.text.c_str());
 				}
 				else
 				{
-					ImGui::TextColored(color, "%s [%s] %s: %s",
-						hhmm.c_str(), ChannelTag(msg.channel), msg.sender.c_str(), msg.text.c_str());
+					ImGui::TextColored(color, "%s[%s] %s: %s",
+						timePrefix.c_str(), ChannelTag(msg.channel), msg.sender.c_str(), msg.text.c_str());
 				}
 			}
 

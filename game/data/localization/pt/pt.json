@@ -519,6 +519,8 @@
   "options.interface.panel_opacity": "Opacidade do painel",
   "options.interface.tooltips": "Mostrar dicas",
   "options.interface.tooltips_hint": "Desativa as bolhas de ajuda contextual.",
+  "options.interface.chat_timestamps": "Mostrar a hora no chat",
+  "options.interface.chat_timestamps_hint": "Adiciona a hora (HH:MM) antes de cada mensagem do chat.",
   "options.interface.theme": "Tema da interface",
   "options.interface.theme.or_royal": "Ouro Real",
   "options.interface.theme.sylve_emeraude": "Silvestre Esmeralda",

@@ -519,6 +519,8 @@
   "options.interface.panel_opacity": "Panel opacity",
   "options.interface.tooltips": "Show tooltips",
   "options.interface.tooltips_hint": "Disables contextual help bubbles.",
+  "options.interface.chat_timestamps": "Show time in chat",
+  "options.interface.chat_timestamps_hint": "Adds the time (HH:MM) before each chat message.",
   "options.interface.theme": "Interface theme",
   "options.interface.theme.or_royal": "Royal Gold",
   "options.interface.theme.sylve_emeraude": "Emerald Sylvan",

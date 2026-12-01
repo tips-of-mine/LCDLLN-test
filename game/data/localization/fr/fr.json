@@ -519,6 +519,8 @@
   "options.interface.panel_opacity": "Opacite des panneaux",
   "options.interface.tooltips": "Afficher les infobulles",
   "options.interface.tooltips_hint": "Desactive les bulles d'aide contextuelles.",
+  "options.interface.chat_timestamps": "Afficher l'heure dans le chat",
+  "options.interface.chat_timestamps_hint": "Ajoute l'heure (HH:MM) devant chaque message du chat.",
   "options.interface.theme": "Theme de l'interface",
   "options.interface.theme.or_royal": "Or royal",
   "options.interface.theme.sylve_emeraude": "Sylve emeraude",

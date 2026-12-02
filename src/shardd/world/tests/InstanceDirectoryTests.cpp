@@ -1,0 +1,143 @@
+// instance_directory_tests — cartes instanciées (quêtes et raids), module pur.
+// Règles du propriétaire du 02/12/2026 (lore v1.0.146). Pattern repo : int main() +
+// vérifications + code retour.
+
+#include "src/shardd/world/InstanceDirectory.h"
+
+#include <cstdio>
+#include <string>
+
+namespace
+{
+	int g_fail = 0;
+	void Check(bool ok, const char* what)
+	{
+		if (!ok) { std::printf("FAIL: %s\n", what); ++g_fail; }
+	}
+
+	/// Salle des Échos (raid de 10, gardien, minuterie de 30 min, action interdite du gardien),
+	/// une quête et sa contre-quête, et deux entrées invalides.
+	const char* kTemplates = R"({ "schema_version": 1, "templates": [
+	  { "id": "salle_echos", "name": "Salle des Échos", "world": "interieurs", "capacity": 10,
+	    "entry": { "x": 12, "y": 0, "z": -40, "yaw_deg": 180 }, "success_event": "kill:gardien_echos",
+	    "fail": [ { "type": "timer", "seconds": 1800 }, { "type": "boss_event", "event": "gardien_echos:cri" } ] },
+	  { "id": "quete_a", "world": "interieurs", "capacity": 3, "entry": { "x": 0, "z": 0 }, "success_event": "item:sceau",
+	    "fail": [ { "type": "rival_success", "template": "quete_b" }, { "type": "inconnu" } ] },
+	  { "id": "quete_b", "world": "interieurs", "capacity": 3, "entry": { "x": 0, "z": 0 }, "success_event": "item:sceau" },
+	  { "id": "sans_carte", "capacity": 3 },
+	  { "id": "salle_echos", "world": "doublon", "capacity": 2 } ] })";
+}
+
+int main()
+{
+	using namespace engine::server;
+	InstanceDirectory d;
+	std::string err, warn;
+	Check(d.AddTemplatesFromText(kTemplates, err, warn), "lecture des modeles");
+	Check(d.TemplateCount() == 3, "3 modeles valides (sans carte et doublon ignores)");
+	Check(!warn.empty(), "avertissements (condition inconnue, modele invalide, doublon)");
+	const InstanceTemplate* echos = d.FindTemplate("salle_echos");
+	Check(echos && echos->capacity == 10 && echos->failTriggers.size() == 2 && echos->entryZ == -40.0,
+		"salle des Echos : capacite, conditions d'echec, arrivee");
+	Check(d.FindTemplate("quete_a") && d.FindTemplate("quete_a")->failTriggers.size() == 1, "condition inconnue ignoree");
+	{
+		InstanceDirectory bad;
+		std::string e2, w2;
+		Check(!bad.AddTemplatesFromText("{ \"schema_version\": 2 }", e2, w2) && !e2.empty(), "version inattendue refusee");
+		Check(!bad.AddTemplatesFromText("{ pas du json", e2, w2), "JSON invalide refuse");
+	}
+
+	// Zones : plage disjointe des cartes en cellules.
+	Check(InstanceDirectory::ZoneIdOf(1) == 10'000'001u && InstanceDirectory::InstanceIdOfZone(10'000'001u) == 1u,
+		"zone d'un exemplaire et retour");
+	Check(InstanceDirectory::InstanceIdOfZone(1'000'000u) == 0u && InstanceDirectory::InstanceIdOfZone(2'500'000u) == 0u,
+		"une zone de cellule n'est pas un exemplaire");
+	Check(InstanceDirectory::KeyForSolo(7) != InstanceDirectory::KeyForParty(7), "cle solo distincte de la cle de groupe");
+
+	const uint64_t groupA = InstanceDirectory::KeyForParty(100), groupB = InstanceDirectory::KeyForParty(200);
+	uint64_t t = 1'000'000;
+
+	// --- Démarrage à l'entrée du premier joueur, même groupe = même exemplaire.
+	InstanceEnterResult a1 = d.Enter("salle_echos", groupA, 1, t);
+	Check(a1.outcome == InstanceEnterOutcome::Admitted && a1.created && a1.instanceId != 0u, "premier joueur : exemplaire demarre");
+	InstanceEnterResult a2 = d.Enter("salle_echos", groupA, 2, t + 5);
+	Check(a2.outcome == InstanceEnterOutcome::Admitted && !a2.created && a2.instanceId == a1.instanceId, "meme groupe : meme exemplaire");
+	InstanceEnterResult b1 = d.Enter("salle_echos", groupB, 3, t + 10);
+	Check(b1.created && b1.instanceId != a1.instanceId, "autre groupe : autre exemplaire");
+	InstanceEnterResult s1 = d.Enter("salle_echos", InstanceDirectory::KeyForSolo(9), 9, t + 10);
+	Check(s1.created && s1.instanceId != a1.instanceId && s1.instanceId != b1.instanceId, "joueur seul : son propre exemplaire");
+	Check(d.Enter("salle_echos", groupA, 1, t + 20).instanceId == a1.instanceId, "re-entree idempotente");
+	Check(d.Enter("inconnu", groupA, 1, t).outcome == InstanceEnterOutcome::UnknownTemplate, "modele inconnu refuse");
+	Check(d.InstanceOfPlayer(2) == a1.instanceId && d.InstanceOfPlayer(42) == 0u, "exemplaire d'un joueur");
+
+	// --- Capacité (quête de 3).
+	const uint64_t groupC = InstanceDirectory::KeyForParty(300);
+	for (uint64_t ch = 10; ch < 13; ++ch) Check(d.Enter("quete_a", groupC, ch, t).outcome == InstanceEnterOutcome::Admitted, "quete : 3 admis");
+	Check(d.Enter("quete_a", groupC, 13, t).outcome == InstanceEnterOutcome::Full, "quete : 4e joueur refuse (complet)");
+
+	// --- Succès : renvoi 15 s plus tard, puis destruction.
+	d.ReportEvent(a1.instanceId, "kill:autre", t + 100);
+	Check(d.Find(a1.instanceId)->outcome == InstanceOutcome::Running, "evenement sans rapport : sans effet");
+	d.ReportEvent(a1.instanceId, "kill:gardien_echos", t + 100);
+	InstanceTickResult r = d.Tick(t + 101);
+	Check(r.decided.size() == 1 && r.decided[0].outcome == InstanceOutcome::Succeeded && r.ejects.empty(), "succes annonce, pas encore de renvoi");
+	Check(d.Enter("salle_echos", groupA, 4, t + 200).outcome == InstanceEnterOutcome::Closing, "exemplaire termine : entree refusee");
+	r = d.Tick(t + 100 + InstanceDirectory::kCloseDelayMs - 1);
+	Check(r.ejects.empty(), "renvoi pas avant 15 s");
+	r = d.Tick(t + 100 + InstanceDirectory::kCloseDelayMs);
+	Check(r.ejects.size() == 1 && r.ejects[0].players.size() == 2 && r.ejects[0].outcome == InstanceOutcome::Succeeded,
+		"15 s apres le succes : les 2 joueurs renvoyes");
+	Check(r.destroyed.size() == 1 && d.Find(a1.instanceId) == nullptr && d.InstanceOfPlayer(1) == 0u, "exemplaire detruit apres renvoi");
+	InstanceEnterResult again = d.Enter("salle_echos", groupA, 1, t + 20'000);
+	Check(again.created && again.instanceId != a1.instanceId, "retour du groupe : exemplaire neuf");
+
+	// --- Échec : action interdite du boss.
+	d.ReportEvent(b1.instanceId, "gardien_echos:cri", t + 30'000);
+	r = d.Tick(t + 30'001);
+	Check(r.decided.size() == 1 && r.decided[0].outcome == InstanceOutcome::Failed && r.decided[0].reason == "boss:gardien_echos:cri",
+		"echec : action interdite du boss");
+
+	// --- Échec : minuterie (30 min depuis le démarrage).
+	r = d.Tick(t + 10 + 1800u * 1000u);
+	bool timerFail = false;
+	for (const auto& dd : r.decided) timerFail |= (dd.instanceId == s1.instanceId && dd.reason == "timer");
+	Check(timerFail, "echec : minuterie ecoulee");
+
+	// --- Échec : succès du rival (contre-quête).
+	const uint64_t groupD = InstanceDirectory::KeyForParty(400);
+	uint64_t t2 = t + 4'000'000;
+	InstanceEnterResult qb = d.Enter("quete_b", groupD, 20, t2);
+	const uint32_t qa = d.InstanceOfPlayer(10);
+	d.ReportEvent(qb.instanceId, "item:sceau", t2 + 1);
+	r = d.Tick(t2 + 2);
+	bool rivalFail = false, rivalWin = false;
+	for (const auto& dd : r.decided)
+	{
+		rivalFail |= (dd.instanceId == qa && dd.outcome == InstanceOutcome::Failed && dd.reason == "rival:quete_b");
+		rivalWin |= (dd.instanceId == qb.instanceId && dd.outcome == InstanceOutcome::Succeeded);
+	}
+	Check(rivalWin && rivalFail, "echec : le groupe rival a reussi la contre-quete");
+
+	// --- Exemplaire vide : meurt au bout de 10 min, puis repart de zéro.
+	InstanceDirectory e;
+	std::string e3, w3;
+	(void)e.AddTemplatesFromText(kTemplates, e3, w3);
+	const uint64_t t3 = 50'000;
+	InstanceEnterResult x = e.Enter("salle_echos", groupA, 1, t3);
+	e.Leave(x.instanceId, 1, t3 + 10);
+	Check(e.Tick(t3 + 10 + InstanceDirectory::kEmptyLifetimeMs - 1).destroyed.empty(), "vide : vivant avant 10 min");
+	InstanceEnterResult back = e.Enter("salle_echos", groupA, 2, t3 + 60'000);
+	Check(!back.created && back.instanceId == x.instanceId, "retour avant 10 min : meme exemplaire");
+	e.Leave(x.instanceId, 2, t3 + 70'000);
+	InstanceTickResult dead = e.Tick(t3 + 70'000 + InstanceDirectory::kEmptyLifetimeMs);
+	Check(dead.destroyed.size() == 1 && dead.ejects.empty() && e.LiveCount() == 0u, "vide depuis 10 min : detruit sans renvoi");
+	InstanceEnterResult fresh = e.Enter("salle_echos", groupA, 2, t3 + 80'000 + InstanceDirectory::kEmptyLifetimeMs);
+	Check(fresh.created, "apres la mort de l'exemplaire : nouveau depart de zero");
+
+	// --- Un joueur ne peut être que dans un exemplaire.
+	InstanceEnterResult y = e.Enter("quete_a", groupC, 2, t3 + 900'000);
+	Check(e.InstanceOfPlayer(2) == y.instanceId && e.Find(fresh.instanceId)->players.empty(), "changement d'exemplaire : retire de l'ancien");
+
+	if (g_fail == 0) std::printf("instance_directory_tests : OK\n");
+	return g_fail == 0 ? 0 : 1;
+}

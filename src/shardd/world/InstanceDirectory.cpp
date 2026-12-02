@@ -1,0 +1,287 @@
+// Cartes instanciées (quêtes et raids) — annuaire des instances d'un shard.
+// Voir InstanceDirectory.h (règles du propriétaire du 02/12/2026).
+
+#include "src/shardd/world/InstanceDirectory.h"
+
+#include "src/shared/core/Config.h"
+#include "src/shared/platform/FileSystem.h"
+
+#include <algorithm>
+#include <cmath>
+#include <format>
+
+namespace engine::server
+{
+	bool InstanceDirectory::AddTemplatesFromText(std::string_view json, std::string& outError, std::string& outWarning)
+	{
+		engine::core::Config c;
+		if (!c.LoadFromString(json)) { outError = "instances: JSON invalide"; return false; }
+		if (c.GetInt("schema_version", 0) != 1) { outError = "instances: schema_version 1 attendu"; return false; }
+		std::vector<InstanceTemplate> added;
+		for (int i = 0; i < 4096; ++i)
+		{
+			const std::string b = std::format("templates[{}].", i);
+			if (!c.Has(b + "id") && !c.Has(b + "world")) break;
+			InstanceTemplate t;
+			t.id = c.GetString(b + "id", "");
+			t.name = c.GetString(b + "name", t.id);
+			t.world = c.GetString(b + "world", "");
+			t.capacity = static_cast<uint32_t>(std::clamp<int64_t>(c.GetInt(b + "capacity", 5), 0, 200));
+			t.entryX = c.GetDouble(b + "entry.x", 0.0);
+			t.entryY = c.GetDouble(b + "entry.y", 0.0);
+			t.entryZ = c.GetDouble(b + "entry.z", 0.0);
+			t.entryYawDeg = static_cast<float>(c.GetDouble(b + "entry.yaw_deg", 0.0));
+			t.successEvent = c.GetString(b + "success_event", "");
+			for (int f = 0; f < 64; ++f)
+			{
+				const std::string fb = std::format("{}fail[{}].", b, f);
+				if (!c.Has(fb + "type")) break;
+				const std::string type = c.GetString(fb + "type", "");
+				InstanceFailTrigger trig;
+				if (type == "timer")
+				{
+					trig.type = InstanceFailTrigger::Type::Timer;
+					trig.seconds = static_cast<uint32_t>(std::clamp<int64_t>(c.GetInt(fb + "seconds", 0), 0, 86400));
+					if (trig.seconds == 0) continue;
+				}
+				else if (type == "rival_success")
+				{
+					trig.type = InstanceFailTrigger::Type::RivalSuccess;
+					trig.rivalTemplate = c.GetString(fb + "template", "");
+					if (trig.rivalTemplate.empty()) continue;
+				}
+				else if (type == "boss_event")
+				{
+					trig.type = InstanceFailTrigger::Type::BossEvent;
+					trig.event = c.GetString(fb + "event", "");
+					if (trig.event.empty()) continue;
+				}
+				else
+				{
+					outWarning += std::format("instances: modèle '{}' : condition d'échec '{}' inconnue ; ", t.id, type);
+					continue;
+				}
+				t.failTriggers.push_back(std::move(trig));
+			}
+			if (t.id.empty() || t.world.empty() || t.capacity == 0 || !std::isfinite(t.entryX) || !std::isfinite(t.entryZ))
+			{
+				outWarning += std::format("instances: modèle {} ignoré (identifiant, carte ou capacité manquant) ; ", i);
+				continue;
+			}
+			if (FindTemplate(t.id) != nullptr
+				|| std::any_of(added.begin(), added.end(), [&](const InstanceTemplate& o) { return o.id == t.id; }))
+			{
+				outWarning += std::format("instances: modèle '{}' en double, ignoré ; ", t.id);
+				continue;
+			}
+			added.push_back(std::move(t));
+		}
+		for (InstanceTemplate& t : added) m_templates.push_back(std::move(t));
+		return true;
+	}
+
+	bool InstanceDirectory::LoadTemplates(const engine::core::Config& config, std::string& outError, std::string& outWarning)
+	{
+		m_templates.clear();
+		outWarning.clear();
+		const std::string rel = "world/instances/templates.json";
+		const std::string text = engine::platform::FileSystem::ReadAllTextContent(config, rel);
+		if (text.empty())
+		{
+			outWarning = "instances: " + rel + " absent (aucune carte instanciée)";
+			return true;
+		}
+		if (!AddTemplatesFromText(text, outError, outWarning))
+		{
+			m_templates.clear();
+			outError += " (" + rel + ")";
+			return false;
+		}
+		return true;
+	}
+
+	const InstanceTemplate* InstanceDirectory::FindTemplate(std::string_view id) const
+	{
+		for (const InstanceTemplate& t : m_templates)
+			if (t.id == id) return &t;
+		return nullptr;
+	}
+
+	uint32_t InstanceDirectory::AllocateId()
+	{
+		for (uint32_t tries = 0; tries < kMaxInstanceId; ++tries)
+		{
+			const uint32_t id = m_nextId;
+			m_nextId = (m_nextId >= kMaxInstanceId) ? 1u : m_nextId + 1u;
+			if (!m_live.contains(id)) return id;
+		}
+		return 0u;
+	}
+
+	InstanceEnterResult InstanceDirectory::Enter(std::string_view templateId, uint64_t groupKey, uint64_t characterId,
+		uint64_t nowMs)
+	{
+		InstanceEnterResult r;
+		const InstanceTemplate* t = FindTemplate(templateId);
+		if (t == nullptr) { r.outcome = InstanceEnterOutcome::UnknownTemplate; return r; }
+
+		// Exemplaire vivant du groupe pour ce modèle (au plus un).
+		InstanceInfo* inst = nullptr;
+		for (auto& [id, info] : m_live)
+			if (info.templateId == templateId && info.groupKey == groupKey) { inst = &info; break; }
+
+		if (inst != nullptr)
+		{
+			if (inst->players.contains(characterId)) { r.outcome = InstanceEnterOutcome::Admitted; r.instanceId = inst->instanceId; return r; }
+			if (inst->outcome != InstanceOutcome::Running) { r.outcome = InstanceEnterOutcome::Closing; return r; }
+			if (inst->players.size() >= t->capacity) { r.outcome = InstanceEnterOutcome::Full; return r; }
+		}
+		else
+		{
+			const uint32_t id = AllocateId();
+			if (id == 0u) { r.outcome = InstanceEnterOutcome::NoSlot; return r; }
+			InstanceInfo fresh;
+			fresh.instanceId = id;
+			fresh.templateId = std::string(templateId);
+			fresh.groupKey = groupKey;
+			fresh.startedAtMs = nowMs;
+			inst = &m_live.emplace(id, std::move(fresh)).first->second;
+			r.created = true;
+		}
+
+		// Un joueur n'est que dans un exemplaire à la fois.
+		if (const uint32_t previous = InstanceOfPlayer(characterId); previous != 0u && previous != inst->instanceId)
+			Leave(previous, characterId, nowMs);
+		inst->players.insert(characterId);
+		inst->emptySinceMs.reset();
+		m_playerInstance[characterId] = inst->instanceId;
+		r.outcome = InstanceEnterOutcome::Admitted;
+		r.instanceId = inst->instanceId;
+		return r;
+	}
+
+	void InstanceDirectory::Leave(uint32_t instanceId, uint64_t characterId, uint64_t nowMs)
+	{
+		auto it = m_live.find(instanceId);
+		if (it == m_live.end()) return;
+		if (it->second.players.erase(characterId) == 0u) return;
+		if (auto p = m_playerInstance.find(characterId); p != m_playerInstance.end() && p->second == instanceId)
+			m_playerInstance.erase(p);
+		if (it->second.players.empty())
+			it->second.emptySinceMs = nowMs;
+	}
+
+	void InstanceDirectory::Decide(InstanceInfo& inst, InstanceOutcome outcome, std::string reason, uint64_t nowMs)
+	{
+		if (inst.outcome != InstanceOutcome::Running) return;
+		inst.outcome = outcome;
+		inst.outcomeReason = reason;
+		inst.closeAtMs = nowMs + kCloseDelayMs;
+		m_pendingDecided.push_back({ inst.instanceId, outcome, std::move(reason) });
+	}
+
+	void InstanceDirectory::ReportEvent(uint32_t instanceId, std::string_view event, uint64_t nowMs)
+	{
+		auto it = m_live.find(instanceId);
+		if (it == m_live.end() || it->second.outcome != InstanceOutcome::Running || event.empty()) return;
+		const InstanceTemplate* t = FindTemplate(it->second.templateId);
+		if (t == nullptr) return;
+		if (!t->successEvent.empty() && t->successEvent == event)
+		{
+			Decide(it->second, InstanceOutcome::Succeeded, "success", nowMs);
+			return;
+		}
+		for (const InstanceFailTrigger& f : t->failTriggers)
+			if (f.type == InstanceFailTrigger::Type::BossEvent && f.event == event)
+			{
+				Decide(it->second, InstanceOutcome::Failed, "boss:" + f.event, nowMs);
+				return;
+			}
+	}
+
+	InstanceTickResult InstanceDirectory::Tick(uint64_t nowMs)
+	{
+		InstanceTickResult out;
+		// 1. Minuteries des exemplaires en cours.
+		for (auto& [id, inst] : m_live)
+		{
+			if (inst.outcome != InstanceOutcome::Running) continue;
+			const InstanceTemplate* t = FindTemplate(inst.templateId);
+			if (t == nullptr) continue;
+			for (const InstanceFailTrigger& f : t->failTriggers)
+				if (f.type == InstanceFailTrigger::Type::Timer
+					&& nowMs >= inst.startedAtMs + static_cast<uint64_t>(f.seconds) * 1000u)
+				{
+					Decide(inst, InstanceOutcome::Failed, "timer", nowMs);
+					break;
+				}
+		}
+		// 2. Succès rivaux : chaque succès fixé depuis le dernier Tick fait échouer les
+		//    exemplaires en cours des modèles qui le désignent comme rival (contre-quête).
+		std::vector<std::string> rivalWins;
+		for (const InstanceTickResult::Decided& d : m_pendingDecided)
+			if (d.outcome == InstanceOutcome::Succeeded)
+				if (auto it = m_live.find(d.instanceId); it != m_live.end())
+					rivalWins.push_back(it->second.templateId);
+		for (const std::string& winner : rivalWins)
+			for (auto& [id, inst] : m_live)
+			{
+				if (inst.outcome != InstanceOutcome::Running) continue;
+				const InstanceTemplate* t = FindTemplate(inst.templateId);
+				if (t == nullptr) continue;
+				for (const InstanceFailTrigger& f : t->failTriggers)
+					if (f.type == InstanceFailTrigger::Type::RivalSuccess && f.rivalTemplate == winner)
+					{
+						Decide(inst, InstanceOutcome::Failed, "rival:" + winner, nowMs);
+						break;
+					}
+			}
+		out.decided.swap(m_pendingDecided);
+
+		// 3. Renvois 15 s après l'issue, puis destruction ; exemplaires vides depuis 10 min.
+		std::vector<uint32_t> dead;
+		for (auto& [id, inst] : m_live)
+		{
+			if (inst.outcome != InstanceOutcome::Running && nowMs >= inst.closeAtMs)
+			{
+				InstanceTickResult::Eject e;
+				e.instanceId = id;
+				e.templateId = inst.templateId;
+				e.outcome = inst.outcome;
+				e.players.assign(inst.players.begin(), inst.players.end());
+				std::sort(e.players.begin(), e.players.end());
+				out.ejects.push_back(std::move(e));
+				dead.push_back(id);
+			}
+			else if (inst.players.empty() && inst.emptySinceMs && nowMs >= *inst.emptySinceMs + kEmptyLifetimeMs)
+			{
+				dead.push_back(id);
+			}
+		}
+		std::sort(dead.begin(), dead.end());
+		for (uint32_t id : dead)
+		{
+			auto it = m_live.find(id);
+			for (uint64_t ch : it->second.players)
+				if (auto p = m_playerInstance.find(ch); p != m_playerInstance.end() && p->second == id)
+					m_playerInstance.erase(p);
+			m_live.erase(it);
+			out.destroyed.push_back(id);
+		}
+		std::sort(out.ejects.begin(), out.ejects.end(),
+			[](const InstanceTickResult::Eject& a, const InstanceTickResult::Eject& b) { return a.instanceId < b.instanceId; });
+		return out;
+	}
+
+	const InstanceInfo* InstanceDirectory::Find(uint32_t instanceId) const
+	{
+		auto it = m_live.find(instanceId);
+		return it == m_live.end() ? nullptr : &it->second;
+	}
+
+	uint32_t InstanceDirectory::InstanceOfPlayer(uint64_t characterId) const
+	{
+		auto it = m_playerInstance.find(characterId);
+		return it == m_playerInstance.end() ? 0u : it->second;
+	}
+}

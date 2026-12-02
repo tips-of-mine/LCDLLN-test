@@ -9,6 +9,7 @@ import type { NewsItem } from '@/lib/news'
 
 const TITLE_MAX = 120
 const BODY_MAX = 1000
+const IMAGES_MAX = 4
 
 type FormValues = { title: string; body: string; link_url: string; published: boolean }
 
@@ -71,6 +72,29 @@ export default function NewsAdmin({ items: initialItems }: { items: NewsItem[] }
 
   async function togglePublished(item: NewsItem) {
     await send(`/api/admin/news/${item.id}`, 'PATCH', formToBody({ ...itemToForm(item), published: !item.published }))
+  }
+
+  // Envoi d'une image (PNG ou JPEG, 2 Mo) ; contrôles définitifs côté serveur.
+  async function handleUpload(item: NewsItem, file: File | undefined) {
+    if (!file) return
+    const form = new FormData()
+    form.append('image', file)
+    setError(null)
+    const res = await fetch(`/api/admin/news/${item.id}/images`, { method: 'POST', body: form })
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({})) as { error?: string }
+      setError(data.error ?? "Erreur lors de l'envoi de l'image")
+      return
+    }
+    startTransition(() => {
+      router.refresh()
+      void refreshItems()
+    })
+  }
+
+  async function handleDeleteImage(item: NewsItem, imageId: number) {
+    if (!window.confirm('Retirer cette image ?')) return
+    await send(`/api/admin/news/${item.id}/images/${imageId}`, 'DELETE')
   }
 
   async function handleDelete(item: NewsItem) {
@@ -141,6 +165,34 @@ export default function NewsAdmin({ items: initialItems }: { items: NewsItem[] }
                 </div>
                 <div style={{ fontWeight: 600, marginTop: 6 }}>{item.title}</div>
                 <div style={{ fontSize: 13, color: 'var(--ln-muted)', marginTop: 4, whiteSpace: 'pre-wrap' }}>{item.body}</div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8, alignItems: 'flex-end' }}>
+                  {item.images.map(img => (
+                    <div key={img.id} style={{ textAlign: 'center' }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- aperçu d'administration */}
+                      <img src={img.url} alt="" style={{ height: 64, width: 'auto', maxWidth: 128, borderRadius: 4, display: 'block' }} />
+                      <button
+                        className="wp-badge"
+                        style={button({ background: 'rgba(200,50,50,.2)', color: '#e05050', marginTop: 4 })}
+                        disabled={isPending}
+                        onClick={() => handleDeleteImage(item, img.id)}
+                      >
+                        Retirer
+                      </button>
+                    </div>
+                  ))}
+                  {item.images.length < IMAGES_MAX && (
+                    <label className="wp-badge planned" style={button({ display: 'inline-block' })}>
+                      + Image ({item.images.length}/{IMAGES_MAX})
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg"
+                        style={{ display: 'none' }}
+                        disabled={isPending}
+                        onChange={e => { void handleUpload(item, e.target.files?.[0]); e.target.value = '' }}
+                      />
+                    </label>
+                  )}
+                </div>
               </div>
               <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
                 <button className="wp-badge active" style={button()} disabled={isPending} onClick={() => togglePublished(item)}>

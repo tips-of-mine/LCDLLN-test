@@ -14,6 +14,7 @@
 
 #include "src/launcher/core/Formats.h"
 #include "src/launcher/core/Installer.h"
+#include "src/launcher/win/NewsImages.h"
 
 #include <atomic>
 #include <filesystem>
@@ -60,6 +61,10 @@ namespace lcdlln::launcher::win
 		bool launcherIsDev = false;       ///< Launcher différent du publié et mise à jour désactivée.
 		std::vector<NewsItem> news;       ///< 5 dernières entrées du journal (onglet « Mises à jour »).
 		std::vector<PortalNews> portalNews; ///< Actualités du portail (onglet « Actualités ») ; vide = onglet absent.
+		/// Images décodées, une liste par actualité (même ordre que portalNews ; vide tant
+		/// qu'elles se chargent, nullptr pour une image illisible).
+		std::vector<std::vector<ImageHandle>> portalNewsImages;
+		uint32_t newsImagesGeneration = 0; ///< Change à chaque nouveau lot d'images (textures à recréer).
 		ServerStatus server = ServerStatus::Unknown;
 		uint64_t downloadBytes = 0;       ///< Volume réseau de la mise à jour en attente.
 		uint64_t installBytes = 0;        ///< Volume disque de la mise à jour en attente.
@@ -108,8 +113,9 @@ namespace lcdlln::launcher::win
 		bool SelfUpdateIfNeeded(const ChannelInfo& channel, std::string& error);
 		/// Interroge le portail (fil séparé, sans bloquer l'analyse).
 		void FetchServerStatus(const std::string& url);
-		/// Lit les actualités du portail (fil séparé) ; un échec laisse le journal seul.
+		/// Lit les actualités du portail puis leurs images (fil séparé) ; un échec laisse le journal seul.
 		/// \param url Adresse `news_url` du canal signé ; vide = pas d'onglet « Actualités ».
+		/// Effet de bord : met à jour `launcher_cache/news/` du dossier d'installation.
 		void FetchPortalNews(const std::string& url);
 		/// Met à jour l'état et le message (thread-safe).
 		void SetState(LauncherState state, const std::string& message);

@@ -26,6 +26,8 @@ export default async function AdminNewsPage() {
         <p>
           Les actualités publiées s&apos;affichent sur l&apos;accueil, sur la page Actualités et dans le
           launcher (les 5 dernières). Le launcher les relit à chaque ouverture (cache de 5 minutes).
+          Images : jusqu&apos;à 4 par actualité (PNG ou JPEG, 2 Mo, 4096 × 4096 au plus), ajoutées
+          une fois l&apos;actualité créée ; elles apparaissent en vignettes sur le portail et dans le launcher.
         </p>
       </div>
 

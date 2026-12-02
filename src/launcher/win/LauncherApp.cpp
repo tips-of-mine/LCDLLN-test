@@ -127,7 +127,11 @@ namespace lcdlln::launcher::win
 
 	LauncherApp::~LauncherApp()
 	{
-		JoinWorker();
+		// Interruption maintenue jusqu'à la fin de TOUS les fils (JoinWorker la remettrait à
+		// false) : statut et images d'actualités s'arrêtent aussi, la fermeture reste immédiate.
+		m_cancel = true;
+		if (m_worker.joinable())
+			m_worker.join();
 		if (m_statusThread.joinable())
 			m_statusThread.join();
 		if (m_newsThread.joinable())
@@ -383,6 +387,8 @@ namespace lcdlln::launcher::win
 		{
 			std::lock_guard<std::mutex> lock(m_mutex);
 			m_snap.portalNews.clear();
+			m_snap.portalNewsImages.clear();
+			++m_snap.newsImagesGeneration;
 			return;
 		}
 		m_newsThread = std::thread([this, url] {
@@ -395,8 +401,20 @@ namespace lcdlln::launcher::win
 				if (auto parsed = ParseNewsFeed(ToString(body)))
 					news = std::move(*parsed);
 			}
+			// Texte affiché tout de suite ; les vignettes suivent une fois chargées.
+			std::vector<std::vector<std::string>> urls;
+			for (const PortalNews& n : news)
+				urls.push_back(n.images);
+			{
+				std::lock_guard<std::mutex> lock(m_mutex);
+				m_snap.portalNews = std::move(news);
+				m_snap.portalNewsImages.clear();
+				++m_snap.newsImagesGeneration;
+			}
+			auto images = LoadNewsImages(m_root / "launcher_cache" / "news", urls, m_cancel);
 			std::lock_guard<std::mutex> lock(m_mutex);
-			m_snap.portalNews = std::move(news);
+			m_snap.portalNewsImages = std::move(images);
+			++m_snap.newsImagesGeneration;
 		});
 	}
 

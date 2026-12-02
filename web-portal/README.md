@@ -49,6 +49,7 @@ Build production : `npm run build` puis `npm start` ou image Docker.
 - Bugs : `bug_reports` ; la progression alimente les exploits dont `metric_source = 'bug_reports'` (seuils en base).
 - Nettoyage ancienne 0008 : migration `0009` (`DROP` de `account_bug_exploit_stats` si elle existait).
 - Récupération mot de passe : `account_recovery_profiles`, `account_recovery_secret_questions`, `account_password_reset_tokens` (migration `0010`).
+- Images des actualités : `news_images` (migration `0114`), fichiers dans le volume Docker nommé `lcdlln-news-images` monté sur `/data/news-images` (`NEWS_IMAGES_DIR`) — 4 par actualité, PNG ou JPEG, 2 Mo et 4096 × 4096 au plus ; servies par `GET /api/news/images/<fichier>` (actualités publiées ; brouillons pour game_master+). Le volume survit à une réinstallation : l'inclure dans les sauvegardes (`docker run --rm -v lcdlln-news-images:/d -v "$PWD":/b alpine tar czf /b/news-images.tgz -C /d .`).
 - Actualités : `news_items` (migration `0112`) — `/admin/news` (game_master+), `/actualites`, accueil, `GET /api/news` (JSON ou `?format=tsv` pour le launcher). Un lien `/…` est rendu absolu avec `PORTAL_URL` pour le launcher.
 - Roadmap publique : `roadmap_items` (migration `0026` — création + 14 items initiaux ; migration `0034` — ajout de 6 items reflétant les features livrées : chat, audio, personnages, reconnexion auto, guildes/amis, boutique).
 

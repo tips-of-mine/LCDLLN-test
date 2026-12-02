@@ -219,7 +219,18 @@ namespace lcdlln::launcher
 				magic = line == kNewsMagic;
 				return;
 			}
-			if (!magic || line.empty() || line.front() == '#' || out.size() >= kMaxPortalNews)
+			if (!magic || line.empty())
+				return;
+			// `#image<TAB>adresse` : image de l'actualité qui précède.
+			constexpr std::string_view kImagePrefix = "#image\t";
+			if (line.size() > kImagePrefix.size() && line.substr(0, kImagePrefix.size()) == kImagePrefix)
+			{
+				const std::string_view url = line.substr(kImagePrefix.size());
+				if (!out.empty() && out.back().images.size() < kMaxNewsImages && IsSafeNewsLink(url))
+					out.back().images.emplace_back(url);
+				return;
+			}
+			if (line.front() == '#' || out.size() >= kMaxPortalNews)
 				return;
 			const auto parts = Split(line, '\t');
 			if (parts.size() != 4 || parts[1].empty() || parts[3].empty())

@@ -103,10 +103,13 @@ namespace lcdlln::launcher
 		std::string title;
 		std::string link;  ///< Adresse https:// (vide si absente ou refusée).
 		std::string text;
+		std::vector<std::string> images; ///< Adresses https:// des images (\ref kMaxNewsImages au plus).
 	};
 
 	/// Nombre maximal d'actualités du portail retenues.
 	inline constexpr size_t kMaxPortalNews = 5;
+	/// Nombre maximal d'images par actualité.
+	inline constexpr size_t kMaxNewsImages = 4;
 
 	/// Un bloc d'une recette : contenu décompressé (taille, empreinte) et objet qui le contient.
 	///
@@ -147,7 +150,9 @@ namespace lcdlln::launcher
 	std::string SerializeChannel(const ChannelInfo& info);
 
 	/// Analyse le flux d'actualités du portail : `#lcdlln-news 1` puis une ligne par
-	/// actualité `date  titre  lien  texte` (tabulations). Lignes mal formées ignorées,
+	/// actualité `date  titre  lien  texte` (tabulations), suivie d'une ligne
+	/// `#image  adresse` par image (format additif : un ancien launcher ignore les lignes `#`).
+	/// Lignes mal formées ignorées, images non https refusées, 4 images au plus,
 	/// \ref kMaxPortalNews actualités au plus, titres et textes tronqués (UTF-8 préservé),
 	/// lien gardé seulement s'il commence par `https://` sans espace ni caractère de contrôle
 	/// (le launcher l'ouvre dans le navigateur). \return nullopt sans l'en-tête.

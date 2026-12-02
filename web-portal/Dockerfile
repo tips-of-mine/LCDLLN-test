@@ -27,6 +27,10 @@ COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/email-templates ./email-templates
+# Images des actualités : volume Docker nommé monté ici (docker-compose.yml). Le dossier
+# existe dans l'image avec le bon propriétaire, que Docker recopie à la création du volume.
+RUN mkdir -p /data/news-images && chown nextjs:nodejs /data/news-images
+ENV NEWS_IMAGES_DIR=/data/news-images
 USER nextjs
 EXPOSE 3000
 ENV PORT=3000

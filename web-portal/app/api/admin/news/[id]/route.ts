@@ -1,5 +1,5 @@
 // PATCH /api/admin/news/[id] — modifie une actualité (titre, texte, lien, publication)
-// DELETE /api/admin/news/[id] — supprime une actualité
+// DELETE /api/admin/news/[id] — supprime une actualité et ses images
 //
 // Publier fixe la date de publication à la première publication seulement : une
 // correction ultérieure ne fait pas remonter l'actualité en tête.
@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth/admin";
 import { query } from "@/lib/db/connection";
 import { validateNews } from "@/lib/news";
+import { deleteImageFiles, imageFilesOf } from "@/lib/newsImages";
 import { logError } from "@/lib/log";
 
 function parseId(raw: string): number | null {
@@ -46,7 +47,10 @@ export async function DELETE(_request: Request, { params }: { params: { id: stri
   const id = parseId(params.id);
   if (id === null) return NextResponse.json({ error: "ID invalide" }, { status: 400 });
   try {
+    // Fichiers relevés avant la suppression (les lignes partent en cascade avec l'actualité).
+    const files = await imageFilesOf(id);
     await query("DELETE FROM news_items WHERE id = ?", [id]);
+    await deleteImageFiles(files);
     return NextResponse.json({ ok: true });
   } catch (err) {
     logError("DELETE /api/admin/news/[id]", "Suppression d'actualité impossible", { err });

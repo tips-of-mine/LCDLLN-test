@@ -33,7 +33,10 @@ export default function MaintenanceBanner() {
   }, [])
 
   if (!w) return null
-  const sameDay = new Date(w.start).toDateString() === new Date(w.end).toDateString()
+  // Jours comparés en heure de Paris, comme l'affichage (pas dans le fuseau du visiteur).
+  const parisDay = (iso: string) =>
+    new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short' }).format(new Date(iso))
+  const sameDay = parisDay(w.start) === parisDay(w.end)
   const text = w.active
     ? `Maintenance en cours jusqu'${sameDay ? 'à ' + fmt(w.end, false) : 'au ' + fmt(w.end, true)}`
     : `Maintenance prévue le ${fmt(w.start, true)} jusqu'${sameDay ? 'à ' + fmt(w.end, false) : 'au ' + fmt(w.end, true)}`

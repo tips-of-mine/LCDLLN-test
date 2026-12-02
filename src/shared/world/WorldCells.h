@@ -48,9 +48,13 @@ namespace engine::world::cells
 	{
 		Royaumes = 0, ///< le continent (carte historique, valeur par défaut partout)
 		Enfers = 1,   ///< seconde carte : « Les Enfers » (9 cellules, carré 3×3)
+		/// Lore v1.0.146 (décision du propriétaire du 02/12/2026) — « Intérieurs » : une cellule
+		/// par carte de quête ou de raid instanciée (rangée N000, E000 à E099). Chaque cellule
+		/// est jouée en autant d'exemplaires que de groupes (src/shardd/world/InstanceDirectory.h).
+		Interieurs = 2,
 	};
 	/// Nombre de cartes du registre.
-	inline constexpr int kCellMapCount = 2;
+	inline constexpr int kCellMapCount = 3;
 
 	/// Bornes de la carte du lore ROYAUMES (indices inclus) : 42 rangées N023 → S018,
 	/// 46 colonnes W019 → E026 (agrandie en lore v1.0.52 : extrême nord, côte
@@ -69,12 +73,23 @@ namespace engine::world::cells
 	inline constexpr int kEnfersMinE = -1;
 	inline constexpr int kEnfersMaxE = 1;
 
+	/// Bornes de la carte des INTÉRIEURS (indices inclus) : une rangée N000, de E000 à E099
+	/// (une cellule par carte de quête ou de raid instanciée, lore v1.0.146).
+	inline constexpr int kInterieursMinN = 0;
+	inline constexpr int kInterieursMaxN = 0;
+	inline constexpr int kInterieursMinE = 0;
+	inline constexpr int kInterieursMaxE = 99;
+
 	/// Base des identifiants numériques de zone « cellule » des Royaumes. Les zones
 	/// historiques (feyhin = 1, zone_0/1/2…) restent sous cette valeur.
 	inline constexpr uint32_t kCellZoneIdBase = 1000000u;
 	/// Base des identifiants de zone des cellules des Enfers (plage disjointe de
 	/// celle des Royaumes : [2 000 000, 3 000 000[).
 	inline constexpr uint32_t kEnfersZoneIdBase = 2000000u;
+	/// Base des identifiants de zone des cellules des Intérieurs ([3 000 000, 4 000 000[).
+	/// Un exemplaire d'instance a sa propre zone (plage 10 000 001+, InstanceDirectory) ;
+	/// cette plage-ci désigne la cellule MODÈLE (contenu, ZoneChange envoyé au client).
+	inline constexpr uint32_t kInterieursZoneIdBase = 3000000u;
 	/// Largeur d'une plage d'identifiants de zone (une carte) : 1000 × 1000 cellules.
 	inline constexpr uint32_t kCellZoneIdSpan = 1000000u;
 
@@ -159,12 +174,14 @@ namespace engine::world::cells
 	inline constexpr uint32_t kCellWorldMapId = 999999u;
 	/// Identifiant de CARTE des cellules des Enfers (même rôle que kCellWorldMapId).
 	inline constexpr uint32_t kEnfersMapId = 999998u;
+	/// Identifiant de CARTE des cellules des Intérieurs (même rôle que kCellWorldMapId).
+	inline constexpr uint32_t kInterieursMapId = 999997u;
 
 	/// Vrai si \p activeZone (valeur de `world.active_zone`) désigne le monde en cellules.
 	bool IsCellWorld(std::string_view activeZone);
 
 	/// Identifiant de monde (sous-dossier `world/<id>/` du contenu) de la carte :
-	/// "royaumes" ou "enfers".
+	/// "royaumes", "enfers" ou "interieurs".
 	std::string_view WorldIdOf(CellMap map);
 	/// Carte d'un identifiant de monde ("royaumes", "enfers"), nullopt sinon.
 	std::optional<CellMap> CellMapFromWorldId(std::string_view worldId);

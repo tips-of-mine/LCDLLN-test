@@ -7,7 +7,7 @@
 //      300 m de large (grand axe SE-NO, ≈ 100-114 m de haut ; avant : masse octogonale à facettes,
 //      parois de ≈ 62 m à ≈ 74°, couronne à facettes jusqu'à
 //      ≈ 90 m), au centre d'une vaste plaine aride aplanie (650 m, raccord jusqu'à 1 100 m) ;
-//   7. ESCALIERS blancs (v1.0.145 : DEUX, SO et E ; avant : huit, N à NO), rampe de terrain sous des pièces
+//   7. ESCALIERS blancs (v1.0.146 : HUIT à nouveau, N à NO ; v1.0.145 : deux, SO et E), rampe de terrain sous des pièces
 //      Stairs_Exterior_Straight, jusqu'à un palier et une PORTE fermée (façade de pierre, porte
 //      ronde, rosace) ; la porte du SO, au bout du chemin des échoppes, est « la » porte de la BD ;
 //   5. cinq TENTES PYRAMIDALES au pied du rocher (l'une est le temple ; v1.0.145 : les deux qui
@@ -44,9 +44,15 @@
 #include "WorldGenContext.h"
 #include "Random.h"
 
+#include <zone_builder/JsonDocument.h>
+
 #include <algorithm>
 #include <cmath>
+#include <fstream>
+#include <mutex>
+#include <sstream>
 #include <string>
+#include <unordered_map>
 
 namespace tools::world_gen
 {
@@ -96,13 +102,22 @@ namespace tools::world_gen
 		// l'Oracle ») et la porte de l'E (salle des Échos : quête et raid). Les six autres
 		// escaliers et portes sont retirés ; les dalles de cristal de la couronne aussi (rien sur
 		// le rocher dans la BD) ; les menhirs sont épars dans la plaine autour du camp.
-		constexpr int kDoorFacets[2] = { 0, 3 }; ///< facettes à porte : E (Échos) et SO (grande porte)
+		// v1.0.146 (décision du propriétaire du 02/12/2026, BD-T2 p.44 case 1 : au moins quatre
+		// escaliers sur une seule face ; lore v1.0.113 : huit escaliers blancs) : les HUIT
+		// escaliers, paliers et grandes portes sont rétablis sur le bloc arrondi. Seules les
+		// portes SO (salle de l'Oracle) et E (salle des Échos) ont un passage ; les six autres
+		// restent closes.
+		constexpr int kDoorFacetCount = 8;   ///< facettes à escalier, palier et porte (toutes)
+		constexpr int kMenhirCount = 21;     ///< v1.0.146 : menhirs géants (≈ 40 m) parmi les tentes
+		constexpr double kMenhirMinR = 235.0; ///< anneau des menhirs : du chemin de ronde…
+		constexpr double kMenhirMaxR = 405.0; ///< … au bord extérieur de l'océan de tentes
 		constexpr double kBoulderH = 100.0;  ///< hauteur moyenne du bloc au-dessus de la plaine
 		constexpr double kBoulderHVar = 14.0; ///< surélévation côté SE (BD : bosse de droite)
 		constexpr double kBoulderElong = 0.12; ///< allongement relatif du pied le long du grand axe
 		constexpr double kBoulderLongA = 0.7853981633974483; ///< grand axe : SE (et NO), radians
 		constexpr double kBoulderMaxR = kApothem * (1.0 + kBoulderElong) + 10.0; ///< pied le plus éloigné
-		inline bool IsDoorFacet(int k) { return k == kDoorFacets[0] || k == kDoorFacets[1]; }
+		/// Vrai si la facette \p k (0..7) porte un escalier, un palier et une grande porte.
+		inline bool IsDoorFacet(int k) { return k >= 0 && k < kDoorFacetCount; }
 
 		double YawFacing(Vec2 f) { return std::atan2(-f.x, -f.z) * 180.0 / kPi; }   ///< axe -Z local vers f
 		double YawAlong(Vec2 d) { return std::atan2(-d.z, d.x) * 180.0 / kPi; }     ///< axe X local vers d
@@ -190,6 +205,81 @@ namespace tools::world_gen
 			w.scatter.push_back(std::move(s));
 		}
 
+		/// Boîte locale (Y et Z, m) d'un mesh de meshes/props/, lue dans les accesseurs POSITION
+		/// de son glTF ; mise en cache (protégée : les cellules se génèrent en parallèle).
+		/// Boîte nulle si le fichier est illisible (le contrôle d'existence des meshes le signale).
+		struct LocalYZBox { double minY = 0.0, maxY = 0.0, minZ = 0.0, maxZ = 0.0; };
+		LocalYZBox MeshLocalYZ(const World& w, const char* mesh)
+		{
+			static std::mutex mutex;
+			static std::unordered_map<std::string, LocalYZBox> cache;
+			const std::string rel = std::string("meshes/props/") + mesh + ".gltf";
+			{
+				std::lock_guard<std::mutex> lock(mutex);
+				if (auto it = cache.find(rel); it != cache.end()) return it->second;
+			}
+			LocalYZBox box;
+			std::ifstream in(w.contentRoot + "/" + rel, std::ios::binary);
+			std::stringstream text;
+			text << in.rdbuf();
+			namespace zb = tools::zone_builder;
+			zb::JsonValue root;
+			std::string err;
+			bool any = false;
+			if (in && zb::ParseJsonDocument(text.str(), root, err))
+			{
+				const zb::JsonValue* meshes = zb::FindObjectMember(root, "meshes");
+				const zb::JsonValue* accessors = zb::FindObjectMember(root, "accessors");
+				if (meshes && accessors && meshes->type == zb::JsonType::Array && accessors->type == zb::JsonType::Array)
+					for (const zb::JsonValue& m : meshes->arrayValue)
+					{
+						const zb::JsonValue* prims = zb::FindObjectMember(m, "primitives");
+						if (!prims || prims->type != zb::JsonType::Array) continue;
+						for (const zb::JsonValue& pr : prims->arrayValue)
+						{
+							const zb::JsonValue* attrs = zb::FindObjectMember(pr, "attributes");
+							const zb::JsonValue* pos = attrs ? zb::FindObjectMember(*attrs, "POSITION") : nullptr;
+							if (!pos || pos->type != zb::JsonType::Number) continue;
+							const size_t ai = static_cast<size_t>(pos->numberValue);
+							if (ai >= accessors->arrayValue.size()) continue;
+							const zb::JsonValue* mn = zb::FindObjectMember(accessors->arrayValue[ai], "min");
+							const zb::JsonValue* mx = zb::FindObjectMember(accessors->arrayValue[ai], "max");
+							if (!mn || !mx || mn->arrayValue.size() < 3 || mx->arrayValue.size() < 3) continue;
+							const double y0 = mn->arrayValue[1].numberValue, y1 = mx->arrayValue[1].numberValue;
+							const double z0 = mn->arrayValue[2].numberValue, z1 = mx->arrayValue[2].numberValue;
+							if (!any) { box = { y0, y1, z0, z1 }; any = true; }
+							else { box.minY = std::min(box.minY, y0); box.maxY = std::max(box.maxY, y1);
+								box.minZ = std::min(box.minZ, z0); box.maxZ = std::max(box.maxZ, z1); }
+						}
+					}
+			}
+			std::lock_guard<std::mutex> lock(mutex);
+			cache.emplace(rel, box);
+			return box;
+		}
+
+		/// Décalage vertical à écrire dans scatter.bin pour qu'un décor (hors pièce de bâti) ait
+		/// son PIVOT à \p yPivot mètres au-dessus du sol.
+		///
+		/// Correction du 02/12/2026 (tentes « en lévitation » du camp) : le client pose le point
+		/// le plus BAS du mesh orienté sur le sol, puis ajoute yOffset (EngineWorld.cpp,
+		/// LoadScatterInto) ; le camp donnait la hauteur du pivot. Pour un pan de toile incliné à
+		/// 60°, l'écart vaut ≈ 1,02 × l'échelle : ≈ 12 m pour les grandes tentes pyramidales.
+		/// \param tiltDeg inclinaison (rotation autour de X local, convention ComposeInstanceMatrix :
+		///                 y' = y·cos t − z·sin t)
+		/// \param scale   échelle uniforme de l'instance
+		/// \return yPivot + ordonnée (relative au pivot) du coin le plus bas de la boîte orientée
+		double PivotYOffset(const World& w, const char* mesh, double tiltDeg, double scale, double yPivot)
+		{
+			const LocalYZBox b = MeshLocalYZ(w, mesh);
+			const double t = tiltDeg * kPi / 180.0, c = std::cos(t), sn = std::sin(t);
+			double lowest = 1e30;
+			for (double y : { b.minY, b.maxY })
+				for (double z : { b.minZ, b.maxZ })
+					lowest = std::min(lowest, y * c - z * sn);
+			return yPivot + lowest * scale;
+		}
+
 		/// Lumière ponctuelle (\p type « streetlamp » : fixe ; « torch » : flamme), \p y absolu.
 		/// Effet de bord : w.pointLights.
 		void Light(World& w, const std::string& id, Vec2 p, double y, double radius, double intensity,
@@ -222,7 +312,8 @@ namespace tools::world_gen
 					const Vec2 c = t + u * along + v * (side * s * std::cos(th));
 					const bool first = solid && p == 0 && side == -1;
 					Prop(w, "Overhang_Roof_Plaster", c, YawFacing(v * static_cast<double>(-side)), s,
-						first ? kSolid : 0u, 1, first ? s * std::cos(th) * 1.6 : 0.0, s * std::sin(th) + 0.2 * s - 0.05, thetaDeg);
+						first ? kSolid : 0u, 1, first ? s * std::cos(th) * 1.6 : 0.0,
+						PivotYOffset(w, "Overhang_Roof_Plaster", thetaDeg, s, s * std::sin(th) + 0.2 * s - 0.05), thetaDeg);
 				}
 			}
 			return t - u * (pairs * s + 1.2);
@@ -237,7 +328,8 @@ namespace tools::world_gen
 			{
 				const Vec2 v = Dir(yaw0 + i * kPi / 2.0);
 				Prop(w, "Overhang_Roof_Plaster", t + v * (s * std::cos(th)), YawFacing(v * -1.0), s,
-					(solid && i == 0) ? kSolid : 0u, 0, (solid && i == 0) ? s * 1.1 : 0.0, s * std::sin(th) + 0.2 * s - 0.05, 60.0);
+					(solid && i == 0) ? kSolid : 0u, 0, (solid && i == 0) ? s * 1.1 : 0.0,
+					PivotYOffset(w, "Overhang_Roof_Plaster", 60.0, s, s * std::sin(th) + 0.2 * s - 0.05), 60.0);
 			}
 		}
 
@@ -445,7 +537,7 @@ namespace tools::world_gen
 
 		// --- 7. Escaliers blancs et grandes portes (v1.0.141 : escaliers de 6 m, socle de brique
 		//     rouge sombre, grande porte peinte au fond de l'entaille ; T2-P046). v1.0.145 : deux
-		//     seulement (SO et E, kDoorFacets).
+		//     seulement ; v1.0.146 : les huit à nouveau (IsDoorFacet).
 		for (int k = 0; k < 8; ++k)
 		{
 			if (!IsDoorFacet(k)) continue;
@@ -457,7 +549,8 @@ namespace tools::world_gen
 				for (int col = -1; col <= 1; col += 2)
 				{
 					const Vec2 p = o + n * (S.r[k] + s) + t * (col * 1.5);
-					Prop(w, "Stairs_Exterior_Straight", p, stairYaw, 1.5, 0, 0, 0.0, S.plainY + RampH(s) - 0.75 - w.HeightAt(p));
+					Prop(w, "Stairs_Exterior_Straight", p, stairYaw, 1.5, 0, 0, 0.0,
+						PivotYOffset(w, "Stairs_Exterior_Straight", 0.0, 1.5, S.plainY + RampH(s) - 0.75 - w.HeightAt(p)));
 				}
 			}
 			// Socle : dessus à 0,2 m au-dessus du palier (marches avant vers l'escalier),
@@ -824,6 +917,41 @@ namespace tools::world_gen
 			if (ponds < 3) w.Warn("camp de l'Oracle : seulement " + std::to_string(ponds) + " bassin(s)");
 		}
 
+		// --- 6 bis. Menhirs bleus (pierres dressées, lueur bleue d'un sur deux).
+		//     v1.0.146 (décision du propriétaire du 02/12/2026, BD-T2 p.44 case 1 : au moins neuf
+		//     menhirs sur une seule face, près du rocher) : une vingtaine de menhirs GÉANTS de
+		//     ≈ 40 m (Oracle_Menhir_Giant_*, billboard : visibles jusqu'à cull_billboard_m),
+		//     mêlés à l'océan de tentes (235-405 m du centre). Posés AVANT les tentes, qui les
+		//     contournent (w.Occupy), avec leur propre générateur aléatoire. Avant (v1.0.145) :
+		//     pierres de 3-5 m à 430-860 m, au-delà de la distance d'affichage depuis le camp.
+		{
+			Rng mrng(Hash(w.master.seed, HashString(c.id.c_str()), 1146));
+			int stones = 0;
+			for (int k = 0; k < kMenhirCount; ++k)
+			{
+				double a = k * 2.0 * kPi / kMenhirCount + mrng.Range(-0.1, 0.1);
+				const double a0 = a, r0 = mrng.Range(kMenhirMinR, kMenhirMaxR);
+				double r = r0;
+				Vec2 p = o + Dir(a) * r;
+				// Place libre cherchée en spirale autour du tirage (angle ±, puis distance ±) :
+				// services, échoppes, écuries et cimetière occupent déjà une partie de l'anneau.
+				for (int attempt = 1; attempt <= 40 && (RoadGap(w, p) < 12.0 || w.IsOccupied(p, 9.0)); ++attempt)
+				{
+					const int step = (attempt + 1) / 2, sign = (attempt % 2) ? 1 : -1;
+					a = a0 + sign * 0.03 * step;
+					r = Clamp(r0 + sign * 6.0 * (step / 3), kMenhirMinR, kMenhirMaxR);
+					p = o + Dir(a) * r;
+				}
+				if (RoadGap(w, p) < 12.0 || w.IsOccupied(p, 9.0) || !w.InPlayableBounds(p, 60.0)) continue;
+				const double yaw = mrng.Range(0.0, 360.0), sc = mrng.Range(0.95, 1.05);
+				Prop(w, (k % 3) ? "Oracle_Menhir_Giant_2" : "Oracle_Menhir_Giant_1", p, yaw, sc, kSolid, 0, 6.0, -0.6);
+				w.Occupy(p, 10.0);
+				if (k % 2 == 0) BlueLight(w, c.id + "_menhir_" + std::to_string(k), p + Dir(a) * -9.0, w.HeightAt(p) + 18.0, 45.0, 2.2);
+				++stones;
+			}
+			if (stones < 18) w.Warn("camp de l'Oracle : seulement " + std::to_string(stones) + " menhirs");
+		}
+
 		// --- 4. L'« océan de tentes » : rangs serrés en deux anneaux (chemin de ronde -> allée,
 		//     allée -> avant les menhirs), entrées tournées vers le rocher ; posé après le
 		//     cimetière et les écuries (même couronne de rayons), qu'il contourne. Retour propriétaire du
@@ -890,30 +1018,9 @@ namespace tools::world_gen
 			}
 		}
 
-		// --- 6. Menhirs bleus épars dans la plaine (pierres dressées, lueur bleue d'un sur deux).
-		//     v1.0.145 (BD-T2 p.44 case 1) : plus de cercle régulier — angles et distances
-		//     irréguliers, deux tiers au bord du camp (430-600 m), un tiers loin dans la plaine
-		//     (620-860 m) ; aucun sur le rocher.
+		// --- 6. Plaine de terre craquelée autour du camp (les menhirs : 6 bis, posés avant l'océan
+		//     de tentes depuis v1.0.146).
 		{
-			int stones = 0;
-			for (int k = 0; k < 22; ++k)
-			{
-				double a = k * 2.0 * kPi / 22.0 + rng.Range(-0.12, 0.12);
-				const double r = (k % 3 == 2) ? rng.Range(620.0, 860.0) : rng.Range(430.0, 600.0);
-				Vec2 p = o + Dir(a) * r;
-				for (int attempt = 0; attempt < 8 && (RoadGap(w, p) < 10.0 || w.IsOccupied(p, 4.0)); ++attempt)
-				{
-					a += 0.035;
-					p = o + Dir(a) * r;
-				}
-				if (RoadGap(w, p) < 10.0 || w.IsOccupied(p, 4.0) || !w.InPlayableBounds(p, 60.0)) continue;
-				// v1.0.141 : menhirs bleus de 3 à 5 m (T2-P044 : à peine deux hauteurs d'homme).
-				Prop(w, (k % 3) ? "Oracle_Menhir_2" : "Oracle_Menhir_1", p, rng.Range(0.0, 360.0), rng.Range(0.95, 1.05), kSolid, 0, 0.9, -0.2);
-				w.Occupy(p, 2.0);
-				if (k % 2 == 0) BlueLight(w, c.id + "_menhir_" + std::to_string(k), p + Dir(a) * -2.0, w.HeightAt(p) + 2.5, 12.0, 1.4);
-				++stones;
-			}
-			if (stones < 18) w.Warn("camp de l'Oracle : seulement " + std::to_string(stones) + " menhirs");
 			// v1.0.145 (BD-T2 p.44 case 1, « ce qu'il y a autour ») : plaine de terre craquelée
 			// entre le camp et les menhirs (plaques de sol fendu, sans collision).
 			for (int k = 0; k < 70; ++k)

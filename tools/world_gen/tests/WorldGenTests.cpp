@@ -5034,6 +5034,8 @@ namespace
 		GlobalWorld g;
 		std::string err;
 		const bool ok = LoadWorldMaster(LCDLLN_CONTENT_DIR, "royaumes", g.master, err);
+		// v1.0.146 : le camp lit la boîte des meshes (pans de toile posés au sol).
+		g.contentRoot = LCDLLN_CONTENT_DIR;
 		Check(ok, "oracle v1.0.136 : master royaumes charge");
 		if (!ok) return;
 		const CityDef* mc = nullptr;
@@ -5056,18 +5058,33 @@ namespace
 		auto dist = [&](Vec2 p) { return std::hypot(p.x - o.x, p.z - o.z); };
 		int houses = 0;
 		for (const BuildingPlacementDef& b : w->buildings) houses += (b.cityId == c->id || dist(b.position) < 700.0) ? 1 : 0;
-		int tents = 0, stairs = 0, doors = 0, stones = 0, farStones = 0, stallsSw = 0, blueStones = 0;
+		int tents = 0, stairs = 0, doors = 0, stones = 0, giantStones = 0, stallsSw = 0, blueStones = 0;
+		int canvas = 0, canvasAirborne = 0;
 		const double aSw = 3.0 * 3.141592653589793 / 4.0;
 		const Vec2 sw{ std::cos(aSw), std::sin(aSw) };
 		for (const ScatterDef& s : w->scatter)
 		{
 			const double d = dist(s.position);
 			if (s.mesh.find("Tent_Pilgrim_") != std::string::npos && (s.flags & 1u) && d > 220.0 && d < 432.0) ++tents;
-			if (s.mesh.find("Stairs_Exterior_Straight") != std::string::npos && d < 210.0) ++stairs;
+			// v1.0.146 : bloc arrondi plus long sur l'axe SE-NO (pied jusqu'à ≈ 178 m) : bas des
+			// escaliers jusqu'à ≈ 226 m du centre.
+			if (s.mesh.find("Stairs_Exterior_Straight") != std::string::npos && d < 240.0) ++stairs;
 			// v1.0.141 : grandes portes peintes (8 dehors + 2 portes intérieures des salles).
 			if (s.mesh.find("Oracle_Door_Grand") != std::string::npos && d < 170.0) ++doors;
-			// v1.0.145 : menhirs épars dans la plaine (430-860 m, BD-T2 p.44).
-			if (s.mesh.find("Oracle_Menhir_") != std::string::npos && d > 420.0 && d < 900.0) { ++stones; farStones += d > 610.0 ? 1 : 0; }
+			// v1.0.146 : une vingtaine de menhirs géants (≈ 40 m) mêlés aux tentes (BD-T2 p.44).
+			if (s.mesh.find("Oracle_Menhir_") != std::string::npos)
+			{
+				++stones;
+				giantStones += (s.mesh.find("Oracle_Menhir_Giant_") != std::string::npos && d > 220.0 && d < 420.0) ? 1 : 0;
+			}
+			// v1.0.146 : pans de toile (tentes pyramidales, pavillon, échoppes) : le client pose
+			// le point le plus bas du pan incliné sur le sol puis ajoute yOffset ; un pan posé au
+			// sol a donc un yOffset proche de 0 (avant : hauteur du pivot, tentes en l'air).
+			if (s.mesh.find("Overhang_Roof_Plaster") != std::string::npos && s.tiltDeg > 30.0 && d < 900.0)
+			{
+				++canvas;
+				canvasAirborne += std::fabs(s.yOffset) > 0.6 ? 1 : 0;
+			}
 			if (s.mesh.find("Stall_") != std::string::npos && d > 340.0 && d < 760.0)
 			{
 				const Vec2 q{ s.position.x - o.x, s.position.z - o.z };
@@ -5077,15 +5094,18 @@ namespace
 		}
 		for (const PointLightDef& l : w->pointLights)
 			blueStones += (l.id.find("_menhir_") != std::string::npos && l.b > l.r) ? 1 : 0;
-		std::fprintf(stderr, "  oracle : maisons %d, tentes %d, marches %d, portes %d, menhirs %d (%d lueurs), echoppes SO %d\n",
-			houses, tents, stairs, doors, stones, blueStones, stallsSw);
+		std::fprintf(stderr, "  oracle : maisons %d, tentes %d, marches %d, portes %d, menhirs %d (%d geants, %d lueurs), echoppes SO %d, pans de toile %d (%d en l'air)\n",
+			houses, tents, stairs, doors, stones, giantStones, blueStones, stallsSw, canvas, canvasAirborne);
 		Check(houses == 0, "oracle v1.0.136 : aucune maison europeenne dans le camp");
 		// Retour propriétaire du 23/11/2026 : « pas assez de tentes autour » -> quinze rangs.
 		Check(tents >= 1200, "oracle : ocean de tentes de pelerins (1200 tentes au moins)");
-		// v1.0.141 : escaliers de 6 m (15 rangs de 2 pièces de 3 m). v1.0.145 (arbitrage Q6 b, forme
-		// BD stricte) : deux portes visibles seulement (SO et E) + 2 portes intérieures.
-		Check(stairs == 2 * 30 && doors == 4, "oracle v1.0.145 : 2 escaliers de 6 m (SO, E), 2 grandes portes et 2 portes interieures");
-		Check(stones >= 18 && blueStones >= 9 && farStones >= 4, "oracle v1.0.145 : menhirs bleus epars dans la plaine (dont au loin)");
+		// v1.0.141 : escaliers de 6 m (15 rangs de 2 pièces de 3 m). v1.0.146 (décision du
+		// propriétaire du 02/12/2026, lore v1.0.113) : huit escaliers et huit grandes portes
+		// dehors, + 2 portes intérieures (salle de l'Oracle, salle des Échos).
+		Check(stairs == 8 * 30 && doors == 10, "oracle v1.0.146 : 8 escaliers de 6 m, 8 grandes portes et 2 portes interieures");
+		Check(stones >= 18 && stones <= 22 && giantStones == stones && blueStones >= 9,
+			"oracle v1.0.146 : une vingtaine de menhirs geants (40 m) meles aux tentes");
+		Check(canvas >= 20 && canvasAirborne == 0, "oracle v1.0.146 : pans de toile poses au sol (aucune tente en l'air)");
 		Check(stallsSw >= 8, "oracle v1.0.136 : echoppes des faux devins le long du chemin du sud-ouest");
 		// Rocher : sommet ≥ 50 m au-dessus de la plaine, paroi raide, plaine plate.
 		const double plain = w->HeightAt(o + Vec2{ 0.0, 400.0 });

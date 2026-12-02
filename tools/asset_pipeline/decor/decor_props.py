@@ -4467,20 +4467,31 @@ def p_oracle_chain(spec, lod):
 
 def p_oracle_menhir(spec, lod):
     """Menhir bleu du grand cercle de l'Oracle (T2-P044-C1) : pierre dressée à pans,
-    sommet arrondi biais. Mise à la cote par normalize_dims."""
+    sommet arrondi biais. Mise à la cote par normalize_dims.
+
+    Variante géante (spec « giant », menhirs de 40 m mêlés aux tentes, décision du
+    propriétaire du 02/12/2026) : profil à sept anneaux légèrement bosselés et texture
+    répétée sur la hauteur (« uv_tiles ») pour ne pas étirer la pierre dix fois.
+    Le tirage aléatoire de la variante normale est inchangé (mêmes appels, même ordre)."""
     m = M()
     rng = random.Random(spec["seed"])
     s = m.p("Stone_Menhir")
     n = S(lod, 8)
     base = _poly(rng, 0.7, n)
+    giant = spec.get("giant", False)
     rings = [(0.0, 1.0), (0.45, 0.92), (0.8, 0.75), (0.95, 0.45)]
+    if giant:
+        rings = [(0.0, 1.0), (0.15, 0.97), (0.32, 0.95), (0.5, 0.9), (0.68, 0.82), (0.84, 0.68), (0.95, 0.42)]
+    tiles = float(spec.get("uv_tiles", 1.0))
     lvl = []
     for z, k in rings:
-        lvl.append([Vector((x * k * (1.0 + 0.4 * (z > 0) * rng.uniform(-0.05, 0.05)), y * k * 0.55, z * 4.0)) for x, y in base])
-    for a, b in zip(lvl[:-1], lvl[1:]):
+        bump = rng.uniform(-0.06, 0.06) if giant else 0.0
+        lvl.append([Vector((x * (k + bump) * (1.0 + 0.4 * (z > 0) * rng.uniform(-0.05, 0.05)), y * (k + bump) * 0.55, z * 4.0)) for x, y in base])
+    for (za, _), (zb, _), a, b in zip(rings[:-1], rings[1:], lvl[:-1], lvl[1:]):
+        va, vb = (za * tiles, zb * tiles) if giant else (0, 0.5)
         for k in range(n):
             k2 = (k + 1) % n
-            _quad(s, a[k], a[k2], b[k2], b[k], ((k / n, 0), ((k + 1) / n, 0), ((k + 1) / n, 0.5), (k / n, 0.5)))
+            _quad(s, a[k], a[k2], b[k2], b[k], ((k / n, va), ((k + 1) / n, va), ((k + 1) / n, vb), (k / n, vb)))
     top = Vector((0.1, 0, 4.0 * 1.03))
     for k in range(n):
         k2 = (k + 1) % n

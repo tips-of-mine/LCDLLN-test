@@ -14,11 +14,13 @@
 
 #include "src/launcher/core/Formats.h"
 #include "src/launcher/core/Installer.h"
+#include "src/launcher/core/ServerStatus.h"
 #include "src/launcher/win/NewsImages.h"
 
 #include <atomic>
 #include <filesystem>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -39,7 +41,12 @@ namespace lcdlln::launcher::win
 	};
 
 	/// Statut du serveur (portail : /api/server-status).
-	enum class ServerStatus { Unknown, Online, Offline, Maintenance };
+	/// Période de relecture du statut du serveur (secondes ; cache du portail : 30 s).
+	inline constexpr int kStatusPeriodSeconds = 30;
+
+	/// Pastille « Serveur » : Unknown avant la première réponse, Unreachable quand le
+	/// portail ne répond plus (redémarrage du serveur, réseau coupé).
+	enum class ServerStatus { Unknown, Online, Offline, Maintenance, Unreachable };
 
 	/// Paramètres enregistrés dans `launcher.ini` (dossier d'installation).
 	struct LauncherSettings
@@ -66,6 +73,7 @@ namespace lcdlln::launcher::win
 		std::vector<std::vector<ImageHandle>> portalNewsImages;
 		uint32_t newsImagesGeneration = 0; ///< Change à chaque nouveau lot d'images (textures à recréer).
 		ServerStatus server = ServerStatus::Unknown;
+		std::optional<MaintenanceWindow> maintenance; ///< Plage en cours ou prochaine (portail).
 		uint64_t downloadBytes = 0;       ///< Volume réseau de la mise à jour en attente.
 		uint64_t installBytes = 0;        ///< Volume disque de la mise à jour en attente.
 		bool downloadIsMaximum = false;   ///< Fichiers par blocs : volume réseau majorant (blocs déjà
@@ -111,7 +119,9 @@ namespace lcdlln::launcher::win
 		bool FetchChannel(ChannelInfo& out, std::string& error);
 		/// Met le launcher à jour s'il diffère du publié. \return true si un redémarrage est lancé.
 		bool SelfUpdateIfNeeded(const ChannelInfo& channel, std::string& error);
-		/// Interroge le portail (fil séparé, sans bloquer l'analyse).
+		/// Relit le statut du serveur sur le portail toutes les \ref kStatusPeriodSeconds
+		/// secondes (fil séparé), tant que le launcher est ouvert. Relance le fil si
+		/// l'adresse change (canal). \param url Adresse `status_url` du canal ; vide = pas de pastille.
 		void FetchServerStatus(const std::string& url);
 		/// Lit les actualités du portail puis leurs images (fil séparé) ; un échec laisse le journal seul.
 		/// \param url Adresse `news_url` du canal signé ; vide = pas d'onglet « Actualités ».
@@ -139,6 +149,10 @@ namespace lcdlln::launcher::win
 		Installer m_installer;
 		std::thread m_worker;
 		std::thread m_statusThread;
+		/// Arrêt de la relecture périodique du statut (fermeture, changement de canal).
+		/// Distinct de m_cancel, que JoinWorker remet à false entre deux analyses.
+		std::atomic<bool> m_statusStop{ false };
+		std::string m_statusUrl; ///< Adresse relue par m_statusThread (fil de l'analyse uniquement).
 		std::thread m_newsThread;
 		std::atomic<bool> m_cancel{ false };
 		std::atomic<bool> m_updateRequested{ false };

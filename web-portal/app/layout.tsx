@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import MaintenanceBanner from "@/components/maintenance/MaintenanceBanner";
 
 export const metadata: Metadata = {
   title: "Les Chroniques De La Lune Noire — Portail",
@@ -11,6 +12,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="fr">
       <body>
+        <MaintenanceBanner />
         <SiteHeader />
         <main>{children}</main>
         <footer className="wp-footer">

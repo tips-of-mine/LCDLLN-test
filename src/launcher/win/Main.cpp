@@ -28,6 +28,7 @@
 
 #include <chrono>
 #include <cstdio>
+#include <ctime>
 #include <map>
 #include <memory>
 #include <string>
@@ -63,6 +64,10 @@ namespace
 		const char* offline = "Hors ligne";
 		const char* maintenance = "Maintenance";
 		const char* unknown = "Inconnu";
+		const char* unreachable = "Injoignable";
+		const char* maintenanceNow = "Maintenance en cours jusqu'%s %s";
+		const char* maintenanceNext = "Maintenance prévue le %s, %s – %s";
+		const char* maintenancePlay = "Maintenance en cours : la connexion au jeu peut être refusée jusqu'%s %s.";
 		const char* launcher = "Launcher";
 		const char* launcherDev = "version de développement";
 		const char* play = "Jouer";
@@ -258,6 +263,47 @@ namespace
 			lastTime = now;
 		}
 	};
+
+	/// Date et heure locales d'un instant UTC (affichage des maintenances).
+	struct LocalTime
+	{
+		std::string date;          ///< « jj/mm »
+		std::string hm;            ///< « HH:MM »
+		bool sameDayAsNow = false; ///< Même jour local qu'aujourd'hui.
+	};
+
+	/// Convertit un instant (secondes depuis 1970, UTC) en heure locale de Windows.
+	LocalTime ToLocalTime(int64_t utc)
+	{
+		LocalTime out;
+		const std::time_t t = static_cast<std::time_t>(utc);
+		const std::time_t now = std::time(nullptr);
+		std::tm lt{}, ln{};
+		if (localtime_s(&lt, &t) != 0 || localtime_s(&ln, &now) != 0)
+			return out;
+		char buf[16];
+		std::snprintf(buf, sizeof(buf), "%02d/%02d", lt.tm_mday, lt.tm_mon + 1);
+		out.date = buf;
+		std::snprintf(buf, sizeof(buf), "%02d:%02d", lt.tm_hour, lt.tm_min);
+		out.hm = buf;
+		out.sameDayAsNow = lt.tm_year == ln.tm_year && lt.tm_yday == ln.tm_yday;
+		return out;
+	}
+
+	/// Texte d'une plage de maintenance : « en cours jusqu'à … » ou « prévue le … ».
+	std::string DescribeMaintenance(const MaintenanceWindow& w)
+	{
+		const LocalTime s = ToLocalTime(w.start);
+		const LocalTime e = ToLocalTime(w.end);
+		char buf[192];
+		if (w.active)
+			std::snprintf(buf, sizeof(buf), kText.maintenanceNow, e.sameDayAsNow ? "à" : "au",
+				e.sameDayAsNow ? e.hm.c_str() : (e.date + " " + e.hm).c_str());
+		else
+			std::snprintf(buf, sizeof(buf), kText.maintenanceNext, s.date.c_str(), s.hm.c_str(),
+				s.date == e.date ? e.hm.c_str() : (e.date + " " + e.hm).c_str());
+		return buf;
+	}
 
 	/// Ouvre une adresse https:// dans le navigateur par défaut (lien d'actualité).
 	/// Le flux est déjà filtré (ParseNewsFeed) ; le préfixe est contrôlé de nouveau ici.
@@ -537,6 +583,7 @@ namespace
 			if (snap.server == ServerStatus::Online) { dot = Col(p.success); label = kText.online; }
 			else if (snap.server == ServerStatus::Offline) { dot = Col(p.errorCol); label = kText.offline; }
 			else if (snap.server == ServerStatus::Maintenance) { dot = Col(p.warning); label = kText.maintenance; }
+			else if (snap.server == ServerStatus::Unreachable) { dot = Col(p.errorCol); label = kText.unreachable; }
 			const ImVec2 pos = ImGui::GetCursorScreenPos();
 			const float r = 5 * scale;
 			ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(pos.x + r, pos.y + ImGui::GetTextLineHeight() * 0.5f), r,
@@ -544,6 +591,14 @@ namespace
 			ImGui::Dummy(ImVec2(r * 2 + 6 * scale, ImGui::GetTextLineHeight()));
 			ImGui::SameLine();
 			ImGui::Text("%s", label);
+			if (snap.maintenance)
+			{
+				ImGui::PushTextWrapPos(0.0f);
+				ImGui::TextColored(Col(p.warning), "%s", DescribeMaintenance(*snap.maintenance).c_str());
+				if (!snap.maintenance->message.empty())
+					ImGui::TextDisabled("%s", snap.maintenance->message.c_str());
+				ImGui::PopTextWrapPos();
+			}
 		}
 		ImGui::Spacing();
 		ImGui::TextDisabled("%s", kText.installDir);
@@ -611,6 +666,16 @@ namespace
 		ImGui::TextDisabled("%s", detail.c_str());
 		if (!playError.empty())
 			ImGui::TextColored(Col(p.errorCol), "%s", playError.c_str());
+		// « Jouer » reste actif pendant une maintenance (comptes de l'équipe) : simple avertissement.
+		if (snap.maintenance && snap.maintenance->active && snap.gameInstalled
+			&& (snap.state == LauncherState::Ready || snap.state == LauncherState::Offline))
+		{
+			const LocalTime end = ToLocalTime(snap.maintenance->end);
+			char warn[256];
+			std::snprintf(warn, sizeof(warn), kText.maintenancePlay, end.sameDayAsNow ? "à" : "au",
+				end.sameDayAsNow ? end.hm.c_str() : (end.date + " " + end.hm).c_str());
+			ImGui::TextColored(Col(p.warning), "%s", warn);
+		}
 		ImGui::EndGroup();
 
 		ImGui::SetCursorPos(ImVec2(io.DisplaySize.x - buttonWidth - 16 * scale, barTop + 28 * scale));

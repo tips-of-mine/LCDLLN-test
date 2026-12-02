@@ -512,6 +512,8 @@ Les clés utilisées dans les écrans auth commencent par `auth.`, `common.`, `l
 | `sql/migrations/0113_roadmap_items_v31.sql` | Roadmap publique v31 : « Les actualités de l'équipe dans le launcher ». |
 | `sql/migrations/0114_news_images.sql` | Table `news_images` : images des actualités (fichiers dans le volume Docker `lcdlln-news-images`). |
 | `sql/migrations/0115_roadmap_items_v32.sql` | Roadmap publique v32 : « Des images dans les actualités ». |
+| `sql/migrations/0116_maintenance_windows.sql` | Table `maintenance_windows` : plages de maintenance planifiées (`/admin/maintenance`). |
+| `sql/migrations/0117_roadmap_items_v33.sql` | Roadmap publique v33 : « Les maintenances annoncées à l'avance ». |
 | `game/data/persistence/db/migrations/0002_characters_equipment.sql` | Schéma de l'équipement porté par personnage (`character_equipment`). Le store runtime shard est un fichier KV texte (clés `equipment.<slot>.item_id`) ; ce `.sql` versionne le schéma cible. |
 | `src/masterd/migrations/MigrationRunner.h/.cpp` | Applique les migrations au démarrage du serveur (découverte auto par numéro de version). |
 | `src/shared/db/ConnectionPool.h/.cpp` | Pool de connexions MySQL réutilisables. |
@@ -537,7 +539,7 @@ Les clés utilisées dans les écrans auth commencent par `auth.`, `common.`, `l
 | `.github/workflows/release-prune.yml` | Nettoyage manuel des paquets du launcher que plus aucune version conservée n'utilise (simulation par défaut) — [`docs/LAUNCHER.md`](docs/LAUNCHER.md) §4.6. |
 | `.github/workflows/pr-title.yml` | Titre de PR structuré `[MAJ] Domaine : description` — [`docs/VERSIONING.md`](docs/VERSIONING.md). |
 | `.github/scripts/detect-changes.sh` | Détection du périmètre d'un push / d'une PR (CI par périmètre). |
-| `src/launcher/` | **Launcher / patcher** : cœur portable (`core/` : SHA-256, codecs (dont Raster pour les cartes du terrain), découpage en blocs, manifeste et recettes, plan, installeur par fichiers ou par blocs, testé sous Linux) + exécutable Windows `lcdlln_launcher.exe` (`win/` : WinHTTP, CNG, WIC pour les images d'actualités, ImGui + D3D11). |
+| `src/launcher/` | **Launcher / patcher** : cœur portable (`core/` : SHA-256, statut du serveur, codecs (dont Raster pour les cartes du terrain), découpage en blocs, manifeste et recettes, plan, installeur par fichiers ou par blocs, testé sous Linux) + exécutable Windows `lcdlln_launcher.exe` (`win/` : WinHTTP, CNG, WIC pour les images d'actualités, ImGui + D3D11). |
 | `tools/release/` | `lcdlln_release` (stockage par empreinte) + `publish.py` (versions `AAAA.MM.U.C`, journal, canaux signés). |
 | `.gitea/workflows/build-test-linux.yml` | Tests Linux sur Gitea. |
 | `cmake/LCDLLNHelpers.cmake` | Helpers CMake réutilisables (`lcdlln_add_simple_test()`). Parité [cmangos-tbc/cmake/](https://github.com/cmangos/mangos-tbc/tree/master/cmake). |
@@ -644,11 +646,12 @@ Appliquer `data-race="elfes|orcs|nains|morts_vivants|corrompus|divins|demons|hum
 | `web-portal/app/actualites/page.tsx` | Actualités publiées (`news_items`), cartes `components/news/NewsCard.tsx` ; les 5 dernières aussi sur l'accueil (`components/news/NewsLatest.tsx`). |
 | `web-portal/lib/news.ts` | Actualités : lecture, validation (lien `/…` ou `https://`), format TSV du launcher (`#lcdlln-news 1`). |
 | `web-portal/lib/newsImages.ts` | Images des actualités : contrôle PNG/JPEG par signature, volume `NEWS_IMAGES_DIR`, ajout / retrait (`/api/admin/news/[id]/images`), service public (`/api/news/images/[file]`). |
+| `web-portal/lib/maintenance.ts` | Plages de maintenance (`maintenance_windows`) : annonce en cours / prochaine, planification avec actualité, `/admin/maintenance`, bandeau `components/maintenance/MaintenanceBanner.tsx`, champ `window` de `/api/server-status`. |
 | `web-portal/app/api/news/route.ts` | `GET /api/news` public (JSON, ou `?format=tsv` pour l'onglet « Actualités » du launcher). |
 | `web-portal/app/bugs/page.tsx` | Signalement bugs : affiche `BugReportForm` si authentifié, sinon message "Connexion requise". |
 | `web-portal/app/support/page.tsx` | FAQ dynamique : lecture depuis `faq_items` DB (published=1), accordéon. |
 | `web-portal/app/contact/page.tsx` | Contact : infos + formulaire dans `wp-grid-2`. |
-| `web-portal/app/admin/page.tsx` | Hub admin : 7 modules (CGU, acceptations, joueurs, roadmap, actualités, FAQ, bugs). |
+| `web-portal/app/admin/page.tsx` | Hub admin : 8 modules (CGU, acceptations, joueurs, roadmap, actualités, maintenances, FAQ, bugs). |
 | `web-portal/app/admin/cgu/page.tsx` | CGU admin CRUD : draft/published/retired avec règles métier strictes. |
 | `web-portal/app/admin/acceptances/page.tsx` | Suivi acceptations CGU (lecture seule). |
 | `web-portal/app/admin/players/page.tsx` | Gestion joueurs : liste paginée, filtres, actions (email, statut, personnages). |

@@ -20,6 +20,7 @@ add_library(launcher_core STATIC
   core/Formats.cpp
   core/UpdatePlan.cpp
   core/Installer.cpp
+  core/ServerStatus.cpp
 )
 target_include_directories(launcher_core PUBLIC ${LCDLLN_LAUNCHER_REPO_ROOT})
 target_link_libraries(launcher_core PUBLIC Threads::Threads)

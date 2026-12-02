@@ -14,6 +14,7 @@
 #include "src/launcher/core/Codec.h"
 #include "src/launcher/core/Formats.h"
 #include "src/launcher/core/Installer.h"
+#include "src/launcher/core/ServerStatus.h"
 #include "src/launcher/core/Sha256.h"
 #include "src/launcher/core/UpdatePlan.h"
 
@@ -771,6 +772,43 @@ static void TestInstallerBlocks()
 	fs::remove_all(base, ec);
 }
 
+// Réponse du portail : statut, plage de maintenance, JSON hostile ou tronqué.
+static void TestServerStatus()
+{
+	Check(ParseIsoUtc("1970-01-01T00:00:00Z") == 0, "iso : époque");
+	Check(ParseIsoUtc("2026-12-03T08:30:00Z") == int64_t(1796286600), "iso : date");
+	Check(ParseIsoUtc("2026-12-03T08:30:00.123Z") == int64_t(1796286600), "iso : millisecondes");
+	Check(!ParseIsoUtc("2026-12-03 08:30:00").has_value() && !ParseIsoUtc("2026-13-03T08:30:00Z").has_value(),
+		"iso : formats refusés");
+
+	const auto simple = ParseServerStatus(R"({"status":"online"})");
+	Check(simple && simple->state == PortalServerState::Online && !simple->window, "statut : en ligne sans plage");
+
+	const auto full = ParseServerStatus(
+		R"( {"status":"maintenance","window":{"start":"2026-12-03T08:00:00Z","end":"2026-12-03T10:00:00.000Z",)"
+		R"("active":true,"message":"Mise \u00e0 jour \"majeure\"\nfin"}} )");
+	Check(full && full->state == PortalServerState::Maintenance && full->window, "statut : maintenance avec plage");
+	if (full && full->window)
+	{
+		Check(full->window->active && full->window->end - full->window->start == 7200, "plage : dates");
+		Check(full->window->message == "Mise \xC3\xA0 jour \"majeure\" fin", "plage : message décodé");
+	}
+	// Un mot-clé dans le message ne change pas le statut.
+	const auto trick = ParseServerStatus(R"({"status":"online","window":{"start":"2026-12-03T08:00:00Z",)"
+		R"("end":"2026-12-03T09:00:00Z","active":false,"message":"\"status\":\"offline\""}})");
+	Check(trick && trick->state == PortalServerState::Online && trick->window && !trick->window->active,
+		"statut : message sans effet");
+	Check(!ParseServerStatus("<html>502 Bad Gateway</html>").has_value(), "statut : page d'erreur refusée");
+	Check(!ParseServerStatus(R"({"status":"online")").has_value(), "statut : réponse tronquée refusée");
+	std::string deep;
+	for (int k = 0; k < 50; ++k) deep += "{\"a\":";
+	Check(!ParseServerStatus(deep).has_value(), "statut : profondeur bornée");
+	const auto badWindow = ParseServerStatus(R"({"status":"online","window":{"start":"2026-12-03T10:00:00Z","end":"2026-12-03T09:00:00Z"}})");
+	Check(badWindow && !badWindow->window, "plage incohérente ignorée");
+	const auto unknown = ParseServerStatus(R"({"status":"bizarre"})");
+	Check(unknown && unknown->state == PortalServerState::Unknown, "statut inconnu");
+}
+
 int main()
 {
 	TestSha256();
@@ -782,6 +820,7 @@ int main()
 	TestInstallerEndToEnd();
 	TestChunking();
 	TestInstallerBlocks();
+	TestServerStatus();
 	if (s_fail != 0)
 	{
 		std::cerr << s_fail << " échec(s)" << std::endl;

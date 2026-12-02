@@ -61,7 +61,7 @@ Principes :
 | `tools/release/publish.py` | Orchestration CI : `layer`, `layer-alias`, `release`, `promote`, `prune`, `check-title`, `selftest` |
 | `tools/release/standalone/` | Construction autonome de `lcdlln_release` (sans vcpkg) |
 | `src/shared/network/ClientBuildInfo.h` | Identité du build envoyée au Master (`version.txt` + canal) |
-| `web-portal/app/api/server-status/` | Statut serveur public (`online` / `offline` / `maintenance`) |
+| `web-portal/app/api/server-status/` | Statut serveur public (`online` / `offline` / `maintenance`) et plage de maintenance annoncée (`window`) |
 | `web-portal/lib/releaseJournal.ts` | Lecture du journal des versions (accueil, roadmap) |
 
 ## 3. Releases GitHub utilisées
@@ -259,7 +259,12 @@ apparaît dans une couche.
   `news_url` vient de la variable GitHub `LCDLLN_NEWS_URL` (défaut : portail de
   production) ; elle apparaît dans le canal à la publication suivante.
 - Panneau droit : version installée / publiée, statut serveur (pastille), build
-  du launcher.
+  du launcher. Le statut est relu toutes les 30 s (`status_url`, analyse dans
+  `core/ServerStatus`) ; si le portail ne répond plus (redémarrage du serveur),
+  la pastille passe à « Injoignable ». Une maintenance planifiée sur le portail
+  (`/admin/maintenance`) est annoncée sous la pastille (« Maintenance prévue le … »
+  puis « en cours jusqu'à … », heure locale, avec son message) ; pendant la
+  maintenance, « Jouer » reste actif avec un avertissement (comptes de l'équipe).
 - Installation dans le dossier du launcher, affiché dans l'interface avec un rappel avant la première installation (`launcher.ini`, `launcher_state.tsv`,
   `version.txt` à côté de `lcdlln.exe`).
 - Téléchargement : objets regroupés en plages (trou ≤ 1 Mio, plage ≤ 64 Mio),
@@ -321,8 +326,8 @@ dans les journaux) et le launcher affiche « Launcher de développement ».
    publication envoie tout (≈ 18 à 21 Go compressés) ; les suivantes, seulement ce qui
    change. Un artefact dont le launcher n'embarque pas la clé n'est jamais publié.
 
-5. Portail : redéployer (nouvelles routes) ; variable `LCDLLN_MAINTENANCE=1`
-   pendant une maintenance (voir `web-portal/README.md`).
+5. Portail : redéployer (nouvelles routes) ; maintenances planifiées depuis
+   `/admin/maintenance` (ou variable `LCDLLN_MAINTENANCE=1`, voir `web-portal/README.md`).
 
 6. Live : *Actions → Release client (live) → Run workflow* (build vide = dernier
    build test). Le lien « Télécharger le jeu » du portail pointe alors sur

@@ -120,6 +120,17 @@ export default async function AdminHomePage() {
           </div>
         </Link>
 
+        <Link href="/admin/maintenance" style={{ textDecoration: "none" }}>
+          <div className="wp-card interactive">
+            <div style={{ fontSize: 28, marginBottom: 8 }}>🛠️</div>
+            <h3 style={{ margin: "0 0 8px", fontFamily: "var(--font-display)", color: "var(--ln-accent)" }}>Maintenances</h3>
+            <p style={{ margin: "0 0 12px", fontSize: 14, color: "var(--ln-muted)" }}>
+              Planifier les plages de maintenance annoncées dans le launcher, en bandeau et en actualité.
+            </p>
+            <span className="wp-badge active">Planning</span>
+          </div>
+        </Link>
+
         <Link href="/admin/news" style={{ textDecoration: "none" }}>
           <div className="wp-card interactive">
             <div style={{ fontSize: 28, marginBottom: 8 }}>📰</div>

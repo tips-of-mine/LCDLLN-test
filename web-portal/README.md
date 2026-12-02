@@ -37,6 +37,11 @@ Build production : `npm run build` puis `npm start` ou image Docker.
   `/readyz` du master répond, `offline` sinon).
 - `LCDLLN_MAINTENANCE` *(optionnelle)* — `1` ou `true` pendant une maintenance :
   `GET /api/server-status` renvoie `maintenance` (pastille orange du launcher).
+  Préférer les plages planifiées de `/admin/maintenance` (table `maintenance_windows`,
+  migration `0116`) : sans redémarrage du portail, annoncées à l'avance dans le
+  launcher, en bandeau sur toutes les pages du portail et, au choix, en actualité.
+  `GET /api/server-status` renvoie alors aussi `window` (plage en cours ou prochaine,
+  14 jours) : `{"start","end","active","message"}`, dates en UTC.
 - `RELEASE_REPO` *(optionnelle, défaut `tips-of-mine/LCDLLN-test`)* — dépôt GitHub
   dont la release `journal` alimente « Dernières mises à jour » (accueil) et le
   « Journal de … » (`/roadmap`), et dont la release `channel-live` fournit le lien

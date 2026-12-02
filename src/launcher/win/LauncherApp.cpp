@@ -130,6 +130,7 @@ namespace lcdlln::launcher::win
 		// Interruption maintenue jusqu'à la fin de TOUS les fils (JoinWorker la remettrait à
 		// false) : statut et images d'actualités s'arrêtent aussi, la fermeture reste immédiate.
 		m_cancel = true;
+		m_statusStop = true;
 		if (m_worker.joinable())
 			m_worker.join();
 		if (m_statusThread.joinable())
@@ -354,28 +355,54 @@ namespace lcdlln::launcher::win
 
 	void LauncherApp::FetchServerStatus(const std::string& url)
 	{
+		// Même adresse et fil actif : la relecture périodique continue telle quelle.
+		if (m_statusThread.joinable() && url == m_statusUrl && !m_statusStop)
+			return;
+		m_statusStop = true;
 		if (m_statusThread.joinable())
 			m_statusThread.join();
+		m_statusStop = false;
+		m_statusUrl = url;
 		if (url.empty())
-			return;
-		m_statusThread = std::thread([this, url] {
-			std::vector<uint8_t> body;
-			std::string err;
-			ServerStatus st = ServerStatus::Unknown;
-			// m_cancel : la fermeture du launcher interrompt aussi cette requête.
-			if (HttpGet(url, 0, 0, body, err, nullptr, m_cancel, 4096))
-			{
-				// Réponse du portail : {"status":"online"|"offline"|"maintenance"}.
-				const std::string s = ToString(body);
-				if (s.find("\"maintenance\"") != std::string::npos)
-					st = ServerStatus::Maintenance;
-				else if (s.find("\"online\"") != std::string::npos)
-					st = ServerStatus::Online;
-				else if (s.find("\"offline\"") != std::string::npos)
-					st = ServerStatus::Offline;
-			}
+		{
 			std::lock_guard<std::mutex> lock(m_mutex);
-			m_snap.server = st;
+			m_snap.server = ServerStatus::Unknown;
+			m_snap.maintenance.reset();
+			return;
+		}
+		m_statusThread = std::thread([this, url] {
+			while (!m_statusStop)
+			{
+				std::vector<uint8_t> body;
+				std::string err;
+				ServerStatus st = ServerStatus::Unreachable;
+				std::optional<MaintenanceWindow> window;
+				// m_statusStop : la fermeture du launcher interrompt aussi cette requête.
+				if (HttpGet(url, 0, 0, body, err, nullptr, m_statusStop, 16 * 1024))
+				{
+					// Réponse du portail : {"status":…, "window":{…}} (ServerStatus.h).
+					if (const auto info = ParseServerStatus(ToString(body)))
+					{
+						window = info->window;
+						switch (info->state)
+						{
+						case PortalServerState::Online: st = ServerStatus::Online; break;
+						case PortalServerState::Offline: st = ServerStatus::Offline; break;
+						case PortalServerState::Maintenance: st = ServerStatus::Maintenance; break;
+						case PortalServerState::Unknown: st = ServerStatus::Unknown; break;
+						}
+					}
+				}
+				if (m_statusStop)
+					break; // requête interrompue : pas de faux « injoignable »
+				{
+					std::lock_guard<std::mutex> lock(m_mutex);
+					m_snap.server = st;
+					m_snap.maintenance = std::move(window);
+				}
+				for (int k = 0; k < kStatusPeriodSeconds * 4 && !m_statusStop; ++k)
+					std::this_thread::sleep_for(std::chrono::milliseconds(250));
+			}
 		});
 	}
 

@@ -1,19 +1,24 @@
 // LAUNCHER.20 — Statut du serveur de jeu pour le launcher (et le portail).
 //
-// Réponse publique minimale : {"status":"online"|"offline"|"maintenance"}.
-// Aucune donnée joueur, aucun compteur : le launcher n'affiche qu'une pastille.
+// Réponse publique minimale :
+//   {"status":"online"|"offline"|"maintenance",
+//    "window":{"start":"…Z","end":"…Z","active":true|false,"message":"…"}}   (facultatif)
+// Aucune donnée joueur, aucun compteur.
 //
-//  - maintenance : variable d'environnement LCDLLN_MAINTENANCE à 1/true (posée par
-//    l'exploitant pendant une intervention) ;
+//  - maintenance : plage planifiée en cours (/admin/maintenance, table
+//    maintenance_windows) ou variable d'environnement LCDLLN_MAINTENANCE à 1/true ;
 //  - online      : le HealthEndpoint du master (MASTER_STATUS_URL, réseau Docker
 //    interne) répond 200 sur /readyz en moins de 1,5 s ;
 //  - offline     : sinon (master arrêté, injoignable, ou variable absente).
+//  - window      : plage en cours ou prochaine (14 jours), annoncée par le launcher
+//    et le bandeau du portail. La clé ne s'appelle pas « maintenance » : un launcher
+//    antérieur cherche ce mot entre guillemets pour détecter le statut.
 //
-// Le master n'est jamais exposé à Internet : seul le portail l'interroge (le master
-// reste un relais pur, aucun nouvel opcode). Cache de 30 s pour absorber les
-// lancements simultanés du launcher.
+// Le master n'est jamais exposé à Internet : seul le portail l'interroge. Cache de
+// 30 s (le launcher relit le statut toutes les 30 s).
 import { NextResponse } from "next/server";
 import { logWarn } from "@/lib/log";
+import { fetchAnnouncedMaintenance, type MaintenanceAnnouncement } from "@/lib/maintenance";
 
 export const dynamic = "force-dynamic";
 
@@ -37,11 +42,23 @@ async function probeMaster(): Promise<ServerStatus> {
 }
 
 export async function GET() {
-  const maintenance = (process.env.LCDLLN_MAINTENANCE ?? "").trim().toLowerCase();
+  let window: MaintenanceAnnouncement | null = null;
+  try {
+    window = await fetchAnnouncedMaintenance();
+  } catch (err) {
+    // Base indisponible : le statut du master reste servi, sans annonce.
+    logWarn("serverStatus", "Plages de maintenance illisibles.", { err });
+  }
+  const forced = (process.env.LCDLLN_MAINTENANCE ?? "").trim().toLowerCase();
   const status: ServerStatus =
-    maintenance === "1" || maintenance === "true" ? "maintenance" : await probeMaster();
+    forced === "1" || forced === "true" || window?.active ? "maintenance" : await probeMaster();
   return NextResponse.json(
-    { status },
+    {
+      status,
+      ...(window
+        ? { window: { start: window.starts_at, end: window.ends_at, active: window.active, message: window.message } }
+        : {}),
+    },
     { headers: { "Cache-Control": "public, max-age=30" } }
   );
 }

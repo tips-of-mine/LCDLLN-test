@@ -173,35 +173,35 @@
   {
    "bufferView": 4,
    "componentType": 5126,
-   "count": 1040,
+   "count": 1352,
    "max": [
-    3.0871951580047607,
-    24.404897689819336,
-    3.819319486618042
+    2.7320759296417236,
+    24.04446029663086,
+    3.2625532150268555
    ],
    "min": [
-    -4.327408313751221,
-    3.239837408065796,
-    -3.07643985748291
+    -3.7679238319396973,
+    3.6278555393218994,
+    -3.0333516597747803
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 1040,
+   "count": 1352,
    "type": "VEC3"
   },
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 1040,
+   "count": 1352,
    "type": "VEC2"
   },
   {
    "bufferView": 7,
    "componentType": 5123,
-   "count": 1560,
+   "count": 2028,
    "type": "SCALAR"
   }
  ],
@@ -232,26 +232,26 @@
   },
   {
    "buffer": 0,
-   "byteLength": 12480,
+   "byteLength": 16224,
    "byteOffset": 29380,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 12480,
-   "byteOffset": 41860,
+   "byteLength": 16224,
+   "byteOffset": 45604,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 8320,
-   "byteOffset": 54340,
+   "byteLength": 10816,
+   "byteOffset": 61828,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 3120,
-   "byteOffset": 62660,
+   "byteLength": 4056,
+   "byteOffset": 72644,
    "target": 34963
   }
  ],
@@ -263,7 +263,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 65780,
+   "byteLength": 76700,
    "uri": "Tree_Poplar_1_LOD1.bin"
   }
  ]

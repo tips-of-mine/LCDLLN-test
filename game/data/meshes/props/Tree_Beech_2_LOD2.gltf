@@ -173,35 +173,35 @@
   {
    "bufferView": 4,
    "componentType": 5126,
-   "count": 188,
+   "count": 340,
    "max": [
-    6.244990825653076,
-    27.29494285583496,
-    6.427668571472168
+    8.435093879699707,
+    26.025039672851562,
+    5.778103828430176
    ],
    "min": [
-    -7.075117111206055,
-    9.600659370422363,
-    -7.206231594085693
+    -5.564906120300293,
+    9.654154777526855,
+    -6.154841423034668
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 188,
+   "count": 340,
    "type": "VEC3"
   },
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 188,
+   "count": 340,
    "type": "VEC2"
   },
   {
    "bufferView": 7,
    "componentType": 5123,
-   "count": 282,
+   "count": 510,
    "type": "SCALAR"
   }
  ],
@@ -232,26 +232,26 @@
   },
   {
    "buffer": 0,
-   "byteLength": 2256,
+   "byteLength": 4080,
    "byteOffset": 19952,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 2256,
-   "byteOffset": 22208,
+   "byteLength": 4080,
+   "byteOffset": 24032,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1504,
-   "byteOffset": 24464,
+   "byteLength": 2720,
+   "byteOffset": 28112,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 564,
-   "byteOffset": 25968,
+   "byteLength": 1020,
+   "byteOffset": 30832,
    "target": 34963
   }
  ],
@@ -263,7 +263,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 26532,
+   "byteLength": 31852,
    "uri": "Tree_Beech_2_LOD2.bin"
   }
  ]

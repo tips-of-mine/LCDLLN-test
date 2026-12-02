@@ -1,6 +1,6 @@
 {
   "asset": {
-    "generator": "Khronos glTF Blender I/O v5.1.20",
+    "generator": "Khronos glTF Blender I/O v5.3.43",
     "version": "2.0"
   },
   "scene": 0,
@@ -106,119 +106,119 @@
     {
       "bufferView": 0,
       "componentType": 5126,
-      "count": 516,
+      "count": 1216,
       "max": [
-        3.471836566925049,
-        11.297982215881348,
-        4.356184959411621
+        5.632787704467773,
+        12.510770797729492,
+        6.739745140075684
       ],
       "min": [
-        -5.885218620300293,
+        -8.456731796264648,
         -0.2807159125804901,
-        -4.113218307495117
+        -5.650196075439453
       ],
       "type": "VEC3"
     },
     {
       "bufferView": 1,
       "componentType": 5126,
-      "count": 516,
+      "count": 1216,
       "type": "VEC3"
     },
     {
       "bufferView": 2,
       "componentType": 5126,
-      "count": 516,
+      "count": 1216,
       "type": "VEC2"
     },
     {
       "bufferView": 3,
       "componentType": 5123,
-      "count": 2265,
+      "count": 5037,
       "type": "SCALAR"
     },
     {
       "bufferView": 4,
       "componentType": 5126,
-      "count": 516,
+      "count": 960,
       "max": [
-        5.877867698669434,
-        14.361224174499512,
-        7.284049034118652
+        5.724904537200928,
+        13.106399536132812,
+        6.720034599304199
       ],
       "min": [
-        -8.863105773925781,
-        0.8586311340332031,
-        -5.836063861846924
+        -8.52249813079834,
+        0.40000009536743164,
+        -5.836670398712158
       ],
       "type": "VEC3"
     },
     {
       "bufferView": 5,
       "componentType": 5126,
-      "count": 516,
+      "count": 960,
       "type": "VEC3"
     },
     {
       "bufferView": 6,
       "componentType": 5126,
-      "count": 516,
+      "count": 960,
       "type": "VEC2"
     },
     {
       "bufferView": 7,
       "componentType": 5123,
-      "count": 774,
+      "count": 1440,
       "type": "SCALAR"
     }
   ],
   "bufferViews": [
     {
       "buffer": 0,
-      "byteLength": 6192,
+      "byteLength": 14592,
       "byteOffset": 0,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 6192,
-      "byteOffset": 6192,
+      "byteLength": 14592,
+      "byteOffset": 14592,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 4128,
-      "byteOffset": 12384,
+      "byteLength": 9728,
+      "byteOffset": 29184,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 4530,
-      "byteOffset": 16512,
+      "byteLength": 10074,
+      "byteOffset": 38912,
       "target": 34963
     },
     {
       "buffer": 0,
-      "byteLength": 6192,
-      "byteOffset": 21044,
+      "byteLength": 11520,
+      "byteOffset": 48988,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 6192,
-      "byteOffset": 27236,
+      "byteLength": 11520,
+      "byteOffset": 60508,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 4128,
-      "byteOffset": 33428,
+      "byteLength": 7680,
+      "byteOffset": 72028,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 1548,
-      "byteOffset": 37556,
+      "byteLength": 2880,
+      "byteOffset": 79708,
       "target": 34963
     }
   ],
@@ -230,7 +230,7 @@
   ],
   "buffers": [
     {
-      "byteLength": 39104,
+      "byteLength": 82588,
       "uri": "MarshWillow_2_LOD2.bin"
     }
   ]

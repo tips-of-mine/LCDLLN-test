@@ -58,7 +58,7 @@
  "images": [
   {
    "mimeType": "image/png",
-   "name": "T_Decor_BB_Palace_Imperial_Spire_1.png",
+   "name": "bb_atlas_Palace_Imperial_Spire_1",
    "uri": "T_Decor_BB_Palace_Imperial_Spire_1.png"
   }
  ],
@@ -68,14 +68,14 @@
    "componentType": 5126,
    "count": 8,
    "max": [
-    4.387499809265137,
+    4.368000030517578,
     48.959999084472656,
-    4.387499809265137
+    4.368000030517578
    ],
    "min": [
-    -4.387499809265137,
+    -4.368000030517578,
     -0.9599999785423279,
-    -4.387499809265137
+    -4.368000030517578
    ],
    "type": "VEC3"
   },

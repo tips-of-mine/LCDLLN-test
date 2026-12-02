@@ -173,35 +173,35 @@
   {
    "bufferView": 4,
    "componentType": 5126,
-   "count": 1080,
+   "count": 1404,
    "max": [
-    9.305150032043457,
-    19.537803649902344,
-    7.659142971038818
+    8.303521156311035,
+    18.678190231323242,
+    7.664823532104492
    ],
    "min": [
-    -7.415857315063477,
-    5.745501518249512,
-    -8.462864875793457
+    -7.696479797363281,
+    6.079263687133789,
+    -7.606502056121826
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 1080,
+   "count": 1404,
    "type": "VEC3"
   },
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 1080,
+   "count": 1404,
    "type": "VEC2"
   },
   {
    "bufferView": 7,
    "componentType": 5123,
-   "count": 1620,
+   "count": 2106,
    "type": "SCALAR"
   }
  ],
@@ -232,26 +232,26 @@
   },
   {
    "buffer": 0,
-   "byteLength": 12960,
+   "byteLength": 16848,
    "byteOffset": 26152,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 12960,
-   "byteOffset": 39112,
+   "byteLength": 16848,
+   "byteOffset": 43000,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 8640,
-   "byteOffset": 52072,
+   "byteLength": 11232,
+   "byteOffset": 59848,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 3240,
-   "byteOffset": 60712,
+   "byteLength": 4212,
+   "byteOffset": 71080,
    "target": 34963
   }
  ],
@@ -263,7 +263,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 63952,
+   "byteLength": 75292,
    "uri": "Tree_Oak_2_LOD1.bin"
   }
  ]

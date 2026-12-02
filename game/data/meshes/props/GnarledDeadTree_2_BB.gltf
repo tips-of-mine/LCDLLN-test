@@ -58,7 +58,7 @@
  "images": [
   {
    "mimeType": "image/png",
-   "name": "T_Decor_BB_GnarledDeadTree_2.png",
+   "name": "bb_atlas_GnarledDeadTree_2",
    "uri": "T_Decor_BB_GnarledDeadTree_2.png"
   }
  ],
@@ -68,14 +68,14 @@
    "componentType": 5126,
    "count": 8,
    "max": [
-    5.21319580078125,
+    5.214973449707031,
     14.418697357177734,
-    7.764275074005127
+    6.577136993408203
    ],
    "min": [
-    -5.888374328613281,
+    -5.890152931213379,
     -0.6183506846427917,
-    -3.3372950553894043
+    -2.1501569747924805
    ],
    "type": "VEC3"
   },

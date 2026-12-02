@@ -3,8 +3,8 @@
 #
 # Rôle : ces arbres n'avaient pas de billboard ; au-delà de world.scatter.cull_large_m
 # ils disparaissaient et, en deçà, le LOD0 complet restait affiché. Ce script importe
-# le LOD0 de chaque arbre, en fait un rendu orthographique de face (fond transparent,
-# même procédé que build_decor.render_billboard) et exporte deux plans croisés
+# le LOD0 de chaque arbre, en fait deux rendus orthographiques, face et profil (fond
+# transparent, même procédé que build_decor.render_billboard) et exporte deux plans croisés
 # texturés : le client les affiche au-delà de world.scatter.billboard_m, jusqu'à
 # world.scatter.cull_billboard_m (horizon boisé).
 #
@@ -60,7 +60,7 @@ def main():
         tex, c, qw, qh = bd.render_billboard(ob, name)
         bbo, mname = bd.billboard_object(name, tex, c, qw, qh)
         bd.export(bbo, os.path.join(bd.PROPS, name + "_BB.gltf"), {mname})
-        print("[build_tree_billboards]", name, "->", name + "_BB.gltf", "(%.1f x %.1f m)" % (qw, qh))
+        print("[build_tree_billboards]", name, "->", name + "_BB.gltf", "(face %.1f m, profil %.1f m, hauteur %.1f m)" % (qw[0], qw[1], qh))
 
 
 if __name__ == "__main__":

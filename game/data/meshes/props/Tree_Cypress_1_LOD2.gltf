@@ -173,35 +173,35 @@
   {
    "bufferView": 4,
    "componentType": 5126,
-   "count": 240,
+   "count": 512,
    "max": [
-    2.290271520614624,
-    19.784244537353516,
-    2.3652939796447754
+    1.8842042684555054,
+    18.740434646606445,
+    1.737257719039917
    ],
    "min": [
-    -2.631350040435791,
-    -0.30000001192092896,
-    -2.80409836769104
+    -1.9473673105239868,
+    0.2477865368127823,
+    -1.7214998006820679
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 240,
+   "count": 512,
    "type": "VEC3"
   },
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 240,
+   "count": 512,
    "type": "VEC2"
   },
   {
    "bufferView": 7,
    "componentType": 5123,
-   "count": 360,
+   "count": 768,
    "type": "SCALAR"
   }
  ],
@@ -232,26 +232,26 @@
   },
   {
    "buffer": 0,
-   "byteLength": 2880,
+   "byteLength": 6144,
    "byteOffset": 864,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 2880,
-   "byteOffset": 3744,
+   "byteLength": 6144,
+   "byteOffset": 7008,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1920,
-   "byteOffset": 6624,
+   "byteLength": 4096,
+   "byteOffset": 13152,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 720,
-   "byteOffset": 8544,
+   "byteLength": 1536,
+   "byteOffset": 17248,
    "target": 34963
   }
  ],
@@ -263,7 +263,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 9264,
+   "byteLength": 18784,
    "uri": "Tree_Cypress_1_LOD2.bin"
   }
  ]

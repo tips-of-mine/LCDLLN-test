@@ -86,9 +86,9 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 155,
+   "count": 227,
    "max": [
-    2.806907892227173,
+    4.521184921264648,
     13.237250328063965,
     3.205251455307007
    ],
@@ -102,45 +102,45 @@
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 155,
+   "count": 227,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 155,
+   "count": 227,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 504,
+   "count": 720,
    "type": "SCALAR"
   }
  ],
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 1860,
+   "byteLength": 2724,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1860,
-   "byteOffset": 1860,
+   "byteLength": 2724,
+   "byteOffset": 2724,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1240,
-   "byteOffset": 3720,
+   "byteLength": 1816,
+   "byteOffset": 5448,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1008,
-   "byteOffset": 4960,
+   "byteLength": 1440,
+   "byteOffset": 7264,
    "target": 34963
   }
  ],
@@ -152,7 +152,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 5968,
+   "byteLength": 8704,
    "uri": "DeadTree_4_LOD2.bin"
   }
  ]

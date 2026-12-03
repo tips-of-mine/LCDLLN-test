@@ -338,6 +338,7 @@ elseif(UNIX)
     ${CMAKE_SOURCE_DIR}/src/shared/security/ShardTicketCrypto.cpp
     ${CMAKE_SOURCE_DIR}/src/masterd/handlers/shard/ShardTicketHandler.cpp
     ${CMAKE_SOURCE_DIR}/src/masterd/handlers/shard/InstanceTransferHandler.cpp
+    ${CMAKE_SOURCE_DIR}/src/masterd/handlers/group/GroupHandler.cpp
     ${CMAKE_SOURCE_DIR}/src/masterd/handlers/shard/ServerListHandler.cpp
     ${CMAKE_SOURCE_DIR}/src/shared/metric/HealthEndpoint.cpp
     ${CMAKE_SOURCE_DIR}/src/shared/metric/PrometheusMetrics.cpp
@@ -1163,6 +1164,9 @@ elseif(UNIX)
   # Header-only (Group + GroupManager + ILootRule + concrete impls).
   lcdlln_add_simple_test(group_manager_tests
     ${CMAKE_SOURCE_DIR}/src/masterd/Groups/GroupManagerTests.cpp)
+# Lot 3.4 — annuaire des groupes tenu par le master (groupes visibles entre shards).
+lcdlln_add_simple_test(group_directory_tests
+    ${CMAKE_SOURCE_DIR}/src/masterd/Groups/GroupDirectoryTests.cpp)
   lcdlln_add_simple_test(loot_rule_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/loot/LootRuleTests.cpp)
 

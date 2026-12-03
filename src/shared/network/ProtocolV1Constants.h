@@ -910,4 +910,16 @@ namespace engine::network
 	constexpr uint16_t kOpcodeShardToMasterInstanceTransfer = 218u; ///< Shard to Master : InstanceTransferPayload.
 	constexpr uint16_t kOpcodeMasterToShardInstanceArrival  = 219u; ///< Master to Shard (push) : InstanceTransferPayload.
 	constexpr uint16_t kOpcodeShardTransferNotification     = 220u; ///< Master to Client (push, request_id=0) : ShardTransferNotificationPayload.
+
+	// =====================================================================
+	// Lot 3.4 — groupes tenus par le master (décision du 03/12/2026) : le master
+	// est l'autorité des groupes (GroupDirectory), chaque shard en tient un miroir
+	// (PartySystem) avec ses membres présents ; les membres distants (autre shard,
+	// salle instanciée) restent visibles. Master ↔ shards seulement : le client
+	// garde ses messages Party* (pas de changement de kProtocolVersion).
+	// =====================================================================
+	constexpr uint16_t kOpcodeShardToMasterGroupCommand = 221u; ///< Shard to Master : GroupCommandPayload.
+	constexpr uint16_t kOpcodeMasterToShardGroupState   = 222u; ///< Master to Shard (push) : GroupStatePayload.
+	constexpr uint16_t kOpcodeMasterToShardGroupNotice  = 223u; ///< Master to Shard (push) : GroupNoticePayload.
+	constexpr uint16_t kOpcodeShardToMasterGroupStats   = 224u; ///< Shard to Master : GroupStatsPayload.
 }

@@ -248,6 +248,9 @@ int main(int argc, char** argv)
 	// Sécurité (audit F3) : authentifie SHARD_REGISTER/SHARD_HEARTBEAT par tag HMAC préfixe
 	// (même secret que le master, config `shard.ticket_hmac_secret`).
 	toMaster.SetSharedSecret(config.GetString("shard.ticket_hmac_secret", ""));
+	// v1.0.146 (I6 b) — shard dédié aux cartes instanciées : jamais listé aux joueurs.
+	if (config.GetString("server.role", "world") == "instances")
+		toMaster.SetRole(engine::network::ShardRole::Instances);
 	// TA.3 — admet (account_id, character_id) dans le registre dès que le master pousse
 	// kOpcodeMasterToShardAdmitCharacter (suite à un EnterWorld réussi côté master). Sans
 	// ce câblage, le Hello UDP du client (clientNonce=character_id) serait rejeté car le
@@ -317,6 +320,10 @@ int main(int argc, char** argv)
 	// gameplayApp ; les résultats (217) repartent par la boucle principale.
 	toMaster.SetGmCommandCallback([&gameplayApp](const engine::network::GmCommandRequestPayload& request) {
 		gameplayApp.EnqueueGmCommand(request);
+	});
+	// v1.0.146 — cartes instanciées : arrivées / renvois de transferts (219), traités au tick.
+	toMaster.SetInstanceArrivalCallback([&gameplayApp](const engine::network::InstanceTransferPayload& arrival) {
+		gameplayApp.EnqueueInstanceArrival(arrival);
 	});
 	// TA.4 : pont position — pool MySQL (meme base que le master, cles db.* du config).
 	// Injecte dans ServerApp pour lire characters.spawn_x/y/z au HandleHello. DB non
@@ -514,6 +521,16 @@ int main(int argc, char** argv)
 			const auto packet = engine::network::BuildMailDebitResultPacket(reply);
 			if (packet.empty() || !toMaster.SendPacketToMaster(packet))
 				LOG_WARN(Net, "[ShardMain] ETAPE5.6 réponse au master non envoyée (le master annulera au délai)");
+		}
+		// v1.0.146 — demandes de transfert vers / depuis le shard d'instances (218).
+		gameplayApp.SetMasterShardId(toMaster.GetShardId());
+		for (const auto& transfer : gameplayApp.TakeInstanceTransfers())
+		{
+			const auto packet = engine::network::BuildInstanceTransferPacket(
+				engine::network::kOpcodeShardToMasterInstanceTransfer, transfer);
+			if (packet.empty() || !toMaster.SendPacketToMaster(packet))
+				LOG_WARN(Net, "[ShardMain] transfert d'exemplaire non envoye (character_id={}) : nouvel essai au delai",
+					transfer.characterId);
 		}
 		// ADM.0 — résultats des commandes MJ vers le master (affichés dans le chat de l'appelant).
 		for (const auto& result : gameplayApp.TakeGmCommandResults())

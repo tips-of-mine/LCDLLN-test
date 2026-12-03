@@ -305,6 +305,14 @@ namespace engine::server
 		/// et le point d'arrivée du passage `to_instance` franchi.
 		engine::world::cells::CellMap instanceReturnMap = engine::world::cells::CellMap::Royaumes;
 		float instanceReturnX = 0.0f, instanceReturnY = 0.0f, instanceReturnZ = 0.0f;
+		/// v1.0.146 (I6 b) — shard d'origine d'un joueur venu par transfert (shard d'instances ;
+		/// 0 = exemplaire local). Sa sortie le renvoie à ce shard par le master.
+		uint32_t instanceSourceShardId = 0;
+		/// v1.0.146 — sorti de l'exemplaire, en attente du transfert vers le shard d'origine :
+		/// reste sur place (géométrie du modèle), sauvegardé devant la porte.
+		bool instanceReturnPending = false;
+		/// v1.0.146 — instant (ms monotones) de la dernière demande de transfert (0 = aucune).
+		uint64_t instanceTransferSentMs = 0;
 		/// v1.0.123 — temps passé dans la lave des Enfers (mort à 3 s, LavaHazard).
 		LavaExposureState lavaExposure;
 		/// v1.0.125 — bateau à bord duquel est le joueur (index BoatFleet), -1 = à terre.
@@ -575,6 +583,16 @@ namespace engine::server
 		/// ADM.0 — résultats à renvoyer au master (opcode 217, paquet construit par
 		/// l'appelant : ShardPayloads n'est pas compilé dans server_app WIN32). Thread-safe.
 		std::vector<engine::network::GmCommandResultPayload> TakeGmCommandResults();
+
+		/// v1.0.146 — contexte de transfert reçu du master (opcode 219 : arrivée sur le shard
+		/// d'instances, ou renvoi faute de shard d'arrivée). Thread-safe ; traité au tick.
+		void EnqueueInstanceArrival(const engine::network::InstanceTransferPayload& arrival);
+		/// v1.0.146 — demandes de transfert à envoyer au master (opcode 218, paquet construit
+		/// par l'appelant). Thread-safe ; vide la boîte.
+		std::vector<engine::network::InstanceTransferPayload> TakeInstanceTransfers();
+		/// v1.0.146 — identifiant attribué par le master (0 = pas de master) : préfixe des clés
+		/// de groupe, transferts possibles. Thread-safe.
+		void SetMasterShardId(uint32_t shardId) { m_masterShardId.store(shardId, std::memory_order_relaxed); }
 
 		/// TA.4 : pool MySQL (même base que le master) d'où lire la position de spawn
 		/// (table characters) au HandleHello. Optionnel : absent → spawn depuis le fichier
@@ -1112,6 +1130,18 @@ namespace engine::server
 		/// À chaque tick : morts des mobs d'exemplaire (événements « kill:<archétype> »),
 		/// puis InstanceDirectory::Tick (annonces d'issue, renvois 15 s après, destructions).
 		void TickInstances();
+		/// Entrée dans un exemplaire joué sur ce shard (porte locale, renvoi du master faute de
+		/// shard d'instances, arrivée par transfert). \param sourceShardId shard d'origine
+		/// (0 = ce shard). \return false si refus (message système déjà envoyé).
+		bool EnterInstanceLocal(ConnectedClient& client, const InstanceTemplate& tpl, uint64_t groupKey,
+			engine::world::cells::CellMap returnMap, float rx, float ry, float rz, uint32_t sourceShardId);
+		/// Dépose la demande de retour de \p client vers son shard d'origine (opcode 218).
+		void QueueInstanceReturn(ConnectedClient& client);
+		/// Traite les arrivées et renvois reçus du master (au tick).
+		void ProcessInstanceArrivals();
+		/// Arrivée par transfert attendue pour \p client : il entre dans l'exemplaire (ou est
+		/// renvoyé à son shard d'origine). \return vrai si une arrivée était attendue.
+		bool MaybeApplyInstanceArrival(ConnectedClient& client);
 
 		/// v1.0.125 — bateaux des lignes maritimes : horaire (m_boatFleet, vitesse
 		/// `boats.speed_mps`, défaut 8 m/s) et identifiants d'entité répliquée, une fois les
@@ -2070,8 +2100,23 @@ namespace engine::server
 			float x = 0.0f, y = 0.0f, z = 0.0f;
 			engine::world::cells::CellMap returnMap = engine::world::cells::CellMap::Royaumes;
 			float returnX = 0.0f, returnY = 0.0f, returnZ = 0.0f;
+			uint32_t sourceShardId = 0; ///< v1.0.146 : shard d'origine (transfert)
 		};
 		std::unordered_map<uint64_t, InstanceRejoin> m_instanceRejoin;
+		/// v1.0.146 (I6 b) — shard d'instances (`server.role` = "instances") : n'envoie
+		/// jamais ses portes vers un autre shard.
+		bool m_instancesRole = false;
+		std::atomic<uint32_t> m_masterShardId{ 0 };
+		/// v1.0.146 — arrivées par transfert attendues (clé : personnage), expirées après 60 s.
+		struct PendingInstanceArrival
+		{
+			engine::network::InstanceTransferPayload payload;
+			uint64_t expiresAtMs = 0;
+		};
+		std::unordered_map<uint64_t, PendingInstanceArrival> m_instanceArrivals;
+		/// v1.0.146 — boîtes avec le master (sous m_masterInboxMutex).
+		std::vector<engine::network::InstanceTransferPayload> m_pendingInstanceArrivals;
+		std::vector<engine::network::InstanceTransferPayload> m_instanceTransferOutbox;
 		/// v1.0.123 — masques de lave des Enfers (InitLavaHazard).
 		LavaHazard m_lavaHazard;
 		/// v1.0.124 — lignes maritimes (world/<monde>/sea_lines.json : pontons, quais, trajets).

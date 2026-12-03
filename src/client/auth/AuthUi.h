@@ -534,8 +534,13 @@ namespace engine::client
 		/// EnterWorld (32 octets), ajoutée en queue de la requête (canal TLS). Le master la
 		/// relaie au shard ; client et shard chiffrent ensuite les datagrammes de jeu avec.
 		/// nullptr = requête sans clé (session UDP non chiffrable).
+		/// v1.0.146 — \p targetShardId : shard visé par un transfert annoncé par le master
+		/// (kOpcodeShardTransferNotification) ; 0 = shard du personnage. Exige une clé.
 		bool SendEnterWorldAsync(uint64_t characterId, std::string_view characterName,
-			const std::array<uint8_t, 32>* udpSessionKey = nullptr);
+			const std::array<uint8_t, 32>* udpSessionKey = nullptr, uint32_t targetShardId = 0);
+
+		/// v1.0.146 — nom du personnage actif (RememberPostEnterWorldCharacter), vide sinon.
+		const std::string& PostEnterWorldCharacterName() const { return m_postEnterWorldCharacterName; }
 
 		/// Phase 5 reconnect — L'engine appelle cette méthode juste après avoir consommé
 		/// EnterWorldCommand (dans Engine.cpp), pour mémoriser le personnage actif. Cette

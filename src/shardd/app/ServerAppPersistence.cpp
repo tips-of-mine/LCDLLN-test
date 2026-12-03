@@ -241,7 +241,7 @@ namespace engine::server
 		}
 		// v1.0.146 — dans un exemplaire : sauvegardé devant la porte (l'exemplaire n'existe
 		// plus après un redémarrage ; un retour à chaud passe par MaybeRejoinInstanceAtLogin).
-		if (client.instanceId != 0)
+		if (client.instanceId != 0 || client.instanceReturnPending)
 		{
 			state.positionMetersX = client.instanceReturnX;
 			state.positionMetersY = client.instanceReturnY;

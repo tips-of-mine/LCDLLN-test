@@ -600,7 +600,7 @@ namespace engine::server
 	engine::world::cells::CellMap ServerApp::ClientCellMap(const ConnectedClient& client)
 	{
 		// v1.0.146 : un exemplaire a la géométrie de la carte de son modèle.
-		if (client.instanceId != 0)
+		if (client.instanceId != 0 || client.instanceReturnPending)
 			return client.instanceMap;
 		return engine::world::cells::CellMapOfZoneOr(client.zoneId);
 	}

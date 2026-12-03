@@ -13,6 +13,7 @@
 #include "src/shared/network/LunarPayloads.h"
 #include "src/shared/network/AdminCommandPayloads.h"
 #include "src/shared/network/ShardPayloads.h"
+#include "src/shared/network/UdpSecureChannel.h"
 #include "src/client/render/clouds/WeatherKindMap.h"
 #include "src/client/render/CharacterWindowImGuiRenderer.h"
 #include "src/client/render/skinned/PlaceholderPart.h"
@@ -23,6 +24,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <cstdlib>
 #include <cstdio>
 #include <string>
 #include <string_view>
@@ -37,6 +39,56 @@ namespace engine
 	using namespace engine::helpers; // utilitaires internes partagés (EngineHelpers.h)
 
 	// Ancien corps de lambda du constructeur — voir la documentation dans Engine.h.
+	void Engine::ApplyShardTransfer()
+	{
+		m_shardTransferPending = false;
+		const std::string& name = m_authUi.PostEnterWorldCharacterName();
+		if (!m_gameplayNetInitialized || m_currentCharacterId == 0u || name.empty() || m_shardTransferTargetShardId == 0u)
+		{
+			LOG_WARN(Net, "[Engine] SHARD_TRANSFER ignore : pas de personnage en jeu");
+			return;
+		}
+		const size_t colon = m_shardTransferEndpoint.rfind(':');
+		const std::string host = colon != std::string::npos ? m_shardTransferEndpoint.substr(0, colon) : std::string{};
+		const int64_t port = colon != std::string::npos
+			? std::strtoll(m_shardTransferEndpoint.substr(colon + 1).c_str(), nullptr, 10) : 0;
+		if (host.empty() || port <= 0 || port >= 65536)
+		{
+			LOG_WARN(Net, "[Engine] SHARD_TRANSFER : point de terminaison invalide '{}'", m_shardTransferEndpoint);
+			return;
+		}
+		// Clé de session UDP neuve (jamais réutilisée d'un shard à l'autre), relayée par le
+		// master au shard visé avec l'admission.
+		engine::network::UdpSessionKey udpKey{};
+		if (!engine::network::GenerateUdpSessionKey(udpKey))
+		{
+			LOG_ERROR(Net, "[Engine] SHARD_TRANSFER : tirage de la clé de session UDP impossible");
+			return;
+		}
+		m_gameplayUdp.ClearSessionKey();
+		if (!m_authUi.SendEnterWorldAsync(m_currentCharacterId, name, &udpKey, m_shardTransferTargetShardId))
+		{
+			LOG_WARN(Net, "[Engine] SHARD_TRANSFER : EnterWorld cible non envoye (master injoignable ?)");
+			return;
+		}
+		m_gameplayUdp.SetSessionKey(m_currentCharacterId, udpKey);
+		m_authUi.RememberPostEnterWorldCharacter(m_currentCharacterId, name, &udpKey);
+		volatile uint8_t* wipe = udpKey.data();
+		for (size_t i = 0; i < udpKey.size(); ++i)
+			wipe[i] = 0u;
+		// Comme à l'entrée en monde : on repart du continent, le shard d'arrivée annonce
+		// la carte (ZoneChange : Intérieurs pour un exemplaire, Enfers pour une porte infernale).
+		m_uiModelBinding.ClearZone();
+		if (m_cellWorld && m_activeCellMap != engine::world::cells::CellMap::Royaumes)
+			(void)SwitchCellMap(engine::world::cells::CellMap::Royaumes);
+		m_cfg.SetValue("client.gameplay_udp.host", host);
+		m_cfg.SetValue("client.gameplay_udp.port", port);
+		ShutdownGameplayNet();
+		InitGameplayNet();
+		LOG_INFO(Net, "[Engine] SHARD_TRANSFER : session de jeu rouverte sur {} (shard {})", m_shardTransferEndpoint,
+			m_shardTransferTargetShardId);
+	}
+
 	void Engine::HandleMasterPush(uint16_t opcode, const uint8_t* payload, size_t payloadSize)
 	{
 		using namespace engine::network;
@@ -65,6 +117,22 @@ namespace engine
 			m_shardLostPending = true;
 			// ETAPE5.3 — arrêt ordonné du cluster : message dédié (maintenance).
 			m_shardLostByShutdown = (parsed->reason == ShardLostReason::Shutdown);
+			return;
+		}
+		// v1.0.146 — le master envoie le personnage sur un autre shard (carte instanciée).
+		case kOpcodeShardTransferNotification:
+		{
+			auto parsed = ParseShardTransferNotificationPayload(payload, payloadSize);
+			if (!parsed)
+			{
+				LOG_WARN(Net, "[Engine] SHARD_TRANSFER parse failed (size={})", payloadSize);
+				return;
+			}
+			LOG_INFO(Net, "[Engine] SHARD_TRANSFER : vers le shard {} ({}), motif={}", parsed->targetShardId,
+				parsed->udpEndpoint, static_cast<unsigned>(parsed->reason));
+			m_shardTransferPending = true;
+			m_shardTransferTargetShardId = parsed->targetShardId;
+			m_shardTransferEndpoint = parsed->udpEndpoint;
 			return;
 		}
 		case kOpcodeMailListInboxResponse:

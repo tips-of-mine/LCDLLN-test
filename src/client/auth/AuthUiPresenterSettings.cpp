@@ -464,7 +464,7 @@ namespace engine::client
 	}
 
 	bool AuthUiPresenter::SendEnterWorldAsync(uint64_t characterId, std::string_view characterName,
-		const std::array<uint8_t, 32>* udpSessionKey)
+		const std::array<uint8_t, 32>* udpSessionKey, uint32_t targetShardId)
 	{
 		if (!m_masterClient || m_masterSessionId == 0u || characterId == 0u || characterName.empty())
 		{
@@ -472,7 +472,7 @@ namespace engine::client
 		}
 		// ETAPE3.1 — la clé de session UDP voyage en queue de la requête (TLS).
 		const std::vector<uint8_t> payload =
-			engine::network::BuildCharacterEnterWorldRequestPayload(characterId, characterName, udpSessionKey);
+			engine::network::BuildCharacterEnterWorldRequestPayload(characterId, characterName, udpSessionKey, targetShardId);
 		if (payload.empty())
 		{
 			LOG_WARN(Net, "[AuthUiPresenter] SendEnterWorldAsync: Build payload failed");

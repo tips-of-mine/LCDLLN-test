@@ -26,6 +26,8 @@ namespace engine::server
 		constexpr double kInstanceSpawnerReachM = 600.0;
 		/// Délai (ms) avant de retirer le corps d'un mob d'exemplaire.
 		constexpr uint64_t kInstanceCorpseMs = 30'000u;
+		/// Délai (ms) d'un transfert entre shards sans suite (nouvel essai, porte réarmée).
+		constexpr uint64_t kInstanceTransferTimeoutMs = 20'000u;
 
 		std::string OutcomeLabel(InstanceOutcome outcome)
 		{
@@ -35,6 +37,10 @@ namespace engine::server
 
 	bool ServerApp::InitInstances()
 	{
+		// v1.0.146 (I6 b) — `server.role` = "instances" : shard dédié aux exemplaires.
+		m_instancesRole = m_config.GetString("server.role", "world") == "instances";
+		if (m_instancesRole)
+			LOG_INFO(Net, "[ServerApp] Role : shard d'instances (exemplaires recus par transfert)");
 		std::string error;
 		std::string warning;
 		if (!m_instances.LoadTemplates(m_config, error, warning))
@@ -102,49 +108,91 @@ namespace engine::server
 			SendChatSystemNotice(client, "Le passage est scellé pour l'instant.");
 			return;
 		}
-		const std::optional<engine::world::cells::CellMap> tplMap = engine::world::cells::CellMapFromWorldId(tpl->world);
-		if (!tplMap || !IsInsideGeneratedWorld(static_cast<float>(tpl->entryX), static_cast<float>(tpl->entryZ), *tplMap))
-		{
-			LOG_WARN(Net, "[ServerApp] Modele '{}' : carte '{}' non generee (passage '{}' refuse)", tpl->id, tpl->world, passage.id);
-			SendChatSystemNotice(client, "Le passage est scellé pour l'instant.");
-			return;
-		}
 		// Clé d'exemplaire : le groupe (un membre qui rejoint plus tard rejoint l'exemplaire),
-		// sinon le personnage seul (décision I1 a).
+		// sinon le personnage seul (décision I1 a). Les groupes sont propres à chaque shard :
+		// leur clé porte le shard (le shard d'instances reçoit des groupes de plusieurs mondes).
 		const Party* party = m_partySystem.FindPartyByMember(client.clientId);
-		const uint64_t groupKey = party != nullptr ? InstanceDirectory::KeyForParty(party->partyId)
+		const uint64_t shardPrefix = static_cast<uint64_t>(m_masterShardId.load(std::memory_order_relaxed)) << 32;
+		const uint64_t groupKey = party != nullptr ? InstanceDirectory::KeyForParty(shardPrefix | party->partyId)
 			: InstanceDirectory::KeyForSolo(client.persistenceCharacterKey);
 		const uint64_t nowMs = NowMonotonicMs();
-		const InstanceEnterResult r = m_instances.Enter(tpl->id, groupKey, client.persistenceCharacterKey, nowMs);
+
+		// v1.0.146 (I6 b) — shard du monde relié au master : l'exemplaire est demandé au
+		// shard d'instances. Le joueur reste devant la porte jusqu'à son transfert ; sans
+		// shard d'instances, le master renvoie la demande et l'exemplaire est joué ici.
+		if (shardPrefix != 0u && !m_instancesRole && client.accountId != 0u)
+		{
+			if (client.instanceTransferSentMs != 0u && nowMs - client.instanceTransferSentMs < kInstanceTransferTimeoutMs)
+				return; // demande déjà en cours
+			engine::network::InstanceTransferPayload req;
+			req.direction = engine::network::InstanceTransferDirection::ToInstance;
+			req.accountId = client.accountId;
+			req.characterId = client.persistenceCharacterKey;
+			req.templateId = tpl->id;
+			req.groupKey = groupKey;
+			req.returnMap = static_cast<uint8_t>(passage.map);
+			req.returnX = static_cast<float>(passage.toX);
+			req.returnY = static_cast<float>(passage.toY);
+			req.returnZ = static_cast<float>(passage.toZ);
+			{
+				std::lock_guard lock(m_masterInboxMutex);
+				m_instanceTransferOutbox.push_back(req);
+			}
+			client.instanceTransferSentMs = nowMs;
+			SaveConnectedClient(client, "instance_transfer"); // le joueur est devant la porte
+			LOG_INFO(Net, "[ServerApp] Exemplaire demande au shard d'instances (client_id={}, modele={})", client.clientId, tpl->id);
+			SendChatSystemNotice(client, "Le passage s'ouvre…");
+			return;
+		}
+		(void)EnterInstanceLocal(client, *tpl, groupKey, passage.map, static_cast<float>(passage.toX),
+			static_cast<float>(passage.toY), static_cast<float>(passage.toZ), 0u);
+	}
+
+	bool ServerApp::EnterInstanceLocal(ConnectedClient& client, const InstanceTemplate& tpl, uint64_t groupKey,
+		engine::world::cells::CellMap returnMap, float rx, float ry, float rz, uint32_t sourceShardId)
+	{
+		const std::optional<engine::world::cells::CellMap> tplMap = engine::world::cells::CellMapFromWorldId(tpl.world);
+		if (!tpl.hasEntry || !tplMap
+			|| !IsInsideGeneratedWorld(static_cast<float>(tpl.entryX), static_cast<float>(tpl.entryZ), *tplMap))
+		{
+			LOG_WARN(Net, "[ServerApp] Modele '{}' : carte '{}' non generee (entree refusee)", tpl.id, tpl.world);
+			SendChatSystemNotice(client, "Le passage est scellé pour l'instant.");
+			return false;
+		}
+		const uint64_t nowMs = NowMonotonicMs();
+		const InstanceEnterResult r = m_instances.Enter(tpl.id, groupKey, client.persistenceCharacterKey, nowMs);
 		if (r.outcome != InstanceEnterOutcome::Admitted)
 		{
 			const char* notice = r.outcome == InstanceEnterOutcome::Full ? "Votre groupe est déjà au complet de l'autre côté."
 				: (r.outcome == InstanceEnterOutcome::Closing ? "L'épreuve de votre groupe s'achève : attendez son retour."
 				: "Le passage est scellé pour l'instant.");
-			LOG_INFO(Net, "[ServerApp] Entree d'instance refusee (client_id={}, modele={}, issue={})", client.clientId, tpl->id,
+			LOG_INFO(Net, "[ServerApp] Entree d'instance refusee (client_id={}, modele={}, issue={})", client.clientId, tpl.id,
 				static_cast<int>(r.outcome));
 			SendChatSystemNotice(client, notice);
-			return;
+			return false;
 		}
 		if (r.created)
-			SpawnInstanceMobs(r.instanceId, tpl->id);
-		// Point de retour : l'arrivée de la porte, sur la carte de la porte.
-		const engine::world::cells::CellMap returnMap = passage.map;
-		const float rx = static_cast<float>(passage.toX), ry = static_cast<float>(passage.toY), rz = static_cast<float>(passage.toZ);
-		if (!PlaceClientInInstance(client, r.instanceId, *tpl, static_cast<float>(tpl->entryX), static_cast<float>(tpl->entryY),
-				static_cast<float>(tpl->entryZ), "instance_enter"))
+			SpawnInstanceMobs(r.instanceId, tpl.id);
+		if (!PlaceClientInInstance(client, r.instanceId, tpl, static_cast<float>(tpl.entryX), static_cast<float>(tpl.entryY),
+				static_cast<float>(tpl.entryZ), "instance_enter"))
 		{
 			m_instances.Leave(r.instanceId, client.persistenceCharacterKey, nowMs);
 			SendChatSystemNotice(client, "Le passage est scellé pour l'instant.");
-			return;
+			return false;
 		}
+		// Point de retour : l'arrivée de la porte, sur la carte de la porte (shard d'origine
+		// quand \p sourceShardId != 0).
 		client.instanceReturnMap = returnMap;
 		client.instanceReturnX = rx;
 		client.instanceReturnY = ry;
 		client.instanceReturnZ = rz;
+		client.instanceSourceShardId = sourceShardId;
+		client.instanceReturnPending = false;
+		client.instanceTransferSentMs = 0;
 		SaveConnectedClient(client, "instance_enter"); // sauvegarde = devant la porte
 		if (r.created)
-			SendChatSystemNotice(client, "Vous entrez dans " + tpl->name + ".");
+			SendChatSystemNotice(client, "Vous entrez dans " + tpl.name + ".");
+		return true;
 	}
 
 	bool ServerApp::PlaceClientInInstance(ConnectedClient& client, uint32_t instanceId, const InstanceTemplate& tpl,
@@ -199,6 +247,19 @@ namespace engine::server
 	{
 		if (client.instanceId == 0)
 			return;
+		// v1.0.146 (I6 b) — joueur venu d'un autre shard : le master le renvoie au shard
+		// d'origine. Il quitte l'exemplaire tout de suite mais reste sur place (géométrie du
+		// modèle, sauvegarde devant la porte) jusqu'à son transfert.
+		if (client.instanceSourceShardId != 0u && m_masterShardId.load(std::memory_order_relaxed) != 0u)
+		{
+			DetachFromInstance(client);
+			client.instanceReturnPending = true;
+			QueueInstanceReturn(client);
+			LOG_INFO(Net, "[ServerApp] Retour vers le shard {} demande (client_id={}, raison={})", client.instanceSourceShardId,
+				client.clientId, reason);
+			SendChatSystemNotice(client, "Le passage vous ramène devant la porte…");
+			return;
+		}
 		const engine::world::cells::CellMap map = client.instanceReturnMap;
 		const float x = client.instanceReturnX, y = client.instanceReturnY, z = client.instanceReturnZ;
 		if (!TransferToMap(client, map, x, y, z, reason))
@@ -221,6 +282,110 @@ namespace engine::server
 		client.instanceTemplateZoneId = 0;
 	}
 
+	void ServerApp::QueueInstanceReturn(ConnectedClient& client)
+	{
+		engine::network::InstanceTransferPayload req;
+		req.direction = engine::network::InstanceTransferDirection::Return;
+		req.accountId = client.accountId;
+		req.characterId = client.persistenceCharacterKey;
+		req.targetShardId = client.instanceSourceShardId;
+		req.returnMap = static_cast<uint8_t>(client.instanceReturnMap);
+		req.returnX = client.instanceReturnX;
+		req.returnY = client.instanceReturnY;
+		req.returnZ = client.instanceReturnZ;
+		{
+			std::lock_guard lock(m_masterInboxMutex);
+			m_instanceTransferOutbox.push_back(req);
+		}
+		client.instanceTransferSentMs = NowMonotonicMs();
+	}
+
+	void ServerApp::EnqueueInstanceArrival(const engine::network::InstanceTransferPayload& arrival)
+	{
+		std::lock_guard lock(m_masterInboxMutex);
+		if (m_pendingInstanceArrivals.size() < 1024u)
+			m_pendingInstanceArrivals.push_back(arrival);
+	}
+
+	std::vector<engine::network::InstanceTransferPayload> ServerApp::TakeInstanceTransfers()
+	{
+		std::lock_guard lock(m_masterInboxMutex);
+		std::vector<engine::network::InstanceTransferPayload> out;
+		out.swap(m_instanceTransferOutbox);
+		return out;
+	}
+
+	void ServerApp::ProcessInstanceArrivals()
+	{
+		std::vector<engine::network::InstanceTransferPayload> arrivals;
+		{
+			std::lock_guard lock(m_masterInboxMutex);
+			arrivals.swap(m_pendingInstanceArrivals);
+		}
+		const uint64_t nowMs = NowMonotonicMs();
+		for (const engine::network::InstanceTransferPayload& a : arrivals)
+		{
+			ConnectedClient* client = nullptr;
+			for (ConnectedClient& c : m_clients)
+				if (c.persistenceCharacterKey == a.characterId)
+					client = &c;
+			const bool bounced = a.targetShardId == a.sourceShardId;
+			if (bounced)
+			{
+				// Le master n'a pas pu transférer : on garde le joueur ici.
+				if (client == nullptr)
+					continue;
+				if (a.direction == engine::network::InstanceTransferDirection::ToInstance)
+				{
+					if (client->instanceTransferSentMs == 0u)
+						continue;
+					client->instanceTransferSentMs = 0;
+					if (const InstanceTemplate* tpl = m_instances.FindTemplate(a.templateId); tpl != nullptr)
+						(void)EnterInstanceLocal(*client, *tpl, a.groupKey,
+							static_cast<engine::world::cells::CellMap>(a.returnMap), a.returnX, a.returnY, a.returnZ, 0u);
+				}
+				else if (client->instanceReturnPending)
+				{
+					// Shard d'origine indisponible : nouvel essai plus tard (TickInstances).
+					SendChatSystemNotice(*client, "Le passage est instable : retour devant la porte dans un instant…");
+				}
+				continue;
+			}
+			if (a.direction != engine::network::InstanceTransferDirection::ToInstance)
+				continue; // retour : le shard d'origine relit la position sauvegardée (porte)
+			m_instanceArrivals[a.characterId] = PendingInstanceArrival{ a, nowMs + kInstanceTransferTimeoutMs * 3u };
+			LOG_INFO(Net, "[ServerApp] Arrivee d'exemplaire attendue (character_key={}, modele={}, shard d'origine={})",
+				a.characterId, a.templateId, a.sourceShardId);
+			if (client != nullptr && client->instanceId == 0)
+				(void)MaybeApplyInstanceArrival(*client);
+		}
+		for (auto it = m_instanceArrivals.begin(); it != m_instanceArrivals.end();)
+			it = nowMs > it->second.expiresAtMs ? m_instanceArrivals.erase(it) : std::next(it);
+	}
+
+	bool ServerApp::MaybeApplyInstanceArrival(ConnectedClient& client)
+	{
+		const auto it = m_instanceArrivals.find(client.persistenceCharacterKey);
+		if (it == m_instanceArrivals.end())
+			return false;
+		const engine::network::InstanceTransferPayload a = it->second.payload;
+		m_instanceArrivals.erase(it);
+		const InstanceTemplate* tpl = m_instances.FindTemplate(a.templateId);
+		const auto returnMap = static_cast<engine::world::cells::CellMap>(a.returnMap);
+		if (tpl == nullptr || !EnterInstanceLocal(client, *tpl, a.groupKey, returnMap, a.returnX, a.returnY, a.returnZ, a.sourceShardId))
+		{
+			// Modèle absent ou exemplaire refusé : retour au shard d'origine.
+			client.instanceSourceShardId = a.sourceShardId;
+			client.instanceReturnMap = returnMap;
+			client.instanceReturnX = a.returnX;
+			client.instanceReturnY = a.returnY;
+			client.instanceReturnZ = a.returnZ;
+			client.instanceReturnPending = true;
+			QueueInstanceReturn(client);
+		}
+		return true;
+	}
+
 	void ServerApp::OnInstanceClientDisconnect(ConnectedClient& client)
 	{
 		if (client.instanceId == 0)
@@ -239,12 +404,27 @@ namespace engine::server
 			rj.returnX = client.instanceReturnX;
 			rj.returnY = client.instanceReturnY;
 			rj.returnZ = client.instanceReturnZ;
+			rj.sourceShardId = client.instanceSourceShardId;
 		}
 		DetachFromInstance(client);
 	}
 
 	void ServerApp::MaybeRejoinInstanceAtLogin(ConnectedClient& client)
 	{
+		// v1.0.146 (I6 b) — arrivée par transfert : un retour possible dans l'exemplaire
+		// quitté par déconnexion prime (même exemplaire), sinon entrée normale.
+		if (m_instanceArrivals.count(client.persistenceCharacterKey) != 0u)
+		{
+			const auto rj = m_instanceRejoin.find(client.persistenceCharacterKey);
+			if (rj == m_instanceRejoin.end() || m_instances.Find(rj->second.instanceId) == nullptr)
+			{
+				(void)MaybeApplyInstanceArrival(client);
+				return;
+			}
+			const uint32_t source = m_instanceArrivals[client.persistenceCharacterKey].payload.sourceShardId;
+			m_instanceArrivals.erase(client.persistenceCharacterKey);
+			client.instanceSourceShardId = source;
+		}
 		const auto it = m_instanceRejoin.find(client.persistenceCharacterKey);
 		if (it == m_instanceRejoin.end())
 			return;
@@ -271,6 +451,7 @@ namespace engine::server
 		client.instanceReturnX = rj.returnX;
 		client.instanceReturnY = rj.returnY;
 		client.instanceReturnZ = rj.returnZ;
+		client.instanceSourceShardId = rj.sourceShardId;
 	}
 
 	void ServerApp::SpawnInstanceMobs(uint32_t instanceId, const std::string& templateId)
@@ -318,16 +499,33 @@ namespace engine::server
 			}
 			m_instanceMobs.erase(it);
 		}
-		m_zoneGrids.erase(InstanceDirectory::ZoneIdOf(instanceId));
+		// Grille gardée tant qu'un joueur attend son retour vers un autre shard (il y est encore).
+		const uint32_t zoneId = InstanceDirectory::ZoneIdOf(instanceId);
+		const bool occupied = std::any_of(m_clients.begin(), m_clients.end(),
+			[zoneId](const ConnectedClient& c) { return c.zoneId == zoneId; });
+		if (!occupied)
+			m_zoneGrids.erase(zoneId);
 		for (auto it = m_instanceRejoin.begin(); it != m_instanceRejoin.end();)
 			it = it->second.instanceId == instanceId ? m_instanceRejoin.erase(it) : std::next(it);
 	}
 
 	void ServerApp::TickInstances()
 	{
+		ProcessInstanceArrivals();
+		const uint64_t nowMs = NowMonotonicMs();
+		// Transferts sans suite (client parti ailleurs, master muet) : nouvel essai du retour,
+		// ou porte de nouveau franchissable.
+		for (ConnectedClient& c : m_clients)
+		{
+			if (c.instanceTransferSentMs == 0u || nowMs - c.instanceTransferSentMs < kInstanceTransferTimeoutMs)
+				continue;
+			if (c.instanceReturnPending)
+				QueueInstanceReturn(c);
+			else
+				c.instanceTransferSentMs = 0;
+		}
 		if (m_instances.LiveCount() == 0u && m_instanceMobs.empty())
 			return;
-		const uint64_t nowMs = NowMonotonicMs();
 		// Morts des mobs d'exemplaire (tous chemins : coup, sort, DoT orphelin).
 		for (auto& [instanceId, mobs] : m_instanceMobs)
 		{

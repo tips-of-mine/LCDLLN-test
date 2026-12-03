@@ -118,6 +118,14 @@ namespace engine::network
 		using GmCommandCallback = std::function<void(const GmCommandRequestPayload& request)>;
 		void SetGmCommandCallback(GmCommandCallback cb) { m_gm_command_callback = std::move(cb); }
 
+		/// v1.0.146 — rôle annoncé à l'enregistrement (World par défaut ; Instances pour le
+		/// shard dédié aux cartes instanciées, jamais listé aux joueurs).
+		void SetRole(ShardRole role) { m_role = role; }
+		/// v1.0.146 — arrivée (ou renvoi) d'un transfert de carte instanciée
+		/// (kOpcodeMasterToShardInstanceArrival). Appelé depuis Pump().
+		using InstanceArrivalCallback = std::function<void(const InstanceTransferPayload& arrival)>;
+		void SetInstanceArrivalCallback(InstanceArrivalCallback cb) { m_instance_arrival_callback = std::move(cb); }
+
 		/// ETAPE5.6 — envoie un paquet déjà construit au master (ex. réponse 214). À appeler
 		/// depuis le thread de Pump(). \return false si non enregistré ou envoi impossible.
 		bool SendPacketToMaster(const std::vector<uint8_t>& packet);
@@ -154,6 +162,8 @@ namespace engine::network
 		ShardGameMode m_game_mode = ShardGameMode::PvE;
 		ShardRuleset m_ruleset = ShardRuleset::Cooperative;
 		std::string m_region;
+		ShardRole m_role = ShardRole::World; ///< v1.0.146
+		InstanceArrivalCallback m_instance_arrival_callback; ///< v1.0.146
 		uint32_t m_current_load = 0;
 		/// Sécurité (audit F3) : secret HMAC partagé avec le master. Voir SetSharedSecret.
 		std::string m_shared_secret;

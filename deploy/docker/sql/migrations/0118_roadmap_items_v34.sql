@@ -1,4 +1,4 @@
--- Migration 0118 — Roadmap items v35 : groupes visibles d'un serveur à l'autre (lot 3.4)
+-- Migration 0118 — Roadmap items v34 : groupes visibles d'un serveur à l'autre (lot 3.4)
 --
 -- Règle CLAUDE.md « Roadmap publique » : insertion idempotente par titre.
 -- Réversible : DELETE FROM roadmap_items WHERE title = 'Des groupes qui vous suivent partout';

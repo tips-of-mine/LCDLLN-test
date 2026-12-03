@@ -594,6 +594,15 @@ namespace engine::server
 		/// de groupe, transferts possibles. Thread-safe.
 		void SetMasterShardId(uint32_t shardId) { m_masterShardId.store(shardId, std::memory_order_relaxed); }
 
+		/// Lot 3.4 — état d'un groupe tenu par le master (opcode 222). Thread-safe ; appliqué au tick.
+		void EnqueueGroupState(const engine::network::GroupStatePayload& state);
+		/// Lot 3.4 — avis de groupe pour un joueur (opcode 223). Thread-safe ; appliqué au tick.
+		void EnqueueGroupNotice(const engine::network::GroupNoticePayload& notice);
+		/// Lot 3.4 — commandes de groupe à transmettre au master (221). Thread-safe ; vide la boîte.
+		std::vector<engine::network::GroupCommandPayload> TakeGroupCommands();
+		/// Lot 3.4 — vie et mana des membres de groupe à transmettre (224), ≈ 1 Hz. Thread-safe.
+		std::vector<engine::network::GroupStatsPayload> TakeGroupStats();
+
 		/// TA.4 : pool MySQL (même base que le master) d'où lire la position de spawn
 		/// (table characters) au HandleHello. Optionnel : absent → spawn depuis le fichier
 		/// (build Windows ou DB non configurée). Possédé par l'appelant.
@@ -1142,6 +1151,25 @@ namespace engine::server
 		/// Arrivée par transfert attendue pour \p client : il entre dans l'exemplaire (ou est
 		/// renvoyé à son shard d'origine). \return vrai si une arrivée était attendue.
 		bool MaybeApplyInstanceArrival(ConnectedClient& client);
+
+		// ---- Lot 3.4 — groupes tenus par le master (ServerAppGroups.cpp) ---------------------
+		/// Vrai quand le shard est relié au master : les commandes de groupe lui sont transmises
+		/// et PartySystem n'est plus qu'un miroir de ses groupes.
+		bool MasterGroupsActive() const;
+		/// Transmet une commande de groupe de \p client au master.
+		void ForwardGroupCommand(const ConnectedClient& client, engine::network::GroupCommandOp op,
+			std::string_view targetName = {}, uint8_t lootMode = 0);
+		/// Applique les états et avis reçus du master (au tick), puis prépare les statistiques.
+		void ProcessGroupInbox();
+		/// Reconstruit le miroir local du groupe \p groupId et l'envoie aux membres présents.
+		void RebuildGroupMirror(uint32_t groupId);
+		/// Entrée en jeu : le groupe connu du personnage est reconstruit avec lui.
+		void RefreshGroupMirrorFor(const ConnectedClient& client);
+		/// Identifiant client affiché pour un membre distant (bit de poids fort à 1).
+		static uint32_t RemotePartyClientId(uint64_t characterId)
+		{
+			return 0x8000'0000u | static_cast<uint32_t>(characterId & 0x7FFF'FFFFu);
+		}
 		/// Groupe de \p client pour une porte de carte instanciée : clé d'exemplaire et
 		/// taille. Un groupe dont des membres sont déjà partis vers le shard d'instances (leur
 		/// départ les retire du groupe local) garde sa clé et compte ces membres, même si le
@@ -2131,6 +2159,15 @@ namespace engine::server
 		/// v1.0.146 — boîtes avec le master (sous m_masterInboxMutex).
 		std::vector<engine::network::InstanceTransferPayload> m_pendingInstanceArrivals;
 		std::vector<engine::network::InstanceTransferPayload> m_instanceTransferOutbox;
+		/// Lot 3.4 — groupes du master : boîtes (sous m_masterInboxMutex), derniers états
+		/// connus (clé : groupe) et groupe de chaque personnage, envoi des statistiques.
+		std::vector<engine::network::GroupStatePayload> m_pendingGroupStates;
+		std::vector<engine::network::GroupNoticePayload> m_pendingGroupNotices;
+		std::vector<engine::network::GroupCommandPayload> m_groupCommandOutbox;
+		std::vector<engine::network::GroupStatsPayload> m_groupStatsOutbox;
+		std::unordered_map<uint32_t, engine::network::GroupStatePayload> m_masterGroups;
+		std::unordered_map<uint64_t, uint32_t> m_masterGroupOfCharacter;
+		uint64_t m_nextGroupStatsMs = 0;
 		/// v1.0.123 — masques de lave des Enfers (InitLavaHazard).
 		LavaHazard m_lavaHazard;
 		/// v1.0.124 — lignes maritimes (world/<monde>/sea_lines.json : pontons, quais, trajets).

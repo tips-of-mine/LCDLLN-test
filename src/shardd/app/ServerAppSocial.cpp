@@ -352,6 +352,13 @@ namespace engine::server
 			SendChatSystemNotice(sender, "Usage: /invite <player_name>");
 			return true;
 		}
+		// Lot 3.4 — groupes tenus par le master : invitation par nom de personnage, même
+		// si la cible joue sur un autre shard.
+		if (MasterGroupsActive())
+		{
+			ForwardGroupCommand(sender, engine::network::GroupCommandOp::Invite, targetName);
+			return true;
+		}
 
 		// Resolve target by display-name token (format "P<clientId>").
 		ConnectedClient* target = FindConnectedClientByChatDisplayName(targetName);
@@ -397,6 +404,11 @@ namespace engine::server
 		if (!m_partySystem.IsInitialized())
 		{
 			SendChatSystemNotice(sender, "Party system unavailable.");
+			return true;
+		}
+		if (MasterGroupsActive()) // Lot 3.4
+		{
+			ForwardGroupCommand(sender, engine::network::GroupCommandOp::Leave);
 			return true;
 		}
 
@@ -462,6 +474,11 @@ namespace engine::server
 			SendChatSystemNotice(sender, "Unknown loot mode '" + token + "'. Use: ffa, roundrobin, master, needgreed.");
 			return true;
 		}
+		if (MasterGroupsActive()) // Lot 3.4 : le master vérifie le chef
+		{
+			ForwardGroupCommand(sender, engine::network::GroupCommandOp::SetLootMode, {}, static_cast<uint8_t>(mode));
+			return true;
+		}
 
 		if (!m_partySystem.SetLootMode(party->partyId, sender.clientId, mode))
 		{
@@ -514,6 +531,11 @@ namespace engine::server
 			SendChatSystemNotice(sender, "Usage: /pkick <player_name>");
 			return true;
 		}
+		if (MasterGroupsActive()) // Lot 3.4 : la cible peut jouer sur un autre shard
+		{
+			ForwardGroupCommand(sender, engine::network::GroupCommandOp::Kick, targetName);
+			return true;
+		}
 
 		ConnectedClient* target = FindConnectedClientByChatDisplayName(targetName);
 		if (target == nullptr)
@@ -563,6 +585,9 @@ namespace engine::server
 				entry.displayName   = m.displayName;
 				msg.members.push_back(std::move(entry));
 			}
+			// Lot 3.4 — membres joués sur un autre shard (affichage seul).
+			for (const PartyMember& m : party.remoteMembers)
+				msg.members.push_back(PartyMemberEntry{ m.clientId, m.currentHealth, m.maxHealth, m.currentMana, m.maxMana, m.displayName });
 			return EncodePartyUpdate(msg);
 		}();
 
@@ -599,6 +624,8 @@ namespace engine::server
 			entry.displayName   = m.displayName;
 			msg.members.push_back(std::move(entry));
 		}
+		for (const PartyMember& m : party.remoteMembers) // Lot 3.4
+			msg.members.push_back(PartyMemberEntry{ m.clientId, m.currentHealth, m.maxHealth, m.currentMana, m.maxMana, m.displayName });
 		const std::vector<std::byte> packet = EncodePartyUpdate(msg);
 		if (!SendDatagram(receiver.endpoint, packet))
 		{

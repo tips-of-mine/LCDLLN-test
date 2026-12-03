@@ -166,6 +166,21 @@ namespace engine::server
 		for (auto it = m_transferredParties.begin(); it != m_transferredParties.end();)
 			it = nowMs - it->second.touchedMs > kTransferredPartyTtlMs ? m_transferredParties.erase(it) : std::next(it);
 
+		// Lot 3.4 — groupe tenu par le master : identifiant global, taille complète (membres
+		// partis vers le shard d'instances ou hors ligne compris).
+		if (MasterGroupsActive())
+		{
+			const auto gi = m_masterGroupOfCharacter.find(client.persistenceCharacterKey);
+			const auto st = gi != m_masterGroupOfCharacter.end() ? m_masterGroups.find(gi->second) : m_masterGroups.end();
+			if (st != m_masterGroups.end())
+			{
+				outGroupSize = static_cast<uint32_t>(std::max<size_t>(1u, st->second.members.size()));
+				return InstanceDirectory::KeyForParty(st->first);
+			}
+			outGroupSize = 1u;
+			return InstanceDirectory::KeyForSolo(client.persistenceCharacterKey);
+		}
+
 		const Party* party = m_partySystem.FindPartyByMember(client.clientId);
 		const uint64_t shardPrefix = static_cast<uint64_t>(m_masterShardId.load(std::memory_order_relaxed)) << 32;
 		uint64_t key = party != nullptr ? InstanceDirectory::KeyForParty(shardPrefix | party->partyId) : 0u;
@@ -575,6 +590,7 @@ namespace engine::server
 
 	void ServerApp::TickInstances()
 	{
+		ProcessGroupInbox(); // Lot 3.4 — groupes tenus par le master
 		ProcessInstanceArrivals();
 		const uint64_t nowMs = NowMonotonicMs();
 		// Transferts sans suite (client parti ailleurs, master muet) : nouvel essai du retour,

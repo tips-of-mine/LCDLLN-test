@@ -49,6 +49,7 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMobs.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWorld.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppInstances.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppGroups.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppCombat.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppBoats.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppItems.cpp
@@ -1167,6 +1168,9 @@ elseif(UNIX)
 # Lot 3.4 — annuaire des groupes tenu par le master (groupes visibles entre shards).
 lcdlln_add_simple_test(group_directory_tests
     ${CMAKE_SOURCE_DIR}/src/masterd/Groups/GroupDirectoryTests.cpp)
+lcdlln_add_simple_test(party_system_mirror_tests
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/social/PartySystemMirrorTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/social/PartySystem.cpp)
   lcdlln_add_simple_test(loot_rule_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/loot/LootRuleTests.cpp)
 
@@ -1695,6 +1699,7 @@ lcdlln_add_simple_test(group_directory_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMobs.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWorld.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppInstances.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppGroups.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppCombat.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppBoats.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppItems.cpp

@@ -978,6 +978,11 @@ namespace engine::server
 		if (DecodePartyAccept(packetBytes, partyAccept))
 		{
 			ConnectedClient* sender = FindClient(datagram.endpoint);
+			if (sender && MasterGroupsActive()) // Lot 3.4 — groupes tenus par le master
+			{
+				ForwardGroupCommand(*sender, engine::network::GroupCommandOp::Accept);
+				return;
+			}
 			if (sender && m_partySystem.IsInitialized())
 			{
 				const std::string inviteeLabel = "P" + std::to_string(sender->clientId);
@@ -1017,6 +1022,12 @@ namespace engine::server
 		if (DecodePartyDecline(packetBytes, partyDecline))
 		{
 			ConnectedClient* sender = FindClient(datagram.endpoint);
+			if (sender && MasterGroupsActive()) // Lot 3.4 — groupes tenus par le master
+			{
+				ForwardGroupCommand(*sender, engine::network::GroupCommandOp::Decline);
+				SendChatSystemNotice(*sender, "Invitation de groupe déclinée.");
+				return;
+			}
 			if (sender && m_partySystem.IsInitialized())
 			{
 				const PendingPartyInvite* invite = m_partySystem.GetPendingInvite(sender->clientId);

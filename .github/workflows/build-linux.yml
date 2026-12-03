@@ -375,7 +375,7 @@ jobs:
           tar -xf build/world-cache/world.tar -C "$GITHUB_WORKSPACE"
           echo "[monde] sorties reprises du commit $(cat build/world-cache/gen-sha.txt) (aucune génération)"
 
-      - name: Générer les mondes « royaumes » et « enfers » (tools/world_gen)
+      - name: Générer les mondes « royaumes », « enfers » et « interieurs » (tools/world_gen)
         if: steps.plan.outputs.gen == 'true' && steps.worldcache.outputs.cache-matched-key == ''
         run: |
           set -euo pipefail
@@ -428,6 +428,16 @@ jobs:
             test -s "$P" || { echo "[FAIL] $P absent"; exit 1; }
             grep -q '"portal_count": 5' "$P" || { echo "[FAIL] 5 portails attendus dans $P"; exit 1; }
           done
+          # v1.0.146 : carte des Intérieurs (modèles des cartes instanciées). Aucun départ ni
+          # portail ; la porte E de l'Oracle mène à l'exemplaire de la salle des Échos.
+          "$GEN" --content "$GITHUB_WORKSPACE/game/data" --world interieurs
+          INT="$GITHUB_WORKSPACE/game/data/world/interieurs"
+          test -s "$INT/instance_entries.json" || { echo "[FAIL] $INT/instance_entries.json absent"; exit 1; }
+          grep -q '"template": "salle_echos"' "$INT/instance_entries.json" || { echo "[FAIL] arrivee de la salle des Echos absente"; exit 1; }
+          grep -q '"instance_exit": true' "$INT/passages.json" || { echo "[FAIL] sortie de la salle des Echos absente de $INT/passages.json"; exit 1; }
+          grep -q '"to_instance": "salle_echos"' "$GITHUB_WORKSPACE/game/data/world/royaumes/passages.json" \
+            || { echo "[FAIL] porte E de l'Oracle sans exemplaire (world/royaumes/passages.json)"; exit 1; }
+          echo "[OK] carte des Interieurs et salle des Echos instanciee"
 
       # Launcher : couche « monde » du stockage par empreinte (push ou « Run workflow » sur
       # main, comme release-client.yml qui accepte les deux). Seuls les
@@ -467,7 +477,7 @@ jobs:
           set -euo pipefail
           mkdir -p build/world-cache
           git ls-files -z --others --modified -- game/data \
-            | grep -zvE '\.(r16h|slap|grms|gndm)$|^game/data/instances/zone_(cell|enfers)_' \
+            | grep -zvE '\.(r16h|slap|grms|gndm)$|^game/data/instances/zone_(cell|enfers|interieurs)_' \
             | tar --null -T - -cf build/world-cache/world.tar
           echo "${{ github.sha }}" > build/world-cache/gen-sha.txt
           ls -la build/world-cache

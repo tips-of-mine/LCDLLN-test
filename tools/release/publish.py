@@ -64,6 +64,9 @@ SERVER_ONLY = [
     "sea_lines.json",
     "portals.json",
     "gathering_nodes.json",
+    # v1.0.146 — cartes instanciées : règles et arrivées des modèles (shard seul).
+    "instance_templates.json",
+    "instance_entries.json",
 ]
 
 #: Fichiers de configuration : les modifications locales du joueur sont conservées.

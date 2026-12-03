@@ -48,6 +48,7 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppPersistence.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMobs.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWorld.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppInstances.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppCombat.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppBoats.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppItems.cpp
@@ -1688,6 +1689,7 @@ elseif(UNIX)
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppPersistence.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMobs.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWorld.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppInstances.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppCombat.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppBoats.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppItems.cpp

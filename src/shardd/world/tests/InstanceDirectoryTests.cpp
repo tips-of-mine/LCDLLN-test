@@ -138,6 +138,30 @@ int main()
 	InstanceEnterResult y = e.Enter("quete_a", groupC, 2, t3 + 900'000);
 	Check(e.InstanceOfPlayer(2) == y.instanceId && e.Find(fresh.instanceId)->players.empty(), "changement d'exemplaire : retire de l'ancien");
 
+	// --- Arrivées générées (instance_entries.json) : un modèle sans `entry` n'admet personne
+	//     tant que son arrivée n'est pas lue ; une arrivée sans modèle est signalée.
+	{
+		InstanceDirectory g;
+		std::string e4, w4;
+		Check(g.AddTemplatesFromText(R"({ "schema_version": 1, "templates": [
+		  { "id": "salle_echos", "world": "interieurs", "capacity": 10, "success_event": "kill:170" } ] })", e4, w4),
+			"modele sans arrivee lu");
+		Check(g.FindTemplate("salle_echos") && !g.FindTemplate("salle_echos")->hasEntry, "modele sans arrivee : inactif");
+		Check(g.Enter("salle_echos", InstanceDirectory::KeyForSolo(9), 9, 0).outcome == InstanceEnterOutcome::UnknownTemplate,
+			"modele sans arrivee : entree refusee");
+		w4.clear();
+		Check(g.AddEntriesFromText(R"({ "schema_version": 1, "world": "interieurs", "entries": [
+		  { "template": "salle_echos", "x": 15, "y": 300.05, "z": -2, "yaw_deg": -90 },
+		  { "template": "inconnu", "x": 0, "y": 0, "z": 0 } ] })", e4, w4), "arrivees lues");
+		const InstanceTemplate* t = g.FindTemplate("salle_echos");
+		Check(t && t->hasEntry && t->entryX == 15.0 && t->entryY == 300.05 && t->entryZ == -2.0 && t->entryYawDeg == -90.0f,
+			"arrivee generee appliquee");
+		Check(!w4.empty(), "arrivee sans modele signalee");
+		Check(!g.AddEntriesFromText(R"({ "schema_version": 3, "entries": [] })", e4, w4), "arrivees : version inattendue refusee");
+		Check(g.Enter("salle_echos", InstanceDirectory::KeyForSolo(9), 9, 0).outcome == InstanceEnterOutcome::Admitted,
+			"modele avec arrivee : entree admise");
+	}
+
 	if (g_fail == 0) std::printf("instance_directory_tests : OK\n");
 	return g_fail == 0 ? 0 : 1;
 }

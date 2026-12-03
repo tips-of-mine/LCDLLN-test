@@ -1081,6 +1081,7 @@ scripts : [`OUTILS_LORE.md`](OUTILS_LORE.md) ; index : [`README.md`](README.md).
 | [16.69](#1669-magistrya-ville-tour-v10143) | v1.0.143 | Magistrya, ville-tour | Aiguille de 600 m au milieu d'un lac, bâtiments distincts empilés et cages d'escalier du socle au palais du Magister (salle du trône, laboratoire) ; ponton, geôles ; habitants à altitude réelle. |
 | [16.70](#1670-feyhin-lokcthat-daprès-le-tome-2-v10144) | v1.0.144 | Feyhin Lokcthat d'après le Tome 2 | Éperon de 3 gradins (+90 m) dans la boucle de la rivière, ville basse au pied de la falaise, long pont de pierre sur la rivière élargie, arène et geôles creusées, cathédrale au sommet, Porte 2 au pied de la falaise ; 7 objets (n° 242 à 248). |
 | [16.71](#1671-lhynn-et-loracle-daprès-les-planches-rendu-lointain-v10145) | v1.0.145 | Lhynn et l'Oracle d'après les planches, rendu lointain | Salle du trône de Lhynn en longue nef (porte sculptée, statues, estrade pyramidale), plateforme de 70 m, haute baie de la façade ; Oracle en forme BD stricte (bloc arrondi, 2 portes, menhirs épars) ; silhouettes lointaines du bâti, nuages au-dessus du relief, plantes low-poly retirées. |
+| [16.72](#1672-arbres-oracle-et-cartes-instanciées-v10146) | v1.0.146 | Arbres, Oracle et cartes instanciées | Arbres de même silhouette à toute distance ; Oracle à 8 portes (2 ouvertes), menhirs géants, salle de 200 m avec couloir, grand escalier et bassin de 100 m ; cartes instanciées (un exemplaire par groupe), carte « Intérieurs », salle des Échos instanciée. |
 
 ### 16.1 Corrections v1.0.72
 
@@ -4494,7 +4495,7 @@ Réponses du propriétaire aux questions ouvertes de la branche carte (CHANGELOG
 | Routes coupées | **ouvrir** les 2 routes coupées et les 43 routes arrêtées à une zone fermée |
 
 **Arbitrages de lore `[GD]`** (demandés au propriétaire, à relire) :
-- **Oracle** (v1.0.145 : deux escaliers seulement restent visibles, SO et E, forme BD stricte du T2 p.44 — 16.71) : la rampe et l'escalier de briques du T2 et les huit escaliers blancs du T3 coexistent (deux vues du
+- **Oracle** (v1.0.145 : forme BD stricte du T2 p.44 — 16.71 ; v1.0.146 : huit escaliers et huit portes, seules SO et E s'ouvrent — 16.72) : la rampe et l'escalier de briques du T2 et les huit escaliers blancs du T3 coexistent (deux vues du
   même site) ; lacs du destin (T11), colline à sanctuaire (T12) et antre (T14) sont après l'époque du jeu.
 - **Heusgly** : aucune planche ne la dit « proche de Moork » ; elle reste en S006_E004.
 - **Palais du Maître des Dragons** : un seul palais ; « au-delà des sept régions » est une façon de parler.
@@ -5795,6 +5796,47 @@ par le générateur).
 toiture, trône en hauteur ; `TestOracleV1136` : 2 escaliers et 4 portes, menhirs épars, rocher nu et bloc arrondi
 allongé), `far_proxy_rules_tests` (nouveau), `view_distance_preset_tests`, `building_collision_catalog_tests` ;
 `validate_decor.py` ; `build_far_proxies.py --check` ; contrôles du lore.
+
+### 16.72 Arbres, Oracle et cartes instanciées (v1.0.146)
+
+**Demande du propriétaire** (02/12/2026, atelier « Correction », six captures en jeu, `[BD-T2]` p.44-46 et `[BD-T3]`
+p.6-7 joints) : (1) la forme d'un arbre change selon la distance du personnage (hêtre `Tree_Beech_1`, captures 1 à 3) ;
+(2) l'extérieur et l'intérieur de l'Oracle sont à améliorer ; (3) pouvoir envoyer les joueurs d'une quête ou d'un raid
+vers une autre carte, une par groupe. Arbitrages : **Q1** forme « plus ou moins identique » d'un niveau de détail à
+l'autre (planche avant / après validée), **Q4** une vingtaine de menhirs d'environ 40 m mêlés aux tentes, **Q5 b**
+forme extérieure inchangée, la salle descend par les escaliers, **Q7 b** une seule PR ; cartes instanciées : **I1 a**
+(clé = groupe), **I2 b** (démarrage au premier joueur, fin 15 s après succès ou échec ; échec par contre-quête, minuterie
+ou action interdite du boss ; vide 10 min puis détruite, retour de zéro), **I3 a** (reconnexion dans l'exemplaire s'il
+vit), **I4 a** (capacité par carte), **I5 a** (aucun verrou), **I6 b** (shard dédié aux exemplaires), option **a**
+(carte « Intérieurs » au lore et master écrit à la main).
+
+| Élément | Avant | Après |
+|---|---|---|
+| Arbres | niveaux de détail tirés au hasard indépendamment : la couronne change de forme en s'approchant | niveaux réduits et billboard **reprennent la structure du niveau le plus fin** (moins de cartes de feuillage, plus grandes, recentrées dans la boîte du LOD0) ; billboard face + profil ; contrôle CI `check_lod_silhouettes.py` (recouvrement des silhouettes sur 8 angles et boîte englobante) |
+| Rocher de l'Oracle | 2 escaliers et 2 portes | forme extérieure **inchangée** ; **8 escaliers et 8 portes**, seules SO (grande porte) et E (salle des Échos) s'ouvrent |
+| Abords | menhirs épars de 6-9 m (430-860 m) ; pans de toile et marches en lévitation | **21 menhirs géants** (`Oracle_Menhir_Giant_1/2`, 34 à 42 m) entre 235 et 405 m, mêlés aux tentes ; pans de toile et marches posés au sol |
+| Salle de l'Oracle | salle de 70 m au niveau des portes, « puits » central | couloir de cristal de 14 m depuis la grande porte, palier, **grand escalier** de 8 rangées descendant de 12 m, **salle de 200 m** sous une voûte de cristal (32 panneaux), **bassin de 100 m** (6 m de profondeur), dais et colonne de lumière ; prêtresse au bord du bassin ; reste dans le monde ouvert |
+| Salle des Échos | creusée dans le rocher, sous la porte E, partagée par tous | **carte instanciée** : la porte E (quêtes « L'Appel de l'Oracle » et « L'Épreuve des Échos », groupe de 3) envoie le groupe dans **son exemplaire** de la salle, sur la carte « Intérieurs » (`world/interieurs/world_master.json`, cellule N000_E000, salle creusée dans une masse de roche à 300 m) ; 10 joueurs au plus ; succès : Gardien des Échos (170) vaincu ; échec : 30 min ; retour devant la porte E 15 s après l'issue |
+
+**Cartes instanciées (règle `regle_cartes_instanciees`).** Un modèle (`world/instances/instance_templates.json`, shard
+seul) porte la capacité, l'événement de succès (`kill:<archétype>`) et les conditions d'échec (`timer`,
+`rival_success`, `boss_event`) ; son arrivée est générée (`world/<carte>/instance_entries.json`). Un passage
+`to_instance` de `passages.json` fait entrer le groupe ; le passage `instance_exit` de la carte du modèle le fait
+sortir. Le shard joue chaque exemplaire dans une zone serveur à part (grille d'intérêt propre : deux groupes ne se
+voient jamais), recopie les spawners du modèle sans réapparition, et sauvegarde toujours le personnage devant la porte.
+La carte « Intérieurs » n'a ni départ, ni portail, ni lieu procédural, ni végétation, ni faune, ni ruisseau.
+
+**Juriste PI** : formes génériques (bloc de cristal, menhirs, salle circulaire) ; aucune planche ni image de la BD dans
+le dépôt ; textures procédurales.
+
+**Lore** : v1.0.145 → v1.0.146 ; fiches `ville_oracle_camp` (features, note), `lieu_oracle` (note),
+`raid_salle_des_echos` (description, note), `regle_atelier_decors` (note) ; nouvelles fiches `lieu_salle_des_echos`
+(carte `interieurs`) et `regle_cartes_instanciees` ; 5 entrées au registre des décisions.
+
+**Contrôles** : `world_gen_tests` (`TestOracleV1136` : 8 escaliers, 8 portes dont 2 ouvertes, menhirs géants posés au
+sol, salle de 200 m, bassin, couloir, grand escalier, 3 passages ; `TestInterieursV1146` : salle des Échos générée,
+Gardien et 4 échos, aucun habitant, arrivée et sortie), `instance_directory_tests`, `door_passages_tests`,
+`world_cells_tests` ; `check_lod_silhouettes.py` ; contrôles du lore.
 
 ## 17. Questions ouvertes
 

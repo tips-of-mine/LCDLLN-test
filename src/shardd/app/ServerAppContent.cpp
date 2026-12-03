@@ -108,8 +108,15 @@ namespace engine::server
 			return false;
 		}
 
+		m_instanceSpawners.clear();
 		for (const SpawnerDefinition& definition : m_spawnerRuntime.GetDefinitions())
 		{
+			// v1.0.146 — spawners des modèles de cartes instanciées : recopiés dans chaque
+			// exemplaire (SpawnInstanceMobs), jamais posés dans la carte des modèles.
+			if (m_archetypeLibrary.Find(definition.archetypeId) != nullptr && TakeInstanceTemplateSpawner(definition))
+			{
+				continue;
+			}
 			// Combat SP1 — tout spawner référençant un archétype inconnu est une
 			// erreur de données : échec d'init plutôt qu'un mob aux stats MVP.
 			if (m_archetypeLibrary.Find(definition.archetypeId) == nullptr)

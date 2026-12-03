@@ -45,7 +45,7 @@ namespace engine::server
 		std::string event;         ///< BossEvent : identifiant d'événement (ex. "gardien_echos:cri")
 	};
 
-	/// Modèle d'instance (une entrée de world/instances/templates.json).
+	/// Modèle d'instance (une entrée de world/instances/instance_templates.json).
 	struct InstanceTemplate
 	{
 		std::string id;          ///< identifiant stable (ex. "salle_echos")
@@ -54,6 +54,9 @@ namespace engine::server
 		uint32_t capacity = 5;   ///< joueurs au plus dans un exemplaire
 		double entryX = 0.0, entryY = 0.0, entryZ = 0.0; ///< arrivée dans la carte du modèle (m)
 		float entryYawDeg = 0.0f;
+		/// Arrivée connue (clé `entry` du modèle ou world/<world>/instance_entries.json,
+		/// GÉNÉRÉ par tools/world_gen). Un modèle sans arrivée n'admet personne.
+		bool hasEntry = false;
 		std::string successEvent; ///< événement de jeu qui vaut succès (ex. "kill:gardien_echos")
 		std::vector<InstanceFailTrigger> failTriggers;
 	};
@@ -146,19 +149,28 @@ namespace engine::server
 				? zoneId - kInstanceZoneIdBase : 0u;
 		}
 
-		/// Ajoute les modèles d'un texte templates.json (schema_version 1). Les entrées sans
+		/// Ajoute les modèles d'un texte instance_templates.json (schema_version 1). Les entrées sans
 		/// identifiant, sans carte ou de capacité nulle sont ignorées (citées dans \p outWarning).
 		/// \return false (rien ajouté) si JSON invalide ou version inattendue.
 		bool AddTemplatesFromText(std::string_view json, std::string& outError, std::string& outWarning);
-		/// Charge `world/instances/templates.json` depuis `paths.content` (remplace les
-		/// modèles). Fichier absent : aucun modèle, pas d'erreur (cité dans \p outWarning).
+		/// Arrivées d'un texte instance_entries.json (schema_version 1, GÉNÉRÉ par
+		/// tools/world_gen) : chaque entrée { template, x, y, z, yaw_deg } fixe l'arrivée du
+		/// modèle de même identifiant dont la carte vaut "world". Entrée sans modèle : citée
+		/// dans \p outWarning. \return false si JSON invalide ou version inattendue.
+		bool AddEntriesFromText(std::string_view json, std::string& outError, std::string& outWarning);
+		/// Charge `world/instances/instance_templates.json` depuis `paths.content` (remplace les
+		/// modèles), puis `world/<world>/instance_entries.json` de chaque carte de modèle.
+		/// Fichier absent : aucun modèle (ou aucune arrivée), pas d'erreur (cité dans
+		/// \p outWarning). Un modèle resté sans arrivée est cité dans \p outWarning.
 		bool LoadTemplates(const engine::core::Config& config, std::string& outError, std::string& outWarning);
 
 		const InstanceTemplate* FindTemplate(std::string_view id) const;
 		size_t TemplateCount() const { return m_templates.size(); }
+		/// Modèle d'indice \p i (\pre i < TemplateCount()).
+		const InstanceTemplate& TemplateAt(size_t i) const { return m_templates[i]; }
 
 		/// Un joueur entre : rejoint l'exemplaire vivant de \p groupKey pour \p templateId, ou
-		/// en démarre un. Un joueur déjà inscrit ailleurs en est d'abord retiré.
+		/// en démarre un (modèle sans arrivée : UnknownTemplate). Un joueur déjà inscrit ailleurs en est d'abord retiré.
 		InstanceEnterResult Enter(std::string_view templateId, uint64_t groupKey, uint64_t characterId, uint64_t nowMs);
 		/// Un joueur sort (porte de sortie, déconnexion, renvoi) : l'exemplaire vide commence
 		/// son compte à rebours de kEmptyLifetimeMs. Sans effet si le joueur n'y est pas.

@@ -31,6 +31,7 @@ namespace engine::server
 			t.entryY = c.GetDouble(b + "entry.y", 0.0);
 			t.entryZ = c.GetDouble(b + "entry.z", 0.0);
 			t.entryYawDeg = static_cast<float>(c.GetDouble(b + "entry.yaw_deg", 0.0));
+			t.hasEntry = c.Has(b + "entry.x") && c.Has(b + "entry.z") && std::isfinite(t.entryX) && std::isfinite(t.entryZ);
 			t.successEvent = c.GetString(b + "success_event", "");
 			for (int f = 0; f < 64; ++f)
 			{
@@ -80,11 +81,40 @@ namespace engine::server
 		return true;
 	}
 
+	bool InstanceDirectory::AddEntriesFromText(std::string_view json, std::string& outError, std::string& outWarning)
+	{
+		engine::core::Config c;
+		if (!c.LoadFromString(json)) { outError = "instance_entries: JSON invalide"; return false; }
+		if (c.GetInt("schema_version", 0) != 1) { outError = "instance_entries: schema_version 1 attendu"; return false; }
+		const std::string world = c.GetString("world", "");
+		for (int i = 0; i < 4096; ++i)
+		{
+			const std::string b = std::format("entries[{}].", i);
+			if (!c.Has(b + "template")) break;
+			const std::string id = c.GetString(b + "template", "");
+			const double x = c.GetDouble(b + "x", NAN), z = c.GetDouble(b + "z", NAN);
+			auto it = std::find_if(m_templates.begin(), m_templates.end(),
+				[&](const InstanceTemplate& t) { return t.id == id && t.world == world; });
+			if (it == m_templates.end())
+			{
+				outWarning += std::format("instance_entries: arrivée '{}' sans modèle de la carte '{}' ; ", id, world);
+				continue;
+			}
+			if (!std::isfinite(x) || !std::isfinite(z)) continue;
+			it->entryX = x;
+			it->entryY = c.GetDouble(b + "y", 0.0);
+			it->entryZ = z;
+			it->entryYawDeg = static_cast<float>(c.GetDouble(b + "yaw_deg", 0.0));
+			it->hasEntry = true;
+		}
+		return true;
+	}
+
 	bool InstanceDirectory::LoadTemplates(const engine::core::Config& config, std::string& outError, std::string& outWarning)
 	{
 		m_templates.clear();
 		outWarning.clear();
-		const std::string rel = "world/instances/templates.json";
+		const std::string rel = "world/instances/instance_templates.json";
 		const std::string text = engine::platform::FileSystem::ReadAllTextContent(config, rel);
 		if (text.empty())
 		{
@@ -97,6 +127,28 @@ namespace engine::server
 			outError += " (" + rel + ")";
 			return false;
 		}
+		// Arrivées générées, une fois par carte de modèle.
+		std::vector<std::string> worlds;
+		for (const InstanceTemplate& t : m_templates)
+			if (std::find(worlds.begin(), worlds.end(), t.world) == worlds.end()) worlds.push_back(t.world);
+		for (const std::string& world : worlds)
+		{
+			const std::string entriesRel = "world/" + world + "/instance_entries.json";
+			const std::string entries = engine::platform::FileSystem::ReadAllTextContent(config, entriesRel);
+			if (entries.empty())
+			{
+				outWarning += "instances: " + entriesRel + " absent (lancer tools/world_gen --world " + world + ") ; ";
+				continue;
+			}
+			if (!AddEntriesFromText(entries, outError, outWarning))
+			{
+				m_templates.clear();
+				outError += " (" + entriesRel + ")";
+				return false;
+			}
+		}
+		for (const InstanceTemplate& t : m_templates)
+			if (!t.hasEntry) outWarning += "instances: modèle '" + t.id + "' sans arrivée (inactif) ; ";
 		return true;
 	}
 
@@ -123,7 +175,7 @@ namespace engine::server
 	{
 		InstanceEnterResult r;
 		const InstanceTemplate* t = FindTemplate(templateId);
-		if (t == nullptr) { r.outcome = InstanceEnterOutcome::UnknownTemplate; return r; }
+		if (t == nullptr || !t->hasEntry) { r.outcome = InstanceEnterOutcome::UnknownTemplate; return r; }
 
 		// Exemplaire vivant du groupe pour ce modèle (au plus un).
 		InstanceInfo* inst = nullptr;

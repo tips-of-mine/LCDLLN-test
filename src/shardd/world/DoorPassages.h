@@ -15,6 +15,11 @@
 //   - min_group : taille de groupe minimale (porte E : raid, au moins 3 membres) ;
 //   - un joueur mort ne passe pas ; les sorties (intérieur -> palier) n'ont aucune condition.
 //
+// Cartes instanciées (v1.0.146) : un passage `to_instance` envoie le joueur dans l'exemplaire
+// de son groupe (src/shardd/world/InstanceDirectory.h) au lieu du point d'arrivée, qui devient
+// le point de retour devant la porte ; un passage `instance_exit` (carte du modèle) l'en fait
+// sortir. Le module ne fait que les lire : ServerApp applique.
+//
 // Déclenchement : comme les portails entre cartes (PortalNetwork) — rayon, arrivée hors du
 // rayon du passage retour, réarmement après 5 s hors de tout rayon. Un refus n'est
 // signalé qu'une fois par entrée dans le rayon (pas de message à chaque Input).
@@ -49,6 +54,12 @@ namespace engine::server
 		std::vector<std::string> requiredQuests; ///< quêtes exigées (acceptée, prête ou terminée)
 		uint32_t minGroup = 0;             ///< taille de groupe minimale (0 ou 1 = seul admis)
 		std::string deniedMessage;         ///< message système en cas de refus (vide = aucun)
+		/// v1.0.146 — modèle de carte instanciée (world/instances/instance_templates.json) : le joueur
+		/// rejoint l'exemplaire de son groupe ; to_* = retour devant la porte (fin, sortie).
+		std::string toInstance;
+		/// v1.0.146 — sortie d'un exemplaire (carte d'un modèle) : renvoi au point de retour
+		/// mémorisé à l'entrée (to_* sert de repli hors exemplaire).
+		bool instanceExit = false;
 	};
 
 	/// État de passage d'UN joueur (porté par la connexion côté shard).

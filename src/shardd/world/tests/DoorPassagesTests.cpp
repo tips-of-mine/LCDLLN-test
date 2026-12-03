@@ -98,6 +98,24 @@ int main()
 	Check(net.Update(again, CellMap::Royaumes, NAN, 0.0, true, 30, allowed).outcome == DoorPassageOutcome::None,
 		"position invalide ignoree");
 
+	// v1.0.146 — cartes instanciées : porte E vers le modèle « salle_echos », sortie de
+	// l'exemplaire sur la carte des Intérieurs.
+	{
+		DoorPassages inst;
+		Check(inst.AddFromText(R"({ "schema_version": 1, "world": "royaumes", "passage_count": 1, "passages": [
+		  { "id": "oracle_e_entree", "x": 140, "y": 22, "z": 0, "radius_m": 2.5, "to_x": 150, "to_y": 22, "to_z": 0,
+		    "requires_quests": ["oracle_appel"], "min_group": 3, "to_instance": "salle_echos" } ] })", err), "instance : chargement");
+		Check(inst.AddFromText(R"({ "schema_version": 1, "world": "interieurs", "passage_count": 1, "passages": [
+		  { "id": "salle_echos_sortie", "x": 21.9, "y": 300, "z": 0, "radius_m": 2.0, "to_x": 15, "to_y": 300, "to_z": 0,
+		    "instance_exit": true } ] })", err), "instance : carte des Interieurs");
+		const DoorPassage* in = inst.Find(CellMap::Royaumes, "oracle_e_entree");
+		const DoorPassage* out = inst.Find(CellMap::Interieurs, "salle_echos_sortie");
+		Check(in && in->toInstance == "salle_echos" && !in->instanceExit, "instance : porte vers le modele");
+		Check(out && out->instanceExit && out->toInstance.empty(), "instance : sortie de l'exemplaire");
+		Check(net.Find(CellMap::Royaumes, "oracle_so_entree") && net.Find(CellMap::Royaumes, "oracle_so_entree")->toInstance.empty()
+			&& !net.Find(CellMap::Royaumes, "oracle_so_entree")->instanceExit, "passage ordinaire : ni modele ni sortie");
+	}
+
 	if (g_fail == 0) std::printf("door_passages_tests: OK\n");
 	return g_fail == 0 ? 0 : 1;
 }

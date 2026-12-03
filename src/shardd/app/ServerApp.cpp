@@ -1140,6 +1140,7 @@ namespace engine::server
 		TickActiveCasts();
 		TickAuras();
 		TickLava();
+		TickInstances(); // v1.0.146 — cartes instanciées (issues, renvois, destructions)
 		TickBoats(); // v1.0.125 — bateaux et passagers
 		// Anniversaires SP3 (2026-07-18) — buffs de gâteau (entretien 1 Hz) +
 		// purge de minuit UTC des gâteaux expirés.

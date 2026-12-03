@@ -2236,7 +2236,7 @@ namespace tools::world_gen
 			std::vector<const PassageDef*> passages;
 			for (const World* w : cells)
 				for (const PassageDef& p : w->passages) passages.push_back(&p);
-			std::string j = "{\n  \"_comment\": \"GENERE par tools/world_gen — passages conditionnels de la carte '" + wid + "' (positions GLOBALES) : un joueur vivant dans radius_m est replace en (to_x, to_y, to_z) si chaque quete de requires_quests est acceptee, prete a rendre ou terminee et si son groupe compte au moins min_group membres (docs/world/LORE_BD.md, Camp de l'Oracle).\",\n";
+			std::string j = "{\n  \"_comment\": \"GENERE par tools/world_gen — passages conditionnels de la carte '" + wid + "' (positions GLOBALES) : un joueur vivant dans radius_m est replace en (to_x, to_y, to_z) si chaque quete de requires_quests est acceptee, prete a rendre ou terminee et si son groupe compte au moins min_group membres ; to_instance (v1.0.146) : le joueur rejoint l'exemplaire de son groupe de ce modele de carte instanciee, to_* = retour devant la porte (docs/world/LORE_BD.md, Camp de l'Oracle).\",\n";
 			j += "  \"schema_version\": 1,\n  \"world\": " + Q(wid) + ",\n  \"passage_count\": " + std::to_string(passages.size()) + ",\n  \"passages\": [\n";
 			for (size_t k = 0; k < passages.size(); ++k)
 			{
@@ -2250,10 +2250,32 @@ namespace tools::world_gen
 					", \"to_x\": " + Num(p.destination.x) + ", \"to_y\": " + Num(p.destY) + ", \"to_z\": " + Num(p.destination.z) +
 					", \"to_yaw_deg\": " + Num(p.destYawDeg) +
 					", \"requires_quests\": " + quests + ", \"min_group\": " + std::to_string(p.minGroup) +
-					", \"denied_message\": " + Q(p.deniedMessage) + " }" + (k + 1 < passages.size() ? ",\n" : "\n");
+					", \"denied_message\": " + Q(p.deniedMessage) +
+					(p.toInstance.empty() ? std::string() : ", \"to_instance\": " + Q(p.toInstance)) +
+					(p.instanceExit ? std::string(", \"instance_exit\": true") : std::string()) +
+					" }" + (k + 1 < passages.size() ? ",\n" : "\n");
 			}
 			j += "  ]\n}\n";
 			if (!WriteFile(g.outputRoot, g.report, dir + "passages.json", j, err)) return false;
+		}
+
+		// ---- instance_entries.json (v1.0.146) : arrivée de chaque modèle de carte instanciée
+		//      (carte « interieurs »), lue par le shard avec world/instances/instance_templates.json
+		//      (src/shardd/world/InstanceDirectory.h). Toujours écrit (liste vide sinon).
+		{
+			std::vector<const InstanceEntryDef*> entries;
+			for (const World* w : cells)
+				for (const InstanceEntryDef& e : w->instanceEntries) entries.push_back(&e);
+			std::string j = "{\n  \"_comment\": \"GENERE par tools/world_gen — arrivee de chaque modele de carte instanciee de la carte '" + wid + "' (positions GLOBALES ; regles dans world/instances/instance_templates.json).\",\n";
+			j += "  \"schema_version\": 1,\n  \"world\": " + Q(wid) + ",\n  \"entries\": [\n";
+			for (size_t k = 0; k < entries.size(); ++k)
+			{
+				const InstanceEntryDef& e = *entries[k];
+				j += "    { \"template\": " + Q(e.templateId) + ", \"x\": " + Num(e.position.x) + ", \"y\": " + Num(e.y) +
+					", \"z\": " + Num(e.position.z) + ", \"yaw_deg\": " + Num(e.yawDeg) + " }" + (k + 1 < entries.size() ? ",\n" : "\n");
+			}
+			j += "  ]\n}\n";
+			if (!WriteFile(g.outputRoot, g.report, dir + "instance_entries.json", j, err)) return false;
 		}
 
 		// ---- quest_poi.json (positions GLOBALES) : POI historiques translatés sur la

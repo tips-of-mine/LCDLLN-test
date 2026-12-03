@@ -55,6 +55,7 @@ namespace tools::world_gen
 			if (c.kind == "forteresse") return 10;
 			if (c.kind == "village") return 10;
 			if (c.layout == "oracle") return 20; // v1.0.136 : foule des pèlerins de l'Oracle
+			if (c.layout == "salle_echos") return 0; // v1.0.146 : salle de raid instanciée, sans habitants
 			if (c.kind == "camp") return 6;
 			return 5;
 		}
@@ -699,11 +700,12 @@ namespace tools::world_gen
 			++roadIdx;
 		}
 
-		// ---- Créatures par biome (treillis GLOBAL jitterisé de 380 m).
+		// ---- Créatures par biome (treillis GLOBAL jitterisé de 380 m). Aucune aux
+		//      Intérieurs (v1.0.146) : seuls les spawners posés par les salles.
 		const double cell = 380.0;
 		const int gi0 = static_cast<int>(std::floor(w.terrainOriginX / cell)) - 1;
 		const int gj0 = static_cast<int>(std::floor(w.terrainOriginZ / cell)) - 1;
-		const int nC = static_cast<int>(w.terrainSizeM / cell) + 3;
+		const int nC = IsInteriorMap(w.master) ? 0 : static_cast<int>(w.terrainSizeM / cell) + 3;
 		for (int jj = 0; jj < nC; ++jj)
 			for (int ii = 0; ii < nC; ++ii)
 			{

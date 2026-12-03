@@ -504,7 +504,13 @@ namespace tools::world_gen
 		}
 		bool anyStart = false;
 		for (const World* w : cells) anyStart = anyStart || !w->starts.empty();
-		if (!anyStart && opt.cells.empty()) { err = "aucun point de depart genere"; return false; }
+		// v1.0.146 : la carte instanciée « interieurs » n'a aucun départ (on n'y entre que par
+		// une porte à condition) ; toute autre carte en exige au moins un.
+		if (!anyStart && opt.cells.empty() && g.master.cellMap != engine::world::cells::CellMap::Interieurs)
+		{
+			err = "aucun point de depart genere";
+			return false;
+		}
 
 		if (!opt.dryRun)
 		{

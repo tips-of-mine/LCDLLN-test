@@ -165,7 +165,8 @@ namespace engine::server
 
 	void ServerApp::MaybeApplyDoorPassage(ConnectedClient& client)
 	{
-		if (!m_cellWorld || m_doorPassages.Count() == 0u || !engine::world::cells::IsCellZoneId(client.zoneId))
+		if (!m_cellWorld || m_doorPassages.Count() == 0u
+			|| (!engine::world::cells::IsCellZoneId(client.zoneId) && client.instanceId == 0))
 		{
 			return;
 		}
@@ -198,6 +199,19 @@ namespace engine::server
 			LOG_INFO(Net, "[ServerApp] Passage '{}' refuse (client_id={}, groupe={})", p.id, client.clientId, groupSize);
 			if (!p.deniedMessage.empty())
 				SendChatSystemNotice(client, p.deniedMessage);
+			return;
+		}
+		// v1.0.146 — cartes instanciées : entrée dans l'exemplaire du groupe, ou sortie.
+		if (!p.toInstance.empty())
+		{
+			EnterInstanceThroughPassage(client, p);
+			return;
+		}
+		if (p.instanceExit && client.instanceId != 0)
+		{
+			LOG_INFO(Net, "[ServerApp] Sortie d'exemplaire '{}' (client_id={}, exemplaire={})", p.id, client.clientId,
+				client.instanceId);
+			ReturnFromInstance(client, "instance_exit");
 			return;
 		}
 		if (!IsInsideGeneratedWorld(static_cast<float>(p.toX), static_cast<float>(p.toZ), ClientCellMap(client)))
@@ -312,6 +326,8 @@ namespace engine::server
 			}
 		}
 		const uint32_t previousZoneId = client.zoneId;
+		// v1.0.146 — quitter un exemplaire (sortie, renvoi, téléport MJ) : l'annuaire le sait.
+		DetachFromInstance(client);
 		client.zoneId = cells::CellZoneId(cells::CellFromPosition(x, z), map);
 		m_shardPresence.UpdateZone(client.accountId != 0 ? client.accountId
 			: static_cast<uint64_t>(client.persistenceCharacterKey), client.zoneId);
@@ -462,7 +478,8 @@ namespace engine::server
 		}
 		LOG_INFO(Net, "[ServerApp] Passages conditionnels : {} charge(s){}{}", m_doorPassages.Count(),
 			passageWarning.empty() ? "" : " — ", passageWarning);
-		return true;
+		// v1.0.146 — cartes instanciées (modèles + arrivées générées), avant les spawners.
+		return InitInstances();
 	}
 
 	void ServerApp::ApplyLoadShedding(bool active)
@@ -582,6 +599,9 @@ namespace engine::server
 
 	engine::world::cells::CellMap ServerApp::ClientCellMap(const ConnectedClient& client)
 	{
+		// v1.0.146 : un exemplaire a la géométrie de la carte de son modèle.
+		if (client.instanceId != 0)
+			return client.instanceMap;
 		return engine::world::cells::CellMapOfZoneOr(client.zoneId);
 	}
 

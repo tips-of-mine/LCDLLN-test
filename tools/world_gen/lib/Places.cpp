@@ -131,6 +131,7 @@ namespace tools::world_gen
 	void BuildPlaces(World& w)
 	{
 		const WorldMaster& m = w.master;
+		if (IsInteriorMap(m)) return; // v1.0.146 : salles d'instance seules
 		const double sea = m.scale.seaLevelM;
 		const char code = LoreCode(m, w.cell.n, w.cell.e);
 		// Mine au fond d'une crevasse (v1.0.72, reliefs du master) : posée AVANT les

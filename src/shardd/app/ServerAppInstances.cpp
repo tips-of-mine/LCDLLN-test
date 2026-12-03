@@ -1,0 +1,403 @@
+// v1.0.146 — cartes instanciées (quêtes et raids) : application par le shard des règles de
+// src/shardd/world/InstanceDirectory.h (décisions du propriétaire du 02/12/2026).
+//
+//   - une porte `to_instance` (world/<monde>/passages.json) envoie le joueur dans
+//     l'exemplaire de SON groupe (joueur seul : le sien) ; le point d'arrivée de la porte
+//     devient son point de retour ;
+//   - l'exemplaire est une zone serveur à part (InstanceDirectory::ZoneIdOf) : grille
+//     d'intérêt propre, donc deux groupes ne se voient jamais ; le client, lui, charge la
+//     carte du modèle (ZoneChange = cellule du modèle sur la carte des Intérieurs) ;
+//   - les mobs de l'exemplaire sont recopiés des spawners du modèle, sans réapparition ;
+//     leur mort est signalée à l'annuaire (« kill:<archétype> » : succès de la salle des
+//     Échos quand le Gardien 170 tombe) ;
+//   - issue fixée : annonce, renvoi devant la porte 15 s plus tard ; exemplaire vide :
+//     détruit au bout de 10 min ; déconnexion : retour dans l'exemplaire à la reconnexion
+//     s'il vit encore, sinon devant la porte (la sauvegarde porte toujours la porte).
+
+#include "src/shardd/app/ServerAppInternal.h"
+
+namespace engine::server
+{
+	using namespace engine::server::sa_detail;
+
+	namespace
+	{
+		/// Portée (m) entre un spawner de la carte des modèles et l'arrivée de son modèle.
+		constexpr double kInstanceSpawnerReachM = 600.0;
+		/// Délai (ms) avant de retirer le corps d'un mob d'exemplaire.
+		constexpr uint64_t kInstanceCorpseMs = 30'000u;
+
+		std::string OutcomeLabel(InstanceOutcome outcome)
+		{
+			return outcome == InstanceOutcome::Succeeded ? "reussite" : (outcome == InstanceOutcome::Failed ? "echec" : "en cours");
+		}
+	}
+
+	bool ServerApp::InitInstances()
+	{
+		std::string error;
+		std::string warning;
+		if (!m_instances.LoadTemplates(m_config, error, warning))
+		{
+			LOG_ERROR(Net, "[ServerApp] Cartes instanciees : {}", error);
+			return false;
+		}
+		size_t usable = 0;
+		for (size_t i = 0; i < m_instances.TemplateCount(); ++i)
+		{
+			const InstanceTemplate& t = m_instances.TemplateAt(i);
+			const std::optional<engine::world::cells::CellMap> map = engine::world::cells::CellMapFromWorldId(t.world);
+			if (!t.hasEntry || !map
+				|| !IsInsideGeneratedWorld(static_cast<float>(t.entryX), static_cast<float>(t.entryZ), *map))
+			{
+				LOG_WARN(Net, "[ServerApp] Modele d'instance '{}' (carte '{}') : arrivee absente ou hors des cellules generees (inactif)",
+					t.id, t.world);
+				continue;
+			}
+			++usable;
+		}
+		LOG_INFO(Net, "[ServerApp] Cartes instanciees : {} modele(s), {} utilisable(s){}{}", m_instances.TemplateCount(), usable,
+			warning.empty() ? "" : " — ", warning);
+		return true;
+	}
+
+	bool ServerApp::TakeInstanceTemplateSpawner(const SpawnerDefinition& definition)
+	{
+		namespace cells = engine::world::cells;
+		const std::optional<cells::CellMap> map = cells::CellMapOfZoneId(definition.zoneId);
+		if (!map || *map != cells::CellMap::Interieurs)
+			return false;
+		// Modèle de la même carte dont l'arrivée est la plus proche.
+		const InstanceTemplate* best = nullptr;
+		double bestDist = kInstanceSpawnerReachM;
+		for (size_t i = 0; i < m_instances.TemplateCount(); ++i)
+		{
+			const InstanceTemplate& t = m_instances.TemplateAt(i);
+			if (!t.hasEntry || cells::CellMapFromWorldId(t.world) != map)
+				continue;
+			const double d = std::hypot(definition.positionMetersX - t.entryX, definition.positionMetersZ - t.entryZ);
+			if (d <= bestDist)
+			{
+				bestDist = d;
+				best = &t;
+			}
+		}
+		if (best == nullptr)
+		{
+			LOG_WARN(Net, "[ServerApp] Spawner '{}' de la carte des Interieurs sans modele d'instance proche (ignore)",
+				definition.spawnerId);
+			return true; // jamais posé dans la carte des modèles
+		}
+		m_instanceSpawners.push_back({ best->id, definition });
+		return true;
+	}
+
+	void ServerApp::EnterInstanceThroughPassage(ConnectedClient& client, const DoorPassage& passage)
+	{
+		const InstanceTemplate* tpl = m_instances.FindTemplate(passage.toInstance);
+		if (tpl == nullptr || !tpl->hasEntry || client.persistenceCharacterKey == 0)
+		{
+			LOG_WARN(Net, "[ServerApp] Passage '{}' : modele d'instance '{}' inconnu ou inactif (client_id={})",
+				passage.id, passage.toInstance, client.clientId);
+			SendChatSystemNotice(client, "Le passage est scellé pour l'instant.");
+			return;
+		}
+		const std::optional<engine::world::cells::CellMap> tplMap = engine::world::cells::CellMapFromWorldId(tpl->world);
+		if (!tplMap || !IsInsideGeneratedWorld(static_cast<float>(tpl->entryX), static_cast<float>(tpl->entryZ), *tplMap))
+		{
+			LOG_WARN(Net, "[ServerApp] Modele '{}' : carte '{}' non generee (passage '{}' refuse)", tpl->id, tpl->world, passage.id);
+			SendChatSystemNotice(client, "Le passage est scellé pour l'instant.");
+			return;
+		}
+		// Clé d'exemplaire : le groupe (un membre qui rejoint plus tard rejoint l'exemplaire),
+		// sinon le personnage seul (décision I1 a).
+		const Party* party = m_partySystem.FindPartyByMember(client.clientId);
+		const uint64_t groupKey = party != nullptr ? InstanceDirectory::KeyForParty(party->partyId)
+			: InstanceDirectory::KeyForSolo(client.persistenceCharacterKey);
+		const uint64_t nowMs = NowMonotonicMs();
+		const InstanceEnterResult r = m_instances.Enter(tpl->id, groupKey, client.persistenceCharacterKey, nowMs);
+		if (r.outcome != InstanceEnterOutcome::Admitted)
+		{
+			const char* notice = r.outcome == InstanceEnterOutcome::Full ? "Votre groupe est déjà au complet de l'autre côté."
+				: (r.outcome == InstanceEnterOutcome::Closing ? "L'épreuve de votre groupe s'achève : attendez son retour."
+				: "Le passage est scellé pour l'instant.");
+			LOG_INFO(Net, "[ServerApp] Entree d'instance refusee (client_id={}, modele={}, issue={})", client.clientId, tpl->id,
+				static_cast<int>(r.outcome));
+			SendChatSystemNotice(client, notice);
+			return;
+		}
+		if (r.created)
+			SpawnInstanceMobs(r.instanceId, tpl->id);
+		// Point de retour : l'arrivée de la porte, sur la carte de la porte.
+		const engine::world::cells::CellMap returnMap = passage.map;
+		const float rx = static_cast<float>(passage.toX), ry = static_cast<float>(passage.toY), rz = static_cast<float>(passage.toZ);
+		if (!PlaceClientInInstance(client, r.instanceId, *tpl, static_cast<float>(tpl->entryX), static_cast<float>(tpl->entryY),
+				static_cast<float>(tpl->entryZ), "instance_enter"))
+		{
+			m_instances.Leave(r.instanceId, client.persistenceCharacterKey, nowMs);
+			SendChatSystemNotice(client, "Le passage est scellé pour l'instant.");
+			return;
+		}
+		client.instanceReturnMap = returnMap;
+		client.instanceReturnX = rx;
+		client.instanceReturnY = ry;
+		client.instanceReturnZ = rz;
+		SaveConnectedClient(client, "instance_enter"); // sauvegarde = devant la porte
+		if (r.created)
+			SendChatSystemNotice(client, "Vous entrez dans " + tpl->name + ".");
+	}
+
+	bool ServerApp::PlaceClientInInstance(ConnectedClient& client, uint32_t instanceId, const InstanceTemplate& tpl,
+		float x, float y, float z, const char* reason)
+	{
+		namespace cells = engine::world::cells;
+		const std::optional<cells::CellMap> map = cells::CellMapFromWorldId(tpl.world);
+		if (!map || !std::isfinite(x) || !std::isfinite(z) || !IsInsideGeneratedWorld(x, z, *map))
+			return false;
+		const uint32_t zoneId = InstanceDirectory::ZoneIdOf(instanceId);
+		if (client.hasCell)
+		{
+			if (CellGrid* oldGrid = GetOrCreateZoneGrid(client.zoneId); oldGrid != nullptr)
+				(void)oldGrid->RemoveEntity(client.entityId);
+		}
+		const uint32_t previousZoneId = client.zoneId;
+		client.zoneId = zoneId;
+		client.instanceId = instanceId;
+		client.instanceMap = *map;
+		client.instanceTemplateZoneId = cells::CellZoneId(cells::CellFromPosition(x, z), *map);
+		m_shardPresence.UpdateZone(client.accountId != 0 ? client.accountId
+			: static_cast<uint64_t>(client.persistenceCharacterKey), client.zoneId);
+		client.positionMetersX = x;
+		client.positionMetersY = std::isfinite(y) ? y : client.positionMetersY;
+		client.positionMetersZ = z;
+		client.velocityMetersPerSecondX = 0.0f;
+		client.velocityMetersPerSecondY = 0.0f;
+		client.velocityMetersPerSecondZ = 0.0f;
+		client.hasCell = false;
+		client.currentCell = {};
+		client.interestCells.clear();
+		client.interestEntityIds.clear();
+		client.replicatedEntityIds.clear();
+		// Réapparition de repli (aucun cimetière dans un exemplaire) : l'arrivée du modèle.
+		client.spawnPositionMetersX = static_cast<float>(tpl.entryX);
+		client.spawnPositionMetersY = static_cast<float>(tpl.entryY);
+		client.spawnPositionMetersZ = static_cast<float>(tpl.entryZ);
+		PortalNetwork::Disarm(client.portalTravel);
+		DoorPassages::Disarm(client.doorPassageTravel);
+		LOG_INFO(Net, "[ServerApp] Exemplaire rejoint (client_id={}, raison={}, modele={}, exemplaire={}, zone {} -> {}, pos=({:.1f}, {:.1f}, {:.1f}))",
+			client.clientId, reason, tpl.id, instanceId, previousZoneId, zoneId, x, client.positionMetersY, z);
+		SendMapZoneChange(client); // zone du modèle côté client (SendZoneChange)
+		m_antiCheat.Reset(client.persistenceCharacterKey);
+		SendForcePosition(client, kForcePositionReasonTeleport);
+		client.movement.trustNextHeight = true;
+		UpdateClientInterest(client);
+		ApplyQuestEvent(client, QuestStepType::Enter, "instance:" + tpl.id, 1, "instance_enter");
+		return true;
+	}
+
+	void ServerApp::ReturnFromInstance(ConnectedClient& client, const char* reason)
+	{
+		if (client.instanceId == 0)
+			return;
+		const engine::world::cells::CellMap map = client.instanceReturnMap;
+		const float x = client.instanceReturnX, y = client.instanceReturnY, z = client.instanceReturnZ;
+		if (!TransferToMap(client, map, x, y, z, reason))
+		{
+			// Porte hors des cellules générées (données incohérentes) : départ de la faction.
+			LOG_WARN(Net, "[ServerApp] Retour d'exemplaire impossible (client_id={}, raison={}) : depart par defaut",
+				client.clientId, reason);
+			if (const engine::world::StartLocation* start = m_worldStarts.Resolve(client.raceId); start != nullptr)
+				(void)TransferToMap(client, start->map, static_cast<float>(start->x), static_cast<float>(start->y),
+					static_cast<float>(start->z), reason);
+		}
+	}
+
+	void ServerApp::DetachFromInstance(ConnectedClient& client)
+	{
+		if (client.instanceId == 0)
+			return;
+		m_instances.Leave(client.instanceId, client.persistenceCharacterKey, NowMonotonicMs());
+		client.instanceId = 0;
+		client.instanceTemplateZoneId = 0;
+	}
+
+	void ServerApp::OnInstanceClientDisconnect(ConnectedClient& client)
+	{
+		if (client.instanceId == 0)
+			return;
+		if (const InstanceInfo* inst = m_instances.Find(client.instanceId);
+			inst != nullptr && inst->outcome == InstanceOutcome::Running && client.persistenceCharacterKey != 0)
+		{
+			InstanceRejoin& rj = m_instanceRejoin[client.persistenceCharacterKey];
+			rj.instanceId = inst->instanceId;
+			rj.groupKey = inst->groupKey;
+			rj.templateId = inst->templateId;
+			rj.x = client.positionMetersX;
+			rj.y = client.positionMetersY;
+			rj.z = client.positionMetersZ;
+			rj.returnMap = client.instanceReturnMap;
+			rj.returnX = client.instanceReturnX;
+			rj.returnY = client.instanceReturnY;
+			rj.returnZ = client.instanceReturnZ;
+		}
+		DetachFromInstance(client);
+	}
+
+	void ServerApp::MaybeRejoinInstanceAtLogin(ConnectedClient& client)
+	{
+		const auto it = m_instanceRejoin.find(client.persistenceCharacterKey);
+		if (it == m_instanceRejoin.end())
+			return;
+		const InstanceRejoin rj = it->second;
+		m_instanceRejoin.erase(it);
+		const InstanceInfo* inst = m_instances.Find(rj.instanceId);
+		const InstanceTemplate* tpl = m_instances.FindTemplate(rj.templateId);
+		// Exemplaire mort (10 min sans joueur) ou terminé : le joueur reste devant la porte.
+		if (inst == nullptr || tpl == nullptr || inst->outcome != InstanceOutcome::Running || inst->groupKey != rj.groupKey)
+			return;
+		const InstanceEnterResult r = m_instances.Enter(rj.templateId, rj.groupKey, client.persistenceCharacterKey, NowMonotonicMs());
+		if (r.outcome != InstanceEnterOutcome::Admitted || r.instanceId != rj.instanceId)
+		{
+			if (r.outcome == InstanceEnterOutcome::Admitted)
+				m_instances.Leave(r.instanceId, client.persistenceCharacterKey, NowMonotonicMs());
+			return;
+		}
+		if (!PlaceClientInInstance(client, r.instanceId, *tpl, rj.x, rj.y, rj.z, "instance_rejoin"))
+		{
+			m_instances.Leave(r.instanceId, client.persistenceCharacterKey, NowMonotonicMs());
+			return;
+		}
+		client.instanceReturnMap = rj.returnMap;
+		client.instanceReturnX = rj.returnX;
+		client.instanceReturnY = rj.returnY;
+		client.instanceReturnZ = rj.returnZ;
+	}
+
+	void ServerApp::SpawnInstanceMobs(uint32_t instanceId, const std::string& templateId)
+	{
+		const uint32_t zoneId = InstanceDirectory::ZoneIdOf(instanceId);
+		std::vector<InstanceMob>& mobs = m_instanceMobs[instanceId];
+		for (const InstanceTemplateSpawner& s : m_instanceSpawners)
+		{
+			if (s.templateId != templateId)
+				continue;
+			const SpawnerDefinition& d = s.definition;
+			for (uint32_t k = 0; k < d.count; ++k)
+			{
+				const EntityId id = SpawnGmMob(d.archetypeId, zoneId, d.positionMetersX, d.positionMetersY, d.positionMetersZ);
+				if (id == 0)
+					continue;
+				// Mob d'exemplaire : pas un mob de MJ (récompenses normales, laisse du spawner).
+				m_gmMobIds.erase(std::remove(m_gmMobIds.begin(), m_gmMobIds.end(), id), m_gmMobIds.end());
+				if (MobEntity* mob = FindMobByEntityId(id); mob != nullptr)
+				{
+					mob->gmSpawned = false;
+					mob->leashDistanceMeters = d.leashDistanceMeters;
+				}
+				mobs.push_back({ id, d.archetypeId, false, 0 });
+			}
+		}
+		LOG_INFO(Net, "[ServerApp] Exemplaire {} ({}) : {} mob(s) poses", instanceId, templateId, mobs.size());
+	}
+
+	void ServerApp::DestroyInstanceContent(uint32_t instanceId)
+	{
+		if (const auto it = m_instanceMobs.find(instanceId); it != m_instanceMobs.end())
+		{
+			for (const InstanceMob& m : it->second)
+			{
+				PurgeThreatForEntity(m.entityId);
+				if (const MobEntity* mob = FindMobByEntityId(m.entityId); mob != nullptr)
+				{
+					if (CellGrid* grid = GetOrCreateZoneGrid(mob->zoneId); grid != nullptr)
+						(void)grid->RemoveEntity(m.entityId);
+				}
+				const EntityId id = m.entityId;
+				m_mobs.erase(std::remove_if(m_mobs.begin(), m_mobs.end(), [id](const MobEntity& e) { return e.entityId == id; }),
+					m_mobs.end());
+			}
+			m_instanceMobs.erase(it);
+		}
+		m_zoneGrids.erase(InstanceDirectory::ZoneIdOf(instanceId));
+		for (auto it = m_instanceRejoin.begin(); it != m_instanceRejoin.end();)
+			it = it->second.instanceId == instanceId ? m_instanceRejoin.erase(it) : std::next(it);
+	}
+
+	void ServerApp::TickInstances()
+	{
+		if (m_instances.LiveCount() == 0u && m_instanceMobs.empty())
+			return;
+		const uint64_t nowMs = NowMonotonicMs();
+		// Morts des mobs d'exemplaire (tous chemins : coup, sort, DoT orphelin).
+		for (auto& [instanceId, mobs] : m_instanceMobs)
+		{
+			for (size_t i = 0; i < mobs.size();)
+			{
+				InstanceMob& m = mobs[i];
+				MobEntity* mob = FindMobByEntityId(m.entityId);
+				if (mob == nullptr)
+				{
+					mobs.erase(mobs.begin() + static_cast<std::ptrdiff_t>(i));
+					continue;
+				}
+				if ((mob->stateFlags & kEntityStateDead) != 0u && !m.reported)
+				{
+					m.reported = true;
+					m.deadSinceMs = nowMs;
+					m_instances.ReportEvent(instanceId, "kill:" + std::to_string(m.archetypeId), nowMs);
+				}
+				if (m.reported && nowMs - m.deadSinceMs >= kInstanceCorpseMs)
+				{
+					const EntityId id = m.entityId;
+					PurgeThreatForEntity(id);
+					if (CellGrid* grid = GetOrCreateZoneGrid(mob->zoneId); grid != nullptr)
+						(void)grid->RemoveEntity(id);
+					m_mobs.erase(std::remove_if(m_mobs.begin(), m_mobs.end(), [id](const MobEntity& e) { return e.entityId == id; }),
+						m_mobs.end());
+					mobs.erase(mobs.begin() + static_cast<std::ptrdiff_t>(i));
+					continue;
+				}
+				++i;
+			}
+		}
+
+		const InstanceTickResult result = m_instances.Tick(nowMs);
+		auto clientOf = [this](uint64_t characterKey) -> ConnectedClient* {
+			for (ConnectedClient& c : m_clients)
+				if (c.persistenceCharacterKey == characterKey)
+					return &c;
+			return nullptr;
+		};
+		for (const InstanceTickResult::Decided& d : result.decided)
+		{
+			const InstanceInfo* inst = m_instances.Find(d.instanceId);
+			LOG_INFO(Net, "[ServerApp] Exemplaire {} : {} ({})", d.instanceId, OutcomeLabel(d.outcome), d.reason);
+			if (inst == nullptr)
+				continue;
+			const std::string notice = d.outcome == InstanceOutcome::Succeeded
+				? "Épreuve réussie ! Retour devant la porte dans 15 secondes."
+				: "Épreuve manquée… Retour devant la porte dans 15 secondes.";
+			for (const uint64_t key : inst->players)
+				if (ConnectedClient* c = clientOf(key); c != nullptr)
+					SendChatSystemNotice(*c, notice);
+			// Exemplaire terminé : plus de retour possible à la reconnexion.
+			for (auto it = m_instanceRejoin.begin(); it != m_instanceRejoin.end();)
+				it = it->second.instanceId == d.instanceId ? m_instanceRejoin.erase(it) : std::next(it);
+		}
+		for (const InstanceTickResult::Eject& e : result.ejects)
+		{
+			for (const uint64_t key : e.players)
+			{
+				ConnectedClient* c = clientOf(key);
+				if (c == nullptr || c->instanceId != e.instanceId)
+					continue;
+				ReturnFromInstance(*c, "instance_close");
+			}
+		}
+		for (const uint32_t id : result.destroyed)
+		{
+			LOG_INFO(Net, "[ServerApp] Exemplaire {} detruit", id);
+			DestroyInstanceContent(id);
+		}
+	}
+}

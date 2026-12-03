@@ -43,6 +43,8 @@ namespace engine::server
 			p.toYawDeg = static_cast<float>(c.GetDouble(b + "to_yaw_deg", 0.0));
 			p.minGroup = static_cast<uint32_t>(std::clamp<int64_t>(c.GetInt(b + "min_group", 0), 0, 40));
 			p.deniedMessage = c.GetString(b + "denied_message", "");
+			p.toInstance = c.GetString(b + "to_instance", "");
+			p.instanceExit = c.GetBool(b + "instance_exit", false);
 			for (int64_t q = 0; q < 16; ++q)
 			{
 				const std::string key = std::format("{}requires_quests[{}]", b, q);

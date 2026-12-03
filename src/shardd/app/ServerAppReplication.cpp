@@ -330,7 +330,12 @@ namespace engine::server
 
 	bool ServerApp::SendZoneChange(const ConnectedClient& receiver, const ZoneChangeMessage& message)
 	{
-		const std::vector<std::byte> packet = EncodeZoneChange(message);
+		// v1.0.146 — dans un exemplaire, le client charge la carte du modèle : il reçoit la
+		// zone cellule du modèle, jamais l'identifiant (serveur) de l'exemplaire.
+		ZoneChangeMessage wire = message;
+		if (receiver.instanceId != 0 && InstanceDirectory::InstanceIdOfZone(message.zoneId) != 0u)
+			wire.zoneId = receiver.instanceTemplateZoneId;
+		const std::vector<std::byte> packet = EncodeZoneChange(wire);
 		if (!SendDatagram(receiver.endpoint, packet))
 		{
 			LOG_WARN(Net, "[ServerApp] ZoneChange send failed (client_id={}, zone_id={})",
@@ -662,7 +667,9 @@ namespace engine::server
 		if (inserted)
 		{
 			// Carte en cellules (Royaumes ou Enfers) : grille couvrant toute la carte.
-			const bool cellWorldMap = engine::world::cells::CellMapFromMapId(mapId).has_value();
+			// v1.0.146 : un exemplaire couvre la carte de son modèle (positions globales).
+			const bool cellWorldMap = engine::world::cells::CellMapFromMapId(mapId).has_value()
+				|| InstanceDirectory::InstanceIdOfZone(mapId) != 0u;
 			const bool ok = cellWorldMap ? it->second.Init(kCellWorldHalfExtentMeters) : it->second.Init();
 			if (!ok)
 			{

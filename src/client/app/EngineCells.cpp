@@ -232,6 +232,7 @@ namespace engine
 		if (!cells::IsCellZoneId(zone))
 			return false;
 		const cells::CellMap map = cells::CellMapOfZoneOr(zone);
+		const cells::CellMap previous = m_activeCellMap;
 		if (map == m_activeCellMap || !SwitchCellMap(map))
 			return false;
 		engine::net::ChatMessage line{};
@@ -239,8 +240,14 @@ namespace engine
 			std::chrono::system_clock::now().time_since_epoch()).count());
 		line.channel = engine::net::ChatChannel::Server;
 		line.sender = "Système";
-		// Message neutre : portail, reconnexion ou téléport MJ.
-		line.text = map == cells::CellMap::Enfers ? "Vous arrivez dans les Enfers." : "Vous revenez dans les Royaumes.";
+		// Message neutre : portail, reconnexion ou téléport MJ. v1.0.146 : carte des
+		// Intérieurs = exemplaire d'une carte instanciée (porte, renvoi en fin d'épreuve).
+		if (map == cells::CellMap::Interieurs)
+			line.text = "Vous franchissez le passage.";
+		else if (previous == cells::CellMap::Interieurs)
+			line.text = "Vous ressortez devant la porte.";
+		else
+			line.text = map == cells::CellMap::Enfers ? "Vous arrivez dans les Enfers." : "Vous revenez dans les Royaumes.";
 		m_chatUi.PushNetworkLine(line);
 		return true;
 	}

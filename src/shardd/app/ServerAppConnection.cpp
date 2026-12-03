@@ -1312,11 +1312,15 @@ namespace engine::server
 			UdpTransport::EndpointToString(endpoint),
 			m_clients.size());
 		(void)SendWelcome(acceptedClient);
+		// v1.0.146 — personnage déconnecté dans un exemplaire encore en cours : il y revient
+		// (ZoneChange + ForcePosition envoyés ici) ; sinon il reste devant la porte.
+		MaybeRejoinInstanceAtLogin(acceptedClient);
 		// Seconde carte (Les Enfers) — le client entre toujours en monde sur le continent
 		// (il ne connaît que la position de characters.spawn_*) : un personnage d'une
 		// autre carte lui est annoncé par un ZoneChange (zone = cellule des Enfers), PUIS
 		// sa position est imposée (ForcePosition) — le client change de carte à ce moment.
-		const bool otherMapAtLogin = m_cellWorld && ClientCellMap(acceptedClient) != engine::world::cells::CellMap::Royaumes;
+		const bool otherMapAtLogin = m_cellWorld && acceptedClient.instanceId == 0
+			&& ClientCellMap(acceptedClient) != engine::world::cells::CellMap::Royaumes;
 		if (otherMapAtLogin)
 		{
 			SendMapZoneChange(acceptedClient);

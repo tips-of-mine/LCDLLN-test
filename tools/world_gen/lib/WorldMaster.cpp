@@ -240,7 +240,12 @@ namespace tools::world_gen
 			// Mise en page dédiée (v1.0.136) : vide (générique) ou « oracle ».
 			d.layout = GetStr(c, "layout");
 			// v1.0.143 : « ville_tour » (Magistrya ; relief `pic` exigé, contrôlé après les reliefs).
-			if (!d.layout.empty() && d.layout != "oracle" && d.layout != "ville_tour") { err = "master: layout inconnu pour '" + d.id + "' : " + d.layout; return false; }
+			// v1.0.146 : « salle_echos » (salle du raid de l'Oracle, carte instanciée « interieurs »).
+			if (!d.layout.empty() && d.layout != "oracle" && d.layout != "ville_tour" && d.layout != "salle_echos")
+			{
+				err = "master: layout inconnu pour '" + d.id + "' : " + d.layout;
+				return false;
+			}
 			// Apparence propre (v1.0.142) : objet optionnel, valeurs fermées (une faute de
 			// frappe dans le lore doit casser la génération, pas passer inaperçue).
 			if (const JsonValue* ap = FindObjectMember(c, "apparence"))

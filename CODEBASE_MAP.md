@@ -2749,7 +2749,10 @@ Petite carte de 9 cellules (carré 3×3 : croix volcanique et 4 coins montagneux
 
 | Fichier | Rôle |
 |---|---|
-| `src/shared/world/WorldCells.{h,cpp}` (`CellMap`, `MapCell`) | Registre des cartes : préfixe `cell_` / `enfers_`, zone ids 1 000 000+ / 2 000 000+, id de carte 999 999 / 999 998, grille ; `CellMapOfZoneId`, `SameMap` faux entre cartes. |
+| `src/shared/world/WorldCells.{h,cpp}` (`CellMap`, `MapCell`) | Registre des cartes : préfixe `cell_` / `enfers_` / `interieurs_` (v1.0.146), zone ids 1 000 000+ / 2 000 000+ / 3 000 000+, id de carte 999 999 / 999 998 / 999 997, grille ; `CellMapOfZoneId`, `SameMap` faux entre cartes. |
 | `src/shardd/world/PortalNetwork.{h,cpp}` | Portails entre cartes (`world/<monde>/portals.json`) : rayon 6 m, arrivée à 8 m de l'apparié, réarmement 5 s hors rayon, mort = pas de passage (pur, `portal_network_tests`). |
+| `src/shardd/world/DoorPassages.{h,cpp}` | Passages conditionnels d'une carte (`world/<monde>/passages.json`, portes de l'Oracle) : quêtes exigées, taille de groupe, refus signalé une fois ; v1.0.146 : `to_instance` (vers l'exemplaire d'un modèle) et `instance_exit` (pur, `door_passages_tests`). |
+| `src/shardd/world/InstanceDirectory.{h,cpp}` | v1.0.146 — cartes instanciées : modèles (`world/instances/instance_templates.json` + arrivées générées `world/<carte>/instance_entries.json`), un exemplaire par groupe, issue (succès, minuterie, rival, boss), renvoi 15 s après, destruction après 10 min vide ; zones 10 000 001+ (pur, `instance_directory_tests`). |
+| `src/shardd/app/ServerAppInstances.cpp` | v1.0.146 — application côté shard : entrée par passage, zone et grille propres à l'exemplaire (le client reçoit la zone du modèle), mobs recopiés des spawners du modèle, événements `kill:<archétype>`, renvois, reconnexion dans l'exemplaire, sauvegarde devant la porte. |
 | `src/shardd/app/ServerApp.cpp` (`MaybeApplyPortal`, `TransferToMap`, `EngageHostileRaces`) | Passage de carte côté shard (ZoneChange puis ForcePosition), entrée en monde aux Enfers, PNJ d'ambiance hostiles à certaines races (`behavior.hostileToRaces`). |
 | `src/client/app/EngineCells.cpp` (`SwitchCellMap`, `FollowServerCellMap`) | Client : une carte résidente à la fois ; bascule complète (tuiles, hauteurs, eau, PNJ, POI, carte du monde) à l'annonce du shard. |

@@ -315,4 +315,84 @@ namespace engine::network
 	std::vector<uint8_t> BuildShardTransferNotificationPacket(const ShardTransferNotificationPayload& p, uint64_t sessionId = 0);
 	/// \return nullopt si tronqué, shard nul ou point de terminaison vide.
 	std::optional<ShardTransferNotificationPayload> ParseShardTransferNotificationPayload(const uint8_t* payload, size_t payloadSize);
+
+	// =====================================================================
+	// Lot 3.4 — groupes tenus par le master.
+	// =====================================================================
+
+	/// Commande de groupe transmise par un shard (action d'un joueur).
+	enum class GroupCommandOp : uint8_t
+	{
+		Invite = 1,      ///< inviter targetName
+		Accept = 2,      ///< accepter l'invitation en attente
+		Decline = 3,     ///< refuser l'invitation en attente
+		Kick = 4,        ///< exclure targetName (chef seulement)
+		Leave = 5,       ///< quitter le groupe
+		SetLootMode = 6, ///< changer le mode de butin (chef seulement)
+	};
+
+	/// kOpcodeShardToMasterGroupCommand.
+	struct GroupCommandPayload
+	{
+		GroupCommandOp op = GroupCommandOp::Invite;
+		uint64_t accountId = 0;
+		uint64_t characterId = 0;   ///< auteur de la commande
+		std::string actorName;      ///< nom affiché de l'auteur
+		std::string targetName;     ///< Invite / Kick
+		uint8_t lootMode = 0;       ///< SetLootMode (WireLootMode)
+	};
+	std::vector<uint8_t> BuildGroupCommandPacket(const GroupCommandPayload& p);
+	/// \return nullopt si tronqué, opération inconnue ou auteur nul.
+	std::optional<GroupCommandPayload> ParseGroupCommandPayload(const uint8_t* payload, size_t payloadSize);
+
+	/// Membre d'un groupe tel que le master le connaît.
+	struct GroupMemberWire
+	{
+		uint64_t characterId = 0;
+		std::string name;
+		uint32_t shardId = 0;  ///< shard où il joue (0 = hors ligne)
+		uint32_t currentHealth = 0, maxHealth = 0, currentMana = 0, maxMana = 0;
+	};
+
+	/// kOpcodeMasterToShardGroupState : état complet d'un groupe, poussé à chaque shard
+	/// qui héberge un membre, plus les personnages qui n'en font plus partie
+	/// (\p removedCharacterIds). groupId 0 : seulement des retraits.
+	struct GroupStatePayload
+	{
+		uint32_t groupId = 0;
+		uint64_t leaderCharacterId = 0;
+		uint8_t lootMode = 0;
+		std::vector<GroupMemberWire> members;
+		std::vector<uint64_t> removedCharacterIds;
+	};
+	std::vector<uint8_t> BuildGroupStatePacket(const GroupStatePayload& p);
+	/// \return nullopt si tronqué ou plus de 64 entrées.
+	std::optional<GroupStatePayload> ParseGroupStatePayload(const uint8_t* payload, size_t payloadSize);
+
+	/// Nature d'un avis de groupe destiné à un joueur.
+	enum class GroupNoticeKind : uint8_t
+	{
+		InviteFrom = 1, ///< \p text = nom de l'inviteur (PartyInviteNotify côté client)
+		Info = 2,       ///< message système (refus, joueur introuvable…)
+	};
+
+	/// kOpcodeMasterToShardGroupNotice.
+	struct GroupNoticePayload
+	{
+		uint64_t characterId = 0;
+		GroupNoticeKind kind = GroupNoticeKind::Info;
+		std::string text;
+	};
+	std::vector<uint8_t> BuildGroupNoticePacket(const GroupNoticePayload& p);
+	std::optional<GroupNoticePayload> ParseGroupNoticePayload(const uint8_t* payload, size_t payloadSize);
+
+	/// kOpcodeShardToMasterGroupStats : vie et mana des membres de groupe présents sur le
+	/// shard (≈ 1 Hz). Réutilise GroupMemberWire (nom et shard ignorés).
+	struct GroupStatsPayload
+	{
+		std::vector<GroupMemberWire> entries;
+	};
+	std::vector<uint8_t> BuildGroupStatsPacket(const GroupStatsPayload& p);
+	/// \return nullopt si tronqué ou plus de 512 entrées.
+	std::optional<GroupStatsPayload> ParseGroupStatsPayload(const uint8_t* payload, size_t payloadSize);
 }

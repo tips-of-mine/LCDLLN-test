@@ -578,4 +578,53 @@ namespace engine::server
 		m.currentMana   = currentMana;
 		m.maxMana       = maxMana;
 	}
+
+	void PartySystem::SetMirrorParty(uint32_t partyId, uint32_t leaderId, LootMode mode,
+	                                 std::vector<PartyMember> locals, std::vector<PartyMember> remotes)
+	{
+		// Joueurs locaux encore rattachés à un autre groupe : retirés de celui-ci.
+		for (const PartyMember& l : locals)
+		{
+			const auto it = m_clientPartyMap.find(l.clientId);
+			if (it == m_clientPartyMap.end() || it->second == partyId)
+				continue;
+			const size_t other = FindPartyIndex(it->second);
+			m_clientPartyMap.erase(it);
+			if (other == std::string::npos)
+				continue;
+			auto& om = m_parties[other].members;
+			om.erase(std::remove_if(om.begin(), om.end(),
+				[&](const PartyMember& m) { return m.clientId == l.clientId; }), om.end());
+			if (om.empty())
+				m_parties.erase(m_parties.begin() + static_cast<std::ptrdiff_t>(other));
+		}
+		size_t idx = FindPartyIndex(partyId);
+		if (idx != std::string::npos)
+			for (const PartyMember& m : m_parties[idx].members)
+				m_clientPartyMap.erase(m.clientId);
+		if (locals.empty())
+		{
+			if (idx != std::string::npos)
+				m_parties.erase(m_parties.begin() + static_cast<std::ptrdiff_t>(idx));
+			return;
+		}
+		if (idx == std::string::npos)
+		{
+			m_parties.emplace_back();
+			idx = m_parties.size() - 1u;
+		}
+		Party& p = m_parties[idx];
+		p.partyId = partyId;
+		p.leaderId = leaderId;
+		p.lootMode = mode;
+		if (p.roundRobinIndex >= locals.size())
+			p.roundRobinIndex = 0;
+		p.members = std::move(locals);
+		p.remoteMembers = std::move(remotes);
+		for (const PartyMember& m : p.members)
+			m_clientPartyMap[m.clientId] = partyId;
+		// Les identifiants locaux ne doivent pas croiser ceux du master.
+		if (m_nextPartyId <= partyId)
+			m_nextPartyId = partyId + 1u;
+	}
 }

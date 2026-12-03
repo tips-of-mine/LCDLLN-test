@@ -52,6 +52,9 @@ namespace engine::server
 		LootMode lootMode         = LootMode::FreeForAll;
 		uint32_t roundRobinIndex  = 0; ///< Next member index for round-robin loot assignment.
 		std::vector<PartyMember> members;
+		/// Lot 3.4 — membres joués sur un autre shard (groupe tenu par le master) : affichés
+		/// au client (identifiant synthétique, entityId 0), jamais ciblés ni servis en butin.
+		std::vector<PartyMember> remoteMembers;
 	};
 
 	/// One pending party invite waiting for target acceptance (M32.2).
@@ -181,6 +184,13 @@ namespace engine::server
 		// ------------------------------------------------------------------
 		// Stats sync (for party UI frame)
 		// ------------------------------------------------------------------
+
+		/// Lot 3.4 — miroir d'un groupe tenu par le master : remplace le groupe \p partyId
+		/// (id global du master) par \p locals (joueurs de ce shard) et \p remotes (autres
+		/// shards). Un joueur local d'un autre groupe en est retiré. \p locals vide : le
+		/// groupe disparaît de ce shard. \p leaderId peut désigner un membre distant.
+		void SetMirrorParty(uint32_t partyId, uint32_t leaderId, LootMode mode,
+		                    std::vector<PartyMember> locals, std::vector<PartyMember> remotes);
 
 		/// Update the cached HP / mana for one party member.
 		/// Called by the server tick after every simulation step.

@@ -233,6 +233,8 @@ namespace engine::server
 		// l'EnterWorld corrige ce shard (NoteTicketShard).
 		const uint32_t hostShardId = transferEntry ? dbServerId : m_charMap->TicketShard(connId).value_or(dbServerId);
 		m_charMap->Set(connId, *accountId, parsed->characterId, parsed->characterName, normalized, accountRole, hostShardId);
+		if (m_presence)
+			m_presence(parsed->characterId, *accountId, parsed->characterName, hostShardId); // Lot 3.4
 		LOG_INFO(Net, "[CharacterEnterWorldHandler] registered (account_id={}, character_id={}, name='{}')",
 			*accountId, parsed->characterId, parsed->characterName);
 

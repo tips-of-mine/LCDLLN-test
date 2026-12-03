@@ -125,6 +125,11 @@ namespace engine::network
 		/// (kOpcodeMasterToShardInstanceArrival). Appelé depuis Pump().
 		using InstanceArrivalCallback = std::function<void(const InstanceTransferPayload& arrival)>;
 		void SetInstanceArrivalCallback(InstanceArrivalCallback cb) { m_instance_arrival_callback = std::move(cb); }
+		/// Lot 3.4 — état d'un groupe (222) et avis de groupe (223) poussés par le master.
+		using GroupStateCallback = std::function<void(const GroupStatePayload& state)>;
+		using GroupNoticeCallback = std::function<void(const GroupNoticePayload& notice)>;
+		void SetGroupStateCallback(GroupStateCallback cb) { m_group_state_callback = std::move(cb); }
+		void SetGroupNoticeCallback(GroupNoticeCallback cb) { m_group_notice_callback = std::move(cb); }
 
 		/// ETAPE5.6 — envoie un paquet déjà construit au master (ex. réponse 214). À appeler
 		/// depuis le thread de Pump(). \return false si non enregistré ou envoi impossible.
@@ -164,6 +169,8 @@ namespace engine::network
 		std::string m_region;
 		ShardRole m_role = ShardRole::World; ///< v1.0.146
 		InstanceArrivalCallback m_instance_arrival_callback; ///< v1.0.146
+		GroupStateCallback m_group_state_callback;   ///< Lot 3.4
+		GroupNoticeCallback m_group_notice_callback; ///< Lot 3.4
 		uint32_t m_current_load = 0;
 		/// Sécurité (audit F3) : secret HMAC partagé avec le master. Voir SetSharedSecret.
 		std::string m_shared_secret;

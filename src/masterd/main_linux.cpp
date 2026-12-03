@@ -16,6 +16,7 @@
 #include "src/masterd/world/ZoneNameRegistry.h"
 #include "src/masterd/handlers/shard/ShardTicketHandler.h"
 #include "src/masterd/handlers/shard/InstanceTransferHandler.h"
+#include "src/masterd/handlers/group/GroupHandler.h"
 #include "src/masterd/shards/ShardTransferRegistry.h"
 #include "src/masterd/handlers/shard/ServerListHandler.h"
 #include "src/shared/network/ProtocolV1Constants.h"
@@ -413,6 +414,14 @@ int main(int argc, char** argv)
 
 	// Phase 4 chat — mapping connId → (character_id, character_name) pour sender display + whisper target.
 	engine::server::SessionCharacterMap sessionCharMap;
+	// Lot 3.4 — groupes tenus par le master (déclaré ici : les fermetures de session
+	// ci-dessous marquent les membres hors ligne).
+	engine::server::GroupHandler groupHandler;
+	// Marque hors ligne le personnage de \p connId (avant son retrait de sessionCharMap).
+	auto markGroupOffline = [&sessionCharMap, &groupHandler](uint32_t connId) {
+		if (const auto info = sessionCharMap.GetByConnId(connId))
+			groupHandler.OnOffline(info->characterId);
+	};
 
 	// ETAPE5.3 (chantier 5.4) — arrêt ordonné du cluster (/shutdown, ou SIGTERM si
 	// master.shutdown.sigterm_delay_sec > 0). Tant qu'il est en cours, tickets de shard et
@@ -446,7 +455,7 @@ int main(int argc, char** argv)
 		});
 
 	sessionManager.SetOnSessionClosed(
-		[&server, &connSessionMap, &sessionCharMap, &closedSessionConns, &closedSessionConnsMutex](uint64_t sessionId, uint64_t accountId,
+		[&server, &connSessionMap, &sessionCharMap, &closedSessionConns, &closedSessionConnsMutex, &markGroupOffline](uint64_t sessionId, uint64_t accountId,
 			engine::server::SessionCloseReason reason)
 		{
 			(void)accountId;
@@ -473,6 +482,7 @@ int main(int argc, char** argv)
 					engine::server::DisconnectReason::KickedByDuplicateLogin);
 			}
 			connSessionMap.Remove(*oldConn);
+			markGroupOffline(*oldConn);
 			sessionCharMap.Remove(*oldConn);
 		});
 
@@ -485,9 +495,10 @@ int main(int argc, char** argv)
 	// .Remove est idempotent : un retrait ulterieur par le watchdog ou le hook
 	// SetOnSessionClosed est sans effet.
 	server.SetConnectionClosedHandler(
-		[&sessionCharMap, &connSessionMap, &closedSessionConns, &closedSessionConnsMutex](uint32_t connId,
+		[&sessionCharMap, &connSessionMap, &closedSessionConns, &closedSessionConnsMutex, &markGroupOffline](uint32_t connId,
 			engine::server::DisconnectReason /*reason*/)
 		{
+			markGroupOffline(connId);
 			sessionCharMap.Remove(connId);
 			// FIX.5 — mémorise la fermeture si la connexion porte encore une session.
 			if (connSessionMap.GetSessionId(connId).has_value())
@@ -533,6 +544,13 @@ int main(int argc, char** argv)
 	instanceTransferHandler.SetShardRegistry(&shardRegistry);
 	instanceTransferHandler.SetSessionCharacterMap(&sessionCharMap);
 	instanceTransferHandler.SetTransferRegistry(&shardTransfers);
+	// Lot 3.4 — groupes tenus par le master (visibles d'un shard à l'autre).
+	groupHandler.SetServer(&server);
+	groupHandler.SetShardRegistry(&shardRegistry);
+	characterEnterWorldHandler.SetPresenceCallback(
+		[&groupHandler](uint64_t characterId, uint64_t accountId, const std::string& name, uint32_t shardId) {
+			groupHandler.OnPresence(characterId, accountId, name, shardId);
+		});
 
 	// M100.44 — handler des portails de donjon (Phase 11). Câble les
 	// opcodes 197/198 réservés par M100.43 : INSERT dans dungeon_instances
@@ -1155,7 +1173,7 @@ int main(int argc, char** argv)
 	retiredGameplayHandler.SetServer(&server);
 
 	LOG_DEBUG(Server, "[MAIN_SRV] avant SetPacketHandler");
-	server.SetPacketHandler([&authHandler, &shardRegisterHandler, &shardTicketHandler, &serverListHandler, &passwordResetHandler, &termsHandler, &characterCreateHandler, &characterListHandler, &characterDeleteHandler, &characterSavePositionHandler, &chatRelayHandler, &characterEnterWorldHandler, &enterDungeonHandler, &mailHandler, &ignoreListHandler, &gmTicketHandler, &reputationHandler, &exploitHandler, &mapDiscoveryHandler, &cinematicHandler, &lunarHandler, &worldClockHandler, &adminCommandHandler, &retiredGameplayHandler, &masterGmCommands, &instanceTransferHandler](uint32_t connId, uint16_t opcode, uint32_t requestId, uint64_t sessionIdHeader,
+	server.SetPacketHandler([&authHandler, &shardRegisterHandler, &shardTicketHandler, &serverListHandler, &passwordResetHandler, &termsHandler, &characterCreateHandler, &characterListHandler, &characterDeleteHandler, &characterSavePositionHandler, &chatRelayHandler, &characterEnterWorldHandler, &enterDungeonHandler, &mailHandler, &ignoreListHandler, &gmTicketHandler, &reputationHandler, &exploitHandler, &mapDiscoveryHandler, &cinematicHandler, &lunarHandler, &worldClockHandler, &adminCommandHandler, &retiredGameplayHandler, &masterGmCommands, &instanceTransferHandler, &groupHandler](uint32_t connId, uint16_t opcode, uint32_t requestId, uint64_t sessionIdHeader,
 		const uint8_t* payload, size_t payloadSize) {
 		using namespace engine::network;
 		if (opcode == kOpcodeShardRegister || opcode == kOpcodeShardHeartbeat)
@@ -1166,6 +1184,10 @@ int main(int argc, char** argv)
 			masterGmCommands.OnShardResultPacket(connId, payload, payloadSize); // ADM.0
 		else if (opcode == kOpcodeShardToMasterInstanceTransfer)
 			instanceTransferHandler.HandleShardPacket(connId, payload, payloadSize); // v1.0.146
+		else if (opcode == kOpcodeShardToMasterGroupCommand)
+			groupHandler.HandleCommand(connId, payload, payloadSize); // Lot 3.4
+		else if (opcode == kOpcodeShardToMasterGroupStats)
+			groupHandler.HandleStats(connId, payload, payloadSize); // Lot 3.4
 		else if (opcode == kOpcodeRequestShardTicket)
 			shardTicketHandler.HandlePacket(connId, opcode, requestId, sessionIdHeader, payload, payloadSize);
 		else if (opcode == kOpcodeServerListRequest)
@@ -1621,7 +1643,7 @@ int main(int argc, char** argv)
 
 	LOG_INFO(Server, "[MAIN_SRV] SetPacketHandler OK");
 	int shardHeartbeatTimeoutSec = static_cast<int>(config.GetInt("shard.heartbeat_timeout_sec", 90));
-	shardRegistry.SetShardDownCallback([&playerPresenceCache, &dbPool, &sessionCharMap, &server, &shardRegistry](uint32_t shard_id) {
+	shardRegistry.SetShardDownCallback([&playerPresenceCache, &dbPool, &sessionCharMap, &server, &shardRegistry, &groupHandler](uint32_t shard_id) {
 		LOG_INFO(Net, "[ServerMain] Shard down event: shard_id={}", shard_id);
 		// Présence enrichie : un shard tombé ne rapporte plus ses joueurs -> purge.
 		playerPresenceCache.Clear(shard_id);
@@ -1637,6 +1659,7 @@ int main(int argc, char** argv)
 		size_t notified = 0;
 		for (const auto& b : bindings)
 		{
+			groupHandler.OnOffline(b.characterId); // Lot 3.4 : reste dans son groupe, hors ligne
 			if (!packet.empty() && server.Send(b.connId, packet))
 				++notified;
 		}
@@ -1846,6 +1869,7 @@ int main(int argc, char** argv)
 				sessionManager.Close(sessionId, engine::server::SessionCloseReason::HeartbeatTimeout);
 				// Phase 4 chat — purge le binding character actif pour ne pas leak
 				// dans le whisper directory.
+				markGroupOffline(connId);
 				sessionCharMap.Remove(connId);
 				{
 					// FIX.5 — la connexion ne porte plus de session : oubli de sa fermeture.

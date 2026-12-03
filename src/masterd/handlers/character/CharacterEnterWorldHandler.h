@@ -3,6 +3,7 @@
 #include <functional>
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace engine::server::db
 {
@@ -48,6 +49,11 @@ namespace engine::server
 		void SetShardRegistry(ShardRegistry* registry);
 		/// v1.0.146 — transferts entre shards en attente (EnterWorld ciblé).
 		void SetTransferRegistry(ShardTransferRegistry* transfers) { m_transfers = transfers; }
+		/// Lot 3.4 — présence : appelé à chaque EnterWorld réussi (transferts compris)
+		/// avec le personnage, son compte, son nom et le shard qui l'héberge.
+		using PresenceCallback = std::function<void(uint64_t characterId, uint64_t accountId,
+			const std::string& name, uint32_t shardId)>;
+		void SetPresenceCallback(PresenceCallback cb) { m_presence = std::move(cb); }
 
 		/// Anniversaires (spec 2026-07-18) — facultatif. Si configuré, chaque
 		/// EnterWorld validé passe par AnniversaryService::OnEnterWorld
@@ -77,6 +83,7 @@ namespace engine::server
 		engine::server::db::ConnectionPool* m_pool     = nullptr;
 		ShardRegistry*                      m_shardRegistry = nullptr; ///< TA.3 — lookup connId pour push d'admission.
 		ShardTransferRegistry*              m_transfers = nullptr;     ///< v1.0.146 — EnterWorld ciblé.
+		PresenceCallback                    m_presence;                ///< Lot 3.4 — groupes.
 		AnniversaryService*                 m_anniversary = nullptr;   ///< Anniversaires — facultatif (nullptr = off).
 		std::function<bool()>               m_admissionBlocked;        ///< ETAPE5.3 — arrêt ordonné en cours.
 		std::function<bool(uint64_t)>       m_accountGate;             ///< ADM.9 — serveur fermé (/closed).

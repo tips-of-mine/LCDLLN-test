@@ -295,6 +295,21 @@ LOG_DEBUG(Net, "[STMC] SendRegister name='{}' display='{}' endpoint='{}' cap={} 
 			else
 				LOG_WARN(Core, "[ShardToMasterClient] ADM.0 commande MJ ignorée : aucun rappel (command='{}')", request->command);
 		}
+		else if (opcode == kOpcodeMasterToShardGroupState)
+		{
+			// Lot 3.4 — groupes tenus par le master.
+			auto state = ParseGroupStatePayload(view.Payload(), view.PayloadSize());
+			if (state && m_group_state_callback)
+				m_group_state_callback(*state);
+			else if (!state)
+				LOG_WARN(Core, "[ShardToMasterClient] etat de groupe illisible (size={})", view.PayloadSize());
+		}
+		else if (opcode == kOpcodeMasterToShardGroupNotice)
+		{
+			auto notice = ParseGroupNoticePayload(view.Payload(), view.PayloadSize());
+			if (notice && m_group_notice_callback)
+				m_group_notice_callback(*notice);
+		}
 		else if (opcode == kOpcodeMasterToShardInstanceArrival)
 		{
 			// v1.0.146 — contexte d'un transfert de carte instanciée (arrivée ou renvoi).

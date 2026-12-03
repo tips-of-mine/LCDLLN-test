@@ -581,4 +581,157 @@ namespace engine::network
 			: ShardTransferReason::EnterInstance;
 		return out;
 	}
+
+	// Lot 3.4 — groupes tenus par le master.
+	namespace
+	{
+		constexpr uint32_t kMaxGroupWireMembers = 64u;
+		constexpr uint32_t kMaxGroupStatsEntries = 512u;
+
+		bool WriteU8(ByteWriter& w, uint8_t v) { return w.WriteBytes(&v, 1); }
+		bool ReadU8(ByteReader& r, uint8_t& v) { return r.ReadBytes(&v, 1); }
+
+		bool WriteMember(ByteWriter& w, const GroupMemberWire& m)
+		{
+			return w.WriteU64(m.characterId) && w.WriteString(m.name) && w.WriteU32(m.shardId)
+				&& w.WriteU32(m.currentHealth) && w.WriteU32(m.maxHealth) && w.WriteU32(m.currentMana) && w.WriteU32(m.maxMana);
+		}
+
+		bool ReadMember(ByteReader& r, GroupMemberWire& m)
+		{
+			return r.ReadU64(m.characterId) && r.ReadString(m.name) && r.ReadU32(m.shardId)
+				&& r.ReadU32(m.currentHealth) && r.ReadU32(m.maxHealth) && r.ReadU32(m.currentMana) && r.ReadU32(m.maxMana);
+		}
+
+		std::vector<uint8_t> FinalizeGroupPacket(PacketBuilder& builder, ByteWriter& w, uint16_t opcode)
+		{
+			const size_t payloadBytes = w.Offset();
+			if (!builder.Finalize(opcode, 0, 0, 0, payloadBytes))
+				return {};
+			return builder.Data();
+		}
+	}
+
+	std::vector<uint8_t> BuildGroupCommandPacket(const GroupCommandPayload& p)
+	{
+		PacketBuilder builder;
+		ByteWriter w = builder.PayloadWriter();
+		if (!WriteU8(w, static_cast<uint8_t>(p.op)) || !w.WriteU64(p.accountId) || !w.WriteU64(p.characterId)
+			|| !w.WriteString(p.actorName) || !w.WriteString(p.targetName) || !WriteU8(w, p.lootMode))
+			return {};
+		return FinalizeGroupPacket(builder, w, kOpcodeShardToMasterGroupCommand);
+	}
+
+	std::optional<GroupCommandPayload> ParseGroupCommandPayload(const uint8_t* payload, size_t payloadSize)
+	{
+		if (payload == nullptr)
+			return std::nullopt;
+		ByteReader r(payload, payloadSize);
+		GroupCommandPayload out;
+		uint8_t op = 0;
+		if (!ReadU8(r, op) || !r.ReadU64(out.accountId) || !r.ReadU64(out.characterId) || !r.ReadString(out.actorName)
+			|| !r.ReadString(out.targetName) || !ReadU8(r, out.lootMode))
+			return std::nullopt;
+		if (op < static_cast<uint8_t>(GroupCommandOp::Invite) || op > static_cast<uint8_t>(GroupCommandOp::SetLootMode))
+			return std::nullopt;
+		if (out.characterId == 0u)
+			return std::nullopt;
+		out.op = static_cast<GroupCommandOp>(op);
+		return out;
+	}
+
+	std::vector<uint8_t> BuildGroupStatePacket(const GroupStatePayload& p)
+	{
+		if (p.members.size() > kMaxGroupWireMembers || p.removedCharacterIds.size() > kMaxGroupWireMembers)
+			return {};
+		PacketBuilder builder;
+		ByteWriter w = builder.PayloadWriter();
+		if (!w.WriteU32(p.groupId) || !w.WriteU64(p.leaderCharacterId) || !WriteU8(w, p.lootMode)
+			|| !w.WriteU32(static_cast<uint32_t>(p.members.size())))
+			return {};
+		for (const GroupMemberWire& m : p.members)
+			if (!WriteMember(w, m))
+				return {};
+		if (!w.WriteU32(static_cast<uint32_t>(p.removedCharacterIds.size())))
+			return {};
+		for (const uint64_t id : p.removedCharacterIds)
+			if (!w.WriteU64(id))
+				return {};
+		return FinalizeGroupPacket(builder, w, kOpcodeMasterToShardGroupState);
+	}
+
+	std::optional<GroupStatePayload> ParseGroupStatePayload(const uint8_t* payload, size_t payloadSize)
+	{
+		if (payload == nullptr)
+			return std::nullopt;
+		ByteReader r(payload, payloadSize);
+		GroupStatePayload out;
+		uint32_t count = 0;
+		if (!r.ReadU32(out.groupId) || !r.ReadU64(out.leaderCharacterId) || !ReadU8(r, out.lootMode) || !r.ReadU32(count)
+			|| count > kMaxGroupWireMembers)
+			return std::nullopt;
+		out.members.resize(count);
+		for (GroupMemberWire& m : out.members)
+			if (!ReadMember(r, m))
+				return std::nullopt;
+		if (!r.ReadU32(count) || count > kMaxGroupWireMembers)
+			return std::nullopt;
+		out.removedCharacterIds.resize(count);
+		for (uint64_t& id : out.removedCharacterIds)
+			if (!r.ReadU64(id))
+				return std::nullopt;
+		return out;
+	}
+
+	std::vector<uint8_t> BuildGroupNoticePacket(const GroupNoticePayload& p)
+	{
+		PacketBuilder builder;
+		ByteWriter w = builder.PayloadWriter();
+		if (!w.WriteU64(p.characterId) || !WriteU8(w, static_cast<uint8_t>(p.kind)) || !w.WriteString(p.text))
+			return {};
+		return FinalizeGroupPacket(builder, w, kOpcodeMasterToShardGroupNotice);
+	}
+
+	std::optional<GroupNoticePayload> ParseGroupNoticePayload(const uint8_t* payload, size_t payloadSize)
+	{
+		if (payload == nullptr)
+			return std::nullopt;
+		ByteReader r(payload, payloadSize);
+		GroupNoticePayload out;
+		uint8_t kind = 0;
+		if (!r.ReadU64(out.characterId) || !ReadU8(r, kind) || !r.ReadString(out.text) || out.characterId == 0u)
+			return std::nullopt;
+		out.kind = kind == static_cast<uint8_t>(GroupNoticeKind::InviteFrom) ? GroupNoticeKind::InviteFrom : GroupNoticeKind::Info;
+		return out;
+	}
+
+	std::vector<uint8_t> BuildGroupStatsPacket(const GroupStatsPayload& p)
+	{
+		if (p.entries.size() > kMaxGroupStatsEntries)
+			return {};
+		PacketBuilder builder;
+		ByteWriter w = builder.PayloadWriter();
+		if (!w.WriteU32(static_cast<uint32_t>(p.entries.size())))
+			return {};
+		for (const GroupMemberWire& m : p.entries)
+			if (!WriteMember(w, m))
+				return {};
+		return FinalizeGroupPacket(builder, w, kOpcodeShardToMasterGroupStats);
+	}
+
+	std::optional<GroupStatsPayload> ParseGroupStatsPayload(const uint8_t* payload, size_t payloadSize)
+	{
+		if (payload == nullptr)
+			return std::nullopt;
+		ByteReader r(payload, payloadSize);
+		GroupStatsPayload out;
+		uint32_t count = 0;
+		if (!r.ReadU32(count) || count > kMaxGroupStatsEntries)
+			return std::nullopt;
+		out.entries.resize(count);
+		for (GroupMemberWire& m : out.entries)
+			if (!ReadMember(r, m))
+				return std::nullopt;
+		return out;
+	}
 }

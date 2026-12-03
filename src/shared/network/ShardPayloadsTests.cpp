@@ -398,9 +398,53 @@ static void TestInstanceTransferPayloads()
 	Assert(e0 && e0->hasUdpSessionKey && e0->targetShardId == 0u && ew0.size() + 4u == ew.size(), "EnterWorld : sans cible");
 }
 
+// Lot 3.4 — groupes tenus par le master.
+static void TestGroupPayloads()
+{
+	using namespace engine::network;
+	auto parseView = [](const std::vector<uint8_t>& pkt, PacketView& v) {
+		return !pkt.empty() && PacketView::Parse(pkt.data(), pkt.size(), v) == PacketParseResult::Ok;
+	};
+	GroupCommandPayload cmd{ GroupCommandOp::Invite, 7, 42, "Wismerhill", "Pile-ou-Face", 0 };
+	PacketView v;
+	const std::vector<uint8_t> pk_cmd = BuildGroupCommandPacket(cmd);
+	Assert(parseView(pk_cmd, v) && v.Opcode() == kOpcodeShardToMasterGroupCommand, "groupe : commande construite");
+	const auto c2 = ParseGroupCommandPayload(v.Payload(), v.PayloadSize());
+	Assert(c2 && c2->op == GroupCommandOp::Invite && c2->characterId == 42 && c2->actorName == "Wismerhill"
+		&& c2->targetName == "Pile-ou-Face", "groupe : commande aller-retour");
+	Assert(!ParseGroupCommandPayload(v.Payload(), v.PayloadSize() - 1u), "groupe : commande tronquee refusee");
+
+	GroupStatePayload st;
+	st.groupId = 5;
+	st.leaderCharacterId = 42;
+	st.lootMode = 1;
+	st.members.push_back({ 42, "Wismerhill", 1, 80, 100, 10, 20 });
+	st.members.push_back({ 43, "Pile-ou-Face", 1001, 50, 90, 0, 0 });
+	st.removedCharacterIds.push_back(44);
+	const std::vector<uint8_t> pk_st = BuildGroupStatePacket(st);
+	Assert(parseView(pk_st, v) && v.Opcode() == kOpcodeMasterToShardGroupState, "groupe : etat construit");
+	const auto s2 = ParseGroupStatePayload(v.Payload(), v.PayloadSize());
+	Assert(s2 && s2->groupId == 5 && s2->members.size() == 2 && s2->members[1].shardId == 1001
+		&& s2->members[1].currentHealth == 50 && s2->removedCharacterIds == std::vector<uint64_t>{ 44 }, "groupe : etat aller-retour");
+
+	GroupNoticePayload n{ 43, GroupNoticeKind::InviteFrom, "Wismerhill" };
+	const std::vector<uint8_t> pk_n = BuildGroupNoticePacket(n);
+	Assert(parseView(pk_n, v), "groupe : avis construit");
+	const auto n2 = ParseGroupNoticePayload(v.Payload(), v.PayloadSize());
+	Assert(n2 && n2->kind == GroupNoticeKind::InviteFrom && n2->text == "Wismerhill", "groupe : avis aller-retour");
+
+	GroupStatsPayload stats;
+	stats.entries.push_back({ 42, "", 0, 70, 100, 5, 20 });
+	const std::vector<uint8_t> pk_stats = BuildGroupStatsPacket(stats);
+	Assert(parseView(pk_stats, v), "groupe : stats construites");
+	const auto t2 = ParseGroupStatsPayload(v.Payload(), v.PayloadSize());
+	Assert(t2 && t2->entries.size() == 1 && t2->entries[0].currentHealth == 70, "groupe : stats aller-retour");
+}
+
 int main()
 {
 	TestInstanceTransferPayloads();
+	TestGroupPayloads();
 	TestMailTransferPayloads();
 	TestHeartbeatBackPressure();
 	TestMasterToShardShutdown();

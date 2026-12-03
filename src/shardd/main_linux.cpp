@@ -325,6 +325,13 @@ int main(int argc, char** argv)
 	toMaster.SetInstanceArrivalCallback([&gameplayApp](const engine::network::InstanceTransferPayload& arrival) {
 		gameplayApp.EnqueueInstanceArrival(arrival);
 	});
+	// Lot 3.4 — groupes tenus par le master : états et avis, appliqués au tick.
+	toMaster.SetGroupStateCallback([&gameplayApp](const engine::network::GroupStatePayload& state) {
+		gameplayApp.EnqueueGroupState(state);
+	});
+	toMaster.SetGroupNoticeCallback([&gameplayApp](const engine::network::GroupNoticePayload& notice) {
+		gameplayApp.EnqueueGroupNotice(notice);
+	});
 	// TA.4 : pont position — pool MySQL (meme base que le master, cles db.* du config).
 	// Injecte dans ServerApp pour lire characters.spawn_x/y/z au HandleHello. DB non
 	// configuree => Init false => spawn depuis le fichier (pont inactif, non bloquant).
@@ -531,6 +538,19 @@ int main(int argc, char** argv)
 			if (packet.empty() || !toMaster.SendPacketToMaster(packet))
 				LOG_WARN(Net, "[ShardMain] transfert d'exemplaire non envoye (character_id={}) : nouvel essai au delai",
 					transfer.characterId);
+		}
+		// Lot 3.4 — commandes de groupe et vie des membres vers le master.
+		for (const auto& cmd : gameplayApp.TakeGroupCommands())
+		{
+			const auto packet = engine::network::BuildGroupCommandPacket(cmd);
+			if (packet.empty() || !toMaster.SendPacketToMaster(packet))
+				LOG_WARN(Net, "[ShardMain] commande de groupe non envoyee (character_id={})", cmd.characterId);
+		}
+		for (const auto& stats : gameplayApp.TakeGroupStats())
+		{
+			const auto packet = engine::network::BuildGroupStatsPacket(stats);
+			if (!packet.empty())
+				(void)toMaster.SendPacketToMaster(packet);
 		}
 		// ADM.0 — résultats des commandes MJ vers le master (affichés dans le chat de l'appelant).
 		for (const auto& result : gameplayApp.TakeGmCommandResults())

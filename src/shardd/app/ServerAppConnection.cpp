@@ -1315,6 +1315,8 @@ namespace engine::server
 		// v1.0.146 — personnage déconnecté dans un exemplaire encore en cours : il y revient
 		// (ZoneChange + ForcePosition envoyés ici) ; sinon il reste devant la porte.
 		MaybeRejoinInstanceAtLogin(acceptedClient);
+		// Lot 3.4 — groupe tenu par le master : reconstruit avec ce joueur.
+		RefreshGroupMirrorFor(acceptedClient);
 		// Seconde carte (Les Enfers) — le client entre toujours en monde sur le continent
 		// (il ne connaît que la position de characters.spawn_*) : un personnage d'une
 		// autre carte lui est annoncé par un ZoneChange (zone = cellule des Enfers), PUIS

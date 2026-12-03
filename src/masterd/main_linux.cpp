@@ -1064,8 +1064,12 @@ int main(int argc, char** argv)
 	characterEnterWorldHandler.SetAccountAdmissionGate([&masterGmCommands](uint64_t accountId) {
 		return masterGmCommands.IsAdmissionRefused(accountId);
 	});
-	characterEnterWorldHandler.SetEnteredWorldCallback([&masterGmCommands](uint32_t connId, uint64_t accountId) {
+	characterEnterWorldHandler.SetEnteredWorldCallback([&masterGmCommands, &instanceTransferHandler, &sessionCharMap](uint32_t connId, uint64_t accountId) {
 		masterGmCommands.OnEnteredWorld(connId, accountId);
+		// v1.0.146 (I3 a) — reconnexion d'un joueur sorti d'un exemplaire distant par
+		// déconnexion : retour vers le shard d'instances si l'exemplaire vit encore.
+		if (const auto info = sessionCharMap.GetByConnId(connId))
+			instanceTransferHandler.MaybeRejoinAfterEnterWorld(connId, accountId, info->characterId);
 	});
 
 	engine::server::AdminCommandHandler adminCommandHandler;

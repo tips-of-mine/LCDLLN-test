@@ -43,6 +43,9 @@ namespace engine::server
 		engine::network::ShardRole role = engine::network::ShardRole::World;
 	};
 
+	/// v1.0.146 — premier identifiant (exclu) des shards d'instances.
+	inline constexpr uint32_t kInstanceShardIdBase = 1000u;
+
 	/// In-memory shard registry (Master source of truth). Optional persistence by caller (e.g. to shards table).
 	/// Thread-safe. Timeout heartbeat => offline via EvictStaleHeartbeats.
 	class ShardRegistry
@@ -60,7 +63,7 @@ namespace engine::server
 		std::optional<uint32_t> RegisterShard(std::string name, std::string endpoint, std::string udp_endpoint, uint32_t max_capacity,
 			std::string region = {}, std::string display_name = {},
 			engine::network::ShardGameMode game_mode = engine::network::ShardGameMode::PvE,
-			engine::network::ShardRuleset ruleset = engine::network::ShardRuleset::Cooperative);
+			engine::network::ShardRuleset ruleset = engine::network::ShardRuleset::Cooperative, engine::network::ShardRole role = engine::network::ShardRole::World);
 
 		/// FIX.3 — Met à jour ce qu'un shard déjà connu annonce lors d'un réenregistrement
 		/// (même nom) : endpoints TCP/UDP, capacité, région, présentation publique.
@@ -156,6 +159,8 @@ namespace engine::server
 		/// via `NetServer::Send(connId, ...)`.
 		std::unordered_map<uint32_t, uint32_t> m_shard_connections;
 		uint32_t m_next_id = 1;
+		/// v1.0.146 — identifiants des shards d'instances (plage distincte des royaumes).
+		uint32_t m_next_instance_id = kInstanceShardIdBase + 1u;
 		std::function<void(uint32_t)> m_shard_down_callback;
 		double m_degraded_load_threshold = 0.90;
 		std::function<void(uint32_t)> m_shard_degraded_callback;

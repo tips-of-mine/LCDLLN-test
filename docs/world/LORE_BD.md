@@ -5825,6 +5825,11 @@ seul) porte la capacité, l'événement de succès (`kill:<archétype>`) et les 
 sortir. Le shard joue chaque exemplaire dans une zone serveur à part (grille d'intérêt propre : deux groupes ne se
 voient jamais), recopie les spawners du modèle sans réapparition, et sauvegarde toujours le personnage devant la porte.
 La carte « Intérieurs » n'a ni départ, ni portail, ni lieu procédural, ni végétation, ni faune, ni ruisseau.
+**Shard d'instances (I6 b).** Un shard annoncé avec le rôle « instances » (service compose `shard-instances`,
+identifiant 1001, jamais listé aux joueurs) joue les exemplaires : la porte demande le transfert au master, qui
+prévient le client (il refait son entrée en jeu sur ce shard) puis le renvoie devant la porte à la fin ; un joueur
+déconnecté dans un exemplaire y revient à sa reconnexion tant qu'il vit. Sans shard d'instances, le shard du monde
+joue l'exemplaire lui-même. Protocole 22 (lock-step master, shards, client).
 
 **Juriste PI** : formes génériques (bloc de cristal, menhirs, salle circulaire) ; aucune planche ni image de la BD dans
 le dépôt ; textures procédurales.

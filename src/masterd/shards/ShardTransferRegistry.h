@@ -9,8 +9,11 @@
 //
 // Pur (pas de réseau ni de base), thread-safe (verrou interne).
 
+#include "src/shared/network/ShardPayloads.h"
+
 #include <cstdint>
 #include <mutex>
+#include <optional>
 #include <unordered_map>
 
 namespace engine::server
@@ -48,6 +51,40 @@ namespace engine::server
 			return true;
 		}
 
+		/// Durée (ms) pendant laquelle un joueur entré dans un exemplaire distant y est
+		/// renvoyé à sa reconnexion (au-delà, l'exemplaire vide est mort : 10 min).
+		static constexpr uint64_t kStickyTtlMs = 15u * 60u * 1000u;
+
+		/// Joueur entré dans un exemplaire du shard d'instances : contexte d'arrivée gardé
+		/// pour l'y renvoyer s'il se reconnecte (décision I3 a). Rafraîchi à chaque entrée.
+		void SetSticky(const engine::network::InstanceTransferPayload& arrival, uint64_t nowMs)
+		{
+			std::lock_guard lock(m_mutex);
+			m_sticky[arrival.characterId] = Sticky{ arrival, nowMs + kStickyTtlMs };
+		}
+
+		/// Retour devant la porte : plus de renvoi à la reconnexion.
+		void ClearSticky(uint64_t characterId)
+		{
+			std::lock_guard lock(m_mutex);
+			m_sticky.erase(characterId);
+		}
+
+		/// Contexte d'arrivée gardé pour \p characterId (nullopt si aucun ou expiré).
+		std::optional<engine::network::InstanceTransferPayload> FindSticky(uint64_t characterId, uint64_t nowMs)
+		{
+			std::lock_guard lock(m_mutex);
+			const auto it = m_sticky.find(characterId);
+			if (it == m_sticky.end())
+				return std::nullopt;
+			if (nowMs > it->second.expiresAtMs)
+			{
+				m_sticky.erase(it);
+				return std::nullopt;
+			}
+			return it->second.arrival;
+		}
+
 		/// Nombre de transferts en attente (expirés compris tant qu'ils n'ont pas été vus).
 		size_t Count() const
 		{
@@ -62,7 +99,13 @@ namespace engine::server
 			uint32_t targetShardId = 0;
 			uint64_t expiresAtMs = 0;
 		};
+		struct Sticky
+		{
+			engine::network::InstanceTransferPayload arrival;
+			uint64_t expiresAtMs = 0;
+		};
 		mutable std::mutex m_mutex;
 		std::unordered_map<uint64_t, Pending> m_pending;
+		std::unordered_map<uint64_t, Sticky> m_sticky;
 	};
 }

@@ -275,6 +275,7 @@ namespace engine::network
 	{
 		ToInstance = 1, ///< shard du monde → shard d'instances (porte `to_instance`)
 		Return = 2,     ///< shard d'instances → shard d'origine (sortie, renvoi, exemplaire mort)
+		Rejoin = 3,     ///< master → shard d'instances : retour à la reconnexion (I3 a) si l'exemplaire vit
 	};
 
 	/// Charge utile de kOpcodeShardToMasterInstanceTransfer (demande) et de

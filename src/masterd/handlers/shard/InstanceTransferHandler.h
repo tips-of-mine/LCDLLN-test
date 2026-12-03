@@ -33,6 +33,11 @@ namespace engine::server
 		/// Traite un paquet 218 reçu sur \p connId (ignoré hors connexion de shard).
 		void HandleShardPacket(uint32_t connId, const uint8_t* payload, size_t payloadSize);
 
+		/// Après un EnterWorld ordinaire réussi (\p clientConn) : le personnage avait quitté un
+		/// exemplaire distant par déconnexion → transfert « Rejoin » vers le shard d'instances,
+		/// qui le replace dans l'exemplaire s'il vit encore, sinon le renvoie devant la porte.
+		void MaybeRejoinAfterEnterWorld(uint32_t clientConn, uint64_t accountId, uint64_t characterId);
+
 	private:
 		NetServer* m_server = nullptr;
 		ShardRegistry* m_registry = nullptr;

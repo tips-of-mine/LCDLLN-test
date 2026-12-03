@@ -538,7 +538,8 @@ namespace engine::network
 			|| !r.ReadU64(out.groupKey) || !r.ReadBytes(&out.returnMap, 1) || !r.ReadU32(x) || !r.ReadU32(y) || !r.ReadU32(z))
 			return std::nullopt;
 		if (dir != static_cast<uint8_t>(InstanceTransferDirection::ToInstance)
-			&& dir != static_cast<uint8_t>(InstanceTransferDirection::Return))
+			&& dir != static_cast<uint8_t>(InstanceTransferDirection::Return)
+			&& dir != static_cast<uint8_t>(InstanceTransferDirection::Rejoin))
 			return std::nullopt;
 		out.direction = static_cast<InstanceTransferDirection>(dir);
 		out.returnX = std::bit_cast<float>(x);

@@ -11,7 +11,7 @@ namespace engine::server
 {
 	std::optional<uint32_t> ShardRegistry::RegisterShard(std::string name, std::string endpoint, std::string udp_endpoint, uint32_t max_capacity,
 		std::string region, std::string display_name,
-		engine::network::ShardGameMode game_mode, engine::network::ShardRuleset ruleset)
+		engine::network::ShardGameMode game_mode, engine::network::ShardRuleset ruleset, engine::network::ShardRole role)
 	{
 LOG_DEBUG(Server, "[SREG_REG] RegisterShard name='{}' endpoint='{}' cap={}", name.c_str(), endpoint.c_str(), max_capacity);
 		std::lock_guard<std::mutex> lock(m_mutex);
@@ -21,9 +21,13 @@ LOG_DEBUG(Server, "[SREG_REG] RegisterShard name='{}' endpoint='{}' cap={}", nam
 			LOG_DEBUG(Server, "[SREG_REG] RegisterShard result id=0");
 			return std::nullopt;
 		}
-		uint32_t id = m_next_id++;
+		// v1.0.146 — les shards d'instances ont leur propre plage d'identifiants : un shard du
+		// monde garde l'identifiant de ses personnages (characters.server_id) quel que soit
+		// l'ordre d'enregistrement.
+		const uint32_t id = role == engine::network::ShardRole::Instances ? m_next_instance_id++ : m_next_id++;
 		Entry e;
 		e.shard_id = id;
+		e.role = role;
 		e.name = std::move(name);
 		e.endpoint = std::move(endpoint);
 		e.udp_endpoint = std::move(udp_endpoint);

@@ -201,6 +201,73 @@ services:
       start_period: 20s
 
   # -----------------------------------------------------------------
+  # v1.0.146 — shard dédié aux cartes instanciées (décision I6 b du 02/12/2026).
+  # Même image que `shard`, rôle « instances » : jamais listé aux joueurs, il reçoit
+  # les groupes envoyés par le master depuis une porte de carte instanciée (salle des
+  # Échos) et les renvoie devant la porte à la fin. Identifiant 1001 (plage réservée
+  # aux shards d'instances côté master, kInstanceShardIdBase). Son port UDP doit être
+  # joignable par les clients comme celui du shard du monde (pare-feu hôte et cloud).
+  # Arrêté, les exemplaires sont joués par le shard du monde (repli automatique).
+  # -----------------------------------------------------------------
+  shard-instances:
+    image: lcdlln-shard:ubuntu-24.04
+    pull_policy: never
+    container_name: lcdlln-shard-instances
+    restart: unless-stopped
+    networks:
+      - back_lcdlln_network
+      - traefik_front_network
+    depends_on:
+      master:
+        condition: service_healthy
+      shard:
+        condition: service_healthy
+    ports:
+      - "${SHARD_INSTANCES_PORT:-3845}:3843"
+      - "${SHARD_INSTANCES_UDP_PORT:-27016}:27015/udp"
+    volumes:
+      - ./config/shard.config.json:/app/config.json:ro
+      - ./config/server.config.json:/app/config/server.config.json:ro
+      - ./game/data:/app/game/data:ro
+      - ./data/persistence/characters:/app/game/data/persistence/characters:rw
+      - ./data/logs/shard-instances:/app/logs
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+      SHARD_PUBLIC_HOST: ${SHARD_PUBLIC_HOST:-}
+      SHARD_PUBLIC_TCP_PORT: ${SHARD_INSTANCES_PORT:-3845}
+      SHARD_PUBLIC_UDP_PORT: ${SHARD_INSTANCES_UDP_PORT:-27016}
+      SHARD_REGISTER_ENDPOINT: ${SHARD_INSTANCES_REGISTER_ENDPOINT:-}
+      SHARD_REGISTER_UDP_ENDPOINT: ${SHARD_INSTANCES_REGISTER_UDP_ENDPOINT:-}
+      SHARD_NAME: ${SHARD_INSTANCES_NAME:-instances-shard}
+      SHARD_MAX_CAPACITY: ${SHARD_INSTANCES_MAX_CAPACITY:-500}
+      SHARD_BUILD_VERSION: ${SHARD_BUILD_VERSION:-docker-dev}
+      SHARD_REGION: ${SHARD_REGION:-eu-west}
+    command:
+      - sh
+      - -c
+      - >-
+        REG_TCP="$${SHARD_REGISTER_ENDPOINT:-$${SHARD_PUBLIC_HOST:-127.0.0.1}:$$SHARD_PUBLIC_TCP_PORT}";
+        REG_UDP="$$SHARD_REGISTER_UDP_ENDPOINT";
+        if [ -z "$$REG_UDP" ] && [ -n "$$SHARD_PUBLIC_HOST" ]; then REG_UDP="$$SHARD_PUBLIC_HOST:$$SHARD_PUBLIC_UDP_PORT"; fi;
+        echo "[entrypoint] annonce shard d'instances : tcp=$$REG_TCP udp=$${REG_UDP:-(non annonce)}";
+        exec /app/lcdlln_shard -log -console
+        --server.role=instances
+        --shard.id=1001
+        --shard.register.endpoint="$$REG_TCP"
+        --shard.register.udp_endpoint="$$REG_UDP"
+        --shard.register.name="$$SHARD_NAME"
+        --shard.register.max_capacity=$$SHARD_MAX_CAPACITY
+        --shard.register.build_version="$$SHARD_BUILD_VERSION"
+        --shard.register.display_name="Instances"
+        --shard.register.region="$$SHARD_REGION"
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "3844"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # -----------------------------------------------------------------
   # Portail web (Next.js) — démarré avec docker compose up -d (pas de profil)
   # -----------------------------------------------------------------
   web-portal:

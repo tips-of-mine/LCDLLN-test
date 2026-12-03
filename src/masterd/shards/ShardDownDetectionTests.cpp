@@ -254,12 +254,14 @@ static void TestInstanceShardRoleAndTransfers()
 {
 	using engine::network::ShardRole;
 	ShardRegistry reg;
+	// Shard d'instances enregistré AVANT le monde : il ne prend pas l'identifiant 1.
+	const auto i = reg.RegisterShard("instances", "ep2", "u2", 100, "eu", {}, engine::network::ShardGameMode::PvE,
+		engine::network::ShardRuleset::Cooperative, ShardRole::Instances);
 	const auto w = reg.RegisterShard("monde", "ep1", "u1", 100, "eu");
-	const auto i = reg.RegisterShard("instances", "ep2", "u2", 100, "eu");
 	Assert(w && i, "role : deux shards enregistres");
 	if (!w || !i)
 		return;
-	reg.SetShardRole(*i, ShardRole::Instances);
+	Assert(*w == 1u && *i > engine::server::kInstanceShardIdBase, "role : plage d'identifiants propre aux instances");
 	reg.UpdateHeartbeat(*w, 50);
 	reg.UpdateHeartbeat(*i, 0);
 	reg.SetShardConnection(*i, 77);

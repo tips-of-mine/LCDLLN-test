@@ -357,6 +357,16 @@ static void TestInstanceTransferPayloads()
 	Assert(PacketView::Parse(retPkt.data(), retPkt.size(), retView) == PacketParseResult::Ok
 		&& ParseInstanceTransferPayload(retView.Payload(), retView.PayloadSize()), "transfert : retour sans modele");
 
+	InstanceTransferPayload rj = p;
+	rj.direction = InstanceTransferDirection::Rejoin;
+	rj.targetShardId = 1001;
+	const auto rjPkt = BuildInstanceTransferPacket(kOpcodeMasterToShardInstanceArrival, rj);
+	PacketView rjView;
+	Assert(PacketView::Parse(rjPkt.data(), rjPkt.size(), rjView) == PacketParseResult::Ok
+		&& ParseInstanceTransferPayload(rjView.Payload(), rjView.PayloadSize())
+		&& ParseInstanceTransferPayload(rjView.Payload(), rjView.PayloadSize())->direction == InstanceTransferDirection::Rejoin,
+		"transfert : retour a la reconnexion");
+
 	ShardTransferNotificationPayload n{ 3, "10.0.0.5:3845", ShardTransferReason::LeaveInstance };
 	const auto nPkt = BuildShardTransferNotificationPacket(n, 99);
 	PacketView nView;

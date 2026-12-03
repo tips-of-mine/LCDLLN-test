@@ -351,7 +351,7 @@ namespace engine::server
 				}
 				continue;
 			}
-			if (a.direction != engine::network::InstanceTransferDirection::ToInstance)
+			if (a.direction == engine::network::InstanceTransferDirection::Return)
 				continue; // retour : le shard d'origine relit la position sauvegardée (porte)
 			m_instanceArrivals[a.characterId] = PendingInstanceArrival{ a, nowMs + kInstanceTransferTimeoutMs * 3u };
 			LOG_INFO(Net, "[ServerApp] Arrivee d'exemplaire attendue (character_key={}, modele={}, shard d'origine={})",
@@ -372,9 +372,14 @@ namespace engine::server
 		m_instanceArrivals.erase(it);
 		const InstanceTemplate* tpl = m_instances.FindTemplate(a.templateId);
 		const auto returnMap = static_cast<engine::world::cells::CellMap>(a.returnMap);
-		if (tpl == nullptr || !EnterInstanceLocal(client, *tpl, a.groupKey, returnMap, a.returnX, a.returnY, a.returnZ, a.sourceShardId))
+		// Retour à la reconnexion (I3 a) sans exemplaire vivant : jamais de nouvel
+		// exemplaire, le joueur repart devant la porte.
+		const bool rejoinOnly = a.direction == engine::network::InstanceTransferDirection::Rejoin;
+		if (rejoinOnly || tpl == nullptr || !EnterInstanceLocal(client, *tpl, a.groupKey, returnMap, a.returnX, a.returnY, a.returnZ, a.sourceShardId))
 		{
-			// Modèle absent ou exemplaire refusé : retour au shard d'origine.
+			// Modèle absent, exemplaire refusé ou mort : retour au shard d'origine. Le joueur
+			// attend devant la porte (position chargée), sur la carte de la porte.
+			client.instanceMap = returnMap;
 			client.instanceSourceShardId = a.sourceShardId;
 			client.instanceReturnMap = returnMap;
 			client.instanceReturnX = a.returnX;

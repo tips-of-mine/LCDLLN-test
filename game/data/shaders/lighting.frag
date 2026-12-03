@@ -342,6 +342,17 @@ vec3 F_Schlick(float cosTheta, vec3 F0)
 
 // Atténuation UE4 « windowed inverse square » : ~1/d² près de la source, fond à 0
 // à d=r (coupure nette, cohérente avec le skip dist>radius).
+// Garde HDR (03/12/2026) : un pixel NaN ou infini (reflet spéculaire hors de la
+// plage du R16F, typiquement un cristal lisse près d'une lumière ponctuelle)
+// était étalé par la chaîne de bloom en grands carrés blancs arrondis
+// (« taches blanches » de l'Oracle). NaN -> 0, puis borné à kHdrMax.
+const float kHdrMax = 30000.0;
+vec3 SanitizeHdr(vec3 c)
+{
+    c = mix(c, vec3(0.0), isnan(c));
+    return clamp(c, vec3(0.0), vec3(kHdrMax));
+}
+
 float PointAtten(float d, float r)
 {
     float f = d / max(r, 1e-4);
@@ -616,5 +627,5 @@ void main()
         color = mix(color, tint, fog);
     }
 
-    outSceneColorHDR = vec4(color, 1.0);
+    outSceneColorHDR = vec4(SanitizeHdr(color), 1.0);
 }

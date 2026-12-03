@@ -14,9 +14,20 @@ layout(push_constant) uniform PushConstants
 
 layout(location = 0) out vec4 outHDR;
 
+// Garde HDR (03/12/2026) : un pixel NaN ou infini (reflet spéculaire hors de la
+// plage du R16F, typiquement un cristal lisse près d'une lumière ponctuelle)
+// était étalé par la chaîne de bloom en grands carrés blancs arrondis
+// (« taches blanches » de l'Oracle). NaN -> 0, puis borné à kHdrMax.
+const float kHdrMax = 30000.0;
+vec3 SanitizeHdr(vec3 c)
+{
+    c = mix(c, vec3(0.0), isnan(c));
+    return clamp(c, vec3(0.0), vec3(kHdrMax));
+}
+
 void main()
 {
     vec3 scene = texture(texSceneColorHDR, inUV).rgb;
     vec3 bloom = texture(texBloom, inUV).rgb;
-    outHDR = vec4(scene + bloom * pc.intensity, 1.0);
+    outHDR = vec4(SanitizeHdr(scene + bloom * pc.intensity), 1.0);
 }

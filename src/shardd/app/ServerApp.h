@@ -1142,6 +1142,11 @@ namespace engine::server
 		/// Arrivée par transfert attendue pour \p client : il entre dans l'exemplaire (ou est
 		/// renvoyé à son shard d'origine). \return vrai si une arrivée était attendue.
 		bool MaybeApplyInstanceArrival(ConnectedClient& client);
+		/// Groupe de \p client pour une porte de carte instanciée : clé d'exemplaire et
+		/// taille. Un groupe dont des membres sont déjà partis vers le shard d'instances (leur
+		/// départ les retire du groupe local) garde sa clé et compte ces membres, même si le
+		/// groupe local a été dissous entre-temps (décision I1 a).
+		uint64_t InstanceGroupOf(const ConnectedClient& client, uint32_t& outGroupSize);
 
 		/// v1.0.125 — bateaux des lignes maritimes : horaire (m_boatFleet, vitesse
 		/// `boats.speed_mps`, défaut 8 m/s) et identifiants d'entité répliquée, une fois les
@@ -2114,6 +2119,15 @@ namespace engine::server
 			uint64_t expiresAtMs = 0;
 		};
 		std::unordered_map<uint64_t, PendingInstanceArrival> m_instanceArrivals;
+		/// v1.0.146 — groupe dont des membres sont partis vers le shard d'instances (clé :
+		/// clé d'exemplaire) : membres connus et partis, oublié 15 min après le dernier départ.
+		struct TransferredParty
+		{
+			std::unordered_set<uint64_t> members;     ///< personnages du groupe au dernier départ
+			std::unordered_set<uint64_t> transferred; ///< personnages partis vers l'exemplaire
+			uint64_t touchedMs = 0;
+		};
+		std::unordered_map<uint64_t, TransferredParty> m_transferredParties;
 		/// v1.0.146 — boîtes avec le master (sous m_masterInboxMutex).
 		std::vector<engine::network::InstanceTransferPayload> m_pendingInstanceArrivals;
 		std::vector<engine::network::InstanceTransferPayload> m_instanceTransferOutbox;

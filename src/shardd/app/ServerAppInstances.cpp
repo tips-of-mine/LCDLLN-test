@@ -111,10 +111,9 @@ namespace engine::server
 		// Clé d'exemplaire : le groupe (un membre qui rejoint plus tard rejoint l'exemplaire),
 		// sinon le personnage seul (décision I1 a). Les groupes sont propres à chaque shard :
 		// leur clé porte le shard (le shard d'instances reçoit des groupes de plusieurs mondes).
-		const Party* party = m_partySystem.FindPartyByMember(client.clientId);
+		uint32_t groupSize = 1u;
+		const uint64_t groupKey = InstanceGroupOf(client, groupSize);
 		const uint64_t shardPrefix = static_cast<uint64_t>(m_masterShardId.load(std::memory_order_relaxed)) << 32;
-		const uint64_t groupKey = party != nullptr ? InstanceDirectory::KeyForParty(shardPrefix | party->partyId)
-			: InstanceDirectory::KeyForSolo(client.persistenceCharacterKey);
 		const uint64_t nowMs = NowMonotonicMs();
 
 		// v1.0.146 (I6 b) — shard du monde relié au master : l'exemplaire est demandé au
@@ -139,6 +138,18 @@ namespace engine::server
 				m_instanceTransferOutbox.push_back(req);
 			}
 			client.instanceTransferSentMs = nowMs;
+			// Groupe : son départ le retirera du groupe local ; on garde la clé et le compte.
+			if (groupSize > 1u)
+			{
+				TransferredParty& tp = m_transferredParties[groupKey];
+				if (const Party* party = m_partySystem.FindPartyByMember(client.clientId); party != nullptr)
+					for (const PartyMember& m : party->members)
+						if (const ConnectedClient* mc = FindConnectedClient(m.clientId); mc != nullptr && mc->persistenceCharacterKey != 0)
+							tp.members.insert(mc->persistenceCharacterKey);
+				tp.members.insert(client.persistenceCharacterKey);
+				tp.transferred.insert(client.persistenceCharacterKey);
+				tp.touchedMs = nowMs;
+			}
 			SaveConnectedClient(client, "instance_transfer"); // le joueur est devant la porte
 			LOG_INFO(Net, "[ServerApp] Exemplaire demande au shard d'instances (client_id={}, modele={})", client.clientId, tpl->id);
 			SendChatSystemNotice(client, "Le passage s'ouvre…");
@@ -146,6 +157,54 @@ namespace engine::server
 		}
 		(void)EnterInstanceLocal(client, *tpl, groupKey, passage.map, static_cast<float>(passage.toX),
 			static_cast<float>(passage.toY), static_cast<float>(passage.toZ), 0u);
+	}
+
+	uint64_t ServerApp::InstanceGroupOf(const ConnectedClient& client, uint32_t& outGroupSize)
+	{
+		const uint64_t nowMs = NowMonotonicMs();
+		constexpr uint64_t kTransferredPartyTtlMs = 15u * 60u * 1000u;
+		for (auto it = m_transferredParties.begin(); it != m_transferredParties.end();)
+			it = nowMs - it->second.touchedMs > kTransferredPartyTtlMs ? m_transferredParties.erase(it) : std::next(it);
+
+		const Party* party = m_partySystem.FindPartyByMember(client.clientId);
+		const uint64_t shardPrefix = static_cast<uint64_t>(m_masterShardId.load(std::memory_order_relaxed)) << 32;
+		uint64_t key = party != nullptr ? InstanceDirectory::KeyForParty(shardPrefix | party->partyId) : 0u;
+		const TransferredParty* tp = nullptr;
+		if (key != 0u)
+		{
+			const auto it = m_transferredParties.find(key);
+			tp = it != m_transferredParties.end() ? &it->second : nullptr;
+		}
+		else
+		{
+			// Groupe local dissous par les départs : la clé d'avant suit le dernier membre.
+			for (const auto& [k, t] : m_transferredParties)
+				if (t.members.count(client.persistenceCharacterKey) != 0u)
+				{
+					key = k;
+					tp = &t;
+					break;
+				}
+		}
+		uint32_t size = party != nullptr ? static_cast<uint32_t>(party->members.size()) : 1u;
+		if (tp != nullptr)
+		{
+			// Membres partis qui ne sont plus connectés ici (ceux encore là sont déjà comptés).
+			for (const uint64_t ch : tp->transferred)
+			{
+				if (ch == client.persistenceCharacterKey)
+					continue; // déjà compté (lui-même)
+				const auto c = std::find_if(m_clients.begin(), m_clients.end(),
+					[ch](const ConnectedClient& x) { return x.persistenceCharacterKey == ch; });
+				const bool inParty = c != m_clients.end() && party != nullptr
+					&& std::any_of(party->members.begin(), party->members.end(),
+						[&](const PartyMember& m) { return m.clientId == c->clientId; });
+				if (!inParty)
+					++size;
+			}
+		}
+		outGroupSize = size;
+		return key != 0u ? key : InstanceDirectory::KeyForSolo(client.persistenceCharacterKey);
 	}
 
 	bool ServerApp::EnterInstanceLocal(ConnectedClient& client, const InstanceTemplate& tpl, uint64_t groupKey,

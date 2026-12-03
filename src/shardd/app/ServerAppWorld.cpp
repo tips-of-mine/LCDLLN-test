@@ -184,8 +184,9 @@ namespace engine::server
 			}
 			return false;
 		};
-		const Party* party = m_partySystem.FindPartyByMember(client.clientId);
-		const uint32_t groupSize = party != nullptr ? static_cast<uint32_t>(party->members.size()) : 1u;
+		// v1.0.146 — membres partis vers le shard d'instances comptés avec le groupe.
+		uint32_t groupSize = 1u;
+		(void)InstanceGroupOf(client, groupSize);
 		const DoorPassageResult result = m_doorPassages.Update(client.doorPassageTravel, ClientCellMap(client),
 			client.positionMetersX, client.positionMetersZ, alive, nowMs,
 			[&](const DoorPassage& p) { return DoorPassages::ConditionsMet(p, questSatisfied, groupSize); });

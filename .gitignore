@@ -44,4 +44,10 @@ game/data/zones/enfers_*/
 game/data/instances/zone_enfers_*/
 game/data/world/enfers/*
 !game/data/world/enfers/world_master.json
+# Carte des Intérieurs (v1.0.146, lcdlln_world_gen --world interieurs) : même règle,
+# seule world/interieurs/world_master.json est versionnée.
+game/data/zones/interieurs_*/
+game/data/instances/zone_interieurs_*/
+game/data/world/interieurs/*
+!game/data/world/interieurs/world_master.json
 __pycache__/

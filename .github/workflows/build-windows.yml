@@ -235,6 +235,7 @@ jobs:
           if ("${{ inputs.full_package }}" -eq "true") {
             Invoke-WorldGen -World "royaumes"
             Invoke-WorldGen -World "enfers"
+            Invoke-WorldGen -World "interieurs"   # v1.0.146 : cartes instanciées
           }
           # -StripServerOnly : fichiers réservés au serveur (lieux secrets, spawners…).
           Copy-GameData -StripServerOnly

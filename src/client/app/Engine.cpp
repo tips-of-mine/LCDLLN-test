@@ -1622,6 +1622,10 @@ namespace engine
 			}
 		}
 
+		// v1.0.146 — transfert vers un autre shard (carte instanciée).
+		if (m_shardTransferPending)
+			ApplyShardTransfer();
+
 		// ETAPE5.1 — perte du shard (kOpcodeShardLostNotification) : retour à l'écran de
 		// connexion avec un message, avant le calcul de la porte d'authentification.
 		if (m_shardLostPending)

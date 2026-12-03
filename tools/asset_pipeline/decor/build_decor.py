@@ -23,6 +23,7 @@ import random
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -270,6 +271,11 @@ def leaf_anchors(branches, min_level, every):
 
 # ============================================================== constructeurs
 LOD_SIDES = {0: 8, 1: 5, 2: 4}
+#: Multiplicateur du nombre de cartes de feuillage des LOD réduits (voir build_branchy).
+LEAF_LOD_BOOST = {0: 1.0, 1: 1.3, 2: 1.8}
+#: Part des cartes du LOD0 gardée par les LOD réduits des constructeurs sans compte par LOD
+#: (conifère, pin géant, cyprès).
+LOD_CARD_RATIO = {0: 1.0, 1: 0.45, 2: 0.2}
 
 
 def build_branchy(spec, lod, rng_seed, cfg, leaf_tex, bark_tex, leaf_cfg):
@@ -304,7 +310,9 @@ def build_branchy(spec, lod, rng_seed, cfg, leaf_tex, bark_tex, leaf_cfg):
                 radii.append(cfg["trunk_r"] * 0.55 * (1 - k / 5))
             branches.append(Branch(pts, radii, 9))
 
-    max_level = {0: 99, 1: cfg["levels"] - 1, 2: 1}[lod]
+    # Arbre sans feuilles (n° 76) : les branches font toute la silhouette, le LOD2 garde
+    # un niveau de plus (cfg lod2_levels).
+    max_level = {0: 99, 1: cfg["levels"] - 1, 2: cfg.get("lod2_levels", 1)}[lod]
     sides = LOD_SIDES[lod]
     bark = Part(material(bark_tex, False))
     for b in branches:
@@ -324,25 +332,145 @@ def build_branchy(spec, lod, rng_seed, cfg, leaf_tex, bark_tex, leaf_cfg):
 
     leaves = Part(material(leaf_tex, True))
     anchors = leaf_anchors(branches, leaf_cfg["min_level"], leaf_cfg["every"])
-    target = int(leaf_cfg["count"][lod] * spec.get("_leaf_mult", 1.0))
     rng2 = random.Random(rng_seed + 7)
     rng2.shuffle(anchors)
     if not anchors:
         return [bark]
     centre = Vector((0, 0, cfg["crown_center_z"]))
-    size = leaf_cfg["size"] * leaf_cfg["lod_size"][lod]
-    for k in range(target):
+    # Correction du 02/12/2026 (silhouette qui changeait avec la distance) : les cartes du
+    # LOD0 sont TOUJOURS tirées (même suite aléatoire qu'avant : LOD0 inchangé), puis les
+    # LOD1/LOD2 en gardent un sous-ensemble réparti dans l'espace (emit_cards) au lieu
+    # d'un nouveau tirage au hasard de grandes cartes.
+    cards0 = []
+    target0 = int(leaf_cfg["count"][0] * spec.get("_leaf_mult", 1.0))
+    size0 = leaf_cfg["size"] * leaf_cfg["lod_size"][0]
+    for k in range(target0):
         p = anchors[k % len(anchors)] + Vector((rng2.gauss(0, 1), rng2.gauss(0, 1), rng2.gauss(0, 0.7))) * leaf_cfg["jitter"]
         out = (p - centre)
         out = Vector((out.x, out.y, out.z * 0.6 + 0.4 * out.length)) if out.length > 1e-3 else Vector((0, 0, 1))
         if leaf_cfg.get("hanging"):
             n = Vector((rng2.uniform(-1, 1), rng2.uniform(-1, 1), 0)).normalized()
-            card(leaves, p, size * 0.45, size * 1.6, n, Vector((0, 0, 1)), out + Vector((0, 0, out.length)), "top")
+            cards0.append((p, size0 * 0.45, size0 * 1.6, n, Vector((0, 0, 1)), out + Vector((0, 0, out.length)), "top"))
             continue
         n = (out.normalized() + Vector((rng2.gauss(0, 0.8), rng2.gauss(0, 0.8), rng2.gauss(0, 0.8)))).normalized()
-        s = size * rng2.uniform(0.8, 1.2)
-        card(leaves, p, s, s, n, Vector((0, 0, 1)), out + Vector((0, 0, 0.6 * out.length)))
+        s = size0 * rng2.uniform(0.8, 1.2)
+        cards0.append((p, s, s, n, Vector((0, 0, 1)), out + Vector((0, 0, 0.6 * out.length)), "center"))
+    # Cartes en plus du compte historique (LOD1 ×1,3, LOD2 ×1,8) : les budgets de
+    # triangles (2 000 et 600 pour un arbre) le permettent et la silhouette y gagne.
+    target = int(leaf_cfg["count"][lod] * LEAF_LOD_BOOST[lod] * spec.get("_leaf_mult", 1.0)
+                 * spec.get("_lod_mult", {}).get(lod, 1.0))
+    emit_cards(leaves, cards0, lod, centre, target)
     return [bark, leaves]
+
+
+def _farthest_point_order(points, count):
+    """Indices de \\p count points choisis par échantillonnage du point le plus éloigné
+    (couverture uniforme de l'enveloppe, extrémités comprises ; déterministe).
+
+    \\param points liste de Vector (positions des cartes)
+    \\param count  nombre de points à garder (borné à len(points))
+    \\return liste d'indices, dans l'ordre de sélection
+    """
+    n = len(points)
+    count = max(1, min(count, n))
+    c = sum(points, Vector()) / n
+    first = max(range(n), key=lambda i: ((points[i] - c).length, -i))
+    chosen = [first]
+    dist = [(p - points[first]).length for p in points]
+    while len(chosen) < count:
+        i = max(range(n), key=lambda j: (dist[j], -j))
+        chosen.append(i)
+        pi = points[i]
+        for j in range(n):
+            d = (points[j] - pi).length
+            if d < dist[j]:
+                dist[j] = d
+    return chosen
+
+
+def lod_card_selection(positions, widths, target, centre, extents=None):
+    """Choix des cartes de feuillage d'un LOD réduit parmi celles du LOD0, à silhouette constante.
+
+    Garde \\p target cartes réparties dans l'espace (_farthest_point_order) ; chacune est
+    agrandie pour conserver la surface couverte (facteur √(N0/N) atténué, borné à 2,4),
+    rentrée vers \\p centre de la moitié de son agrandissement, puis recalée dans la boîte
+    des cartes du LOD0 : le bord extérieur de la couronne reste où il était au LOD0
+    (aucune excroissance, même pour les arbres élancés : peuplier, cyprès).
+    Partagé avec generate_trees_blender.py (arbres DarkOak, DarkPine, MarshWillow…).
+
+    \\param positions centres des cartes du LOD0 (Vector, m)
+    \\param widths    largeurs des cartes du LOD0 (m)
+    \\param target    nombre de cartes du LOD
+    \\param centre    centre de la couronne (Vector, m) ; None = axe du tronc (conifères,
+                     cyprès : chaque carte est rentrée horizontalement vers l'axe, à sa hauteur)
+    \\param extents   demi-étendues (x, y, z) réelles de chaque carte du LOD0 (m), selon son
+                     orientation (card_half_extents) ; None = cube de la largeur (approché)
+    \\return liste de (indice dans le LOD0, nouveau centre, facteur d'agrandissement)
+    """
+    n = len(positions)
+    if n == 0:
+        return []
+    if target >= n:
+        return [(i, positions[i], 1.0) for i in range(n)]
+    grow = min(2.4, 0.82 * math.sqrt(n / max(1, target)))
+    # Boîte occupée par les cartes du LOD0 : une carte agrandie y est recalée, la boîte
+    # englobante du LOD ne grandit pas.
+    ext = extents if extents is not None else [(w * 0.5, w * 0.5, w * 0.5) for w in widths]
+    lo = [min(positions[i][a] - ext[i][a] for i in range(n)) for a in range(3)]
+    hi = [max(positions[i][a] + ext[i][a] for i in range(n)) for a in range(3)]
+    out = []
+    for i in _farthest_point_order(positions, target):
+        p = positions[i]
+        r = p - (centre if centre is not None else Vector((0, 0, p.z)))
+        rl = r.length
+        w2 = widths[i] * grow
+        pull = 0.5 * (w2 - widths[i])
+        q = p - r + r * (max(0.0, rl - pull) / rl) if rl > 1e-3 else p.copy()
+        for a in range(3):
+            half = ext[i][a] * grow
+            if hi[a] - lo[a] <= 2.0 * half:
+                q[a] = (lo[a] + hi[a]) * 0.5
+            else:
+                q[a] = min(max(q[a], lo[a] + half), hi[a] - half)
+        out.append((i, q, grow))
+    return out
+
+
+def card_half_extents(normal, up_hint, size_w, size_h, anchor="center"):
+    """Demi-étendues (x, y, z) d'une carte posée par card() (m), selon son orientation.
+
+    Pour une carte pendante (ancrage « top »), le centre géométrique est sous le point
+    d'attache : seule l'étendue (symétrique) est rendue, le décalage est ignoré.
+    """
+    n = normal.normalized()
+    side = up_hint.cross(n)
+    if side.length < 1e-4:
+        side = Vector((1, 0, 0)).cross(n)
+    side.normalize()
+    upv = n.cross(side).normalized()
+    return tuple(abs(side[a]) * size_w * 0.5 + abs(upv[a]) * size_h * 0.5 for a in range(3))
+
+
+def emit_cards(leaves, cards0, lod, centre, target):
+    """Pose les cartes de feuillage d'un LOD : toutes au LOD0, sinon un sous-ensemble
+    (lod_card_selection). Une carte pendante (ancrage « top », saule) garde sa longueur et
+    son point d'attache ; seule sa largeur grandit.
+
+    \\param cards0 cartes du LOD0 : (centre, largeur, hauteur, normale, haut, normale d'éclairage, ancrage)
+    \\param target nombre de cartes voulu pour \\p lod (ignoré au LOD0)
+    Effet de bord : ajoute des quads à \\p leaves.
+    """
+    if lod == 0:
+        sel = [(i, c[0], 1.0) for i, c in enumerate(cards0)]
+    else:
+        sel = lod_card_selection([c[0] for c in cards0], [c[1] for c in cards0], target, centre,
+                                 [card_half_extents(c[3], c[4], c[1], c[2]) for c in cards0])
+    for i, p2, g in sel:
+        p, w, h, n, up, light, anchor = cards0[i]
+        if anchor == "top":
+            card(leaves, p, w * g, h, n, up, light, anchor)
+        else:
+            card(leaves, p2, w * g, h * g, n, up, light, anchor)
 
 
 def P(spec):
@@ -431,7 +559,7 @@ def b_dead(spec, lod):
                angle=[(0, 0), (30, 65), (35, 70), (30, 60)], ratio=[0, 0.55, 0.5, 0.45], r_ratio=0.55,
                min_r=0.015, taper=0.45, seg_len=0.9, wobble=0.5, tropism=[0.3, 0.06, 0.0, -0.04],
                crown_center_z=H * 0.6, trunk_wobble=0.14, roots=r.randint(4, 6), root_len=H * 0.14,
-               min_draw_r={0: 0.018, 1: 0.04, 2: 0.09})
+               min_draw_r={0: 0.018, 1: 0.04, 2: 0.05}, lod2_levels=2)
     leaf = dict(min_level=9, every=99, count={0: 0, 1: 0, 2: 0}, size=1.0, lod_size={0: 1, 1: 1, 2: 1}, jitter=0.0)
     parts = build_branchy(spec, lod, spec["seed"], cfg, "Leaves_Oak", "Bark_Pale" if spec["seed"] % 2 else "Bark_Dark", leaf)
     return parts[:1]
@@ -444,17 +572,22 @@ def b_pine_giant(spec, lod):
     rng = random.Random(spec["seed"])
     bark = Part(material("Bark_Pine", False))
     leaves = Part(material("Leaves_Needle", True))
+    # Feuillage tiré au LOD0 puis réduit (emit_cards) : même silhouette à tous les LOD.
+    cards0 = []
+
+    def add_card(p, w, h, n, up, light, anchor="center"):
+        cards0.append((p, w, h, n, up, light, anchor))
     trunk = [Vector((rng.gauss(0, 0.08) * k / 12, rng.gauss(0, 0.08) * k / 12, -0.3 + (H + 0.3) * k / 12)) for k in range(13)]
     tr = H * 0.03
     tube(bark, trunk, [tr * (1.35 if k == 0 else 1.0) * (1 - 0.88 * k / 12) for k in range(13)], LOD_SIDES[lod] + 2)
     base = H * rng.uniform(0.42, 0.5)
     R = W * 0.5
-    whorls = {0: 22, 1: 13, 2: 7}[lod]
+    whorls = 22
     for wi in range(whorls):
         z = base + (H - 1.0 - base) * wi / whorls
         rel = (z - base) / (H - base)
         rad = R * (1 - rel) ** 0.85 + 0.6
-        n_br = {0: 6, 1: 4, 2: 3}[lod]
+        n_br = 6
         for b in range(n_br):
             a = b * 2 * math.pi / n_br + wi * 0.9 + rng.uniform(-0.3, 0.3)
             d = Vector((math.cos(a), math.sin(a), 0))
@@ -463,15 +596,15 @@ def b_pine_giant(spec, lod):
             p2 = p0 + d * L - Vector((0, 0, 0.25 * L))
             if lod == 0:
                 tube(bark, [p0, p0.lerp(p2, 0.5), p2], [tr * (1 - rel) * 0.25 + 0.05, 0.06, 0.02], 4)
-            for c in range({0: 2, 1: 2, 2: 1}[lod]):
+            for c in range(2):
                 t = (c + 0.7) / 2
                 p = p0.lerp(p2, t) + Vector((0, 0, 0.1))
-                sz = max(2.0, L * 0.85) * {0: 1, 1: 1.3, 2: 1.8}[lod]
+                sz = max(2.0, L * 0.85)
                 n = (Vector((0, 0, 1)) * 0.7 + d * 0.4).normalized()
-                card(leaves, p, sz, sz * 0.75, n, d, d + Vector((0, 0, 0.6)))
-                if lod < 2:
-                    card(leaves, p, sz * 0.9, sz * 0.55, d.cross(Vector((0, 0, 1))), Vector((0, 0, 1)), d + Vector((0, 0, 0.6)))
-    card(leaves, Vector((0, 0, H - 1.2)), 2.4, 2.8, Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((0, 0, 1)))
+                add_card(p, sz, sz * 0.75, n, d, d + Vector((0, 0, 0.6)))
+                add_card(p, sz * 0.9, sz * 0.55, d.cross(Vector((0, 0, 1))), Vector((0, 0, 1)), d + Vector((0, 0, 0.6)))
+    add_card(Vector((0, 0, H - 1.2)), 2.4, 2.8, Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((0, 0, 1)))
+    emit_cards(leaves, cards0, lod, None, int(len(cards0) * LOD_CARD_RATIO[lod] * spec.get("_lod_mult", {}).get(lod, 1.0)))
     return [bark, leaves]
 
 
@@ -491,18 +624,23 @@ def b_conifer(spec, lod):
     rng = random.Random(spec["seed"])
     bark = Part(material("Bark_Pine", False))
     leaves = Part(material("Leaves_Needle", True))
+    # Feuillage tiré au LOD0 puis réduit (emit_cards) : même silhouette à tous les LOD.
+    cards0 = []
+
+    def add_card(p, w, h, n, up, light, anchor="center"):
+        cards0.append((p, w, h, n, up, light, anchor))
     trunk = [Vector((rng.gauss(0, 0.05) * k / 10, rng.gauss(0, 0.05) * k / 10, -0.15 + (H + 0.15) * k / 10)) for k in range(11)]
     tr = H * 0.018
     tube(bark, trunk, [tr * (1 - 0.9 * k / 10) for k in range(11)], LOD_SIDES[lod])
     base = H * rng.uniform(0.18, 0.28)
     R = W * 0.5
-    spacing = {0: 0.55, 1: 1.1, 2: 2.2}[lod]
+    spacing = 0.55
     z = base
     wh = 0
     while z < H - 0.4:
         rel = (z - base) / (H - base)
         rad = R * (1 - rel) ** 0.95 + 0.35
-        n_br = {0: 6, 1: 4, 2: 3}[lod]
+        n_br = 6
         for b in range(n_br):
             a = b * 2 * math.pi / n_br + wh * 0.7 + rng.uniform(-0.25, 0.25)
             d = Vector((math.cos(a), math.sin(a), 0))
@@ -513,21 +651,22 @@ def b_conifer(spec, lod):
             if lod == 0:
                 tube(bark, pts, [tr * (1 - rel) * 0.45 + 0.02, 0.025, 0.01], 3)
             # cartes : nappes d'aiguilles le long de la branche, inclinées
-            k_cards = {0: 3, 1: 2, 2: 1}[lod]
+            k_cards = 3
             for c in range(k_cards):
                 t = (c + 0.6) / k_cards
                 p = pts[0].lerp(pts[2], t) + Vector((0, 0, 0.05))
-                s = max(0.9, L * 0.75) * {0: 1, 1: 1.35, 2: 1.9}[lod] * (1 - 0.25 * t)
+                s = max(0.9, L * 0.75) * (1 - 0.25 * t)
                 n = (Vector((0, 0, 1)) * 0.75 + d * 0.35 + Vector((rng.gauss(0, 0.2), rng.gauss(0, 0.2), 0))).normalized()
                 outward = d + Vector((0, 0, 0.6))
-                card(leaves, p, s, s * 0.8, n, d, outward)
-                if lod < 2:  # carte verticale pour épaissir la silhouette
-                    card(leaves, p, s * 0.9, s * 0.6, d.cross(Vector((0, 0, 1))), Vector((0, 0, 1)), outward)
+                add_card(p, s, s * 0.8, n, d, outward)
+                # carte verticale pour épaissir la silhouette
+                add_card(p, s * 0.9, s * 0.6, d.cross(Vector((0, 0, 1))), Vector((0, 0, 1)), outward)
         z += spacing * rng.uniform(0.85, 1.15)
         wh += 1
     # cime
-    card(leaves, Vector((0, 0, H - 0.6)), 1.4, 1.6, Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((0, 0, 1)))
-    card(leaves, Vector((0, 0, H - 0.6)), 1.4, 1.6, Vector((0, 1, 0)), Vector((0, 0, 1)), Vector((0, 0, 1)))
+    add_card(Vector((0, 0, H - 0.6)), 1.4, 1.6, Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((0, 0, 1)))
+    add_card(Vector((0, 0, H - 0.6)), 1.4, 1.6, Vector((0, 1, 0)), Vector((0, 0, 1)), Vector((0, 0, 1)))
+    emit_cards(leaves, cards0, lod, None, int(len(cards0) * LOD_CARD_RATIO[lod] * spec.get("_lod_mult", {}).get(lod, 1.0)))
     return [bark, leaves]
 
 
@@ -536,11 +675,16 @@ def b_cypress(spec, lod):
     rng = random.Random(spec["seed"])
     bark = Part(material("Bark_Oak", False))
     leaves = Part(material("Leaves_Cypress", True))
+    # Feuillage tiré au LOD0 puis réduit (emit_cards) : même silhouette à tous les LOD.
+    cards0 = []
+
+    def add_card(p, w, h, n, up, light, anchor="center"):
+        cards0.append((p, w, h, n, up, light, anchor))
     trunk = [Vector((0, 0, -0.1)), Vector((0, 0, H * 0.4)), Vector((0, 0, H * 0.92))]
     tube(bark, trunk, [H * 0.016, H * 0.011, 0.03], LOD_SIDES[lod])
     R = W * 0.5
-    count = {0: 640, 1: 220, 2: 60}[lod]
-    size = {0: 1.5, 1: 2.3, 2: 3.8}[lod]
+    count = 640
+    size = 1.5
     for k in range(count):
         zr = rng.random() ** 0.85
         z = H * (0.06 + 0.9 * zr)
@@ -550,7 +694,8 @@ def b_cypress(spec, lod):
         d = Vector((math.cos(a), math.sin(a), 0))
         p = Vector((0, 0, z)) + d * rad
         n = (d + Vector((rng.gauss(0, 0.5), rng.gauss(0, 0.5), rng.gauss(0, 0.3)))).normalized()
-        card(leaves, p, size * 0.75, size * 1.2, n, Vector((0, 0, 1)), d + Vector((0, 0, 0.3)))
+        add_card(p, size * 0.75, size * 1.2, n, Vector((0, 0, 1)), d + Vector((0, 0, 0.3)))
+    emit_cards(leaves, cards0, lod, None, int(len(cards0) * LOD_CARD_RATIO[lod] * spec.get("_lod_mult", {}).get(lod, 1.0)))
     return [bark, leaves]
 
 
@@ -983,65 +1128,152 @@ def decimate_to(ob, budget):
     bpy.ops.object.modifier_apply(modifier=mod.name)
 
 
+def _bb_render_view(sc, cam, view, mn, mx, maxd, res, path):
+    """Rendu orthographique d'UNE vue du billboard (fond transparent) dans \\p path.
+
+    \\param view "front" (caméra au sud, regarde +Y : largeur = étendue X) ou "side"
+                 (caméra à l'est, regarde -X : largeur = étendue Y, +Y à droite)
+    \\param maxd côté de la caméra orthographique (m), commun aux deux vues (même échelle)
+    \return largeur de la vue (m)
+    """
+    c = (mn + mx) * 0.5
+    if view == "front":
+        w = mx.x - mn.x
+        cam.location = (c.x, mn.y - 50, c.z)
+        cam.rotation_euler = (math.radians(90), 0, 0)
+    else:
+        w = mx.y - mn.y
+        cam.location = (mx.x + 50, c.y, c.z)
+        cam.rotation_euler = (math.radians(90), 0, math.radians(90))
+    cam.data.ortho_scale = maxd
+    # Cadrage : la caméra couvre maxd × maxd ; l'image est rognée à la largeur de la vue
+    # et à la hauteur de l'objet (même facteur 1,04 de marge que l'ancien rendu).
+    h = mx.z - mn.z
+    sc.render.resolution_x = max(64, int(round(res * w * 1.04 / maxd)))
+    sc.render.resolution_y = max(64, int(round(res * h * 1.04 / maxd)))
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    return w
+
+
+def _bb_albedo_materials(ob):
+    """Remplace, pour le rendu du billboard, les matériaux de \\p ob par une émission de
+    leur couleur de base (découpe alpha conservée) : la texture porte l'albédo pur et le
+    moteur éclaire le billboard une seule fois, comme l'arbre maillé.
+
+    Effet de bord : réaffecte les emplacements de matériaux de \\p ob à des copies
+    (« <nom>_bbalbedo ») ; l'objet n'est plus exporté ensuite (il l'a déjà été).
+    """
+    for slot in ob.material_slots:
+        src = slot.material
+        if src is None or not src.use_nodes:
+            continue
+        m = src.copy()
+        m.name = src.name + "_bbalbedo"
+        nt = m.node_tree
+        bsdf = next((n for n in nt.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"), None)
+        out = next((n for n in nt.nodes if n.bl_idname == "ShaderNodeOutputMaterial"), None)
+        if bsdf is None or out is None:
+            continue
+        emi = nt.nodes.new("ShaderNodeEmission")
+        emi.inputs["Strength"].default_value = 1.0
+        base = bsdf.inputs["Base Color"]
+        if base.links:
+            nt.links.new(base.links[0].from_socket, emi.inputs["Color"])
+        else:
+            emi.inputs["Color"].default_value = base.default_value
+        transp = nt.nodes.new("ShaderNodeBsdfTransparent")
+        mix = nt.nodes.new("ShaderNodeMixShader")
+        alpha = bsdf.inputs["Alpha"]
+        if alpha.links:
+            nt.links.new(alpha.links[0].from_socket, mix.inputs["Fac"])
+        else:
+            mix.inputs["Fac"].default_value = alpha.default_value
+        nt.links.new(transp.outputs["BSDF"], mix.inputs[1])
+        nt.links.new(emi.outputs["Emission"], mix.inputs[2])
+        nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+        slot.material = m
+
+
 def render_billboard(ob, spec_id):
-    """Rendu Cycles orthographique de face (fond transparent) -> texture du billboard."""
+    """Texture du billboard : DEUX rendus orthographiques côte à côte (atlas).
+
+    Correction du 02/12/2026 (silhouette lointaine différente de l'arbre) : avant, la
+    seule vue de face était plaquée sur les deux plans croisés ; vu de biais, on voyait
+    deux fois la même image. La moitié gauche de l'atlas est la vue de face (plan X),
+    la droite la vue de profil (plan Y). Éclairage neutre (sans ciel ni
+    soleil, matériaux en émission : _bb_albedo_materials) : la texture porte l'albédo pur et
+    le moteur éclaire une seule fois (avant : soleil cuit dans la texture, billboard plus
+    sombre que l'arbre).
+
+    \return (nom de la texture, centre de la boîte, (largeur face, largeur profil), hauteur), en m
+    Effet de bord : écrit T_Decor_BB_<id>.png dans PROPS, ajoute caméra et monde à la scène.
+    """
     sc = bpy.context.scene
     bb = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
     mn = Vector((min(p.x for p in bb), min(p.y for p in bb), min(p.z for p in bb)))
     mx = Vector((max(p.x for p in bb), max(p.y for p in bb), max(p.z for p in bb)))
-    w, h = max(mx.x - mn.x, mx.y - mn.y), mx.z - mn.z
-    maxd = max(w, h) * 1.04
+    maxd = max(mx.x - mn.x, mx.y - mn.y, mx.z - mn.z) * 1.04
     res = 512
     cam_d = bpy.data.cameras.new("bbcam")
     cam_d.type = "ORTHO"
-    cam_d.ortho_scale = maxd
     cam = bpy.data.objects.new("bbcam", cam_d)
     sc.collection.objects.link(cam)
-    c = (mn + mx) * 0.5
-    cam.location = (c.x, mn.y - 50, c.z)
-    cam.rotation_euler = (math.radians(90), 0, 0)
     sc.camera = cam
-    sun_d = bpy.data.lights.new("sun", "SUN")
-    sun_d.energy = 3.2
-    sun = bpy.data.objects.new("sun", sun_d)
-    sun.rotation_euler = (math.radians(50), 0, math.radians(-30))
-    sc.collection.objects.link(sun)
     world = bpy.data.worlds.new("w")
     world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.55, 0.6, 0.68, 1)
-    world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.9
+    world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.0
     sc.world = world
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
     sc.cycles.samples = 24
+    sc.cycles.seed = 0
     sc.cycles.use_denoising = False
     sc.cycles.transparent_max_bounces = 16
     sc.render.film_transparent = True
-    sc.render.resolution_x = max(64, int(round(res * w * 1.04 / maxd)))
-    sc.render.resolution_y = max(64, int(round(res * h * 1.04 / maxd)))
     sc.render.resolution_percentage = 100
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.color_mode = "RGBA"
     sc.view_settings.view_transform = "Standard"
-    tex = f"T_Decor_BB_{spec_id}.png"
-    sc.render.filepath = os.path.join(PROPS, tex)
     for o in sc.objects:
         o.hide_render = o.type == "MESH" and o != ob
-    bpy.ops.render.render(write_still=True)
-    # alpha binaire (découpe) pour éviter les franges
-    img = bpy.data.images.load(sc.render.filepath)
-    px = list(img.pixels)
-    for i in range(3, len(px), 4):
-        px[i] = 1.0 if px[i] > 0.45 else 0.0
-    img.pixels = px
-    img.save()
-    # quad : mêmes extents que la caméra
-    qw = maxd * sc.render.resolution_x / res
-    qh = maxd * sc.render.resolution_y / res
-    return tex, c, qw, qh
+    _bb_albedo_materials(ob)
+    tex = f"T_Decor_BB_{spec_id}.png"
+    paths = [os.path.join(PROPS, f"_bb_{v}_{spec_id}.png") for v in ("front", "side")]
+    widths = [_bb_render_view(sc, cam, v, mn, mx, maxd, res, pth) for v, pth in zip(("front", "side"), paths)]
+    # Atlas : face | profil, alpha binaire (découpe, sans franges).
+    imgs = [bpy.data.images.load(pth) for pth in paths]
+    hh = max(i.size[1] for i in imgs)
+    ww = sum(i.size[0] for i in imgs)
+    split = imgs[0].size[0] / ww   # part de l'atlas occupée par la vue de face (UV)
+    atlas = np.zeros((hh, ww, 4), np.float32)
+    x0 = 0
+    for im in imgs:
+        w_, h_ = im.size
+        px = np.array(im.pixels[:], np.float32).reshape(h_, w_, 4)
+        atlas[:h_, x0:x0 + w_] = px
+        x0 += w_
+    atlas[..., 3] = (atlas[..., 3] > 0.45).astype(np.float32)
+    out = bpy.data.images.new("bb_atlas_" + spec_id, ww, hh, alpha=True)
+    out.pixels = atlas.ravel().tolist()
+    out.filepath_raw = os.path.join(PROPS, tex)
+    out.file_format = "PNG"
+    out.save()
+    for im, pth in zip(imgs, paths):
+        bpy.data.images.remove(im)
+        os.remove(pth)
+    c = (mn + mx) * 0.5
+    qw = tuple(w * 1.04 for w in widths)
+    qh = (mx.z - mn.z) * 1.04
+    return tex, c, (qw[0], qw[1], split), qh
 
 
 def billboard_object(spec_id, tex, c, qw, qh):
+    """Deux plans croisés texturés par l'atlas de render_billboard.
+
+    \\param qw (largeur plan X, largeur plan Y, part de l'atlas occupée par la vue de face)
+    \return (objet Blender, nom du matériau)
+    """
     m = bpy.data.materials.new(f"MI_Decor_BB_{spec_id}")
     m.use_nodes = True
     nt = m.node_tree
@@ -1053,11 +1285,12 @@ def billboard_object(spec_id, tex, c, qw, qh):
     bsdf.inputs["Roughness"].default_value = 0.85
     part = Part(m)
     z0 = c.z - qh * 0.5
-    for axis in (Vector((1, 0, 0)), Vector((0, 1, 0))):
+    wx, wy, split = qw
+    for axis, w, (u0, u1) in ((Vector((1, 0, 0)), wx, (0.0, split)), (Vector((0, 1, 0)), wy, (split, 1.0))):
         n = axis.cross(Vector((0, 0, 1)))
-        a, b = Vector((c.x, c.y, 0)) - axis * qw * 0.5, Vector((c.x, c.y, 0)) + axis * qw * 0.5
+        a, b = Vector((c.x, c.y, 0)) - axis * w * 0.5, Vector((c.x, c.y, 0)) + axis * w * 0.5
         part.quad(a + Vector((0, 0, z0)), b + Vector((0, 0, z0)), b + Vector((0, 0, z0 + qh)), a + Vector((0, 0, z0 + qh)),
-                  [(0, 0), (1, 0), (1, 1), (0, 1)], Vector((0, 0, 1)) + n * 0.25)
+                  [(u0, 0), (u1, 0), (u1, 1), (u0, 1)], Vector((0, 0, 1)) + n * 0.25)
     return to_object(spec_id + "_BB", [part]), m.name
 
 
@@ -1075,7 +1308,16 @@ def build(spec, do_bb=True):
         # Props (cote exacte, sans cartes) : pas de réessai, le contrôle signale l'écart.
         if all(t <= b for t, b in zip(tris, budget)) or spec.get("exact") or attempt == 5:
             break
-        spec["_leaf_mult"] = spec.get("_leaf_mult", 1.0) * 0.9
+        # LOD0 hors budget : moins de cartes partout (comportement historique). LOD réduit
+        # seul hors budget : moins de cartes pour CE niveau seulement (le LOD0 ne bouge pas).
+        if tris[0] > budget[0]:
+            spec["_leaf_mult"] = spec.get("_leaf_mult", 1.0) * 0.9
+        else:
+            lm = dict(spec.get("_lod_mult", {}))
+            for lod in (1, 2):
+                if tris[lod] > budget[lod]:
+                    lm[lod] = lm.get(lod, 1.0) * 0.9
+            spec["_lod_mult"] = lm
         reset()
     if not spec.get("exact"):  # les props sont modélisés à la cote exacte
         normalize_dims(objs, h_target, spec["width_m"])

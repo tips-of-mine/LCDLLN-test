@@ -173,35 +173,35 @@
   {
    "bufferView": 4,
    "componentType": 5126,
-   "count": 836,
+   "count": 952,
    "max": [
-    8.668427467346191,
+    7.482796669006348,
     43.175926208496094,
-    8.82122802734375
+    8.26174259185791
    ],
    "min": [
-    -8.612198829650879,
-    16.516124725341797,
-    -8.830827713012695
+    -7.722620487213135,
+    17.09612464904785,
+    -8.035048484802246
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 836,
+   "count": 952,
    "type": "VEC3"
   },
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 836,
+   "count": 952,
    "type": "VEC2"
   },
   {
    "bufferView": 7,
    "componentType": 5123,
-   "count": 1254,
+   "count": 1428,
    "type": "SCALAR"
   }
  ],
@@ -232,26 +232,26 @@
   },
   {
    "buffer": 0,
-   "byteLength": 10032,
+   "byteLength": 11424,
    "byteOffset": 9712,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 10032,
-   "byteOffset": 19744,
+   "byteLength": 11424,
+   "byteOffset": 21136,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 6688,
-   "byteOffset": 29776,
+   "byteLength": 7616,
+   "byteOffset": 32560,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 2508,
-   "byteOffset": 36464,
+   "byteLength": 2856,
+   "byteOffset": 40176,
    "target": 34963
   }
  ],
@@ -263,7 +263,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 38972,
+   "byteLength": 43032,
    "uri": "Pine_Giant_2_LOD1.bin"
   }
  ]

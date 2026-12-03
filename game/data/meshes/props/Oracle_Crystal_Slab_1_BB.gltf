@@ -58,7 +58,7 @@
  "images": [
   {
    "mimeType": "image/png",
-   "name": "T_Decor_BB_Oracle_Crystal_Slab_1.png",
+   "name": "bb_atlas_Oracle_Crystal_Slab_1",
    "uri": "T_Decor_BB_Oracle_Crystal_Slab_1.png"
   }
  ],
@@ -68,14 +68,14 @@
    "componentType": 5126,
    "count": 8,
    "max": [
-    8.087395668029785,
+    4.30891227722168,
     29.564456939697266,
-    8.86142349243164
+    8.846783638000488
    ],
    "min": [
-    -9.8695707321167,
+    -6.091087341308594,
     -0.5796952247619629,
-    -9.095542907714844
+    -9.080903053283691
    ],
    "type": "VEC3"
   },

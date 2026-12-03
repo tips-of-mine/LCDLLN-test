@@ -75,6 +75,9 @@ namespace engine::server
 		/// ETAPE5.1 — Shard du dernier ticket délivré à \p connId (nullopt si aucun).
 		std::optional<uint32_t> TicketShard(uint32_t connId) const;
 
+		/// v1.0.146 — connexion où le personnage \p characterId est en jeu (nullopt sinon).
+		std::optional<uint32_t> FindConnByCharacterId(uint64_t characterId) const;
+
 		/// Drop the binding for \a connId (call on connection close).
 		void Remove(uint32_t connId);
 

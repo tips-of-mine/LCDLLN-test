@@ -58,7 +58,7 @@
  "images": [
   {
    "mimeType": "image/png",
-   "name": "T_Decor_BB_Palace_Hall_Roof_1.png",
+   "name": "bb_atlas_Palace_Hall_Roof_1",
    "uri": "T_Decor_BB_Palace_Hall_Roof_1.png"
   }
  ],
@@ -68,13 +68,13 @@
    "componentType": 5126,
    "count": 8,
    "max": [
-    37.85600280761719,
-    14.88843822479248,
+    15.392000198364258,
+    14.89900016784668,
     37.85600280761719
    ],
    "min": [
-    -37.85600280761719,
-    -0.638437807559967,
+    -15.392000198364258,
+    -0.6490001678466797,
     -37.85600280761719
    ],
    "type": "VEC3"

@@ -1206,7 +1206,7 @@ namespace tools::world_gen
 
 	void BuildMicroLandmarks(World& w)
 	{
-		if (IsInfernalMap(w.master)) return; // aux Enfers : rien (carte nue, explicite)
+		if (IsInfernalMap(w.master) || IsInteriorMap(w.master)) return; // Enfers, Intérieurs : rien (cartes nues, explicite)
 		const double step = 1100.0;
 		const double sea = w.master.scale.seaLevelM;
 		const int gi0 = static_cast<int>(std::floor(w.terrainOriginX / step)) - 1;

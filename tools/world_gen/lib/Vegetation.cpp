@@ -210,8 +210,8 @@ namespace tools::world_gen
 		const uint64_t seed = w.master.seed;
 		w.forestMaskRes = N;
 		w.forestMask.assign(static_cast<size_t>(N) * N, 0u);
-		// v1.0.83 : aucune forêt de remplissage aux Enfers (carte vide, explicite).
-		if (IsInfernalMap(w.master)) return;
+		// v1.0.83 : aucune forêt de remplissage aux Enfers (carte vide, explicite) ; v1.0.146 : ni aux Intérieurs.
+		if (IsInfernalMap(w.master) || IsInteriorMap(w.master)) return;
 		ParallelRows(N, [&](int j) {
 			for (int i = 0; i < N; ++i)
 			{
@@ -274,6 +274,7 @@ namespace tools::world_gen
 
 	void BuildVegetation(World& w)
 	{
+		if (IsInteriorMap(w.master)) return; // v1.0.146 : roche nue hors des salles
 		const double sea = w.master.scale.seaLevelM;
 		const ClassParams classes[] = {
 			{ VegClass::Tree,  9.5, 5.0, 2.6, 34.0, 0, 1001 },
@@ -404,7 +405,7 @@ namespace tools::world_gen
 		// Atelier décors (BD T1 pl.13-14) : roseaux et massettes sur les rives des lacs et
 		// des rivières, nénuphars à la surface des lacs calme (posés à waterY : Y = sol
 		// + yOffset). Royaumes seulement. Déterministe (Hash de la graine du monde).
-		if (IsInfernalMap(w.master)) return;
+		if (IsInfernalMap(w.master) || IsInteriorMap(w.master)) return;
 		const uint64_t seed = w.master.seed;
 		auto blocked = [&](Vec2 p, double occupy) {
 			if (!w.OwnsPoint(p)) return true;

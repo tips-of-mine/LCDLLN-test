@@ -42,7 +42,7 @@
         "name": "shard_job",
         "label": "Job shard",
         "type": "custom",
-        "query": "lcdlln-shard",
+        "query": "lcdlln-shard,lcdlln-shard-instances",
         "current": {
           "text": "lcdlln-shard",
           "value": "lcdlln-shard"
@@ -52,6 +52,11 @@
             "text": "lcdlln-shard",
             "value": "lcdlln-shard",
             "selected": true
+          },
+          {
+            "text": "lcdlln-shard-instances",
+            "value": "lcdlln-shard-instances",
+            "selected": false
           }
         ],
         "hide": 0

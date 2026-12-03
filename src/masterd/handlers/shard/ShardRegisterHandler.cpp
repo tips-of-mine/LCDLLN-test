@@ -81,11 +81,12 @@ namespace engine::server
 		const std::string udpEndpoint = parsed->udp_endpoint;
 		const std::string region = parsed->region;
 		const std::string displayName = parsed->display_name;
+		const engine::network::ShardRole role = parsed->role; // v1.0.146
 
 		// --- Étape 2 : enregistrement dans le registre ----------------------------
 		// RegisterShard retourne nullopt si le nom est déjà présent (cas de reconnexion).
 		auto id = m_registry->RegisterShard(std::move(parsed->name), std::move(parsed->endpoint), std::move(parsed->udp_endpoint), parsed->max_capacity,
-			std::move(parsed->region), std::move(parsed->display_name), parsed->game_mode, parsed->ruleset);
+			std::move(parsed->region), std::move(parsed->display_name), parsed->game_mode, parsed->ruleset, role);
 		LOG_DEBUG(Server, "[SREG] RegisterShard id={} (0=duplicate)", id ? *id : 0u);
 
 		if (!id)
@@ -106,6 +107,7 @@ namespace engine::server
 					m_registry->UpdateShardAnnouncement(s.shard_id, endpoint, udpEndpoint, parsed->max_capacity,
 						region, displayName, parsed->game_mode, parsed->ruleset);
 					m_registry->UpdateHeartbeat(s.shard_id, current_load);
+					m_registry->SetShardRole(s.shard_id, role); // v1.0.146
 					// TA.3 : memorise la nouvelle connId du shard (re-register implique souvent
 					// une nouvelle connexion TCP) pour les push master->shard (AdmitCharacter).
 					m_registry->SetShardConnection(s.shard_id, connId);
@@ -129,6 +131,7 @@ namespace engine::server
 		// --- Étape 3 : mise à jour du heartbeat et envoi de la réponse OK ----------
 		// Le premier UpdateHeartbeat fait passer l'état de Registering → Online.
 		m_registry->UpdateHeartbeat(*id, current_load);
+		m_registry->SetShardRole(*id, role); // v1.0.146
 		// TA.3 : memorise la connId du shard pour les push master->shard (AdmitCharacter).
 		m_registry->SetShardConnection(*id, connId);
 		auto pkt = BuildShardRegisterOkPacket(*id, requestId);

@@ -125,7 +125,7 @@ LOG_DEBUG(Net, "[STMC] Pump state={} reconnect_in={}s", (int)m_state, (long long
 	{
 LOG_DEBUG(Net, "[STMC] SendRegister name='{}' display='{}' endpoint='{}' cap={} mode={} ruleset={}", m_name.c_str(), m_display_name.c_str(), m_endpoint.c_str(), m_max_capacity, GameModeToken(m_game_mode), RulesetToken(m_ruleset));
 		auto payload = BuildShardRegisterPayload(m_name, m_endpoint, m_udp_endpoint, m_max_capacity, m_current_load, m_build_version,
-			m_display_name, m_game_mode, m_ruleset, m_region);
+			m_display_name, m_game_mode, m_ruleset, m_region, m_role);
 		if (payload.empty())
 		{
 			LOG_ERROR(Core, "[ShardToMasterClient] BuildShardRegisterPayload failed");
@@ -294,6 +294,21 @@ LOG_DEBUG(Net, "[STMC] SendRegister name='{}' display='{}' endpoint='{}' cap={} 
 				m_gm_command_callback(*request);
 			else
 				LOG_WARN(Core, "[ShardToMasterClient] ADM.0 commande MJ ignorée : aucun rappel (command='{}')", request->command);
+		}
+		else if (opcode == kOpcodeMasterToShardInstanceArrival)
+		{
+			// v1.0.146 — contexte d'un transfert de carte instanciée (arrivée ou renvoi).
+			auto arrival = ParseInstanceTransferPayload(view.Payload(), view.PayloadSize());
+			if (!arrival)
+			{
+				LOG_WARN(Core, "[ShardToMasterClient] arrivee d'exemplaire illisible (size={})", view.PayloadSize());
+				return;
+			}
+			if (m_instance_arrival_callback)
+				m_instance_arrival_callback(*arrival);
+			else
+				LOG_WARN(Core, "[ShardToMasterClient] arrivee d'exemplaire ignoree : aucun rappel (character_id={})",
+					arrival->characterId);
 		}
 		else if (opcode == kOpcodeMasterToShardMailboxPoke)
 		{

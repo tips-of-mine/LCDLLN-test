@@ -182,6 +182,10 @@ namespace engine::network
 		std::string characterName;
 		bool hasUdpSessionKey = false;          ///< ETAPE3.1 : vrai si la queue porte la clé.
 		std::array<uint8_t, 32> udpSessionKey{}; ///< ETAPE3.1 : clé de session UDP.
+		/// v1.0.146 — champ ADDITIF après la clé : shard visé par un transfert annoncé
+		/// (kOpcodeShardTransferNotification). 0 = shard du personnage (comportement
+		/// historique). Le master ne l'accepte que si un transfert vers ce shard est en attente.
+		uint32_t targetShardId = 0;
 	};
 
 	struct CharacterEnterWorldResponsePayload
@@ -192,8 +196,9 @@ namespace engine::network
 	std::optional<CharacterEnterWorldRequestPayload> ParseCharacterEnterWorldRequestPayload(const uint8_t* payload, size_t payloadSize);
 	/// \param udpSessionKey ETAPE3.1 — clé de session UDP (32 octets) ajoutée en queue ;
 	///        nullptr = requête historique sans clé.
+	/// \param targetShardId v1.0.146 — shard visé par un transfert (0 = aucun) ; exige une clé.
 	std::vector<uint8_t> BuildCharacterEnterWorldRequestPayload(uint64_t characterId, std::string_view characterName,
-		const std::array<uint8_t, 32>* udpSessionKey = nullptr);
+		const std::array<uint8_t, 32>* udpSessionKey = nullptr, uint32_t targetShardId = 0);
 
 	std::optional<CharacterEnterWorldResponsePayload> ParseCharacterEnterWorldResponsePayload(const uint8_t* payload, size_t payloadSize);
 	std::vector<uint8_t> BuildCharacterEnterWorldResponsePacket(uint8_t success, uint32_t requestId, uint64_t sessionIdHeader);

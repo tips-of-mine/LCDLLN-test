@@ -89,7 +89,12 @@ namespace engine::server
 	/// DiscoveryEvent (106 : cimetière visité, lieu découvert, exploit débloqué), fiables.
 	/// Un client v20 ne recevrait jamais sa progression ni ses lieux secrets.
 	/// Lock-step master + shardd + client.
-	inline constexpr uint16_t kProtocolVersion = 21;
+	/// Lore v1.0.146 — bump 21 → 22 : les zone ids de la carte des Intérieurs (3 000 000+)
+	/// circulent dans ZoneChange (cartes instanciées) et le master pousse
+	/// kOpcodeShardTransferNotification (220) pour envoyer le joueur sur le shard
+	/// d'instances : un client v21 resterait bloqué devant la porte.
+	/// Lock-step master + shardd + client.
+	inline constexpr uint16_t kProtocolVersion = 22;
 
 	/// Message kinds exchanged by the server skeleton.
 	enum class MessageKind : uint16_t

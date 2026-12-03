@@ -50,6 +50,7 @@
 #include "src/shardd/world/RegionLifecycle.h"
 #include "src/shardd/world/PortalNetwork.h"
 #include "src/shardd/world/DoorPassages.h"
+#include "src/shardd/world/InstanceDirectory.h"
 #include "src/shardd/world/LavaHazard.h"
 #include "src/shardd/world/SeaLines.h"
 #include "src/shardd/world/MobActivity.h"
@@ -293,6 +294,25 @@ namespace engine::server
 		/// Lore v1.0.141 (Camp de l'Oracle) — état des passages conditionnels d'une même
 		/// carte (portes du rocher de l'Oracle) : réarmement 5 s, refus signalé une fois.
 		DoorPassageTravelState doorPassageTravel;
+		/// v1.0.146 — exemplaire de carte instanciée où se trouve le joueur (0 = aucun ;
+		/// zoneId vaut alors InstanceDirectory::ZoneIdOf(instanceId)), carte du modèle
+		/// (géométrie : ClientCellMap) et zone cellule du modèle (annoncée au client,
+		/// qui charge la carte du modèle ; le shard garde la zone de l'exemplaire).
+		uint32_t instanceId = 0;
+		engine::world::cells::CellMap instanceMap = engine::world::cells::CellMap::Interieurs;
+		uint32_t instanceTemplateZoneId = 0;
+		/// v1.0.146 — point de retour devant la porte (renvoi, sortie, sauvegarde) : la carte
+		/// et le point d'arrivée du passage `to_instance` franchi.
+		engine::world::cells::CellMap instanceReturnMap = engine::world::cells::CellMap::Royaumes;
+		float instanceReturnX = 0.0f, instanceReturnY = 0.0f, instanceReturnZ = 0.0f;
+		/// v1.0.146 (I6 b) — shard d'origine d'un joueur venu par transfert (shard d'instances ;
+		/// 0 = exemplaire local). Sa sortie le renvoie à ce shard par le master.
+		uint32_t instanceSourceShardId = 0;
+		/// v1.0.146 — sorti de l'exemplaire, en attente du transfert vers le shard d'origine :
+		/// reste sur place (géométrie du modèle), sauvegardé devant la porte.
+		bool instanceReturnPending = false;
+		/// v1.0.146 — instant (ms monotones) de la dernière demande de transfert (0 = aucune).
+		uint64_t instanceTransferSentMs = 0;
 		/// v1.0.123 — temps passé dans la lave des Enfers (mort à 3 s, LavaHazard).
 		LavaExposureState lavaExposure;
 		/// v1.0.125 — bateau à bord duquel est le joueur (index BoatFleet), -1 = à terre.
@@ -563,6 +583,16 @@ namespace engine::server
 		/// ADM.0 — résultats à renvoyer au master (opcode 217, paquet construit par
 		/// l'appelant : ShardPayloads n'est pas compilé dans server_app WIN32). Thread-safe.
 		std::vector<engine::network::GmCommandResultPayload> TakeGmCommandResults();
+
+		/// v1.0.146 — contexte de transfert reçu du master (opcode 219 : arrivée sur le shard
+		/// d'instances, ou renvoi faute de shard d'arrivée). Thread-safe ; traité au tick.
+		void EnqueueInstanceArrival(const engine::network::InstanceTransferPayload& arrival);
+		/// v1.0.146 — demandes de transfert à envoyer au master (opcode 218, paquet construit
+		/// par l'appelant). Thread-safe ; vide la boîte.
+		std::vector<engine::network::InstanceTransferPayload> TakeInstanceTransfers();
+		/// v1.0.146 — identifiant attribué par le master (0 = pas de master) : préfixe des clés
+		/// de groupe, transferts possibles. Thread-safe.
+		void SetMasterShardId(uint32_t shardId) { m_masterShardId.store(shardId, std::memory_order_relaxed); }
 
 		/// TA.4 : pool MySQL (même base que le master) d'où lire la position de spawn
 		/// (table characters) au HandleHello. Optionnel : absent → spawn depuis le fichier
@@ -1062,6 +1092,62 @@ namespace engine::server
 		/// refus est signalé une fois par message système. No-op hors monde en cellules.
 		void MaybeApplyDoorPassage(ConnectedClient& client);
 
+		// ---- v1.0.146 — cartes instanciées (ServerAppInstances.cpp) -------------------------
+		/// Charge les modèles (world/instances/instance_templates.json) et leurs arrivées générées
+		/// (world/<carte>/instance_entries.json). Absents = aucun modèle (non bloquant) ;
+		/// invalides = refus du démarrage, comme les passages. Appelé par InitCellWorld.
+		bool InitInstances();
+		/// Spawner d'une carte de modèles (carte des Intérieurs) : rangé avec le modèle dont
+		/// l'arrivée est la plus proche (≤ kInstanceSpawnerReachM) pour être recopié dans
+		/// chaque exemplaire, jamais posé dans la carte du modèle. \return vrai s'il est pris
+		/// en charge ici (InitSpawners ne le pose pas).
+		bool TakeInstanceTemplateSpawner(const SpawnerDefinition& definition);
+		/// Passage `to_instance` franchi : exemplaire du groupe (créé au premier joueur, avec
+		/// ses mobs), point de retour = arrivée du passage. Refus (complet, terminé, modèle
+		/// inconnu) : message système, le joueur reste devant la porte.
+		void EnterInstanceThroughPassage(ConnectedClient& client, const DoorPassage& passage);
+		/// Place \p client dans l'exemplaire \p instanceId au point (x, y, z) de la carte du
+		/// modèle : retrait de l'ancienne grille, zone de l'exemplaire, ZoneChange (zone du
+		/// modèle côté client) puis ForcePosition. Le point de réapparition devient l'arrivée.
+		bool PlaceClientInInstance(ConnectedClient& client, uint32_t instanceId, const InstanceTemplate& tpl,
+			float x, float y, float z, const char* reason);
+		/// Sortie (porte, renvoi en fin d'exemplaire) : retour au point mémorisé devant la
+		/// porte (TransferToMap, qui retire le joueur de l'exemplaire).
+		void ReturnFromInstance(ConnectedClient& client, const char* reason);
+		/// Bilan de sortie d'un exemplaire (appelé par TransferToMap et la déconnexion) :
+		/// l'annuaire retire le joueur, les champs instance* sont remis à zéro.
+		void DetachFromInstance(ConnectedClient& client);
+		/// Déconnexion dans un exemplaire : mémorise l'exemplaire et la position (retour
+		/// à la reconnexion si l'exemplaire vit encore, décision I3 a), puis DetachFromInstance.
+		void OnInstanceClientDisconnect(ConnectedClient& client);
+		/// Entrée en monde : le personnage était dans un exemplaire encore en cours → il y
+		/// revient à sa position ; sinon il reste devant la porte (position sauvegardée).
+		void MaybeRejoinInstanceAtLogin(ConnectedClient& client);
+		/// Pose les mobs du modèle dans l'exemplaire (copie des spawners, sans réapparition).
+		void SpawnInstanceMobs(uint32_t instanceId, const std::string& templateId);
+		/// Exemplaire détruit : ses mobs et sa grille d'intérêt disparaissent.
+		void DestroyInstanceContent(uint32_t instanceId);
+		/// À chaque tick : morts des mobs d'exemplaire (événements « kill:<archétype> »),
+		/// puis InstanceDirectory::Tick (annonces d'issue, renvois 15 s après, destructions).
+		void TickInstances();
+		/// Entrée dans un exemplaire joué sur ce shard (porte locale, renvoi du master faute de
+		/// shard d'instances, arrivée par transfert). \param sourceShardId shard d'origine
+		/// (0 = ce shard). \return false si refus (message système déjà envoyé).
+		bool EnterInstanceLocal(ConnectedClient& client, const InstanceTemplate& tpl, uint64_t groupKey,
+			engine::world::cells::CellMap returnMap, float rx, float ry, float rz, uint32_t sourceShardId);
+		/// Dépose la demande de retour de \p client vers son shard d'origine (opcode 218).
+		void QueueInstanceReturn(ConnectedClient& client);
+		/// Traite les arrivées et renvois reçus du master (au tick).
+		void ProcessInstanceArrivals();
+		/// Arrivée par transfert attendue pour \p client : il entre dans l'exemplaire (ou est
+		/// renvoyé à son shard d'origine). \return vrai si une arrivée était attendue.
+		bool MaybeApplyInstanceArrival(ConnectedClient& client);
+		/// Groupe de \p client pour une porte de carte instanciée : clé d'exemplaire et
+		/// taille. Un groupe dont des membres sont déjà partis vers le shard d'instances (leur
+		/// départ les retire du groupe local) garde sa clé et compte ces membres, même si le
+		/// groupe local a été dissous entre-temps (décision I1 a).
+		uint64_t InstanceGroupOf(const ConnectedClient& client, uint32_t& outGroupSize);
+
 		/// v1.0.125 — bateaux des lignes maritimes : horaire (m_boatFleet, vitesse
 		/// `boats.speed_mps`, défaut 8 m/s) et identifiants d'entité répliquée, une fois les
 		/// lignes chargées (InitCellWorld). No-op sans ligne à bateaux.
@@ -1106,6 +1192,7 @@ namespace engine::server
 
 		/// Seconde carte (Les Enfers) — carte du joueur, déduite de sa zone (cellule
 		/// des Royaumes ou des Enfers ; Royaumes par défaut hors cellules).
+		/// v1.0.146 : dans un exemplaire, la carte de son modèle (géométrie, passages).
 		static engine::world::cells::CellMap ClientCellMap(const ConnectedClient& client);
 
 		/// Seconde carte (Les Enfers) — annonce au client sa zone (cellule, donc carte)
@@ -1990,6 +2077,60 @@ namespace engine::server
 		PortalNetwork m_portalNetwork;
 		/// Lore v1.0.141 — passages conditionnels d'une même carte (portes de l'Oracle).
 		DoorPassages m_doorPassages;
+		/// v1.0.146 — cartes instanciées : modèles et exemplaires vivants.
+		InstanceDirectory m_instances;
+		/// v1.0.146 — spawners des modèles (carte des Intérieurs), recopiés dans chaque exemplaire.
+		struct InstanceTemplateSpawner
+		{
+			std::string templateId;
+			SpawnerDefinition definition;
+		};
+		std::vector<InstanceTemplateSpawner> m_instanceSpawners;
+		/// v1.0.146 — mob d'un exemplaire (sans spawner : ni réapparition ni région).
+		struct InstanceMob
+		{
+			EntityId entityId = 0;
+			uint32_t archetypeId = 0;
+			bool reported = false;        ///< mort signalée à l'annuaire (« kill:<archétype> »)
+			uint64_t deadSinceMs = 0;     ///< retiré du monde kInstanceCorpseMs après sa mort
+		};
+		std::unordered_map<uint32_t, std::vector<InstanceMob>> m_instanceMobs;
+		/// v1.0.146 — exemplaire quitté par déconnexion (clé : personnage) : retour possible
+		/// tant qu'il vit (I3 a). Effacé au retour, à la fin ou à la destruction de l'exemplaire.
+		struct InstanceRejoin
+		{
+			uint32_t instanceId = 0;
+			uint64_t groupKey = 0;
+			std::string templateId;
+			float x = 0.0f, y = 0.0f, z = 0.0f;
+			engine::world::cells::CellMap returnMap = engine::world::cells::CellMap::Royaumes;
+			float returnX = 0.0f, returnY = 0.0f, returnZ = 0.0f;
+			uint32_t sourceShardId = 0; ///< v1.0.146 : shard d'origine (transfert)
+		};
+		std::unordered_map<uint64_t, InstanceRejoin> m_instanceRejoin;
+		/// v1.0.146 (I6 b) — shard d'instances (`server.role` = "instances") : n'envoie
+		/// jamais ses portes vers un autre shard.
+		bool m_instancesRole = false;
+		std::atomic<uint32_t> m_masterShardId{ 0 };
+		/// v1.0.146 — arrivées par transfert attendues (clé : personnage), expirées après 60 s.
+		struct PendingInstanceArrival
+		{
+			engine::network::InstanceTransferPayload payload;
+			uint64_t expiresAtMs = 0;
+		};
+		std::unordered_map<uint64_t, PendingInstanceArrival> m_instanceArrivals;
+		/// v1.0.146 — groupe dont des membres sont partis vers le shard d'instances (clé :
+		/// clé d'exemplaire) : membres connus et partis, oublié 15 min après le dernier départ.
+		struct TransferredParty
+		{
+			std::unordered_set<uint64_t> members;     ///< personnages du groupe au dernier départ
+			std::unordered_set<uint64_t> transferred; ///< personnages partis vers l'exemplaire
+			uint64_t touchedMs = 0;
+		};
+		std::unordered_map<uint64_t, TransferredParty> m_transferredParties;
+		/// v1.0.146 — boîtes avec le master (sous m_masterInboxMutex).
+		std::vector<engine::network::InstanceTransferPayload> m_pendingInstanceArrivals;
+		std::vector<engine::network::InstanceTransferPayload> m_instanceTransferOutbox;
 		/// v1.0.123 — masques de lave des Enfers (InitLavaHazard).
 		LavaHazard m_lavaHazard;
 		/// v1.0.124 — lignes maritimes (world/<monde>/sea_lines.json : pontons, quais, trajets).

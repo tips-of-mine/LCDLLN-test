@@ -1865,7 +1865,8 @@ namespace tools::world_gen
 		// elle fait moins de 5 km. Largeur 4 m à la source, 11 m à l'aval.
 		// Aucun ruisseau aux Enfers : l'eau n'y coule pas, seuls les fleuves de lave du
 		// master y serpentent (palette v1.0.83 : pas de bleu ni de vert sur la carte).
-		if (!IsInfernalMap(g.master))
+		// Ni aux Intérieurs (v1.0.146) : la roche autour des salles est pleine.
+		if (!IsInfernalMap(g.master) && !IsInteriorMap(g.master))
 		{
 			const int nx = filled.width, nz = filled.height;
 			// Nœuds occupés par un cours d'eau (index du point de rivière) et zone d'exclusion des sources.

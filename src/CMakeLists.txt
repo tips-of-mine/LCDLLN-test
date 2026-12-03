@@ -48,6 +48,7 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppPersistence.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMobs.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWorld.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppInstances.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppCombat.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppBoats.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppItems.cpp
@@ -148,6 +149,8 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/world/PortalNetwork.cpp
     # Lore v1.0.141 : passages conditionnels d'une même carte (portes de l'Oracle).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/DoorPassages.cpp
+    # Lore v1.0.146 : cartes instanciées (quêtes et raids), un exemplaire par groupe.
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/InstanceDirectory.cpp
     # v1.0.123 : lave mortelle des Enfers (mort en 3 s).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/LavaHazard.cpp
     # v1.0.124 : lignes maritimes ; v1.0.125 : bateaux (BoatFleet).
@@ -334,6 +337,7 @@ elseif(UNIX)
     ${CMAKE_SOURCE_DIR}/src/masterd/handlers/shard/ShardRegisterHandler.cpp
     ${CMAKE_SOURCE_DIR}/src/shared/security/ShardTicketCrypto.cpp
     ${CMAKE_SOURCE_DIR}/src/masterd/handlers/shard/ShardTicketHandler.cpp
+    ${CMAKE_SOURCE_DIR}/src/masterd/handlers/shard/InstanceTransferHandler.cpp
     ${CMAKE_SOURCE_DIR}/src/masterd/handlers/shard/ServerListHandler.cpp
     ${CMAKE_SOURCE_DIR}/src/shared/metric/HealthEndpoint.cpp
     ${CMAKE_SOURCE_DIR}/src/shared/metric/PrometheusMetrics.cpp
@@ -692,6 +696,12 @@ elseif(UNIX)
     ${CMAKE_SOURCE_DIR}/src/shardd/world/tests/DoorPassagesTests.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/world/DoorPassages.cpp
     ${CMAKE_SOURCE_DIR}/src/shared/world/WorldCells.cpp)
+
+  # Lore v1.0.146 — cartes instanciées (quêtes et raids) : un exemplaire par groupe,
+  # démarrage au premier joueur, renvoi 15 s après succès ou échec, mort après 10 min vide.
+  lcdlln_add_simple_test(instance_directory_tests
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/tests/InstanceDirectoryTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/InstanceDirectory.cpp)
 
   # v1.0.123 — lave mortelle des Enfers (masque lava_mask.lvmk, mort en 3 s).
   lcdlln_add_simple_test(lava_hazard_tests
@@ -1680,6 +1690,7 @@ elseif(UNIX)
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppPersistence.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMobs.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWorld.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppInstances.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppCombat.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppBoats.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppItems.cpp
@@ -1728,6 +1739,8 @@ elseif(UNIX)
     ${CMAKE_SOURCE_DIR}/src/shardd/world/PortalNetwork.cpp
     # Lore v1.0.141 : passages conditionnels d'une même carte (portes de l'Oracle).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/DoorPassages.cpp
+    # Lore v1.0.146 : cartes instanciées (quêtes et raids), un exemplaire par groupe.
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/InstanceDirectory.cpp
     # v1.0.123 : lave mortelle des Enfers (mort en 3 s).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/LavaHazard.cpp
     # v1.0.124 : lignes maritimes ; v1.0.125 : bateaux (BoatFleet).

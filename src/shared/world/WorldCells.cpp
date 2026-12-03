@@ -59,6 +59,8 @@ namespace engine::world::cells
 		constexpr MapInfo kMaps[kCellMapCount] = {
 			{ "royaumes", "cell_", kCellZoneIdBase, kCellWorldMapId, kMinN, kMaxN, kMinE, kMaxE },
 			{ "enfers", "enfers_", kEnfersZoneIdBase, kEnfersMapId, kEnfersMinN, kEnfersMaxN, kEnfersMinE, kEnfersMaxE },
+			{ "interieurs", "interieurs_", kInterieursZoneIdBase, kInterieursMapId,
+				kInterieursMinN, kInterieursMaxN, kInterieursMinE, kInterieursMaxE },
 		};
 
 		/// Entrée du registre de la carte \p map.

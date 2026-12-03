@@ -58,7 +58,7 @@
  "images": [
   {
    "mimeType": "image/png",
-   "name": "T_Decor_BB_Palace_Imperial_Facade_1.png",
+   "name": "bb_atlas_Palace_Imperial_Facade_1",
    "uri": "T_Decor_BB_Palace_Imperial_Facade_1.png"
   }
  ],
@@ -69,13 +69,13 @@
    "count": 8,
    "max": [
     26.20800018310547,
-    38.960750579833984,
-    26.20800018310547
+    38.9640007019043,
+    5.824000358581543
    ],
    "min": [
     -26.20800018310547,
-    -0.7607502341270447,
-    -26.20800018310547
+    -0.7639999985694885,
+    -5.824000358581543
    ],
    "type": "VEC3"
   },

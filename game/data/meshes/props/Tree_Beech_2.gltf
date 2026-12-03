@@ -139,10 +139,10 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 9514,
+   "count": 8102,
    "max": [
-    7.3694562911987305,
-    25.899736404418945,
+    7.3629279136657715,
+    25.900043487548828,
     4.966203212738037
    ],
    "min": [
@@ -155,25 +155,25 @@
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 9514,
+   "count": 8102,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 9514,
+   "count": 8102,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 14922,
+   "count": 13092,
    "type": "SCALAR"
   },
   {
    "bufferView": 4,
    "componentType": 5126,
-   "count": 1992,
+   "count": 2312,
    "max": [
     8.435093879699707,
     26.7786922454834,
@@ -189,69 +189,69 @@
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 1992,
+   "count": 2312,
    "type": "VEC3"
   },
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 1992,
+   "count": 2312,
    "type": "VEC2"
   },
   {
    "bufferView": 7,
    "componentType": 5123,
-   "count": 2988,
+   "count": 3468,
    "type": "SCALAR"
   }
  ],
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 114168,
+   "byteLength": 97224,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 114168,
-   "byteOffset": 114168,
+   "byteLength": 97224,
+   "byteOffset": 97224,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 76112,
-   "byteOffset": 228336,
+   "byteLength": 64816,
+   "byteOffset": 194448,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 29844,
-   "byteOffset": 304448,
+   "byteLength": 26184,
+   "byteOffset": 259264,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteLength": 23904,
-   "byteOffset": 334292,
+   "byteLength": 27744,
+   "byteOffset": 285448,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 23904,
-   "byteOffset": 358196,
+   "byteLength": 27744,
+   "byteOffset": 313192,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 15936,
-   "byteOffset": 382100,
+   "byteLength": 18496,
+   "byteOffset": 340936,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 5976,
-   "byteOffset": 398036,
+   "byteLength": 6936,
+   "byteOffset": 359432,
    "target": 34963
   }
  ],
@@ -263,7 +263,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 404012,
+   "byteLength": 366368,
    "uri": "Tree_Beech_2.bin"
   }
  ]

@@ -6,6 +6,7 @@
  */
 
 #include "src/masterd/shards/ShardRegistry.h"
+#include "src/masterd/shards/ShardTransferRegistry.h"
 #include "src/shared/core/Log.h"
 
 #include <chrono>
@@ -248,8 +249,42 @@ static void TestReregisterUpdatesEndpoints()
 	engine::core::Log::Shutdown();
 }
 
+// v1.0.146 — rôle Instances : jamais choisi pour un royaume ; transferts en attente.
+static void TestInstanceShardRoleAndTransfers()
+{
+	using engine::network::ShardRole;
+	ShardRegistry reg;
+	// Shard d'instances enregistré AVANT le monde : il ne prend pas l'identifiant 1.
+	const auto i = reg.RegisterShard("instances", "ep2", "u2", 100, "eu", {}, engine::network::ShardGameMode::PvE,
+		engine::network::ShardRuleset::Cooperative, ShardRole::Instances);
+	const auto w = reg.RegisterShard("monde", "ep1", "u1", 100, "eu");
+	Assert(w && i, "role : deux shards enregistres");
+	if (!w || !i)
+		return;
+	Assert(*w == 1u && *i > engine::server::kInstanceShardIdBase, "role : plage d'identifiants propre aux instances");
+	reg.UpdateHeartbeat(*w, 50);
+	reg.UpdateHeartbeat(*i, 0);
+	reg.SetShardConnection(*i, 77);
+	const auto sel = reg.SelectShard();
+	Assert(sel && sel->shard_id == *w, "role : SelectShard ignore le shard d'instances meme moins charge");
+	const auto inst = reg.SelectInstanceShard();
+	Assert(inst && inst->shard_id == *i && inst->role == ShardRole::Instances, "role : SelectInstanceShard");
+	Assert(reg.FindShardByConnection(77) == *i && !reg.FindShardByConnection(78), "role : shard par connexion");
+
+	engine::server::ShardTransferRegistry t;
+	t.Add(42, 7, *i, 1000);
+	Assert(!t.Consume(42, 8, *i, 1001), "transfert : autre compte refuse");
+	Assert(!t.Consume(42, 7, *w, 1001), "transfert : autre shard refuse");
+	Assert(t.Consume(42, 7, *i, 1001), "transfert : consomme");
+	Assert(!t.Consume(42, 7, *i, 1002), "transfert : usage unique");
+	t.Add(43, 7, *i, 1000);
+	Assert(!t.Consume(43, 7, *i, 1000 + engine::server::ShardTransferRegistry::kTransferTtlMs + 1), "transfert : expire");
+	Assert(t.Count() == 0u, "transfert : expire retire");
+}
+
 int main()
 {
+	TestInstanceShardRoleAndTransfers();
 	TestReregisterUpdatesEndpoints();
 	TestSaturatedShardIsDegraded();
 	TestOfflineShardReturnsOnlineOnHeartbeat();

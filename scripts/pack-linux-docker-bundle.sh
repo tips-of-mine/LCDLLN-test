@@ -66,14 +66,18 @@ if [[ -d "$ROOT/game/data" ]]; then
   # (heightmap, splat, herbe, sols des pas, décor, bâtiments, eau : ~40 Mo par cellule, plusieurs
   # Go au total) restent dans le seul paquet client : exclues DÈS la copie (pas de
   # copie puis suppression, qui doublerait l'espace disque du runner).
-  # Seconde carte « enfers » (zones/enfers_*, instances/zone_enfers_*) : même règle.
+  # Seconde carte « enfers » (zones/enfers_*, instances/zone_enfers_*) et carte des
+  # Intérieurs (v1.0.146, zones/interieurs_*, instances/zone_interieurs_*) : même règle.
   (cd "$ROOT/game/data" && tar -cf - \
     --exclude='./zones/cell_*/*.r16h' --exclude='./zones/cell_*/*.slap' --exclude='./zones/cell_*/*.grms' \
     --exclude='./zones/cell_*/*.gndm' \
     --exclude='./instances/zone_cell_*' \
     --exclude='./zones/enfers_*/*.r16h' --exclude='./zones/enfers_*/*.slap' --exclude='./zones/enfers_*/*.grms' \
     --exclude='./zones/enfers_*/*.gndm' \
-    --exclude='./instances/zone_enfers_*' .) | (cd "$DOCKER_DIR/game/data" && tar -xf -)
+    --exclude='./instances/zone_enfers_*' \
+    --exclude='./zones/interieurs_*/*.r16h' --exclude='./zones/interieurs_*/*.slap' --exclude='./zones/interieurs_*/*.grms' \
+    --exclude='./zones/interieurs_*/*.gndm' \
+    --exclude='./instances/zone_interieurs_*' .) | (cd "$DOCKER_DIR/game/data" && tar -xf -)
 else
   echo "Warning: game/data missing" >&2
 fi

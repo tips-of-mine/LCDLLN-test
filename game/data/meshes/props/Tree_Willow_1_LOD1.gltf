@@ -173,35 +173,35 @@
   {
    "bufferView": 4,
    "componentType": 5126,
-   "count": 1040,
+   "count": 1352,
    "max": [
-    5.413535118103027,
+    5.234255313873291,
     11.244184494018555,
-    6.348464488983154
+    6.193180561065674
    ],
    "min": [
-    -7.46213436126709,
+    -7.376272201538086,
     -0.30000001192092896,
-    -6.832622051239014
+    -6.6478800773620605
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 1040,
+   "count": 1352,
    "type": "VEC3"
   },
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 1040,
+   "count": 1352,
    "type": "VEC2"
   },
   {
    "bufferView": 7,
    "componentType": 5123,
-   "count": 1560,
+   "count": 2028,
    "type": "SCALAR"
   }
  ],
@@ -232,26 +232,26 @@
   },
   {
    "buffer": 0,
-   "byteLength": 12480,
+   "byteLength": 16224,
    "byteOffset": 9736,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 12480,
-   "byteOffset": 22216,
+   "byteLength": 16224,
+   "byteOffset": 25960,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 8320,
-   "byteOffset": 34696,
+   "byteLength": 10816,
+   "byteOffset": 42184,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 3120,
-   "byteOffset": 43016,
+   "byteLength": 4056,
+   "byteOffset": 53000,
    "target": 34963
   }
  ],
@@ -263,7 +263,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 46136,
+   "byteLength": 57056,
    "uri": "Tree_Willow_1_LOD1.bin"
   }
  ]

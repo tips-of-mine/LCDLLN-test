@@ -5028,12 +5028,64 @@ namespace
 	/// d'au moins 50 m au-dessus de la plaine (parois au-delà de 45°), aucune route sur le rocher,
 	/// échoppes le long du chemin du sud-ouest, services gardés (auberge et aubergiste, étals et
 	/// marchands, un seul cimetière du camp), ni faune ni monstre dans le camp.
+	/// v1.0.146 (décisions du propriétaire du 02/12/2026) — carte instanciée « interieurs » :
+	/// la salle des Échos (raid de l'Oracle) quitte le rocher pour la cellule N000_E000 de cette
+	/// carte, jouée en un exemplaire par groupe (shard, InstanceDirectory). Salle creusée dans une
+	/// masse de roche, Gardien et 4 échos, arrivée (instanceEntries) et sortie (instanceExit).
+	void TestInterieursV1146()
+	{
+		using namespace tools::world_gen;
+		GlobalWorld g;
+		std::string err;
+		const bool ok = LoadWorldMaster(LCDLLN_CONTENT_DIR, "interieurs", g.master, err);
+		g.contentRoot = LCDLLN_CONTENT_DIR;
+		Check(ok && g.master.cellMap == engine::world::cells::CellMap::Interieurs, "interieurs v1.0.146 : master de la carte instanciee charge");
+		if (!ok) { std::fprintf(stderr, "  %s\n", err.c_str()); return; }
+		BuildMacroTerrain(g); BuildMacroRivers(g); BuildMacroRoads(g);
+		auto w = std::make_unique<World>();
+		InitCell(*w, g, { 0, 0 });
+		BuildPlaces(*w); BuildCellTerrain(*w); FlattenSettlements(*w); CarveWater(*w); ApplyRoads(*w); FillSeaPockets(*w);
+		std::string e2;
+		ImportLegacyContent(*w, e2);
+		BuildSettlements(*w); BuildLandmarks(*w); BuildBridges(*w); BuildPopulation(*w);
+		const CityDef* c = w->FindCity("salle_echos");
+		Check(c != nullptr, "interieurs v1.0.146 : salle des Echos generee dans N000_E000");
+		if (!c) return;
+		const Vec2 o = c->center;
+		const double floorY = c->plateauY;
+		Check(std::fabs(w->HeightAt(o) - floorY) < 0.6 && std::fabs(w->HeightAt(o + Vec2{ 20.0, 10.0 }) - floorY) < 0.6
+			&& w->HeightAt(o + Vec2{ 40.0, 0.0 }) - floorY > 50.0 && w->HeightAt(o + Vec2{ 0.0, -60.0 }) - floorY > 50.0,
+			"interieurs v1.0.146 : salle creusee dans la masse de roche (fermee)");
+		int boss = 0, echoes = 0, villagers = 0;
+		for (const SpawnerDef& s : w->spawners)
+		{
+			const double d = std::hypot(s.position.x - o.x, s.position.z - o.z);
+			boss += (s.archetypeId == 170u && d < 2.0) ? 1 : 0;
+			echoes += (s.archetypeId == 171u && d < 20.0) ? 1 : 0;
+			villagers += s.routineKind.empty() ? 0 : 1;
+		}
+		Check(boss == 1 && echoes == 4 && villagers == 0, "interieurs v1.0.146 : Gardien et 4 echos, aucun habitant");
+		Check(w->instanceEntries.size() == 1 && w->instanceEntries[0].templateId == "salle_echos"
+			&& std::fabs(w->HeightAt(w->instanceEntries[0].position) - floorY) < 0.6,
+			"interieurs v1.0.146 : arrivee de l'exemplaire dans la salle");
+		const PassageDef* exitP = nullptr;
+		for (const PassageDef& p : w->passages) if (p.instanceExit) exitP = &p;
+		Check(w->passages.size() == 1 && exitP && exitP->requiredQuests.empty()
+			&& std::hypot(exitP->position.x - w->instanceEntries[0].position.x, exitP->position.z - w->instanceEntries[0].position.z) > exitP->radiusM + 2.0,
+			"interieurs v1.0.146 : sortie de l'exemplaire pres de la porte, hors de l'arrivee");
+		int dark = 0;
+		for (const AmbianceZoneDef& z : w->ambianceZones) dark += z.darkness > 0.5 ? 1 : 0;
+		Check(dark == 1 && w->starts.empty(), "interieurs v1.0.146 : salle sombre, aucun point de depart");
+	}
+
 	void TestOracleV1136()
 	{
 		using namespace tools::world_gen;
 		GlobalWorld g;
 		std::string err;
 		const bool ok = LoadWorldMaster(LCDLLN_CONTENT_DIR, "royaumes", g.master, err);
+		// v1.0.146 : le camp lit la boîte des meshes (pans de toile posés au sol).
+		g.contentRoot = LCDLLN_CONTENT_DIR;
 		Check(ok, "oracle v1.0.136 : master royaumes charge");
 		if (!ok) return;
 		const CityDef* mc = nullptr;
@@ -5056,18 +5108,33 @@ namespace
 		auto dist = [&](Vec2 p) { return std::hypot(p.x - o.x, p.z - o.z); };
 		int houses = 0;
 		for (const BuildingPlacementDef& b : w->buildings) houses += (b.cityId == c->id || dist(b.position) < 700.0) ? 1 : 0;
-		int tents = 0, stairs = 0, doors = 0, stones = 0, farStones = 0, stallsSw = 0, blueStones = 0;
+		int tents = 0, stairs = 0, doors = 0, stones = 0, giantStones = 0, stallsSw = 0, blueStones = 0;
+		int canvas = 0, canvasAirborne = 0;
 		const double aSw = 3.0 * 3.141592653589793 / 4.0;
 		const Vec2 sw{ std::cos(aSw), std::sin(aSw) };
 		for (const ScatterDef& s : w->scatter)
 		{
 			const double d = dist(s.position);
 			if (s.mesh.find("Tent_Pilgrim_") != std::string::npos && (s.flags & 1u) && d > 220.0 && d < 432.0) ++tents;
-			if (s.mesh.find("Stairs_Exterior_Straight") != std::string::npos && d < 210.0) ++stairs;
+			// v1.0.146 : bloc arrondi plus long sur l'axe SE-NO (pied jusqu'à ≈ 178 m) : bas des
+			// escaliers jusqu'à ≈ 226 m du centre.
+			if (s.mesh.find("Stairs_Exterior_Straight") != std::string::npos && d < 240.0) ++stairs;
 			// v1.0.141 : grandes portes peintes (8 dehors + 2 portes intérieures des salles).
 			if (s.mesh.find("Oracle_Door_Grand") != std::string::npos && d < 170.0) ++doors;
-			// v1.0.145 : menhirs épars dans la plaine (430-860 m, BD-T2 p.44).
-			if (s.mesh.find("Oracle_Menhir_") != std::string::npos && d > 420.0 && d < 900.0) { ++stones; farStones += d > 610.0 ? 1 : 0; }
+			// v1.0.146 : une vingtaine de menhirs géants (≈ 40 m) mêlés aux tentes (BD-T2 p.44).
+			if (s.mesh.find("Oracle_Menhir_") != std::string::npos)
+			{
+				++stones;
+				giantStones += (s.mesh.find("Oracle_Menhir_Giant_") != std::string::npos && d > 220.0 && d < 420.0) ? 1 : 0;
+			}
+			// v1.0.146 : pans de toile (tentes pyramidales, pavillon, échoppes) : le client pose
+			// le point le plus bas du pan incliné sur le sol puis ajoute yOffset ; un pan posé au
+			// sol a donc un yOffset proche de 0 (avant : hauteur du pivot, tentes en l'air).
+			if (s.mesh.find("Overhang_Roof_Plaster") != std::string::npos && s.tiltDeg > 30.0 && d < 900.0)
+			{
+				++canvas;
+				canvasAirborne += std::fabs(s.yOffset) > 0.6 ? 1 : 0;
+			}
 			if (s.mesh.find("Stall_") != std::string::npos && d > 340.0 && d < 760.0)
 			{
 				const Vec2 q{ s.position.x - o.x, s.position.z - o.z };
@@ -5077,15 +5144,19 @@ namespace
 		}
 		for (const PointLightDef& l : w->pointLights)
 			blueStones += (l.id.find("_menhir_") != std::string::npos && l.b > l.r) ? 1 : 0;
-		std::fprintf(stderr, "  oracle : maisons %d, tentes %d, marches %d, portes %d, menhirs %d (%d lueurs), echoppes SO %d\n",
-			houses, tents, stairs, doors, stones, blueStones, stallsSw);
+		std::fprintf(stderr, "  oracle : maisons %d, tentes %d, marches %d, portes %d, menhirs %d (%d geants, %d lueurs), echoppes SO %d, pans de toile %d (%d en l'air)\n",
+			houses, tents, stairs, doors, stones, giantStones, blueStones, stallsSw, canvas, canvasAirborne);
 		Check(houses == 0, "oracle v1.0.136 : aucune maison europeenne dans le camp");
 		// Retour propriétaire du 23/11/2026 : « pas assez de tentes autour » -> quinze rangs.
 		Check(tents >= 1200, "oracle : ocean de tentes de pelerins (1200 tentes au moins)");
-		// v1.0.141 : escaliers de 6 m (15 rangs de 2 pièces de 3 m). v1.0.145 (arbitrage Q6 b, forme
-		// BD stricte) : deux portes visibles seulement (SO et E) + 2 portes intérieures.
-		Check(stairs == 2 * 30 && doors == 4, "oracle v1.0.145 : 2 escaliers de 6 m (SO, E), 2 grandes portes et 2 portes interieures");
-		Check(stones >= 18 && blueStones >= 9 && farStones >= 4, "oracle v1.0.145 : menhirs bleus epars dans la plaine (dont au loin)");
+		// v1.0.141 : escaliers de 6 m (15 rangs de 2 pièces de 3 m). v1.0.146 (décision du
+		// propriétaire du 02/12/2026, lore v1.0.113) : huit escaliers et huit grandes portes
+		// dehors.
+		// + grand escalier intérieur (8 rangs de 4 pièces) et porte du couloir.
+		Check(stairs == 8 * 30 + 32 && doors == 9, "oracle v1.0.146 : 8 escaliers de 6 m, 8 grandes portes, grand escalier et porte du couloir");
+		Check(stones >= 18 && stones <= 22 && giantStones == stones && blueStones >= 9,
+			"oracle v1.0.146 : une vingtaine de menhirs geants (40 m) meles aux tentes");
+		Check(canvas >= 20 && canvasAirborne == 0, "oracle v1.0.146 : pans de toile poses au sol (aucune tente en l'air)");
 		Check(stallsSw >= 8, "oracle v1.0.136 : echoppes des faux devins le long du chemin du sud-ouest");
 		// Rocher : sommet ≥ 50 m au-dessus de la plaine, paroi raide, plaine plate.
 		const double plain = w->HeightAt(o + Vec2{ 0.0, 400.0 });
@@ -5132,24 +5203,33 @@ namespace
 		Check(fauna == 0, "oracle v1.0.136 : ni faune ni monstre dans le camp (lieu neutre)");
 
 		// ---- v1.0.141 (demande du propriétaire du 25/11/2026) : salles, portes, raid, camp.
-		const double floorY = plain + 22.0;
-		const Vec2 nE{ 1.0, 0.0 };
-		const Vec2 ec = o + nE * 94.0;
-		Check(std::fabs(w->HeightAt(o) - floorY) < 0.6 && std::fabs(w->HeightAt(o + Vec2{ 20.0, -15.0 }) - floorY) < 0.6,
-			"oracle v1.0.141 : salle de l'Oracle creusee au niveau des paliers");
-		Check(std::fabs(w->HeightAt(ec) - floorY) < 0.6, "oracle v1.0.141 : salle des Echos creusee au niveau des paliers");
-		// Parois pleines : entre les deux salles, entre la salle des Échos et le palier est, autour.
-		double between = 1e9, eastWall = 0.0, ring = 1e9;
-		for (double r = 53.0; r <= 63.0; r += 2.0) between = std::min(between, w->HeightAt(o + nE * r) - floorY);
-		for (double r = 124.0; r <= 132.0; r += 2.0) eastWall = std::max(eastWall, w->HeightAt(o + nE * r) - floorY);
+		//      v1.0.146 (décisions du 02/12/2026) : salle de 200 m, 12 m sous les portes, bassin
+		//      central de 100 m, couloir et grand escalier depuis la porte SO ; la salle des Échos
+		//      est une carte instanciée (TestInterieursV1146).
+		const double doorY = plain + 22.0, floorY = plain + 10.0;
+		const Vec2 nSO{ -0.7071067811865476, 0.7071067811865476 };
+		Check(std::fabs(w->HeightAt(o + Vec2{ 70.0, -40.0 }) - floorY) < 0.6 && std::fabs(w->HeightAt(o + Vec2{ -60.0, -60.0 }) - floorY) < 0.6,
+			"oracle v1.0.146 : salle de l'Oracle de 200 m, 12 m sous les portes");
+		Check(std::fabs(w->HeightAt(o) - (floorY - 6.0)) < 0.6 && std::fabs(w->HeightAt(o + Vec2{ 45.0, 0.0 }) - (floorY - 6.0)) < 0.6,
+			"oracle v1.0.146 : bassin central de 100 m (6 m sous le dallage)");
+		// Couloir au niveau des portes, puis grand escalier qui descend jusqu'au dallage.
+		const double hCorr = w->HeightAt(o + nSO * 104.0) - doorY;
+		const double hStairTop = w->HeightAt(o + nSO * 98.0) - floorY, hStairMid = w->HeightAt(o + nSO * 88.0) - floorY;
+		std::fprintf(stderr, "  oracle v1.0.146 : couloir %+.1f m, escalier haut %.1f m, milieu %.1f m\n", hCorr, hStairTop, hStairMid);
+		Check(std::fabs(hCorr) < 0.6 && hStairTop > 10.0 && hStairMid > 4.0 && hStairMid < 8.0,
+			"oracle v1.0.146 : couloir de cristal puis grand escalier de descente (porte SO)");
+		// Salle fermée par le rocher (accès par le couloir seulement) ; plus de cratère à l'est.
+		double ring = 1e9;
 		for (int k = 0; k < 16; ++k)
 		{
 			const double a = (k + 0.5) * 3.141592653589793 / 8.0;
-			if (std::cos(a) > 0.7) continue; // côté de la salle des Échos
-			ring = std::min(ring, w->HeightAt(o + Vec2{ std::cos(a), std::sin(a) } * 56.0) - floorY);
+			const Vec2 d{ std::cos(a), std::sin(a) };
+			if (d.x * nSO.x + d.z * nSO.z > 0.9) continue; // axe du couloir
+			ring = std::min(ring, w->HeightAt(o + d * 106.0) - floorY);
 		}
-		std::fprintf(stderr, "  oracle v1.0.141 : paroi entre salles %.1f m, paroi est %.1f m, pourtour %.1f m\n", between, eastWall, ring);
-		Check(between > 30.0 && eastWall > 30.0 && ring > 25.0, "oracle v1.0.141 : salles fermees par le rocher (acces par les passages seulement)");
+		const double east = w->HeightAt(o + Vec2{ 115.0, 0.0 }) - doorY;
+		std::fprintf(stderr, "  oracle v1.0.146 : pourtour de la salle %.1f m, roche a l'est %.1f m\n", ring, east);
+		Check(ring > 25.0 && east > 20.0, "oracle v1.0.146 : salle fermee par le rocher, plus de salle des Echos dans le rocher");
 		int walls = 0, vaults = 0, dais = 0, pillar = 0, colored4 = 0, colored5 = 0, pennants = 0, troughs = 0, slabs = 0;
 		for (const ScatterDef& s : w->scatter)
 		{
@@ -5166,7 +5246,8 @@ namespace
 		}
 		std::fprintf(stderr, "  oracle v1.0.141 : parois %d, voutes %d, tentes rouges %d, bleues %d, fanions %d, abreuvoirs %d, dalles %d\n",
 			walls, vaults, colored4, colored5, pennants, troughs, slabs);
-		Check(walls == 32 && vaults == 2 && dais == 1 && pillar == 1, "oracle v1.0.141 : salles habillees (parois, voutes, dais, colonne de brume)");
+		// v1.0.146 : 32 panneaux moins l'ouverture du grand escalier, une voûte.
+		Check(walls == 31 && vaults == 1 && dais == 1 && pillar == 1, "oracle v1.0.146 : salle habillee (parois, voute, dais, colonne de brume)");
 		// v1.0.145 : rien sur le rocher (BD-T2 p.44) : plus de dalles de cristal, couche de cristal gardée.
 		Check(slabs == 0 && w->crystalLayer, "oracle v1.0.145 : rocher de cristal nu (couche de cristal du terrain, sans dalles)");
 		// v1.0.145 : bloc arrondi (pas de couronne plate) : le dessus est plus haut au centre qu'à
@@ -5178,52 +5259,51 @@ namespace
 				while (r < 260.0 && w->HeightAt(o + Vec2{ std::cos(ang), std::sin(ang) } * r) - plain > 0.5) r += 1.0;
 				return r;
 			};
-			const double hMid = w->HeightAt(o + Vec2{ std::cos(so + 3.14159), std::sin(so + 3.14159) } * 70.0) - plain;
-			const double hSlope = w->HeightAt(o + Vec2{ std::cos(so + 3.14159), std::sin(so + 3.14159) } * 120.0) - plain;
-			std::fprintf(stderr, "  oracle v1.0.145 : pied SE %.0f m, pied SO %.0f m, hauteur 70 m %.1f, 120 m %.1f\n",
+			// v1.0.146 : la salle de 200 m occupe le centre : dôme mesuré juste au-delà de sa paroi.
+			const double hMid = w->HeightAt(o + Vec2{ std::cos(so + 3.14159), std::sin(so + 3.14159) } * 106.0) - plain;
+			const double hSlope = w->HeightAt(o + Vec2{ std::cos(so + 3.14159), std::sin(so + 3.14159) } * 128.0) - plain;
+			std::fprintf(stderr, "  oracle v1.0.145 : pied SE %.0f m, pied SO %.0f m, hauteur 106 m %.1f, 128 m %.1f\n",
 				footAlong(se), footAlong(so + 0.15), hMid, hSlope);
 			// (pied du SO mesuré à côté de l'escalier, dont la rampe prolonge le relief)
-			Check(footAlong(se) > footAlong(so + 0.15) + 10.0 && hMid > hSlope + 8.0 && hMid > 80.0,
+			Check(footAlong(se) > footAlong(so + 0.15) + 10.0 && hMid > hSlope + 8.0 && hMid > 60.0,
 				"oracle v1.0.145 : bloc arrondi allonge (grand axe SE-NO, dome plus haut au centre)");
 		}
 		Check(colored4 >= 100 && colored5 >= 100 && pennants >= 20, "oracle v1.0.141 : tentes de couleur et mats a fanion");
 		int ponds = 0;
 		for (const Lake& l : w->lakes) ponds += l.name.find(c->id + "_bassin_") == 0 ? 1 : 0;
 		Check(ponds >= 3 && troughs >= 10, "oracle v1.0.141 : bassins des pelerins et abreuvoirs");
-		// Passages conditionnels (shard).
-		const PassageDef* soIn = nullptr; const PassageDef* eIn = nullptr; int outs = 0;
+		// Passages conditionnels (shard). v1.0.146 : porte SO -> haut du couloir, sortie au fond
+		// du couloir ; porte E -> exemplaire de la salle des Échos (to_instance), retour au palier.
+		const PassageDef* soIn = nullptr; const PassageDef* soOut = nullptr; const PassageDef* eIn = nullptr;
 		for (const PassageDef& p : w->passages)
 		{
 			if (p.id == c->id + "_porte_so_entree") soIn = &p;
+			if (p.id == c->id + "_porte_so_sortie") soOut = &p;
 			if (p.id == c->id + "_porte_e_entree") eIn = &p;
-			if (p.id.find("_sortie") != std::string::npos && p.requiredQuests.empty() && p.minGroup == 0
-				&& std::fabs(w->HeightAt(p.destination) - floorY) < 0.6) ++outs;
 		}
-		Check(w->passages.size() == 4 && outs == 2, "oracle v1.0.141 : 2 entrees et 2 sorties sans condition (arrivee sur le palier)");
-		Check(soIn && soIn->requiredQuests == std::vector<std::string>{ "oracle_appel" } && soIn->minGroup == 0
-			&& dist(soIn->destination) < 44.0 && std::fabs(w->HeightAt(soIn->destination) - floorY) < 0.6,
-			"oracle v1.0.141 : porte SO -> salle de l'Oracle, quete L'Appel de l'Oracle");
-		Check(eIn && eIn->requiredQuests.size() == 2 && eIn->minGroup == 3
-			&& std::hypot(eIn->destination.x - ec.x, eIn->destination.z - ec.z) < 24.0,
-			"oracle v1.0.141 : porte E -> salle des Echos, quete et groupe de 3");
+		Check(w->passages.size() == 3, "oracle v1.0.146 : 3 passages (SO entree et sortie, E vers l'exemplaire)");
+		Check(soIn && soIn->requiredQuests == std::vector<std::string>{ "oracle_appel" } && soIn->minGroup == 0 && soIn->toInstance.empty()
+			&& std::fabs(w->HeightAt(soIn->destination) - doorY) < 0.6 && dist(soIn->destination) > 100.0,
+			"oracle v1.0.146 : porte SO -> haut du couloir (niveau des portes), quete L'Appel de l'Oracle");
+		Check(soOut && soOut->requiredQuests.empty() && std::fabs(w->HeightAt(soOut->destination) - doorY) < 0.6
+			&& dist(soOut->destination) > dist(soOut->position), "oracle v1.0.146 : sortie du couloir vers le palier SO");
+		Check(eIn && eIn->requiredQuests.size() == 2 && eIn->minGroup == 3 && eIn->toInstance == "salle_echos"
+			&& std::fabs(w->HeightAt(eIn->destination) - doorY) < 0.6,
+			"oracle v1.0.146 : porte E -> exemplaire de la salle des Echos (quete, groupe de 3, retour au palier)");
 		// PNJ de quête, raid, ambiances.
-		int npcs = 0, boss = 0, echoes = 0;
+		int npcs = 0, raid = 0;
 		for (const InteractableDef& d : w->interactables)
 			// v1.0.145 : le pied du bloc arrondi est plus proche au SO (≈ 136 m au lieu de 150) :
 			// le veilleur, au pied de l'escalier, est à ≈ 189 m du centre (dehors : > 170 m).
+			// v1.0.146 : la prêtresse attend au bord du bassin (≈ 57 m du centre).
 			npcs += (d.npcTargetId == "npc:oracle_veilleur" && dist({ d.x, d.z }) > 170.0)
-				|| (d.npcTargetId == "npc:oracle_pretresse" && dist({ d.x, d.z }) < 30.0) ? 1 : 0;
-		for (const SpawnerDef& s : w->spawners)
-		{
-			const double de = std::hypot(s.position.x - ec.x, s.position.z - ec.z);
-			boss += (s.archetypeId == 170u && de < 2.0) ? 1 : 0;
-			echoes += (s.archetypeId == 171u && de < 20.0) ? 1 : 0;
-		}
+				|| (d.npcTargetId == "npc:oracle_pretresse" && dist({ d.x, d.z }) > 50.0 && dist({ d.x, d.z }) < 70.0) ? 1 : 0;
+		for (const SpawnerDef& s : w->spawners) raid += (s.archetypeId == 170u || s.archetypeId == 171u) ? 1 : 0;
 		int dark = 0;
 		for (const AmbianceZoneDef& z : w->ambianceZones) dark += (z.id.find(c->id + "_salle_") == 0 && z.darkness > 0.5) ? 1 : 0;
-		Check(npcs == 2, "oracle v1.0.141 : veilleur dehors, pretresse dans la salle");
-		Check(boss == 1 && echoes == 4, "oracle v1.0.141 : raid de la salle des Echos (gardien et 4 echos)");
-		Check(dark == 2, "oracle v1.0.141 : salles sombres (zones d'ambiance)");
+		Check(npcs == 2, "oracle v1.0.146 : veilleur dehors, pretresse au bord du bassin");
+		Check(raid == 0, "oracle v1.0.146 : plus de raid dans le rocher (salle des Echos instanciee)");
+		Check(dark == 1, "oracle v1.0.146 : salle sombre (zone d'ambiance)");
 	}
 
 	/// v1.0.134 — routes soudées, plus de doublon (LORE_BD §16.60). Sur le réseau macro des
@@ -5375,6 +5455,7 @@ int main()
 	TestRoutesSansDoublonV1134();
 	TestRemplissageV1135();
 	TestOracleV1136();
+	TestInterieursV1146();
 	TestAcropoleLhynnV1140();
 	TestVilleTourMagistryaV1143();
 	TestFeyhinLokcthatV1144();

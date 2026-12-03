@@ -1,0 +1,86 @@
+{
+  "_comment": "SOURCE DE VERITE de la carte instanciee 'interieurs' (editable a la main ; lore v1.0.146, decision du proprietaire du 02/12/2026, option a). Une cellule de 10 km par carte de quete ou de raid instanciee (rangee N000, de E000 a E099), SEPAREE du continent (repere global propre, dossiers zones/interieurs_*, zone ids 3 000 000+). Chaque cellule est jouee en autant d'exemplaires que de groupes qui y entrent (src/shardd/world/InstanceDirectory.h ; regles dans world/instances/instance_templates.json). Aucune ville de depart, aucune route, aucun portail : on n'y entre que par une porte a condition (passages.json, to_instance).",
+  "schema_version": 1,
+  "world_id": "interieurs",
+  "display_name": "Intérieurs",
+  "seed": 20261202,
+  "scale": {
+    "_comment": "Meme echelle que le continent : 1 case = 1 cellule moteur de 10 km. grid.rows : rangees N001 -> S001, colonnes W001 -> E002 (grille d'au moins 4 colonnes ; couronne 'M' autour de la seule cellule generee N000_E000 ; ajouter des colonnes vers l'est pour les cartes suivantes).",
+    "cell_size_m": 10000,
+    "grid_cols": 4,
+    "west_e": -1,
+    "north_n": 1,
+    "height_scale_m": 1200.0,
+    "sea_level_m": 40.0,
+    "heightmap_resolution": 2049
+  },
+  "_comment_generated_cells": "Une cellule par carte instanciee : N000_E000 = salle des Echos (raid du Camp de l'Oracle, lore v1.0.141 puis v1.0.146).",
+  "connect_start_cities": false,
+  "generated_cells": [
+    "N000_E000"
+  ],
+  "grid": {
+    "_comment": "Une ligne par rangee de N001 (haut) a S001 (bas), 4 caracteres de W001 a E002. Masse rocheuse partout : chaque mise en page creuse sa salle.",
+    "legend": {
+      "M": "mountain_range"
+    },
+    "rows": [
+      "MMMM",
+      "MMMM",
+      "MMMM"
+    ]
+  },
+  "regions": [
+    {
+      "id": "interieurs",
+      "name": "Intérieurs",
+      "e_min": 0,
+      "e_max": 0,
+      "n_min": 0,
+      "n_max": 0
+    }
+  ],
+  "cities": [
+    {
+      "id": "salle_echos",
+      "name": "Salle des Échos",
+      "cell": "N000_E000",
+      "kind": "camp",
+      "race": "neutre",
+      "state": "intact",
+      "faction": "neutre",
+      "services": [],
+      "start_for": [],
+      "source": "[BD] BD-T3 ; lore v1.0.141 (raid de l'Oracle), v1.0.146 (carte instanciee)",
+      "layout": "salle_echos",
+      "description": "Salle de cristal ou veille le Gardien des Echos ; chaque groupe qui franchit la porte de l'est de l'Oracle y affronte son propre Gardien."
+    }
+  ],
+  "pois": [],
+  "imports": {
+    "_comment": "Seulement les reglages client world.* (brouillard, DOF, impostors...) de l'ancienne zone de test, recopies dans chaque zone.json (pas de ville d'ancrage : aucun contenu historique importe).",
+    "zone_config": "zones/feyhin/zone.json"
+  },
+  "zone_overrides": {
+    "_comment": "Fusionne PAR-DESSUS les reglages importes (zone_config) dans chaque zone.json de cellule. Memes distances que le continent.",
+    "world": {
+      "fog": {
+        "start_m": 60.0,
+        "end_m": 185.0
+      },
+      "props": {
+        "cull_distance_m": 140.0
+      },
+      "scatter": {
+        "cull_large_m": 150.0,
+        "cull_medium_m": 80.0,
+        "cull_small_m": 42.0
+      },
+      "forest": {
+        "filler": true,
+        "rebuild_step_m": 24.0
+      }
+    }
+  },
+  "interactables": []
+}

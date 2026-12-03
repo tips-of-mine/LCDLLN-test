@@ -239,6 +239,16 @@ namespace engine::server
 			state.positionMetersZ = static_cast<float>(st.z);
 			state.zoneId = engine::world::cells::CellZoneId(engine::world::cells::CellFromPosition(st.x, st.z), line.map);
 		}
+		// v1.0.146 — dans un exemplaire : sauvegardé devant la porte (l'exemplaire n'existe
+		// plus après un redémarrage ; un retour à chaud passe par MaybeRejoinInstanceAtLogin).
+		if (client.instanceId != 0 || client.instanceReturnPending)
+		{
+			state.positionMetersX = client.instanceReturnX;
+			state.positionMetersY = client.instanceReturnY;
+			state.positionMetersZ = client.instanceReturnZ;
+			state.zoneId = engine::world::cells::CellZoneId(
+				engine::world::cells::CellFromPosition(client.instanceReturnX, client.instanceReturnZ), client.instanceReturnMap);
+		}
 		state.experiencePoints = client.experiencePoints;
 		state.level = client.level;
 		state.gold = client.gold;

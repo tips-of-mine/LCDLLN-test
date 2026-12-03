@@ -9,6 +9,7 @@
 # v1.0.145 : sur TOUS les props (registre ou non), aucun matériau « sans couleur » — ni
 # texture de base, ni baseColorFactor, ni couleur de sommet COLOR_0, ni convention du kit
 # (préfixe MI_, textures résolues par le moteur) : le moteur le rendrait en blanc uni.
+# 02/12/2026 : chaque .bin a au moins la taille annoncée par son glTF (byteLength).
 #
 # Lancement : python tools/asset_pipeline/decor/validate_decor.py
 # Code retour : 0 si tout est conforme, 1 sinon (liste des écarts sur stdout).
@@ -29,8 +30,14 @@ def load(name):
     with open(path, encoding="utf-8") as f:
         g = json.load(f)
     for b in g.get("buffers", []):
-        if not os.path.exists(os.path.join(PROPS, b.get("uri", ""))):
+        bpath = os.path.join(PROPS, b.get("uri", ""))
+        if not os.path.exists(bpath):
             return None, f"{name} : buffer {b.get('uri')} absent"
+        # 02/12/2026 : Tree_Beech_2_LOD1 annonçait 76 284 octets pour un .bin de 74 744
+        # (glTF et .bin de deux générations différentes) : maillage illisible en jeu.
+        if os.path.getsize(bpath) < b.get("byteLength", 0):
+            return None, (f"{name} : buffer {b.get('uri')} de {os.path.getsize(bpath)} octets, "
+                          f"{b.get('byteLength')} annoncés (glTF et .bin désaccordés)")
     for im in g.get("images", []):
         if not os.path.exists(os.path.join(PROPS, im.get("uri", ""))):
             return None, f"{name} : texture {im.get('uri')} absente"

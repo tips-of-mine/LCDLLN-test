@@ -78,7 +78,13 @@ namespace engine::world
 			m_byFaction.emplace(s.faction, std::move(s));
 		}
 		m_defaultRace = c.GetString("default_race", "humains");
-		if (m_byRace.empty() && m_byFaction.empty()) { outError = "start_locations: aucun depart (ni race ni faction)"; return false; }
+		// v1.0.146 : la carte des Intérieurs (quêtes et raids instanciés) n'a aucun départ ;
+		// seule une carte de départ (Royaumes, Enfers) en exige un.
+		if (m_byRace.empty() && m_byFaction.empty() && map != cells::CellMap::Interieurs)
+		{
+			outError = "start_locations: aucun depart (ni race ni faction)";
+			return false;
+		}
 		// Cellules générées : liste « N003_W009,N011_E008 » (identifiants du lore).
 		const std::string cellsText = c.GetString("generated_cells", "");
 		size_t begin = 0;
@@ -164,16 +170,21 @@ namespace engine::world
 			return false;
 		}
 		if (!LoadFromText(text, outError)) return false;
-		// Seconde carte : les Enfers accompagnent toujours le continent.
+		// Cartes associées au continent : les Enfers (seconde carte) et, depuis la v1.0.146,
+		// les Intérieurs (cartes de quête et de raid instanciées). Absentes = avertissement.
 		if (cells::IsCellWorld(world))
 		{
-			const std::string enfersPath = "world/" + std::string(cells::WorldIdOf(cells::CellMap::Enfers)) + "/start_locations.json";
-			const std::string enfersText = engine::platform::FileSystem::ReadAllTextContent(config, enfersPath);
-			std::string mergeError;
-			if (enfersText.empty())
-				outWarning = "start_locations: " + enfersPath + " absent (pas de carte des Enfers)";
-			else if (!MergeFromText(enfersText, mergeError))
-				outWarning = mergeError + " (" + enfersPath + " ignore)";
+			for (int i = 1; i < cells::kCellMapCount; ++i)
+			{
+				const std::string otherPath = "world/" + std::string(cells::WorldIdOf(static_cast<cells::CellMap>(i)))
+					+ "/start_locations.json";
+				const std::string otherText = engine::platform::FileSystem::ReadAllTextContent(config, otherPath);
+				std::string mergeError;
+				if (otherText.empty())
+					outWarning += (outWarning.empty() ? "" : " ; ") + ("start_locations: " + otherPath + " absent");
+				else if (!MergeFromText(otherText, mergeError))
+					outWarning += (outWarning.empty() ? "" : " ; ") + (mergeError + " (" + otherPath + " ignore)");
+			}
 		}
 		return true;
 	}

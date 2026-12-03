@@ -30,6 +30,8 @@ Ports par défaut : **3840** (master TCP jeu), **3843** (shard TCP jeu), **3844*
 
 **Port UDP gameplay (27015/udp)** : nouveau depuis la replication joueurs. Doit être ouvert au firewall hôte **et** au pare-feu cloud (SG/UFW/iptables) ; renseigner `SHARD_PUBLIC_HOST` (`.env`) avec l'IP joignable par les clients (ex. `10.0.4.133`) : les endpoints TCP et UDP annoncés en sont dérivés (surcharge possible par `SHARD_REGISTER_ENDPOINT` / `SHARD_REGISTER_UDP_ENDPOINT`). Procédure complète + dépannage : [docs/deployment_udp.md](../../docs/deployment_udp.md).
 
+**Shard d'instances (v1.0.146, service `shard-instances`)** : même image que `shard`, rôle « instances » (`--server.role=instances`, `--shard.id=1001`). Il n'apparaît pas dans la liste des serveurs : le master y envoie les groupes qui franchissent une porte de carte instanciée (salle des Échos) puis les renvoie devant la porte. Ports **3845** (TCP) et **27016/udp** (gameplay, à ouvrir comme 27015/udp ; surcharge par `SHARD_INSTANCES_PORT` / `SHARD_INSTANCES_UDP_PORT` dans `.env`). Conteneur arrêté : les exemplaires sont joués par le shard du monde. Supervision : ajouter le job Prometheus `lcdlln-shard-instances` (`lcdlln-shard-instances:3844`).
+
 Arrêt : `docker compose down`. Les données sont sur l’hôte : **`./data/mysql`** (InnoDB), journaux **`./data/logs/master`** et **`./data/logs/shard`**. Pour repartir d’une base neuve : `docker compose down`, puis `rm -rf data/mysql`, puis `up` (les scripts `docker-entrypoint-initdb.d` ne s’exécutent que si le datadir est vide au premier démarrage).
 
 **Erreur OCI / bind mount (config)** : le compose monte **`./config/master.config.json`** sur le master et **`./config/shard.config.json`** sur le service shard. Si un chemin monté **n’existait pas** au premier `up`, Docker peut avoir créé un **répertoire** à la place du fichier.
@@ -132,6 +134,8 @@ Le master (`:3842`), le shard (`:3844`) et `lcdlln-mysql-exporter` (`:9104`) exp
      static_configs: [{ targets: ['lcdlln-master:3842'] }]
    - job_name: lcdlln-shard
      static_configs: [{ targets: ['lcdlln-shard:3844'] }]
+   - job_name: lcdlln-shard-instances   # v1.0.146 : shard des cartes instanciées
+     static_configs: [{ targets: ['lcdlln-shard-instances:3844'] }]
    - job_name: lcdlln-mysql
      static_configs: [{ targets: ['lcdlln-mysql-exporter:9104'] }]
    ```

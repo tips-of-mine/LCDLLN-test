@@ -2579,6 +2579,15 @@ namespace engine
 		bool m_shardLostPending = false;
 		/// ETAPE5.3 — la perte vient d'un arrêt ordonné du cluster (message « maintenance »).
 		bool m_shardLostByShutdown = false;
+		/// v1.0.146 — transfert vers un autre shard annoncé par le master (carte instanciée :
+		/// entrée dans un exemplaire du shard d'instances, ou retour devant la porte). Traité à
+		/// la frame suivante par ApplyShardTransfer.
+		bool m_shardTransferPending = false;
+		uint32_t m_shardTransferTargetShardId = 0;
+		std::string m_shardTransferEndpoint;
+		/// v1.0.146 — refait l'EnterWorld du personnage actif vers m_shardTransferTargetShardId
+		/// (clé UDP neuve) puis rouvre la session de jeu sur m_shardTransferEndpoint. Main thread.
+		void ApplyShardTransfer();
 		/// \c true si la ligne de commande contient \c --world-editor (injecté par lcdlln_world_editor.exe uniquement).
 		bool m_worldEditorExe = false;
 		bool m_editorEnabled = false;

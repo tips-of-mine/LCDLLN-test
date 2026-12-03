@@ -38,7 +38,13 @@ namespace engine::server
 		std::string display_name;  ///< Nom public affiché (repli sur name si vide à l'enregistrement).
 		engine::network::ShardGameMode game_mode = engine::network::ShardGameMode::PvE;
 		engine::network::ShardRuleset ruleset = engine::network::ShardRuleset::Cooperative;
+		/// v1.0.146 — rôle annoncé (World : royaume listé ; Instances : cartes instanciées,
+		/// jamais listé ni choisi par SelectShard).
+		engine::network::ShardRole role = engine::network::ShardRole::World;
 	};
+
+	/// v1.0.146 — premier identifiant (exclu) des shards d'instances.
+	inline constexpr uint32_t kInstanceShardIdBase = 1000u;
 
 	/// In-memory shard registry (Master source of truth). Optional persistence by caller (e.g. to shards table).
 	/// Thread-safe. Timeout heartbeat => offline via EvictStaleHeartbeats.
@@ -57,7 +63,7 @@ namespace engine::server
 		std::optional<uint32_t> RegisterShard(std::string name, std::string endpoint, std::string udp_endpoint, uint32_t max_capacity,
 			std::string region = {}, std::string display_name = {},
 			engine::network::ShardGameMode game_mode = engine::network::ShardGameMode::PvE,
-			engine::network::ShardRuleset ruleset = engine::network::ShardRuleset::Cooperative);
+			engine::network::ShardRuleset ruleset = engine::network::ShardRuleset::Cooperative, engine::network::ShardRole role = engine::network::ShardRole::World);
 
 		/// FIX.3 — Met à jour ce qu'un shard déjà connu annonce lors d'un réenregistrement
 		/// (même nom) : endpoints TCP/UDP, capacité, région, présentation publique.
@@ -103,7 +109,17 @@ namespace engine::server
 		std::vector<ShardInfo> ListShards() const;
 
 		/// M22.5: returns Online shard with lowest load ratio (current_load/max_capacity). Excludes Offline and Degraded.
+		/// v1.0.146 : ne choisit que les shards du monde (rôle World).
 		std::optional<ShardInfo> SelectShard() const;
+
+		/// v1.0.146 — shard d'instances en ligne le moins chargé (nullopt si aucun).
+		std::optional<ShardInfo> SelectInstanceShard() const;
+
+		/// v1.0.146 — fixe le rôle annoncé par le shard (enregistrement). No-op si inconnu.
+		void SetShardRole(uint32_t shard_id, engine::network::ShardRole role);
+
+		/// v1.0.146 — shard dont la connexion TCP vers le master est \p connId (nullopt sinon).
+		std::optional<uint32_t> FindShardByConnection(uint32_t connId) const;
 
 		/// TA.3 — Mémorise (ou rafraîchit) la `connId` TCP sur laquelle le shard est connecté
 		/// au master. Permet au master d'émettre une commande push (ex.
@@ -131,7 +147,10 @@ namespace engine::server
 			std::string display_name;
 			engine::network::ShardGameMode game_mode = engine::network::ShardGameMode::PvE;
 			engine::network::ShardRuleset ruleset = engine::network::ShardRuleset::Cooperative;
+			engine::network::ShardRole role = engine::network::ShardRole::World;
 		};
+		/// Sélection du shard en ligne le moins chargé ayant le rôle \p role (verrou tenu).
+		std::optional<ShardInfo> SelectByRoleLocked(engine::network::ShardRole role) const;
 		mutable std::mutex m_mutex;
 		std::unordered_map<uint32_t, Entry> m_shards;
 		std::unordered_map<std::string, uint32_t> m_name_to_id;
@@ -140,6 +159,8 @@ namespace engine::server
 		/// via `NetServer::Send(connId, ...)`.
 		std::unordered_map<uint32_t, uint32_t> m_shard_connections;
 		uint32_t m_next_id = 1;
+		/// v1.0.146 — identifiants des shards d'instances (plage distincte des royaumes).
+		uint32_t m_next_instance_id = kInstanceShardIdBase + 1u;
 		std::function<void(uint32_t)> m_shard_down_callback;
 		double m_degraded_load_threshold = 0.90;
 		std::function<void(uint32_t)> m_shard_degraded_callback;

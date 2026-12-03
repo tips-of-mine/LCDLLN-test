@@ -1,6 +1,6 @@
 {
   "asset": {
-    "generator": "Khronos glTF Blender I/O v5.1.20",
+    "generator": "Khronos glTF Blender I/O v5.3.43",
     "version": "2.0"
   },
   "scene": 0,
@@ -140,35 +140,35 @@
     {
       "bufferView": 4,
       "componentType": 5126,
-      "count": 184,
+      "count": 764,
       "max": [
-        6.066118240356445,
-        16.35927391052246,
-        5.721707344055176
+        7.088372707366943,
+        15.667292594909668,
+        7.406515598297119
       ],
       "min": [
-        -5.462108612060547,
-        -0.583227276802063,
-        -6.896381378173828
+        -7.604806900024414,
+        -0.22379440069198608,
+        -6.846211910247803
       ],
       "type": "VEC3"
     },
     {
       "bufferView": 5,
       "componentType": 5126,
-      "count": 184,
+      "count": 764,
       "type": "VEC3"
     },
     {
       "bufferView": 6,
       "componentType": 5126,
-      "count": 184,
+      "count": 764,
       "type": "VEC2"
     },
     {
       "bufferView": 7,
       "componentType": 5123,
-      "count": 276,
+      "count": 1146,
       "type": "SCALAR"
     }
   ],
@@ -199,26 +199,26 @@
     },
     {
       "buffer": 0,
-      "byteLength": 2208,
+      "byteLength": 9168,
       "byteOffset": 51032,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 2208,
-      "byteOffset": 53240,
+      "byteLength": 9168,
+      "byteOffset": 60200,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 1472,
-      "byteOffset": 55448,
+      "byteLength": 6112,
+      "byteOffset": 69368,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 552,
-      "byteOffset": 56920,
+      "byteLength": 2292,
+      "byteOffset": 75480,
       "target": 34963
     }
   ],
@@ -230,7 +230,7 @@
   ],
   "buffers": [
     {
-      "byteLength": 57472,
+      "byteLength": 77772,
       "uri": "DarkPine_2_LOD2.bin"
     }
   ]

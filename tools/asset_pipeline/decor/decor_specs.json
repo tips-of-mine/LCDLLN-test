@@ -10070,6 +10070,48 @@
       "ref": "T2-P044-C1 (menhirs bleus)"
     },
     {
+      "id": "Oracle_Menhir_Giant_1",
+      "num": 254,
+      "family": "religieux",
+      "builder": "oracle_menhir",
+      "seed": 22711,
+      "budget": "rock_big",
+      "width_m": [
+        11,
+        14
+      ],
+      "height_m": [
+        38,
+        42
+      ],
+      "billboard": true,
+      "replaces": null,
+      "giant": true,
+      "uv_tiles": 8.0,
+      "ref": "T2-P044-C1 (menhirs bleus parmi les tentes) ; décision du propriétaire 02/12/2026 : 40 m de haut"
+    },
+    {
+      "id": "Oracle_Menhir_Giant_2",
+      "num": 255,
+      "family": "religieux",
+      "builder": "oracle_menhir",
+      "seed": 22733,
+      "budget": "rock_big",
+      "width_m": [
+        12,
+        15
+      ],
+      "height_m": [
+        34,
+        40
+      ],
+      "billboard": true,
+      "replaces": null,
+      "giant": true,
+      "uv_tiles": 8.0,
+      "ref": "T2-P044-C1 (menhirs bleus parmi les tentes) ; décision du propriétaire 02/12/2026 : 40 m de haut"
+    },
+    {
       "id": "Tent_Pilgrim_4",
       "num": 214,
       "family": "objets",

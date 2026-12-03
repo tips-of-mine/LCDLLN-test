@@ -7,7 +7,7 @@
 //      300 m de large (grand axe SE-NO, ≈ 100-114 m de haut ; avant : masse octogonale à facettes,
 //      parois de ≈ 62 m à ≈ 74°, couronne à facettes jusqu'à
 //      ≈ 90 m), au centre d'une vaste plaine aride aplanie (650 m, raccord jusqu'à 1 100 m) ;
-//   7. ESCALIERS blancs (v1.0.145 : DEUX, SO et E ; avant : huit, N à NO), rampe de terrain sous des pièces
+//   7. ESCALIERS blancs (v1.0.146 : HUIT à nouveau, N à NO ; v1.0.145 : deux, SO et E), rampe de terrain sous des pièces
 //      Stairs_Exterior_Straight, jusqu'à un palier et une PORTE fermée (façade de pierre, porte
 //      ronde, rosace) ; la porte du SO, au bout du chemin des échoppes, est « la » porte de la BD ;
 //   5. cinq TENTES PYRAMIDALES au pied du rocher (l'une est le temple ; v1.0.145 : les deux qui
@@ -44,9 +44,15 @@
 #include "WorldGenContext.h"
 #include "Random.h"
 
+#include <zone_builder/JsonDocument.h>
+
 #include <algorithm>
 #include <cmath>
+#include <fstream>
+#include <mutex>
+#include <sstream>
 #include <string>
+#include <unordered_map>
 
 namespace tools::world_gen
 {
@@ -60,8 +66,7 @@ namespace tools::world_gen
 		// (v1.0.145 : kWallH, kWallRun et kCrownH de l'octogone retirés, cf. BoulderH.)
 		constexpr double kDoorH = 22.0;      ///< palier des portes au-dessus de la plaine
 		constexpr double kLandOut = 4.0;     ///< bord extérieur du palier (s, m, depuis le pied)
-		constexpr double kLandIn = -10.0;    ///< fond de l'entaille du palier (s, m ; v1.0.141 : -16 -> -10, paroi
-		                                     ///< d'au moins 10 m entre le palier E et la salle des Échos)
+		constexpr double kLandIn = -10.0;    ///< fond de l'entaille du palier (s, m ; v1.0.141 : -16 -> -10)
 		constexpr double kLandHalfW = 11.0;  ///< demi-largeur du palier
 		constexpr double kStairRun = 44.0;   ///< longueur de l'escalier (pente 1/2 : 2 m par pièce de 4 m)
 		constexpr double kStairHalfW = 3.0;  ///< demi-largeur de l'escalier (v1.0.141 : 6 m de large, 2 pièces de 3 m, T2-P046)
@@ -69,19 +74,28 @@ namespace tools::world_gen
 		constexpr double kPodiumS = -3.0;    ///< centre du socle de brique (s, m ; 12 m de profondeur)
 		constexpr double kPassInS = -6.5;    ///< déclencheur du passage d'entrée, devant la porte (s, m)
 		constexpr double kPassOutS = 0.5;    ///< arrivée du passage de sortie, sur le palier (s, m)
-		// --- v1.0.141 : salles intérieures (repère du rocher, m ; sol = palier des portes)
-		constexpr double kHallR = 50.0;      ///< salle de l'Oracle : cratère du relief (rayon)
-		constexpr double kHallWallR = 44.5;  ///< parois sculptées (Oracle_Hall_Wall, face au centre)
-		constexpr int kHallPanels = 16;      ///< panneaux de paroi (et colonnes aux joints)
-		constexpr double kHallVaultY = 40.0; ///< naissance de la voûte au-dessus du sol
-		constexpr int kEchoFacet = 0;        ///< salle des Échos sous la facette est
-		constexpr double kEchoD = 94.0;      ///< distance du centre de la salle des Échos
-		constexpr double kEchoR = 28.0;      ///< salle des Échos : cratère du relief (rayon)
-		constexpr double kEchoScale = 0.54;  ///< échelle des parois et colonnes (rayon 24 m, 21,6 m de haut)
-		constexpr double kEchoVaultScale = 0.58; ///< voûte (rayon 30 m, naissance à 21 m)
-		constexpr double kInDoorR = 42.5;    ///< porte intérieure de la salle de l'Oracle (rayon)
-		constexpr double kInPassR = 40.5;    ///< déclencheur de sortie (rayon)
-		constexpr double kInArriveR = 35.0;  ///< arrivée dans la salle de l'Oracle (rayon)
+		// --- Salle de l'Oracle (repère du rocher, m).
+		//     v1.0.141 : salle de 100 m sous les portes, salle des Échos sous la facette est.
+		//     v1.0.146 (décisions du propriétaire du 02/12/2026, BD-T3 p.6-7) : la salle passe à
+		//     200 m de diamètre, son sol 12 m SOUS les portes ; depuis la porte SO, un couloir
+		//     de cristal (niveau des portes) puis un grand escalier descendent dans la salle ; le
+		//     bassin central est dix fois plus large (100 m). La salle des Échos quitte le
+		//     rocher : carte instanciée « Intérieurs » (porte E -> exemplaire du groupe).
+		//     La silhouette extérieure du rocher ne change pas.
+		constexpr double kHallR = 100.0;     ///< salle de l'Oracle : cratère du relief (rayon)
+		constexpr double kHallWallR = 94.5;  ///< parois sculptées (Oracle_Hall_Wall, face au centre)
+		constexpr int kHallPanels = 32;      ///< panneaux de paroi (et colonnes aux joints), 11,25° chacun
+		constexpr double kHallVaultY = 32.0; ///< naissance de la voûte au-dessus du sol
+		constexpr double kHallVaultSc = 1.95; ///< voûte (Oracle_Vault : 104 m -> 203 m, 46 m de flèche ; sommet
+		                                      ///< ≈ 88 m au-dessus de la plaine, sous le sommet du rocher)
+		constexpr double kHallDrop = 12.0;   ///< sol de la salle sous le palier des portes
+		constexpr double kBasinR = 50.0;     ///< bassin central (le « trou » de la BD, 100 m de large)
+		constexpr double kBasinDepth = 6.0;  ///< profondeur du bassin sous le sol de la salle
+		constexpr double kCorrHalfW = 7.0;   ///< demi-largeur du couloir de cristal (porte SO ; 14 m : 3 points de heightmap)
+		constexpr double kCorrWall = 6.0;    ///< roche gardée entre le fond du palier SO et le couloir
+		constexpr double kGrandRun = 24.0;   ///< grand escalier : longueur (pente 1/2, 12 m de dénivelé)
+		constexpr double kGrandHalfW = 6.0;  ///< grand escalier : demi-largeur (4 pièces de 3 m)
+		constexpr int kEchoFacet = 0;        ///< porte E : entrée de l'exemplaire de la salle des Échos
 		constexpr double kPondR = 618.0;     ///< bassins des pèlerins (hors emprise du camp)
 		constexpr double kRingR = kOracleRoadStopM; ///< chemin de ronde au pied du rocher (rayon, m)
 		constexpr double kAlleyR = 295.0;    ///< allée entre les deux anneaux de tentes
@@ -96,13 +110,22 @@ namespace tools::world_gen
 		// l'Oracle ») et la porte de l'E (salle des Échos : quête et raid). Les six autres
 		// escaliers et portes sont retirés ; les dalles de cristal de la couronne aussi (rien sur
 		// le rocher dans la BD) ; les menhirs sont épars dans la plaine autour du camp.
-		constexpr int kDoorFacets[2] = { 0, 3 }; ///< facettes à porte : E (Échos) et SO (grande porte)
+		// v1.0.146 (décision du propriétaire du 02/12/2026, BD-T2 p.44 case 1 : au moins quatre
+		// escaliers sur une seule face ; lore v1.0.113 : huit escaliers blancs) : les HUIT
+		// escaliers, paliers et grandes portes sont rétablis sur le bloc arrondi. Seules les
+		// portes SO (salle de l'Oracle) et E (salle des Échos) ont un passage ; les six autres
+		// restent closes.
+		constexpr int kDoorFacetCount = 8;   ///< facettes à escalier, palier et porte (toutes)
+		constexpr int kMenhirCount = 21;     ///< v1.0.146 : menhirs géants (≈ 40 m) parmi les tentes
+		constexpr double kMenhirMinR = 235.0; ///< anneau des menhirs : du chemin de ronde…
+		constexpr double kMenhirMaxR = 405.0; ///< … au bord extérieur de l'océan de tentes
 		constexpr double kBoulderH = 100.0;  ///< hauteur moyenne du bloc au-dessus de la plaine
 		constexpr double kBoulderHVar = 14.0; ///< surélévation côté SE (BD : bosse de droite)
 		constexpr double kBoulderElong = 0.12; ///< allongement relatif du pied le long du grand axe
 		constexpr double kBoulderLongA = 0.7853981633974483; ///< grand axe : SE (et NO), radians
 		constexpr double kBoulderMaxR = kApothem * (1.0 + kBoulderElong) + 10.0; ///< pied le plus éloigné
-		inline bool IsDoorFacet(int k) { return k == kDoorFacets[0] || k == kDoorFacets[1]; }
+		/// Vrai si la facette \p k (0..7) porte un escalier, un palier et une grande porte.
+		inline bool IsDoorFacet(int k) { return k >= 0 && k < kDoorFacetCount; }
 
 		double YawFacing(Vec2 f) { return std::atan2(-f.x, -f.z) * 180.0 / kPi; }   ///< axe -Z local vers f
 		double YawAlong(Vec2 d) { return std::atan2(-d.z, d.x) * 180.0 / kPi; }     ///< axe X local vers d
@@ -148,6 +171,9 @@ namespace tools::world_gen
 			return std::max(0.0, top * std::pow(1.0 - t4, 0.32) + lumps * (1.0 - t4));
 		}
 
+		/// Sol de la salle de l'Oracle (m au-dessus de la plaine ; v1.0.146 : 12 m sous les portes).
+		constexpr double HallFloorH() { return kDoorH - kHallDrop; }
+
 		/// Relief du rocher en \p q (vecteur depuis le centre, m) : hauteur au-dessus de la plaine
 		/// (bloc arrondi BoulderH depuis v1.0.145 — avant : octogone à parois planes et couronne à
 		/// facettes —, paliers entaillés et rampes des escaliers des DEUX facettes à porte).
@@ -155,9 +181,29 @@ namespace tools::world_gen
 		/// Fonction pure.
 		double RockRelief(const OracleShape& S, Vec2 q, uint8_t& paint)
 		{
-			// v1.0.141 — salles creusées au niveau des paliers (cratères couverts par les
-			// voûtes maillées) : dallage (peinture 3), parois verticales du relief autour.
-			if (Len(q) < kHallR || Len(q - FacetN(kEchoFacet) * kEchoD) < kEchoR) { paint = 3; return kDoorH; }
+			// v1.0.146 — salle de l'Oracle (cratère couvert par la voûte maillée), 12 m sous les
+			// portes, bassin central ; couloir de cristal au niveau des portes depuis le fond du
+			// palier SO, puis grand escalier qui descend dans la salle. Dallage : peinture 3 ;
+			// marches : peinture 2. Le reste du rocher (dehors) est inchangé.
+			{
+				const Vec2 nSO = FacetN(kMainFacet);
+				const double along = Dot(q, nSO), lat = std::fabs(Dot(q, FacetT(kMainFacet)));
+				const double r = Len(q);
+				const double corrEnd = S.r[kMainFacet] + kLandIn - kCorrWall;
+				if (lat < kCorrHalfW && along >= kHallR - 1.0 && along <= corrEnd) { paint = 3; return kDoorH; }
+				if (r < kHallR)
+				{
+					if (lat < kGrandHalfW && along > kHallR - kGrandRun)
+					{
+						paint = 2;
+						return HallFloorH() + kHallDrop * Clamp((along - (kHallR - kGrandRun)) / kGrandRun, 0.0, 1.0);
+					}
+					paint = 3;
+					if (r < kBasinR - 3.0) return HallFloorH() - kBasinDepth;
+					if (r < kBasinR) return HallFloorH() - kBasinDepth * (kBasinR - r) / 3.0; // rebord du bassin
+					return HallFloorH();
+				}
+			}
 			double h = BoulderH(q);
 			paint = h > 0.3 ? 1 : 0;
 			for (int k = 0; k < 8; ++k)
@@ -188,6 +234,81 @@ namespace tools::world_gen
 			s.position = p; s.yawDeg = yaw; s.scale = scale; s.flags = flags; s.cullClass = cull;
 			s.collisionRadius = collisionR; s.yOffset = y; s.tiltDeg = tilt;
 			w.scatter.push_back(std::move(s));
+		}
+
+		/// Boîte locale (Y et Z, m) d'un mesh de meshes/props/, lue dans les accesseurs POSITION
+		/// de son glTF ; mise en cache (protégée : les cellules se génèrent en parallèle).
+		/// Boîte nulle si le fichier est illisible (le contrôle d'existence des meshes le signale).
+		struct LocalYZBox { double minY = 0.0, maxY = 0.0, minZ = 0.0, maxZ = 0.0; };
+		LocalYZBox MeshLocalYZ(const World& w, const char* mesh)
+		{
+			static std::mutex mutex;
+			static std::unordered_map<std::string, LocalYZBox> cache;
+			const std::string rel = std::string("meshes/props/") + mesh + ".gltf";
+			{
+				std::lock_guard<std::mutex> lock(mutex);
+				if (auto it = cache.find(rel); it != cache.end()) return it->second;
+			}
+			LocalYZBox box;
+			std::ifstream in(w.contentRoot + "/" + rel, std::ios::binary);
+			std::stringstream text;
+			text << in.rdbuf();
+			namespace zb = tools::zone_builder;
+			zb::JsonValue root;
+			std::string err;
+			bool any = false;
+			if (in && zb::ParseJsonDocument(text.str(), root, err))
+			{
+				const zb::JsonValue* meshes = zb::FindObjectMember(root, "meshes");
+				const zb::JsonValue* accessors = zb::FindObjectMember(root, "accessors");
+				if (meshes && accessors && meshes->type == zb::JsonType::Array && accessors->type == zb::JsonType::Array)
+					for (const zb::JsonValue& m : meshes->arrayValue)
+					{
+						const zb::JsonValue* prims = zb::FindObjectMember(m, "primitives");
+						if (!prims || prims->type != zb::JsonType::Array) continue;
+						for (const zb::JsonValue& pr : prims->arrayValue)
+						{
+							const zb::JsonValue* attrs = zb::FindObjectMember(pr, "attributes");
+							const zb::JsonValue* pos = attrs ? zb::FindObjectMember(*attrs, "POSITION") : nullptr;
+							if (!pos || pos->type != zb::JsonType::Number) continue;
+							const size_t ai = static_cast<size_t>(pos->numberValue);
+							if (ai >= accessors->arrayValue.size()) continue;
+							const zb::JsonValue* mn = zb::FindObjectMember(accessors->arrayValue[ai], "min");
+							const zb::JsonValue* mx = zb::FindObjectMember(accessors->arrayValue[ai], "max");
+							if (!mn || !mx || mn->arrayValue.size() < 3 || mx->arrayValue.size() < 3) continue;
+							const double y0 = mn->arrayValue[1].numberValue, y1 = mx->arrayValue[1].numberValue;
+							const double z0 = mn->arrayValue[2].numberValue, z1 = mx->arrayValue[2].numberValue;
+							if (!any) { box = { y0, y1, z0, z1 }; any = true; }
+							else { box.minY = std::min(box.minY, y0); box.maxY = std::max(box.maxY, y1);
+								box.minZ = std::min(box.minZ, z0); box.maxZ = std::max(box.maxZ, z1); }
+						}
+					}
+			}
+			std::lock_guard<std::mutex> lock(mutex);
+			cache.emplace(rel, box);
+			return box;
+		}
+
+		/// Décalage vertical à écrire dans scatter.bin pour qu'un décor (hors pièce de bâti) ait
+		/// son PIVOT à \p yPivot mètres au-dessus du sol.
+		///
+		/// Correction du 02/12/2026 (tentes « en lévitation » du camp) : le client pose le point
+		/// le plus BAS du mesh orienté sur le sol, puis ajoute yOffset (EngineWorld.cpp,
+		/// LoadScatterInto) ; le camp donnait la hauteur du pivot. Pour un pan de toile incliné à
+		/// 60°, l'écart vaut ≈ 1,02 × l'échelle : ≈ 12 m pour les grandes tentes pyramidales.
+		/// \param tiltDeg inclinaison (rotation autour de X local, convention ComposeInstanceMatrix :
+		///                 y' = y·cos t − z·sin t)
+		/// \param scale   échelle uniforme de l'instance
+		/// \return yPivot + ordonnée (relative au pivot) du coin le plus bas de la boîte orientée
+		double PivotYOffset(const World& w, const char* mesh, double tiltDeg, double scale, double yPivot)
+		{
+			const LocalYZBox b = MeshLocalYZ(w, mesh);
+			const double t = tiltDeg * kPi / 180.0, c = std::cos(t), sn = std::sin(t);
+			double lowest = 1e30;
+			for (double y : { b.minY, b.maxY })
+				for (double z : { b.minZ, b.maxZ })
+					lowest = std::min(lowest, y * c - z * sn);
+			return yPivot + lowest * scale;
 		}
 
 		/// Lumière ponctuelle (\p type « streetlamp » : fixe ; « torch » : flamme), \p y absolu.
@@ -222,7 +343,8 @@ namespace tools::world_gen
 					const Vec2 c = t + u * along + v * (side * s * std::cos(th));
 					const bool first = solid && p == 0 && side == -1;
 					Prop(w, "Overhang_Roof_Plaster", c, YawFacing(v * static_cast<double>(-side)), s,
-						first ? kSolid : 0u, 1, first ? s * std::cos(th) * 1.6 : 0.0, s * std::sin(th) + 0.2 * s - 0.05, thetaDeg);
+						first ? kSolid : 0u, 1, first ? s * std::cos(th) * 1.6 : 0.0,
+						PivotYOffset(w, "Overhang_Roof_Plaster", thetaDeg, s, s * std::sin(th) + 0.2 * s - 0.05), thetaDeg);
 				}
 			}
 			return t - u * (pairs * s + 1.2);
@@ -237,7 +359,8 @@ namespace tools::world_gen
 			{
 				const Vec2 v = Dir(yaw0 + i * kPi / 2.0);
 				Prop(w, "Overhang_Roof_Plaster", t + v * (s * std::cos(th)), YawFacing(v * -1.0), s,
-					(solid && i == 0) ? kSolid : 0u, 0, (solid && i == 0) ? s * 1.1 : 0.0, s * std::sin(th) + 0.2 * s - 0.05, 60.0);
+					(solid && i == 0) ? kSolid : 0u, 0, (solid && i == 0) ? s * 1.1 : 0.0,
+					PivotYOffset(w, "Overhang_Roof_Plaster", 60.0, s, s * std::sin(th) + 0.2 * s - 0.05), 60.0);
 			}
 		}
 
@@ -445,7 +568,7 @@ namespace tools::world_gen
 
 		// --- 7. Escaliers blancs et grandes portes (v1.0.141 : escaliers de 6 m, socle de brique
 		//     rouge sombre, grande porte peinte au fond de l'entaille ; T2-P046). v1.0.145 : deux
-		//     seulement (SO et E, kDoorFacets).
+		//     seulement ; v1.0.146 : les huit à nouveau (IsDoorFacet).
 		for (int k = 0; k < 8; ++k)
 		{
 			if (!IsDoorFacet(k)) continue;
@@ -457,7 +580,8 @@ namespace tools::world_gen
 				for (int col = -1; col <= 1; col += 2)
 				{
 					const Vec2 p = o + n * (S.r[k] + s) + t * (col * 1.5);
-					Prop(w, "Stairs_Exterior_Straight", p, stairYaw, 1.5, 0, 0, 0.0, S.plainY + RampH(s) - 0.75 - w.HeightAt(p));
+					Prop(w, "Stairs_Exterior_Straight", p, stairYaw, 1.5, 0, 0, 0.0,
+						PivotYOffset(w, "Stairs_Exterior_Straight", 0.0, 1.5, S.plainY + RampH(s) - 0.75 - w.HeightAt(p)));
 				}
 			}
 			// Socle : dessus à 0,2 m au-dessus du palier (marches avant vers l'escalier),
@@ -824,6 +948,41 @@ namespace tools::world_gen
 			if (ponds < 3) w.Warn("camp de l'Oracle : seulement " + std::to_string(ponds) + " bassin(s)");
 		}
 
+		// --- 6 bis. Menhirs bleus (pierres dressées, lueur bleue d'un sur deux).
+		//     v1.0.146 (décision du propriétaire du 02/12/2026, BD-T2 p.44 case 1 : au moins neuf
+		//     menhirs sur une seule face, près du rocher) : une vingtaine de menhirs GÉANTS de
+		//     ≈ 40 m (Oracle_Menhir_Giant_*, billboard : visibles jusqu'à cull_billboard_m),
+		//     mêlés à l'océan de tentes (235-405 m du centre). Posés AVANT les tentes, qui les
+		//     contournent (w.Occupy), avec leur propre générateur aléatoire. Avant (v1.0.145) :
+		//     pierres de 3-5 m à 430-860 m, au-delà de la distance d'affichage depuis le camp.
+		{
+			Rng mrng(Hash(w.master.seed, HashString(c.id.c_str()), 1146));
+			int stones = 0;
+			for (int k = 0; k < kMenhirCount; ++k)
+			{
+				double a = k * 2.0 * kPi / kMenhirCount + mrng.Range(-0.1, 0.1);
+				const double a0 = a, r0 = mrng.Range(kMenhirMinR, kMenhirMaxR);
+				double r = r0;
+				Vec2 p = o + Dir(a) * r;
+				// Place libre cherchée en spirale autour du tirage (angle ±, puis distance ±) :
+				// services, échoppes, écuries et cimetière occupent déjà une partie de l'anneau.
+				for (int attempt = 1; attempt <= 40 && (RoadGap(w, p) < 12.0 || w.IsOccupied(p, 9.0)); ++attempt)
+				{
+					const int step = (attempt + 1) / 2, sign = (attempt % 2) ? 1 : -1;
+					a = a0 + sign * 0.03 * step;
+					r = Clamp(r0 + sign * 6.0 * (step / 3), kMenhirMinR, kMenhirMaxR);
+					p = o + Dir(a) * r;
+				}
+				if (RoadGap(w, p) < 12.0 || w.IsOccupied(p, 9.0) || !w.InPlayableBounds(p, 60.0)) continue;
+				const double yaw = mrng.Range(0.0, 360.0), sc = mrng.Range(0.95, 1.05);
+				Prop(w, (k % 3) ? "Oracle_Menhir_Giant_2" : "Oracle_Menhir_Giant_1", p, yaw, sc, kSolid, 0, 6.0, -0.6);
+				w.Occupy(p, 10.0);
+				if (k % 2 == 0) BlueLight(w, c.id + "_menhir_" + std::to_string(k), p + Dir(a) * -9.0, w.HeightAt(p) + 18.0, 45.0, 2.2);
+				++stones;
+			}
+			if (stones < 18) w.Warn("camp de l'Oracle : seulement " + std::to_string(stones) + " menhirs");
+		}
+
 		// --- 4. L'« océan de tentes » : rangs serrés en deux anneaux (chemin de ronde -> allée,
 		//     allée -> avant les menhirs), entrées tournées vers le rocher ; posé après le
 		//     cimetière et les écuries (même couronne de rayons), qu'il contourne. Retour propriétaire du
@@ -890,30 +1049,9 @@ namespace tools::world_gen
 			}
 		}
 
-		// --- 6. Menhirs bleus épars dans la plaine (pierres dressées, lueur bleue d'un sur deux).
-		//     v1.0.145 (BD-T2 p.44 case 1) : plus de cercle régulier — angles et distances
-		//     irréguliers, deux tiers au bord du camp (430-600 m), un tiers loin dans la plaine
-		//     (620-860 m) ; aucun sur le rocher.
+		// --- 6. Plaine de terre craquelée autour du camp (les menhirs : 6 bis, posés avant l'océan
+		//     de tentes depuis v1.0.146).
 		{
-			int stones = 0;
-			for (int k = 0; k < 22; ++k)
-			{
-				double a = k * 2.0 * kPi / 22.0 + rng.Range(-0.12, 0.12);
-				const double r = (k % 3 == 2) ? rng.Range(620.0, 860.0) : rng.Range(430.0, 600.0);
-				Vec2 p = o + Dir(a) * r;
-				for (int attempt = 0; attempt < 8 && (RoadGap(w, p) < 10.0 || w.IsOccupied(p, 4.0)); ++attempt)
-				{
-					a += 0.035;
-					p = o + Dir(a) * r;
-				}
-				if (RoadGap(w, p) < 10.0 || w.IsOccupied(p, 4.0) || !w.InPlayableBounds(p, 60.0)) continue;
-				// v1.0.141 : menhirs bleus de 3 à 5 m (T2-P044 : à peine deux hauteurs d'homme).
-				Prop(w, (k % 3) ? "Oracle_Menhir_2" : "Oracle_Menhir_1", p, rng.Range(0.0, 360.0), rng.Range(0.95, 1.05), kSolid, 0, 0.9, -0.2);
-				w.Occupy(p, 2.0);
-				if (k % 2 == 0) BlueLight(w, c.id + "_menhir_" + std::to_string(k), p + Dir(a) * -2.0, w.HeightAt(p) + 2.5, 12.0, 1.4);
-				++stones;
-			}
-			if (stones < 18) w.Warn("camp de l'Oracle : seulement " + std::to_string(stones) + " menhirs");
 			// v1.0.145 (BD-T2 p.44 case 1, « ce qu'il y a autour ») : plaine de terre craquelée
 			// entre le camp et les menhirs (plaques de sol fendu, sans collision).
 			for (int k = 0; k < 70; ++k)
@@ -926,98 +1064,119 @@ namespace tools::world_gen
 			}
 		}
 
-		// --- 10. v1.0.141 — Salles intérieures, passages conditionnels, PNJ de quête, raid.
+		// --- 10. Salle de l'Oracle, couloir de descente, passages conditionnels, PNJ de quête.
+		//     v1.0.141 : salles au niveau des portes. v1.0.146 (décisions du 02/12/2026,
+		//     BD-T3 p.6-7) : salle de 200 m 12 m sous les portes, couloir de cristal puis grand
+		//     escalier depuis la porte SO, bassin central de 100 m ; la salle des Échos devient
+		//     une carte instanciée (porte E -> exemplaire du groupe, world/interieurs/).
 		{
-			const double floorY = S.plainY + kDoorH;
+			const double doorY = S.plainY + kDoorH;         // palier des portes, couloir
+			const double floorY = S.plainY + HallFloorH();  // dallage de la salle
 			const Vec2 nSO = FacetN(kMainFacet), nE = FacetN(kEchoFacet);
 			const Vec2 tSO = FacetT(kMainFacet);
-			// Décor posé à \p yAbove mètres au-dessus du dallage (le sol des salles est plat).
+			const double corrEnd = S.r[kMainFacet] + kLandIn - kCorrWall; // haut du couloir (fond)
+			// Décor posé à \p yAbove mètres au-dessus du dallage de la salle.
 			auto Inner = [&](const char* mesh, Vec2 p, double yaw, double scale, uint8_t flags, double colR, double yAbove) {
 				Prop(w, mesh, p, yaw, scale, flags, 0, colR, floorY + yAbove - w.HeightAt(p));
 			};
-			/// Une salle ronde : 16 panneaux sculptés (centrés sur les directions k·22,5° : une
-			/// porte peut s'y adosser), colonnes aux joints, voûte, porte intérieure vers \p doorDir.
-			auto Hall = [&](Vec2 hc, double sc, double vaultSc, Vec2 doorDir, const std::string& tag) {
-				for (int i = 0; i < kHallPanels; ++i)
-				{
-					const double a = i * 2.0 * kPi / kHallPanels;
-					const Vec2 d = Dir(a);
-					// Origine du panneau 0,79 m derrière sa face concave (centre de l'arc = hc).
-					Inner("Oracle_Hall_Wall", hc + d * ((kHallWallR + 0.79) * sc), YawFacing(d * -1.0), sc,
-						static_cast<uint8_t>(kSolid | kPiece), 0.0, 0.0);
-					const Vec2 dc = Dir(a + kPi / kHallPanels);
-					Inner("Oracle_Hall_Column", hc + dc * ((kHallWallR - 2.2) * sc), YawFacing(dc * -1.0), sc, kSolid, 1.8 * sc, 0.0);
-				}
-				Inner("Oracle_Vault", hc, rng.Range(0.0, 360.0), vaultSc, 0, 0.0, kHallVaultY * vaultSc);
-				Inner("Oracle_Door_Grand", hc + doorDir * (kInDoorR * sc + (1.0 - sc) * 0.0), YawFacing(doorDir * -1.0), 1.0, kSolid, 4.6, 0.0);
-				Light(w, c.id + "_" + tag + "_porte", hc + doorDir * (kInDoorR * sc - 4.0), floorY + 6.0, 16.0, 1.8, 0.45, 0.6, 1.0);
-			};
 
-			// Salle de l'Oracle (T1-P003..005, T3-P006..007).
-			Hall(o, 1.0, 1.0, nSO, "salle");
-			Inner("Oracle_Hall_Dais", o, 0.0, 1.0, kSolid, 13.0, 0.0);
-			Inner("Oracle_Light_Pillar", o, rng.Range(0.0, 360.0), 1.0, 0, 0.0, 1.5);
-			Light(w, c.id + "_oracle", o, floorY + 14.0, 60.0, 5.0, 0.75, 0.86, 1.0);
-			for (int k = 0; k < 8; ++k)
+			// Parois : 32 panneaux sculptés (11,25° chacun) et colonnes aux joints ; le panneau
+			// face au couloir SO est l'ouverture du grand escalier.
+			const int openPanel = static_cast<int>(std::lround(std::atan2(nSO.z, nSO.x) / (2.0 * kPi / kHallPanels) + kHallPanels)) % kHallPanels;
+			for (int i = 0; i < kHallPanels; ++i)
 			{
-				const double a = (k + 0.25) * kPi / 4.0;
+				const double a = i * 2.0 * kPi / kHallPanels;
+				const Vec2 d = Dir(a);
+				if (i != openPanel)
+					Inner("Oracle_Hall_Wall", o + d * (kHallWallR + 0.79), YawFacing(d * -1.0), 1.0,
+						static_cast<uint8_t>(kSolid | kPiece), 0.0, 0.0);
+				const Vec2 dc = Dir(a + kPi / kHallPanels);
+				Inner("Oracle_Hall_Column", o + dc * (kHallWallR - 2.2), YawFacing(dc * -1.0), 1.0, kSolid, 1.8, 0.0);
+			}
+			Inner("Oracle_Vault", o, rng.Range(0.0, 360.0), kHallVaultSc, 0, 0.0, kHallVaultY);
+
+			// Bassin central (le « trou » de la BD, 100 m) : dais au fond, colonne de lumière.
+			Inner("Oracle_Hall_Dais", o, 0.0, 1.0, kSolid, 13.0, -kBasinDepth);
+			Inner("Oracle_Light_Pillar", o, rng.Range(0.0, 360.0), 2.0, 0, 0.0, 1.5 - kBasinDepth);
+			Light(w, c.id + "_oracle", o, floorY + 14.0, 120.0, 6.0, 0.75, 0.86, 1.0);
+			for (int k = 0; k < 16; ++k)
+			{
+				const double a = (k + 0.25) * kPi / 8.0;
 				// Chaînes : bout bas 21 m sous l'intrados de la voûte à ce rayon.
-				const double r = rng.Range(18.0, 30.0);
-				const double vault = kHallVaultY + 22.0 * std::sin(std::acos(std::min(1.0, r / 52.0)));
+				const double r = rng.Range(56.0, 78.0);
+				const double vault = kHallVaultY + 23.5 * kHallVaultSc
+					* std::sqrt(std::max(0.0, 1.0 - (r / (52.0 * kHallVaultSc)) * (r / (52.0 * kHallVaultSc))));
 				Inner("Oracle_Chain_Hanging", o + Dir(a) * r, rng.Range(0.0, 360.0), 1.0, 0, 0.0, vault - 21.0);
-				// Amas de cristaux contre les parois (hors de l'axe de la porte).
-				const Vec2 cp = o + Dir(a + 0.2) * rng.Range(36.0, 39.0);
-				if (Dot(Dir(a + 0.2), nSO) < 0.9)
+				// Amas de cristaux contre les parois (hors de l'axe du grand escalier).
+				const Vec2 cp = o + Dir(a + 0.1) * rng.Range(86.0, 89.0);
+				if (Dot(Dir(a + 0.1), nSO) < 0.97)
 				{
 					Inner(k % 2 ? "Oracle_Crystal_Cluster_2" : "Oracle_Crystal_Cluster_1", cp, rng.Range(0.0, 360.0), 1.0, kSolid, 1.8, -0.2);
-					Light(w, c.id + "_cristal_" + std::to_string(k), cp + (o - cp) * 0.1, floorY + 4.0, 14.0, 1.8, 0.35, 0.6, 1.0);
+					Light(w, c.id + "_cristal_" + std::to_string(k), cp + (o - cp) * 0.05, floorY + 4.0, 16.0, 1.8, 0.35, 0.6, 1.0);
 				}
 			}
-			// Salle des Échos (raid) sous la facette est.
-			const Vec2 ec = o + nE * kEchoD;
-			Hall(ec, kEchoScale, kEchoVaultScale, nE, "echos");
-			Light(w, c.id + "_echos", ec, floorY + 10.0, 32.0, 2.6, 0.45, 0.65, 1.0);
-			for (int k = 0; k < 6; ++k)
+
+			// Couloir de cristal (niveau des portes) et grand escalier de descente (T3-P006).
+			for (double s = kHallR + 2.0; s < corrEnd - 1.0; s += 6.0)
+				for (int side = -1; side <= 1; side += 2)
+				{
+					const Vec2 cp = o + nSO * s + tSO * (side * (kCorrHalfW - 0.9));
+					Prop(w, (static_cast<int>(s) / 6 + side) % 2 ? "Oracle_Crystal_Cluster_1" : "Oracle_Crystal_Cluster_2", cp,
+						rng.Range(0.0, 360.0), 0.8, kSolid, 0, 1.2, doorY - 0.2 - w.HeightAt(cp));
+				}
+			for (double s = kHallR + 4.0; s < corrEnd; s += 10.0)
+				Light(w, c.id + "_couloir_" + std::to_string(static_cast<int>(s)), o + nSO * s, doorY + 4.0, 12.0, 1.6, 0.4, 0.6, 1.0);
+			const double grandYaw = YawFacing(nSO); // l'escalier monte vers le couloir (-Z local)
+			for (int i = 0; i < 8; ++i)
 			{
-				const Vec2 d = Dir(k * kPi / 3.0 + 0.5);
-				const Vec2 cp = ec + d * rng.Range(17.0, 19.5);
-				if (Dot(d, nE) > 0.8) continue; // couloir de la porte libre
-				Inner(k % 2 ? "Oracle_Crystal_Cluster_1" : "Oracle_Crystal_Cluster_2", cp, rng.Range(0.0, 360.0), 1.0, kSolid, 1.8, -0.2);
-				Light(w, c.id + "_echos_" + std::to_string(k), cp + (ec - cp) * 0.15, floorY + 3.5, 12.0, 1.6, 0.35, 0.6, 1.0);
+				const double s = kHallR - kGrandRun + 1.5 + 3.0 * i;
+				for (int col = -3; col <= 3; col += 2)
+				{
+					const Vec2 p = o + nSO * s + tSO * (col * 1.5);
+					const double h = HallFloorH() + kHallDrop * (s - (kHallR - kGrandRun)) / kGrandRun;
+					Prop(w, "Stairs_Exterior_Straight", p, grandYaw, 1.5, 0, 0, 0.0,
+						PivotYOffset(w, "Stairs_Exterior_Straight", 0.0, 1.5, S.plainY + h - 0.75 - w.HeightAt(p)));
+				}
 			}
-			// Ambiances : soleil éteint, lumière froide des cristaux.
-			for (int q = 0; q < 2; ++q)
+			// Porte intérieure au fond du couloir (sortie vers le palier SO).
+			const Vec2 inDoor = o + nSO * (corrEnd - 0.8);
+			Prop(w, "Oracle_Door_Grand", inDoor, YawFacing(nSO * -1.0), 0.8, kSolid, 0, 3.8, doorY - w.HeightAt(inDoor));
+			Light(w, c.id + "_salle_porte", inDoor - nSO * 4.0, doorY + 6.0, 16.0, 1.8, 0.45, 0.6, 1.0);
+
+			// Ambiance : soleil éteint, lumière froide des cristaux (salle et couloir).
 			{
 				AmbianceZoneDef z;
-				z.id = c.id + (q ? "_salle_echos" : "_salle_oracle");
-				z.label = q ? "Salle des Échos" : "Salle de l'Oracle";
-				z.center = q ? ec : o;
-				z.radiusM = q ? kEchoR + 2.0 : kHallR + 2.0;
-				z.floorY = floorY - 2.0;
-				z.topY = floorY + 70.0;
-				z.darkness = q ? 0.9 : 0.85;
+				z.id = c.id + "_salle_oracle";
+				z.label = "Salle de l'Oracle";
+				z.center = o + nSO * 6.0;
+				z.radiusM = std::max(kHallR + 2.0, corrEnd - 6.0 + 4.0);
+				z.floorY = floorY - kBasinDepth - 2.0;
+				z.topY = floorY + 90.0;
+				z.darkness = 0.85;
 				w.ambianceZones.push_back(z);
 			}
-			// Passages conditionnels (shard) : porte SO -> salle de l'Oracle, porte E -> salle des Échos.
-			auto Pass = [&](const std::string& id, const std::string& name, Vec2 from, double r, Vec2 to, Vec2 face,
-					std::vector<std::string> quests, uint32_t minGroup, const std::string& denied) {
+			// Passages conditionnels (shard). Porte SO -> haut du couloir ; porte E -> exemplaire
+			// de la salle des Échos (carte instanciée ; to_* = retour devant la porte).
+			auto Pass = [&](const std::string& id, const std::string& name, Vec2 from, double fromY, double r, Vec2 to,
+					double toY, Vec2 face, std::vector<std::string> quests, uint32_t minGroup, const std::string& denied,
+					const std::string& toInstance) {
 				PassageDef p;
-				p.id = id; p.name = name; p.position = from; p.y = floorY; p.radiusM = r;
-				p.destination = to; p.destY = floorY + 0.05; p.destYawDeg = YawFacing(face);
+				p.id = id; p.name = name; p.position = from; p.y = fromY; p.radiusM = r;
+				p.destination = to; p.destY = toY + 0.05; p.destYawDeg = YawFacing(face);
 				p.requiredQuests = std::move(quests); p.minGroup = minGroup; p.deniedMessage = denied;
+				p.toInstance = toInstance;
 				w.passages.push_back(std::move(p));
 			};
-			Pass(c.id + "_porte_so_entree", "Grande porte de l'Oracle (entree)", o + nSO * (S.r[kMainFacet] + kPassInS), 2.5,
-				o + nSO * kInArriveR, nSO * -1.0, { "oracle_appel" }, 0,
-				"La grande porte reste close : l'Oracle ne vous a pas appelé. Le veilleur, au pied de l'escalier, en sait davantage.");
-			Pass(c.id + "_porte_so_sortie", "Grande porte de l'Oracle (sortie)", o + nSO * kInPassR, 2.0,
-				o + nSO * (S.r[kMainFacet] + kPassOutS), nSO, {}, 0, "");
-			Pass(c.id + "_porte_e_entree", "Porte de l'est (salle des Echos, entree)", o + nE * (S.r[kEchoFacet] + kPassInS), 2.5,
-				ec + nE * (15.0), nE * -1.0, { "oracle_appel", "oracle_echos" }, 3,
-				"La porte de l'est ne s'ouvre qu'à un groupe d'au moins trois compagnons engagés dans « L'Épreuve des Échos ».");
-			Pass(c.id + "_porte_e_sortie", "Porte de l'est (salle des Echos, sortie)", ec + nE * (kInPassR * kEchoScale), 2.0,
-				o + nE * (S.r[kEchoFacet] + kPassOutS), nE, {}, 0, "");
-			// PNJ de quête : veilleur au pied de l'escalier SO, prêtresse devant le dais.
+			Pass(c.id + "_porte_so_entree", "Grande porte de l'Oracle (entree)", o + nSO * (S.r[kMainFacet] + kPassInS), doorY, 2.5,
+				o + nSO * (corrEnd - 6.0), doorY, nSO * -1.0, { "oracle_appel" }, 0,
+				"La grande porte reste close : l'Oracle ne vous a pas appelé. Le veilleur, au pied de l'escalier, en sait davantage.", "");
+			Pass(c.id + "_porte_so_sortie", "Grande porte de l'Oracle (sortie)", o + nSO * (corrEnd - 1.6), doorY, 1.8,
+				o + nSO * (S.r[kMainFacet] + kPassOutS), doorY, nSO, {}, 0, "", "");
+			Pass(c.id + "_porte_e_entree", "Porte de l'est (salle des Echos, exemplaire du groupe)", o + nE * (S.r[kEchoFacet] + kPassInS), doorY, 2.5,
+				o + nE * (S.r[kEchoFacet] + kPassOutS), doorY, nE, { "oracle_appel", "oracle_echos" }, 3,
+				"La porte de l'est ne s'ouvre qu'à un groupe d'au moins trois compagnons engagés dans « L'Épreuve des Échos ».",
+				"salle_echos");
+			// PNJ de quête : veilleur au pied de l'escalier SO, prêtresse au bord du bassin.
 			auto Npc = [&](Vec2 p, Vec2 face, const char* label, const char* role, const char* msg, const char* mesh,
 					const char* dialogue, const char* target) {
 				InteractableDef d;
@@ -1031,24 +1190,8 @@ namespace tools::world_gen
 			Npc(o + nSO * (S.r[kMainFacet] + kLandOut + kStairRun + 5.0) + tSO * 7.0, nSO,
 				"Veilleur de la grande porte", "Veilleur", "Veilleur : Des milliers attendent l'appel de l'Oracle.",
 				"models/characters/humains/Male_Peasant/Male_Peasant.glb", "oracle_veilleur", "npc:oracle_veilleur");
-			Npc(o + nSO * 17.0, nSO, "Prêtresse du dais", "Prêtresse de l'Oracle", "Prêtresse : Tu es entré. Écoute.",
+			Npc(o + nSO * (kBasinR + 6.0) + tSO * 10.0, nSO, "Prêtresse du dais", "Prêtresse de l'Oracle", "Prêtresse : Tu es entré. Écoute.",
 				"models/characters/humains/Female_Peasant/Female_Peasant.glb", "oracle_pretresse", "npc:oracle_pretresse");
-			// Raid de la salle des Échos : le Gardien (170) au centre, quatre échos (171).
-			{
-				SpawnerDef g;
-				// Préfixe « quete_ » : cible de quête sur la minicarte (quest_poi.json).
-				g.id = "quete_" + c.id + "_gardien_echos"; g.archetypeId = 170; g.position = ec; g.y = floorY;
-				g.count = 1; g.respawnSec = 1800; g.leashM = 14.0;
-				w.spawners.push_back(g);
-				for (int k = 0; k < 4; ++k)
-				{
-					SpawnerDef e;
-					e.id = c.id + "_echo_" + std::to_string(k); e.archetypeId = 171;
-					e.position = ec + Dir(k * kPi / 2.0 + kPi / 4.0) * 9.0; e.y = floorY;
-					e.count = 1; e.respawnSec = 900; e.leashM = 10.0;
-					w.spawners.push_back(e);
-				}
-			}
 			// Rocher en cristal bleu au rendu (couche A du splat, client).
 			w.crystalLayer = true;
 		}
@@ -1060,5 +1203,111 @@ namespace tools::world_gen
 		if (tents < 1200) w.Warn("camp de l'Oracle : seulement " + std::to_string(tents) + " tentes");
 		if (pennants < 20) w.Warn("camp de l'Oracle : seulement " + std::to_string(pennants) + " mats a fanion");
 		(void)troughs;
+	}
+
+	void BuildOracleEchoHall(World& w, CityDef& c, SettlementLayout& L)
+	{
+		// v1.0.146 (décision du propriétaire du 02/12/2026) — la salle des Échos quitte le
+		// rocher de l'Oracle : cellule de la carte instanciée « interieurs », jouée en un
+		// exemplaire par groupe (src/shardd/world/InstanceDirectory.h, modèle « salle_echos »).
+		// Mêmes proportions qu'en v1.0.141 (cratère de 28 m, parois au 0,54, voûte au 0,58),
+		// creusée dans une masse de roche de 60 m ; arrivée et sortie côté est (+X).
+		constexpr double kEchoR = 28.0;          ///< cratère (rayon, m)
+		constexpr double kEchoScale = 0.54;      ///< parois et colonnes (rayon 24 m, 21,6 m de haut)
+		constexpr double kEchoVaultScale = 0.58; ///< voûte (rayon 30 m, naissance à 18,6 m)
+		constexpr double kMassH = 60.0;          ///< hauteur de la masse de roche au-dessus du sol
+		constexpr double kMassR = 600.0;         ///< rayon de la masse (raccord jusqu'à kMassBlendR)
+		constexpr double kMassBlendR = 900.0;
+		constexpr double kFloorY = 300.0;        ///< sol de la salle (m) : loin du plafond height_scale_m
+		Rng rng(Hash(w.master.seed, HashString(c.id.c_str()), 1146));
+		const Vec2 o = c.center;
+		c.plateauY = kFloorY; // la masse de roche (sol + 60 m) reste sous l'échelle de hauteur de la carte
+		const double floorY = c.plateauY;
+		const Vec2 east{ 1.0, 0.0 };
+
+		// Masse de roche et cratère de la salle (peinture 3 : dallage ; 1 : roche).
+		if (w.paint.data.empty())
+			w.paint.Init(w.height.width, w.height.height, w.height.originX, w.height.originZ, w.height.step, uint8_t(0));
+		const int i0 = std::max(0, w.height.IndexX(o.x - kMassBlendR)), i1 = std::min(w.height.width - 1, w.height.IndexX(o.x + kMassBlendR));
+		const int j0 = std::max(0, w.height.IndexZ(o.z - kMassBlendR)), j1 = std::min(w.height.height - 1, w.height.IndexZ(o.z + kMassBlendR));
+		for (int j = j0; j <= j1; ++j)
+			for (int i = i0; i <= i1; ++i)
+			{
+				const Vec2 q{ w.height.WorldX(i) - o.x, w.height.WorldZ(j) - o.z };
+				const double d = Len(q);
+				double& h = w.height.At(i, j);
+				if (d < kEchoR) { h = floorY; w.paint.At(i, j) = 3; }
+				else if (d < kMassR) { h = floorY + kMassH; w.paint.At(i, j) = 1; }
+				else if (d < kMassBlendR) h = Lerp(floorY + kMassH, h, SmoothStep(kMassR, kMassBlendR, d));
+				if (d < kMassR && w.urban.InBounds(i, j) && w.urban.At(i, j) == 0) w.urban.At(i, j) = 1;
+			}
+
+		// Décor posé à \p yAbove mètres au-dessus du dallage.
+		auto Inner = [&](const char* mesh, Vec2 p, double yaw, double scale, uint8_t flags, double colR, double yAbove) {
+			Prop(w, mesh, p, yaw, scale, flags, 0, colR, floorY + yAbove - w.HeightAt(p));
+		};
+		constexpr int kPanels = 16;
+		constexpr double kWallR = 44.5, kVaultY = 40.0, kInDoorR = 42.5, kInPassR = 40.5;
+		for (int i = 0; i < kPanels; ++i)
+		{
+			const double a = i * 2.0 * kPi / kPanels;
+			const Vec2 d = Dir(a);
+			Inner("Oracle_Hall_Wall", o + d * ((kWallR + 0.79) * kEchoScale), YawFacing(d * -1.0), kEchoScale,
+				static_cast<uint8_t>(kSolid | kPiece), 0.0, 0.0);
+			const Vec2 dc = Dir(a + kPi / kPanels);
+			Inner("Oracle_Hall_Column", o + dc * ((kWallR - 2.2) * kEchoScale), YawFacing(dc * -1.0), kEchoScale, kSolid, 1.8 * kEchoScale, 0.0);
+		}
+		Inner("Oracle_Vault", o, rng.Range(0.0, 360.0), kEchoVaultScale, 0, 0.0, kVaultY * kEchoVaultScale);
+		Inner("Oracle_Door_Grand", o + east * (kInDoorR * kEchoScale), YawFacing(east * -1.0), 1.0, kSolid, 4.6, 0.0);
+		Light(w, c.id + "_porte", o + east * (kInDoorR * kEchoScale - 4.0), floorY + 6.0, 16.0, 1.8, 0.45, 0.6, 1.0);
+		Light(w, c.id + "_salle", o, floorY + 10.0, 32.0, 2.6, 0.45, 0.65, 1.0);
+		for (int k = 0; k < 6; ++k)
+		{
+			const Vec2 d = Dir(k * kPi / 3.0 + 0.5);
+			const Vec2 cp = o + d * rng.Range(17.0, 19.5);
+			if (Dot(d, east) > 0.8) continue; // couloir de la porte libre
+			Inner(k % 2 ? "Oracle_Crystal_Cluster_1" : "Oracle_Crystal_Cluster_2", cp, rng.Range(0.0, 360.0), 1.0, kSolid, 1.8, -0.2);
+			Light(w, c.id + "_cristal_" + std::to_string(k), cp + (o - cp) * 0.15, floorY + 3.5, 12.0, 1.6, 0.35, 0.6, 1.0);
+		}
+		{
+			AmbianceZoneDef z;
+			z.id = c.id + "_salle";
+			z.label = "Salle des Échos";
+			z.center = o; z.radiusM = kEchoR + 2.0;
+			z.floorY = floorY - 2.0; z.topY = floorY + 70.0; z.darkness = 0.9;
+			w.ambianceZones.push_back(z);
+		}
+		// Raid : le Gardien des Échos (170) au centre, quatre échos (171). Succès de
+		// l'exemplaire : Gardien vaincu (instance_templates.json, « kill:170 »).
+		{
+			SpawnerDef g;
+			g.id = "quete_" + c.id + "_gardien_echos"; g.archetypeId = 170; g.position = o; g.y = floorY;
+			g.count = 1; g.respawnSec = 1800; g.leashM = 14.0;
+			w.spawners.push_back(g);
+			for (int k = 0; k < 4; ++k)
+			{
+				SpawnerDef e;
+				e.id = c.id + "_echo_" + std::to_string(k); e.archetypeId = 171;
+				e.position = o + Dir(k * kPi / 2.0 + kPi / 4.0) * 9.0; e.y = floorY;
+				e.count = 1; e.respawnSec = 900; e.leashM = 10.0;
+				w.spawners.push_back(e);
+			}
+		}
+		// Arrivée de l'exemplaire et sortie (retour devant la porte E de l'Oracle, shard).
+		{
+			InstanceEntryDef e;
+			e.templateId = c.id; e.position = o + east * 15.0; e.y = floorY + 0.05; e.yawDeg = YawFacing(east * -1.0);
+			w.instanceEntries.push_back(e);
+			PassageDef x;
+			x.id = c.id + "_sortie"; x.name = "Salle des Echos (sortie)";
+			x.position = o + east * (kInPassR * kEchoScale); x.y = floorY; x.radiusM = 2.0;
+			x.destination = e.position; x.destY = e.y; x.destYawDeg = e.yawDeg;
+			x.instanceExit = true;
+			w.passages.push_back(std::move(x));
+		}
+		w.crystalLayer = true;
+		c.radiusM = kEchoR;
+		L.startSpot = o + east * 15.0;
+		L.startYawDeg = YawFacing(east * -1.0);
 	}
 }

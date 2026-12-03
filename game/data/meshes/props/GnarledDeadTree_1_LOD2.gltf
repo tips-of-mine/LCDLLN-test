@@ -1,6 +1,6 @@
 {
   "asset": {
-    "generator": "Khronos glTF Blender I/O v5.1.20",
+    "generator": "Khronos glTF Blender I/O v5.3.43",
     "version": "2.0"
   },
   "scene": 0,
@@ -76,61 +76,61 @@
     {
       "bufferView": 0,
       "componentType": 5126,
-      "count": 390,
+      "count": 765,
       "max": [
-        4.0453290939331055,
-        9.814397811889648,
+        4.468341827392578,
+        11.334442138671875,
         1.6480255126953125
       ],
       "min": [
-        -2.386446475982666,
+        -3.3994219303131104,
         -0.37881478667259216,
-        -6.977797031402588
+        -7.896824836730957
       ],
       "type": "VEC3"
     },
     {
       "bufferView": 1,
       "componentType": 5126,
-      "count": 390,
+      "count": 765,
       "type": "VEC3"
     },
     {
       "bufferView": 2,
       "componentType": 5126,
-      "count": 390,
+      "count": 765,
       "type": "VEC2"
     },
     {
       "bufferView": 3,
       "componentType": 5123,
-      "count": 1710,
+      "count": 3195,
       "type": "SCALAR"
     }
   ],
   "bufferViews": [
     {
       "buffer": 0,
-      "byteLength": 4680,
+      "byteLength": 9180,
       "byteOffset": 0,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 4680,
-      "byteOffset": 4680,
+      "byteLength": 9180,
+      "byteOffset": 9180,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 3120,
-      "byteOffset": 9360,
+      "byteLength": 6120,
+      "byteOffset": 18360,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 3420,
-      "byteOffset": 12480,
+      "byteLength": 6390,
+      "byteOffset": 24480,
       "target": 34963
     }
   ],
@@ -142,7 +142,7 @@
   ],
   "buffers": [
     {
-      "byteLength": 15900,
+      "byteLength": 30872,
       "uri": "GnarledDeadTree_1_LOD2.bin"
     }
   ]

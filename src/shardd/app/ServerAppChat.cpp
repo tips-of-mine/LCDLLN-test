@@ -583,6 +583,10 @@ namespace engine::server
 
 		SaveConnectedClient(*clientIt, persistenceReason);
 		RecordCharacterSnapshot(*clientIt, persistenceReason); // ETAPE2.6
+		// v1.0.146 — exemplaire quitté par déconnexion : retour possible tant qu'il vit
+		// (après la sauvegarde, qui porte le point devant la porte).
+		// La zone reste celle de l'exemplaire : le retrait de la grille ci-dessous la vise.
+		OnInstanceClientDisconnect(*clientIt);
 		// ETAPE2.2 — la sauvegarde de déconnexion est écrite tout de suite (attente de
 		// la file, 2 s au plus) : si le joueur rejoint un autre shard, le master
 		// déplace le verrou de propriété et une écriture tardive serait refusée.

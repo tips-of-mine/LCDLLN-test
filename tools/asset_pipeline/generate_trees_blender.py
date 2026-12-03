@@ -45,6 +45,10 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+# Choix des cartes de feuillage des LOD réduits : partagé avec decor/build_decor.py.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "decor"))
+from build_decor import lod_card_selection  # noqa: E402
+
 # ---------------------------------------------------------------------------
 # Paramètres des espèces
 # ---------------------------------------------------------------------------
@@ -74,6 +78,12 @@ SIDES = {0: [12, 8, 6, 5, 4], 1: [7, 5, 4, 3, 3], 2: [5, 4, 3, 3, 3]}
 
 #: Niveau de branche maximal conservé par LOD (0 = tronc).
 MAX_LEVEL = {0: 9, 1: 2, 2: 1}
+#: Exceptions par espèce : l'arbre mort (sans feuilles : les branches font la silhouette) et
+#: le saule (feuillage clairsemé : on voit les branches) gardent plus de niveaux aux LOD réduits.
+MAX_LEVEL_BY_SPECIES = {"dead": {0: 9, 1: 3, 2: 2}, "willow": {0: 9, 1: 4, 2: 2}}
+
+#: Part des cartes de feuillage du LOD0 gardée par chaque LOD (voir build_tree_object).
+LEAF_LOD_KEEP = {0: 1.0, 1: 0.5, 2: 0.12}
 
 #: Budget de triangles (contrôle de fin de génération) par LOD.
 TRI_BUDGET = {0: 26000, 1: 9000, 2: 2500}
@@ -538,7 +548,7 @@ def build_tree_object(name, species, seed, lod):
     bark, leaves = make_materials(species)
     bm = bmesh.new()
     uv = bm.loops.layers.uv.new("UVMap")
-    max_level = MAX_LEVEL[lod]
+    max_level = MAX_LEVEL_BY_SPECIES.get(species, MAX_LEVEL)[lod]
     bark_faces_end = 0
     for br in [*roots, *_walk(trunk)]:
         if br.level > max_level:
@@ -548,7 +558,11 @@ def build_tree_object(name, species, seed, lod):
         _tube(bm, uv, br.nodes, sides, v_scale)
     bark_faces_end = len(bm.faces)
 
-    rng = random.Random(seed * 7 + lod)
+    # Correction du 02/12/2026 (silhouette qui changeait avec la distance) : les cartes sont
+    # TOUJOURS tirées comme au LOD0 (même graine : LOD0 inchangé), puis les LOD1/LOD2 en
+    # gardent un sous-ensemble réparti dans l'espace (lod_card_selection) au lieu d'un
+    # sous-échantillonnage par indice et d'un nouveau tirage de cartes 1,45 à 2,6 fois plus grandes.
+    rng = random.Random(seed * 7)
     leaf_faces = []
     if leaves:
         pts = []
@@ -557,12 +571,7 @@ def build_tree_object(name, species, seed, lod):
         pts_all = len(pts)
         size = params["leaf_size"]
         crown_c = sum((p for p, _ in pts), Vector()) / max(1, len(pts)) if pts else Vector((0, 0, 5))
-        if lod == 1:
-            pts = pts[::2]
-            size = (size[0] * 1.45, size[1] * 1.45)
-        elif lod == 2:
-            pts = pts[::max(1, len(pts) // 45)]
-            size = (size[0] * 2.6, size[1] * 2.6)
+        cards0 = []
         for p, d in pts:
             s = rng.uniform(*size)
             # La carte regarde vers l'extérieur de la couronne (face avant = normale
@@ -574,17 +583,25 @@ def build_tree_object(name, species, seed, lod):
             n = (out + Vector((0, 0, 0.35)) + Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.35).normalized()
             right = _rotate(_perp(n), n, rng.uniform(0, math.tau))
             up = n.cross(right).normalized()
+            cards0.append((p, right, up, s))
+        keep = LEAF_LOD_KEEP[lod]
+        sel = lod_card_selection([c[0] for c in cards0], [c[3] for c in cards0],
+                                 max(1, int(len(cards0) * keep)), crown_c,
+                                 [tuple((abs(c[1][a]) + abs(c[2][a])) * c[3] * 0.5 for a in range(3)) for c in cards0])
+        for i, p, g in sel:
+            _, right, up, s = cards0[i]
+            s = s * g
             if p.z - s * 0.5 < 0.3:
                 # Carte trop basse (branches basses du pin) : remontée au-dessus du sol.
                 p = Vector((p.x, p.y, 0.3 + s * 0.5))
             leaf_faces.append(_card(bm, uv, p, right, up, s, s))
         for br in _walk(trunk):
-            if br.level > max_level + 1:
+            if br.level > MAX_LEVEL[0] + 1:
                 continue
             for p, hang in br.hanging:
-                if lod == 2 and rng.random() > 0.35:
-                    continue
-                w = 1.2 if lod == 0 else 1.8
+                # Rideaux du saule : tous gardés (ils dessinent la silhouette), plus larges
+                # aux LOD réduits pour compenser les cartes retirées.
+                w = 1.2 if lod == 0 else 1.5
                 # Rideau vertical, face avant tournée vers l'extérieur de la couronne.
                 oh = Vector((p.x - crown_c.x, p.y - crown_c.y, 0))
                 oh = oh.normalized() if oh.length > 1e-3 else Vector((1, 0, 0))

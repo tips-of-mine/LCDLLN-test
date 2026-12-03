@@ -315,8 +315,92 @@ static void TestMailTransferPayloads()
 	Assert(!ParseMailboxPokePayload(zero, 8u), "poke: personnage 0 refusé");
 }
 
+// v1.0.146 — transfert entre shards, rôle à l'enregistrement, EnterWorld ciblé.
+static void TestInstanceTransferPayloads()
+{
+	using namespace engine::network;
+	InstanceTransferPayload p;
+	p.direction = InstanceTransferDirection::ToInstance;
+	p.accountId = 7;
+	p.characterId = 42;
+	p.sourceShardId = 1;
+	p.templateId = "salle_echos";
+	p.groupKey = 0x1234567890ull;
+	p.returnMap = 0;
+	p.returnX = 150.25f;
+	p.returnY = 22.5f;
+	p.returnZ = -3.75f;
+	const std::vector<uint8_t> pkt = BuildInstanceTransferPacket(kOpcodeShardToMasterInstanceTransfer, p);
+	Assert(!pkt.empty(), "transfert : construit");
+	PacketView view;
+	const bool viewOk = PacketView::Parse(pkt.data(), pkt.size(), view) == PacketParseResult::Ok;
+	Assert(viewOk && view.Opcode() == kOpcodeShardToMasterInstanceTransfer, "transfert : opcode");
+	if (viewOk)
+	{
+		const auto q = ParseInstanceTransferPayload(view.Payload(), view.PayloadSize());
+		Assert(q && q->direction == InstanceTransferDirection::ToInstance && q->accountId == 7 && q->characterId == 42
+			&& q->sourceShardId == 1 && q->templateId == "salle_echos" && q->groupKey == 0x1234567890ull
+			&& q->returnX == 150.25f && q->returnY == 22.5f && q->returnZ == -3.75f, "transfert : aller-retour");
+		Assert(!ParseInstanceTransferPayload(view.Payload(), view.PayloadSize() - 1u), "transfert : tronque refuse");
+	}
+	InstanceTransferPayload bad = p;
+	bad.templateId.clear();
+	const auto badPkt = BuildInstanceTransferPacket(kOpcodeShardToMasterInstanceTransfer, bad);
+	PacketView badView;
+	Assert(PacketView::Parse(badPkt.data(), badPkt.size(), badView) == PacketParseResult::Ok
+		&& !ParseInstanceTransferPayload(badView.Payload(), badView.PayloadSize()), "transfert : modele vide refuse");
+	bad = p;
+	bad.direction = InstanceTransferDirection::Return;
+	bad.templateId.clear();
+	const auto retPkt = BuildInstanceTransferPacket(kOpcodeMasterToShardInstanceArrival, bad);
+	PacketView retView;
+	Assert(PacketView::Parse(retPkt.data(), retPkt.size(), retView) == PacketParseResult::Ok
+		&& ParseInstanceTransferPayload(retView.Payload(), retView.PayloadSize()), "transfert : retour sans modele");
+
+	InstanceTransferPayload rj = p;
+	rj.direction = InstanceTransferDirection::Rejoin;
+	rj.targetShardId = 1001;
+	const auto rjPkt = BuildInstanceTransferPacket(kOpcodeMasterToShardInstanceArrival, rj);
+	PacketView rjView;
+	Assert(PacketView::Parse(rjPkt.data(), rjPkt.size(), rjView) == PacketParseResult::Ok
+		&& ParseInstanceTransferPayload(rjView.Payload(), rjView.PayloadSize())
+		&& ParseInstanceTransferPayload(rjView.Payload(), rjView.PayloadSize())->direction == InstanceTransferDirection::Rejoin,
+		"transfert : retour a la reconnexion");
+
+	ShardTransferNotificationPayload n{ 3, "10.0.0.5:3845", ShardTransferReason::LeaveInstance };
+	const auto nPkt = BuildShardTransferNotificationPacket(n, 99);
+	PacketView nView;
+	const bool nOk = PacketView::Parse(nPkt.data(), nPkt.size(), nView) == PacketParseResult::Ok;
+	Assert(nOk && nView.Opcode() == kOpcodeShardTransferNotification, "notification : opcode");
+	if (nOk)
+	{
+		const auto m = ParseShardTransferNotificationPayload(nView.Payload(), nView.PayloadSize());
+		Assert(m && m->targetShardId == 3 && m->udpEndpoint == "10.0.0.5:3845" && m->reason == ShardTransferReason::LeaveInstance,
+			"notification : aller-retour");
+	}
+
+	// Rôle : octet en queue ; ancien payload (sans octet) = World.
+	const auto reg = BuildShardRegisterPayload("inst", "h:1", "h:2", 100, 0, "b", "Instances", ShardGameMode::PvE,
+		ShardRuleset::Cooperative, "eu", ShardRole::Instances);
+	const auto r1 = ParseShardRegisterPayload(reg.data(), reg.size());
+	Assert(r1 && r1->role == ShardRole::Instances && r1->region == "eu", "enregistrement : role Instances");
+	const auto r0 = ParseShardRegisterPayload(reg.data(), reg.size() - 1u);
+	Assert(r0 && r0->role == ShardRole::World, "enregistrement : ancien shard = World");
+
+	// EnterWorld ciblé : la cible suit la clé ; sans cible, payload historique.
+	std::array<uint8_t, 32> key{};
+	key[0] = 9;
+	const auto ew = BuildCharacterEnterWorldRequestPayload(42, "Wismerhill", &key, 3);
+	const auto e1 = ParseCharacterEnterWorldRequestPayload(ew.data(), ew.size());
+	Assert(e1 && e1->hasUdpSessionKey && e1->targetShardId == 3, "EnterWorld : cible lue");
+	const auto ew0 = BuildCharacterEnterWorldRequestPayload(42, "Wismerhill", &key);
+	const auto e0 = ParseCharacterEnterWorldRequestPayload(ew0.data(), ew0.size());
+	Assert(e0 && e0->hasUdpSessionKey && e0->targetShardId == 0u && ew0.size() + 4u == ew.size(), "EnterWorld : sans cible");
+}
+
 int main()
 {
+	TestInstanceTransferPayloads();
 	TestMailTransferPayloads();
 	TestHeartbeatBackPressure();
 	TestMasterToShardShutdown();

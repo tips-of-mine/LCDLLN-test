@@ -1900,6 +1900,13 @@ namespace tools::world_gen
 				w.layouts.push_back(std::move(L));
 				continue;
 			}
+			// v1.0.146 : salle des Échos, carte instanciée « interieurs » (Oracle.cpp).
+			if (c.layout == "salle_echos")
+			{
+				BuildOracleEchoHall(w, c, L);
+				w.layouts.push_back(std::move(L));
+				continue;
+			}
 			// v1.0.143 : Magistrya, ville-tour sur son aiguille au milieu du lac.
 			if (c.layout == "ville_tour" && c.tower.enabled)
 			{

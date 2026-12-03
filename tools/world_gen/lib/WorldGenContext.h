@@ -199,6 +199,22 @@ namespace tools::world_gen
 		std::vector<std::string> requiredQuests; ///< quêtes exigées (acceptée, prête ou terminée)
 		uint32_t minGroup = 0;                ///< taille de groupe minimale (0 = aucune)
 		std::string deniedMessage;            ///< message système en cas de refus
+		/// v1.0.146 : modèle de carte instanciée (world/instances/instance_templates.json) ; non vide =
+		/// le joueur rejoint l'exemplaire de son groupe, destination = retour devant la porte.
+		std::string toInstance;
+		/// v1.0.146 : sortie d'une carte instanciée (carte « interieurs ») : le shard renvoie le
+		/// joueur devant la porte par laquelle il est entré (to_* ignoré).
+		bool instanceExit = false;
+	};
+
+	/// v1.0.146 — arrivée d'un modèle de carte instanciée (écrite dans instance_entries.json,
+	/// lue par le shard avec world/instances/instance_templates.json).
+	struct InstanceEntryDef
+	{
+		std::string templateId; ///< modèle (ex. "salle_echos")
+		Vec2 position;          ///< arrivée (GLOBAL, m)
+		double y = 0.0;         ///< altitude d'arrivée (m)
+		double yawDeg = 0.0;    ///< orientation à l'arrivée
 	};
 
 	/// Noeud du graphe de rues d'une agglomération (déplacements des PNJ).
@@ -351,6 +367,9 @@ namespace tools::world_gen
 	/// conifères, carte du monde en roche rouge, basalte, cendre et lave) ; les
 	/// Royaumes gardent la palette historique, octet pour octet.
 	inline bool IsInfernalMap(const WorldMaster& m) { return m.cellMap == engine::world::cells::CellMap::Enfers; }
+	/// Carte des Intérieurs (v1.0.146) : salles d'instance seules — ni lieux procéduraux,
+	/// ni végétation, ni micro-repères, ni faune (la roche hors des salles est inaccessible).
+	inline bool IsInteriorMap(const WorldMaster& m) { return m.cellMap == engine::world::cells::CellMap::Interieurs; }
 	/// v1.0.83 : présence de lave en (x, z), dans [0, 1] (0 hors des Enfers) :
 	/// mers de lave autour des lieux `volcan` (≈ 1,7 km de rayon, bord bruité) et
 	/// fleuves de lave sinueux (≈ 80-120 m de large) dans le biome volcanique `V`,
@@ -628,6 +647,7 @@ namespace tools::world_gen
 		std::vector<PointLightDef> pointLights;     ///< lumières ponctuelles (v1.0.107, données)
 		std::vector<AmbianceZoneDef> ambianceZones; ///< zones d'ambiance locales (v1.0.107, données)
 		std::vector<PassageDef> passages;           ///< passages conditionnels (v1.0.141, shard)
+		std::vector<InstanceEntryDef> instanceEntries; ///< arrivées des cartes instanciées (v1.0.146, shard)
 		/// v1.0.141 — le canal A (neige) du splat de la cellule est rendu en cristal bleu
 		/// là où la roche domine aussi (rocher de l'Oracle) : zone.json
 		/// `render.terrain.crystal_layer` (terrain.frag, client).
@@ -815,6 +835,10 @@ namespace tools::world_gen
 	/// rocher, coque de cristal, grandes portes, passages conditionnels (w.passages), PNJ de
 	/// quête (w.interactables), raid (w.spawners), zones d'ambiance, couche de cristal.
 	void BuildOracleCamp(World& w, CityDef& c, SettlementLayout& L);
+	/// v1.0.146 — salle des Échos (raid de l'Oracle), cellule de la carte instanciée
+	/// « interieurs » (mise en page « salle_echos ») : salle creusée dans une masse de roche,
+	/// Gardien et échos de cristal, arrivée (instanceEntries) et sortie (passage instanceExit).
+	void BuildOracleEchoHall(World& w, CityDef& c, SettlementLayout& L);
 	/// Rayon (m) du chemin de ronde du Camp de l'Oracle : les routes s'y arrêtent, sur le
 	/// terrain (BuildOracleCamp) comme sur la carte (BuildMapFeatures). v1.0.136.
 	inline constexpr double kOracleRoadStopM = 215.0;

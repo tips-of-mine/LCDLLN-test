@@ -1,6 +1,8 @@
 #include "src/shared/network/ShardPayloads.h"
 
 #include <algorithm>
+#include <bit>
+#include <cmath>
 #include "src/shared/network/ByteReader.h"
 #include "src/shared/network/ByteWriter.h"
 #include "src/shared/network/PacketBuilder.h"
@@ -32,12 +34,16 @@ namespace engine::network
 		out.ruleset = ClampRuleset(rulesetByte);
 		if (!r.ReadString(out.region))
 			return std::nullopt;
+		// v1.0.146 — rôle (octet en queue, absent chez un shard antérieur = World).
+		uint8_t roleByte = 0;
+		if (r.Remaining() > 0u && r.ReadBytes(&roleByte, 1))
+			out.role = roleByte == static_cast<uint8_t>(ShardRole::Instances) ? ShardRole::Instances : ShardRole::World;
 		return out;
 	}
 
 	std::vector<uint8_t> BuildShardRegisterPayload(std::string_view name, std::string_view endpoint,
 		std::string_view udp_endpoint, uint32_t max_capacity, uint32_t current_load, std::string_view build_version,
-		std::string_view display_name, ShardGameMode game_mode, ShardRuleset ruleset, std::string_view region)
+		std::string_view display_name, ShardGameMode game_mode, ShardRuleset ruleset, std::string_view region, ShardRole role)
 	{
 		std::vector<uint8_t> buf(kProtocolV1MaxPacketSize, 0u);
 		ByteWriter w(buf.data(), buf.size());
@@ -48,6 +54,9 @@ namespace engine::network
 		if (!w.WriteString(display_name) || !w.WriteBytes(&modeByte, 1) || !w.WriteBytes(&rulesetByte, 1))
 			return {};
 		if (!w.WriteString(region))
+			return {};
+		const uint8_t roleByte = static_cast<uint8_t>(role);
+		if (!w.WriteBytes(&roleByte, 1))
 			return {};
 		buf.resize(w.Offset());
 		return buf;
@@ -497,5 +506,78 @@ namespace engine::network
 		}
 		return out;
 	}
-}
 
+	// v1.0.146 — transfert entre shards (cartes instanciées).
+	std::vector<uint8_t> BuildInstanceTransferPacket(uint16_t opcode, const InstanceTransferPayload& p)
+	{
+		PacketBuilder builder;
+		ByteWriter w = builder.PayloadWriter();
+		const uint8_t dir = static_cast<uint8_t>(p.direction);
+		if (!w.WriteBytes(&dir, 1) || !w.WriteU64(p.accountId) || !w.WriteU64(p.characterId)
+			|| !w.WriteU32(p.sourceShardId) || !w.WriteU32(p.targetShardId) || !w.WriteString(p.templateId)
+			|| !w.WriteU64(p.groupKey) || !w.WriteBytes(&p.returnMap, 1)
+			|| !w.WriteU32(std::bit_cast<uint32_t>(p.returnX)) || !w.WriteU32(std::bit_cast<uint32_t>(p.returnY))
+			|| !w.WriteU32(std::bit_cast<uint32_t>(p.returnZ)))
+			return {};
+		const size_t payloadBytes = w.Offset();
+		if (!builder.Finalize(opcode, 0, 0, 0, payloadBytes))
+			return {};
+		return builder.Data();
+	}
+
+	std::optional<InstanceTransferPayload> ParseInstanceTransferPayload(const uint8_t* payload, size_t payloadSize)
+	{
+		if (payload == nullptr)
+			return std::nullopt;
+		ByteReader r(payload, payloadSize);
+		InstanceTransferPayload out;
+		uint8_t dir = 0;
+		uint32_t x = 0, y = 0, z = 0;
+		if (!r.ReadBytes(&dir, 1) || !r.ReadU64(out.accountId) || !r.ReadU64(out.characterId)
+			|| !r.ReadU32(out.sourceShardId) || !r.ReadU32(out.targetShardId) || !r.ReadString(out.templateId)
+			|| !r.ReadU64(out.groupKey) || !r.ReadBytes(&out.returnMap, 1) || !r.ReadU32(x) || !r.ReadU32(y) || !r.ReadU32(z))
+			return std::nullopt;
+		if (dir != static_cast<uint8_t>(InstanceTransferDirection::ToInstance)
+			&& dir != static_cast<uint8_t>(InstanceTransferDirection::Return))
+			return std::nullopt;
+		out.direction = static_cast<InstanceTransferDirection>(dir);
+		out.returnX = std::bit_cast<float>(x);
+		out.returnY = std::bit_cast<float>(y);
+		out.returnZ = std::bit_cast<float>(z);
+		if (out.accountId == 0u || out.characterId == 0u || !std::isfinite(out.returnX) || !std::isfinite(out.returnY)
+			|| !std::isfinite(out.returnZ))
+			return std::nullopt;
+		if (out.direction == InstanceTransferDirection::ToInstance && out.templateId.empty())
+			return std::nullopt;
+		return out;
+	}
+
+	std::vector<uint8_t> BuildShardTransferNotificationPacket(const ShardTransferNotificationPayload& p, uint64_t sessionId)
+	{
+		PacketBuilder builder;
+		ByteWriter w = builder.PayloadWriter();
+		const uint8_t reason = static_cast<uint8_t>(p.reason);
+		if (!w.WriteU32(p.targetShardId) || !w.WriteString(p.udpEndpoint) || !w.WriteBytes(&reason, 1))
+			return {};
+		const size_t payloadBytes = w.Offset();
+		if (!builder.Finalize(kOpcodeShardTransferNotification, 0, 0, sessionId, payloadBytes))
+			return {};
+		return builder.Data();
+	}
+
+	std::optional<ShardTransferNotificationPayload> ParseShardTransferNotificationPayload(const uint8_t* payload, size_t payloadSize)
+	{
+		if (payload == nullptr)
+			return std::nullopt;
+		ByteReader r(payload, payloadSize);
+		ShardTransferNotificationPayload out;
+		uint8_t reason = 0;
+		if (!r.ReadU32(out.targetShardId) || !r.ReadString(out.udpEndpoint) || !r.ReadBytes(&reason, 1))
+			return std::nullopt;
+		if (out.targetShardId == 0u || out.udpEndpoint.empty())
+			return std::nullopt;
+		out.reason = reason == static_cast<uint8_t>(ShardTransferReason::LeaveInstance) ? ShardTransferReason::LeaveInstance
+			: ShardTransferReason::EnterInstance;
+		return out;
+	}
+}

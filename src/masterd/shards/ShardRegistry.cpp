@@ -252,6 +252,7 @@ LOG_DEBUG(Server, "[SREG_REG] EvictStaleHeartbeats timeout={}s marked={}", timeo
 		info.display_name = e.display_name;
 		info.game_mode = e.game_mode;
 		info.ruleset = e.ruleset;
+		info.role = e.role;
 		return info;
 	}
 
@@ -276,6 +277,7 @@ LOG_DEBUG(Server, "[SREG_REG] EvictStaleHeartbeats timeout={}s marked={}", timeo
 			info.display_name = e.display_name;
 			info.game_mode = e.game_mode;
 			info.ruleset = e.ruleset;
+			info.role = e.role;
 			out.push_back(std::move(info));
 		}
 		return out;
@@ -284,11 +286,22 @@ LOG_DEBUG(Server, "[SREG_REG] EvictStaleHeartbeats timeout={}s marked={}", timeo
 	std::optional<ShardInfo> ShardRegistry::SelectShard() const
 	{
 		std::lock_guard<std::mutex> lock(m_mutex);
+		return SelectByRoleLocked(engine::network::ShardRole::World);
+	}
+
+	std::optional<ShardInfo> ShardRegistry::SelectInstanceShard() const
+	{
+		std::lock_guard<std::mutex> lock(m_mutex);
+		return SelectByRoleLocked(engine::network::ShardRole::Instances);
+	}
+
+	std::optional<ShardInfo> ShardRegistry::SelectByRoleLocked(engine::network::ShardRole role) const
+	{
 		const Entry* best = nullptr;
 		double best_ratio = 2.0; // > 1 so any Online shard is better
 		for (const auto& [id, e] : m_shards)
 		{
-			if (e.state != ShardState::Online)
+			if (e.state != ShardState::Online || e.role != role)
 				continue;
 			uint32_t cap = (e.max_capacity > 0u) ? e.max_capacity : 1u;
 			double ratio = static_cast<double>(e.current_load) / static_cast<double>(cap);
@@ -313,7 +326,29 @@ LOG_DEBUG(Server, "[SREG_REG] EvictStaleHeartbeats timeout={}s marked={}", timeo
 		info.display_name = best->display_name;
 		info.game_mode = best->game_mode;
 		info.ruleset = best->ruleset;
+		info.role = best->role;
 		return info;
+	}
+
+	void ShardRegistry::SetShardRole(uint32_t shard_id, engine::network::ShardRole role)
+	{
+		std::lock_guard<std::mutex> lock(m_mutex);
+		auto it = m_shards.find(shard_id);
+		if (it == m_shards.end())
+			return;
+		if (it->second.role != role)
+			LOG_INFO(Core, "[ShardRegistry] Shard '{}' : role {}", it->second.name,
+				role == engine::network::ShardRole::Instances ? "instances" : "monde");
+		it->second.role = role;
+	}
+
+	std::optional<uint32_t> ShardRegistry::FindShardByConnection(uint32_t connId) const
+	{
+		std::lock_guard<std::mutex> lock(m_mutex);
+		for (const auto& [shardId, conn] : m_shard_connections)
+			if (conn == connId)
+				return shardId;
+		return std::nullopt;
 	}
 
 	void ShardRegistry::SetShardConnection(uint32_t shard_id, uint32_t connId)

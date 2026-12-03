@@ -103,4 +103,11 @@ namespace engine::network
 		if (t == "roleplay" || t == "rp" || t == "jdr") return ShardRuleset::RolePlay;
 		return fallback;
 	}
+
+	/// v1.0.146 — rôle annoncé par un shard à l'enregistrement.
+	enum class ShardRole : uint8_t
+	{
+		World = 0,     ///< shard du monde (royaume listé, choisi par le joueur)
+		Instances = 1, ///< shard dédié aux cartes instanciées (jamais listé)
+	};
 }

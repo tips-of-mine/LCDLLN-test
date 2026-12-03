@@ -16,6 +16,7 @@ namespace engine::server
 	class ConnectionSessionMap;
 	class SessionCharacterMap;
 	class ShardRegistry;
+	class ShardTransferRegistry;
 	class AnniversaryService;
 
 	/// Phase 4 chat — Master-side handler for kOpcodeCharacterEnterWorldRequest.
@@ -45,6 +46,8 @@ namespace engine::server
 		/// TA.3 — facultatif. Si non configuré, le push d'admission est skip (log WARN unique
 		/// au premier EnterWorld). Permet de tourner sans cette fonctionnalité (tests / dev).
 		void SetShardRegistry(ShardRegistry* registry);
+		/// v1.0.146 — transferts entre shards en attente (EnterWorld ciblé).
+		void SetTransferRegistry(ShardTransferRegistry* transfers) { m_transfers = transfers; }
 
 		/// Anniversaires (spec 2026-07-18) — facultatif. Si configuré, chaque
 		/// EnterWorld validé passe par AnniversaryService::OnEnterWorld
@@ -73,6 +76,7 @@ namespace engine::server
 		SessionCharacterMap*                m_charMap  = nullptr;
 		engine::server::db::ConnectionPool* m_pool     = nullptr;
 		ShardRegistry*                      m_shardRegistry = nullptr; ///< TA.3 — lookup connId pour push d'admission.
+		ShardTransferRegistry*              m_transfers = nullptr;     ///< v1.0.146 — EnterWorld ciblé.
 		AnniversaryService*                 m_anniversary = nullptr;   ///< Anniversaires — facultatif (nullptr = off).
 		std::function<bool()>               m_admissionBlocked;        ///< ETAPE5.3 — arrêt ordonné en cours.
 		std::function<bool(uint64_t)>       m_accountGate;             ///< ADM.9 — serveur fermé (/closed).

@@ -486,12 +486,15 @@ namespace engine::network
 				|| !r.ReadBytes(out.udpSessionKey.data(), out.udpSessionKey.size()))
 				return std::nullopt;
 			out.hasUdpSessionKey = true;
+			// v1.0.146 — shard visé par un transfert (4 octets, facultatif).
+			if (r.Remaining() >= 4u && !r.ReadU32(out.targetShardId))
+				return std::nullopt;
 		}
 		return out;
 	}
 
 	std::vector<uint8_t> BuildCharacterEnterWorldRequestPayload(uint64_t characterId, std::string_view characterName,
-		const std::array<uint8_t, 32>* udpSessionKey)
+		const std::array<uint8_t, 32>* udpSessionKey, uint32_t targetShardId)
 	{
 		std::vector<uint8_t> buf(kProtocolV1MaxPacketSize, 0u);
 		ByteWriter w(buf.data(), buf.size());
@@ -501,6 +504,8 @@ namespace engine::network
 			return {};
 		// ETAPE3.1 — clé de session UDP en queue (cf. Parse).
 		if (udpSessionKey != nullptr && !w.WriteBytes(udpSessionKey->data(), udpSessionKey->size()))
+			return {};
+		if (udpSessionKey != nullptr && targetShardId != 0u && !w.WriteU32(targetShardId))
 			return {};
 		buf.resize(w.Offset());
 		return buf;

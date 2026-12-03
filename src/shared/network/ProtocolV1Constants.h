@@ -897,4 +897,17 @@ namespace engine::network
 	// =====================================================================
 	constexpr uint16_t kOpcodeMasterToShardGmCommand       = 216u; ///< Master to Shard (push) : GmCommandRequestPayload.
 	constexpr uint16_t kOpcodeShardToMasterGmCommandResult = 217u; ///< Shard to Master : GmCommandResultPayload.
+
+	// =====================================================================
+	// v1.0.146 — cartes instanciées sur un shard dédié (décision I6 b du 02/12/2026).
+	// Un shard du monde demande au master de transférer un personnage vers le shard
+	// d'instances (porte `to_instance`) ou celui-ci le renvoie au shard d'origine (218) ;
+	// le master prévient le shard d'arrivée (219) puis le client (220), qui refait son
+	// EnterWorld avec la cible (CharacterEnterWorldRequestPayload::targetShardId) et
+	// rejoint l'autre shard. Wire-additif mais client neuf requis : kProtocolVersion 22,
+	// déploiement lock-step master + shards + client.
+	// =====================================================================
+	constexpr uint16_t kOpcodeShardToMasterInstanceTransfer = 218u; ///< Shard to Master : InstanceTransferPayload.
+	constexpr uint16_t kOpcodeMasterToShardInstanceArrival  = 219u; ///< Master to Shard (push) : InstanceTransferPayload.
+	constexpr uint16_t kOpcodeShardTransferNotification     = 220u; ///< Master to Client (push, request_id=0) : ShardTransferNotificationPayload.
 }

@@ -34,6 +34,11 @@ namespace engine::server
 		std::vector<engine::network::ServerListEntry> entries;
 		{
 			auto list = m_registry->ListShards();
+			// v1.0.146 — un shard d'instances n'est pas un royaume : on n'y entre que par
+			// transfert (porte d'une carte instanciée), il n'est donc jamais listé.
+			std::erase_if(list, [](const engine::server::ShardInfo& s) {
+				return s.role == engine::network::ShardRole::Instances;
+			});
 			// Compteur shards online/degraded : si UN SEUL est actif, on lui assigne
 			// le total master-side (sessionCharMap.Count()) au lieu de s.current_load.
 			// Meme logique que statusProvider dans main_linux.cpp pour /status JSON.

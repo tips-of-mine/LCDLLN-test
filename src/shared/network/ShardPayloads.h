@@ -26,6 +26,9 @@ namespace engine::network
 		ShardGameMode game_mode = ShardGameMode::PvE;
 		ShardRuleset ruleset = ShardRuleset::Cooperative;
 		std::string region;          ///< Région annoncée (texte libre, ex. « eu-west »), exposée par l'API /status.
+		/// v1.0.146 — rôle du shard (octet ADDITIF en queue ; absent = World). Un shard
+		/// d'instances n'apparaît pas dans SERVER_LIST : on n'y entre que par transfert.
+		ShardRole role = ShardRole::World;
 	};
 
 	/// Parses SHARD_REGISTER payload. Returns nullopt if truncated or invalid.
@@ -36,7 +39,7 @@ namespace engine::network
 	std::vector<uint8_t> BuildShardRegisterPayload(std::string_view name, std::string_view endpoint,
 		std::string_view udp_endpoint, uint32_t max_capacity, uint32_t current_load, std::string_view build_version,
 		std::string_view display_name = {}, ShardGameMode game_mode = ShardGameMode::PvE,
-		ShardRuleset ruleset = ShardRuleset::Cooperative, std::string_view region = {});
+		ShardRuleset ruleset = ShardRuleset::Cooperative, std::string_view region = {}, ShardRole role = ShardRole::World);
 
 	/// Parsed SHARD_REGISTER_OK payload: shard_id.
 	struct ShardRegisterOkPayload
@@ -262,4 +265,53 @@ namespace engine::network
 	/// une dernière ligne « … (réponse tronquée) » le signale.
 	std::vector<uint8_t> BuildShardToMasterGmCommandResultPacket(const GmCommandResultPayload& p);
 	std::optional<GmCommandResultPayload> ParseGmCommandResultPayload(const uint8_t* payload, size_t payloadSize);
+
+	// =====================================================================
+	// v1.0.146 — transfert d'un personnage entre shards (cartes instanciées).
+	// =====================================================================
+
+	/// Sens d'un transfert.
+	enum class InstanceTransferDirection : uint8_t
+	{
+		ToInstance = 1, ///< shard du monde → shard d'instances (porte `to_instance`)
+		Return = 2,     ///< shard d'instances → shard d'origine (sortie, renvoi, exemplaire mort)
+	};
+
+	/// Charge utile de kOpcodeShardToMasterInstanceTransfer (demande) et de
+	/// kOpcodeMasterToShardInstanceArrival (même contenu, relayé au shard d'arrivée).
+	/// Positions en mètres (flottants IEEE 754 transmis bit à bit).
+	struct InstanceTransferPayload
+	{
+		InstanceTransferDirection direction = InstanceTransferDirection::ToInstance;
+		uint64_t accountId = 0;
+		uint64_t characterId = 0;
+		uint32_t sourceShardId = 0;   ///< shard qui demande (rempli par le master au relais)
+		uint32_t targetShardId = 0;   ///< 0 à la demande ToInstance : le master choisit le shard d'instances
+		std::string templateId;       ///< modèle d'exemplaire (ToInstance), vide pour Return
+		uint64_t groupKey = 0;        ///< clé d'exemplaire (InstanceDirectory::KeyFor…)
+		uint8_t returnMap = 0;        ///< engine::world::cells::CellMap du point de retour
+		float returnX = 0.0f, returnY = 0.0f, returnZ = 0.0f; ///< point de retour devant la porte
+	};
+	std::vector<uint8_t> BuildInstanceTransferPacket(uint16_t opcode, const InstanceTransferPayload& p);
+	/// \return nullopt si tronqué, sens inconnu, identifiants nuls ou position non finie.
+	std::optional<InstanceTransferPayload> ParseInstanceTransferPayload(const uint8_t* payload, size_t payloadSize);
+
+	/// Motif d'un changement de shard annoncé au client.
+	enum class ShardTransferReason : uint8_t
+	{
+		EnterInstance = 1, ///< entrée dans un exemplaire
+		LeaveInstance = 2, ///< retour devant la porte
+	};
+
+	/// kOpcodeShardTransferNotification (Master → Client, push) : le client refait son
+	/// EnterWorld avec \p targetShardId puis rejoint \p udpEndpoint (host:port).
+	struct ShardTransferNotificationPayload
+	{
+		uint32_t targetShardId = 0;
+		std::string udpEndpoint;
+		ShardTransferReason reason = ShardTransferReason::EnterInstance;
+	};
+	std::vector<uint8_t> BuildShardTransferNotificationPacket(const ShardTransferNotificationPayload& p, uint64_t sessionId = 0);
+	/// \return nullopt si tronqué, shard nul ou point de terminaison vide.
+	std::optional<ShardTransferNotificationPayload> ParseShardTransferNotificationPayload(const uint8_t* payload, size_t payloadSize);
 }

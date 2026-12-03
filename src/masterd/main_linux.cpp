@@ -15,6 +15,8 @@
 #include "src/masterd/shards/ShardPlayerPresenceCache.h"
 #include "src/masterd/world/ZoneNameRegistry.h"
 #include "src/masterd/handlers/shard/ShardTicketHandler.h"
+#include "src/masterd/handlers/shard/InstanceTransferHandler.h"
+#include "src/masterd/shards/ShardTransferRegistry.h"
 #include "src/masterd/handlers/shard/ServerListHandler.h"
 #include "src/shared/network/ProtocolV1Constants.h"
 #include "src/shared/network/ShardPayloads.h"
@@ -523,6 +525,14 @@ int main(int argc, char** argv)
 	// reussi, via la connexion TCP long-vivante etablie par ShardToMasterClient et la
 	// connId memorisee par ShardRegisterHandler::SetShardConnection.
 	characterEnterWorldHandler.SetShardRegistry(&shardRegistry);
+	// v1.0.146 — transferts entre shards (cartes instanciées sur le shard d'instances).
+	engine::server::ShardTransferRegistry shardTransfers;
+	characterEnterWorldHandler.SetTransferRegistry(&shardTransfers);
+	engine::server::InstanceTransferHandler instanceTransferHandler;
+	instanceTransferHandler.SetServer(&server);
+	instanceTransferHandler.SetShardRegistry(&shardRegistry);
+	instanceTransferHandler.SetSessionCharacterMap(&sessionCharMap);
+	instanceTransferHandler.SetTransferRegistry(&shardTransfers);
 
 	// M100.44 — handler des portails de donjon (Phase 11). Câble les
 	// opcodes 197/198 réservés par M100.43 : INSERT dans dungeon_instances
@@ -1141,7 +1151,7 @@ int main(int argc, char** argv)
 	retiredGameplayHandler.SetServer(&server);
 
 	LOG_DEBUG(Server, "[MAIN_SRV] avant SetPacketHandler");
-	server.SetPacketHandler([&authHandler, &shardRegisterHandler, &shardTicketHandler, &serverListHandler, &passwordResetHandler, &termsHandler, &characterCreateHandler, &characterListHandler, &characterDeleteHandler, &characterSavePositionHandler, &chatRelayHandler, &characterEnterWorldHandler, &enterDungeonHandler, &mailHandler, &ignoreListHandler, &gmTicketHandler, &reputationHandler, &exploitHandler, &mapDiscoveryHandler, &cinematicHandler, &lunarHandler, &worldClockHandler, &adminCommandHandler, &retiredGameplayHandler, &masterGmCommands](uint32_t connId, uint16_t opcode, uint32_t requestId, uint64_t sessionIdHeader,
+	server.SetPacketHandler([&authHandler, &shardRegisterHandler, &shardTicketHandler, &serverListHandler, &passwordResetHandler, &termsHandler, &characterCreateHandler, &characterListHandler, &characterDeleteHandler, &characterSavePositionHandler, &chatRelayHandler, &characterEnterWorldHandler, &enterDungeonHandler, &mailHandler, &ignoreListHandler, &gmTicketHandler, &reputationHandler, &exploitHandler, &mapDiscoveryHandler, &cinematicHandler, &lunarHandler, &worldClockHandler, &adminCommandHandler, &retiredGameplayHandler, &masterGmCommands, &instanceTransferHandler](uint32_t connId, uint16_t opcode, uint32_t requestId, uint64_t sessionIdHeader,
 		const uint8_t* payload, size_t payloadSize) {
 		using namespace engine::network;
 		if (opcode == kOpcodeShardRegister || opcode == kOpcodeShardHeartbeat)
@@ -1150,6 +1160,8 @@ int main(int argc, char** argv)
 			mailHandler.HandleShardDebitResult(connId, payload, payloadSize); // ETAPE5.6
 		else if (opcode == kOpcodeShardToMasterGmCommandResult)
 			masterGmCommands.OnShardResultPacket(connId, payload, payloadSize); // ADM.0
+		else if (opcode == kOpcodeShardToMasterInstanceTransfer)
+			instanceTransferHandler.HandleShardPacket(connId, payload, payloadSize); // v1.0.146
 		else if (opcode == kOpcodeRequestShardTicket)
 			shardTicketHandler.HandlePacket(connId, opcode, requestId, sessionIdHeader, payload, payloadSize);
 		else if (opcode == kOpcodeServerListRequest)

@@ -11,6 +11,7 @@
 #include "src/masterd/session/SessionCharacterMap.h"
 #include "src/masterd/session/SessionManager.h"
 #include "src/masterd/shards/ShardRegistry.h"
+#include "src/masterd/shards/ShardTransferRegistry.h"
 #include "src/masterd/account/AccountRole.h"
 #include "src/masterd/anniversary/AnniversaryService.h"
 #include "src/shared/network/ChatPayloads.h"
@@ -163,6 +164,28 @@ namespace engine::server
 			return;
 		}
 
+		// v1.0.146 — EnterWorld ciblé (transfert vers / depuis le shard d'instances) :
+		// accepté seulement s'il consomme le transfert annoncé par le master pour ce
+		// personnage, ce compte et ce shard. Le shard visé remplace alors characters.server_id
+		// pour le verrou de propriété, l'admission et la présence.
+		const bool transferEntry = parsed->targetShardId != 0u;
+		if (transferEntry)
+		{
+			const uint64_t nowMs = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+				std::chrono::steady_clock::now().time_since_epoch()).count());
+			if (m_transfers == nullptr || !parsed->hasUdpSessionKey
+				|| !m_transfers->Consume(parsed->characterId, *accountId, parsed->targetShardId, nowMs))
+			{
+				LOG_WARN(Auth, "[CharacterEnterWorldHandler] EnterWorld cible refuse : aucun transfert en attente "
+					"(account_id={}, character_id={}, shard_id={})", *accountId, parsed->characterId, parsed->targetShardId);
+				auto pkt = BuildCharacterEnterWorldResponsePacket(0u, requestId, sessionIdHeader);
+				if (!pkt.empty())
+					m_server->Send(connId, pkt);
+				return;
+			}
+			dbServerId = parsed->targetShardId;
+		}
+
 		// Rôle du compte : alimente la ventilation par rôle de l'API /status
 		// (players_by_role). Une requête séparée et tolérante aux erreurs — un rôle
 		// indéterminé retombe sur Player (sentinel sûr de ParseRole).
@@ -208,7 +231,7 @@ namespace engine::server
 		// à défaut characters.server_id) est mémorisé pour que la mort de ce shard renvoie
 		// le joueur à l'écran de connexion (TakeByShard). Un ticket délivré après
 		// l'EnterWorld corrige ce shard (NoteTicketShard).
-		const uint32_t hostShardId = m_charMap->TicketShard(connId).value_or(dbServerId);
+		const uint32_t hostShardId = transferEntry ? dbServerId : m_charMap->TicketShard(connId).value_or(dbServerId);
 		m_charMap->Set(connId, *accountId, parsed->characterId, parsed->characterName, normalized, accountRole, hostShardId);
 		LOG_INFO(Net, "[CharacterEnterWorldHandler] registered (account_id={}, character_id={}, name='{}')",
 			*accountId, parsed->characterId, parsed->characterName);
@@ -277,6 +300,10 @@ namespace engine::server
 		auto pkt = BuildCharacterEnterWorldResponsePacket(1u, requestId, sessionIdHeader);
 		if (!pkt.empty())
 			m_server->Send(connId, pkt);
+
+		// v1.0.146 — un transfert entre shards n'est pas une nouvelle entrée en jeu.
+		if (transferEntry)
+			return;
 
 		// ADM.9 — message du jour (et autres notices d'entrée).
 		if (m_enteredWorld)

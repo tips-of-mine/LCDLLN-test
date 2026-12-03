@@ -115,7 +115,8 @@ namespace engine::server
 			return;
 		}
 		auto shardOpt = m_registry->GetShard(req->target_shard_id);
-		if (!shardOpt || shardOpt->state != ShardState::Online)
+		// v1.0.146 : un shard d'instances ne se rejoint que par transfert (EnterWorld ciblé).
+		if (!shardOpt || shardOpt->state != ShardState::Online || shardOpt->role == engine::network::ShardRole::Instances)
 		{
 			LOG_WARN(Core, "[ShardTicketHandler] REQUEST_SHARD_TICKET shard unavailable (connId={} target={})", connId, req->target_shard_id);
 			auto pkt = BuildErrorPacket(NetErrorCode::BAD_REQUEST, "shard unavailable", requestId, sessionIdHeader);

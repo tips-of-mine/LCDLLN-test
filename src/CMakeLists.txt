@@ -337,6 +337,7 @@ elseif(UNIX)
     ${CMAKE_SOURCE_DIR}/src/masterd/handlers/shard/ShardRegisterHandler.cpp
     ${CMAKE_SOURCE_DIR}/src/shared/security/ShardTicketCrypto.cpp
     ${CMAKE_SOURCE_DIR}/src/masterd/handlers/shard/ShardTicketHandler.cpp
+    ${CMAKE_SOURCE_DIR}/src/masterd/handlers/shard/InstanceTransferHandler.cpp
     ${CMAKE_SOURCE_DIR}/src/masterd/handlers/shard/ServerListHandler.cpp
     ${CMAKE_SOURCE_DIR}/src/shared/metric/HealthEndpoint.cpp
     ${CMAKE_SOURCE_DIR}/src/shared/metric/PrometheusMetrics.cpp

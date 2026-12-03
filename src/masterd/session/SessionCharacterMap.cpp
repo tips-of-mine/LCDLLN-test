@@ -129,6 +129,15 @@ namespace engine::server
 		return it->second;
 	}
 
+	std::optional<uint32_t> SessionCharacterMap::FindConnByCharacterId(uint64_t characterId) const
+	{
+		std::lock_guard lock(m_mutex);
+		for (const auto& [connId, info] : m_byConn)
+			if (info.characterId == characterId)
+				return connId;
+		return std::nullopt;
+	}
+
 	size_t SessionCharacterMap::Count() const
 	{
 		std::lock_guard lock(m_mutex);

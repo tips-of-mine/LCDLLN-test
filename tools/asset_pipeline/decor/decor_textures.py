@@ -1174,16 +1174,17 @@ def _voronoi(h, w, seed, n):
     return ids, edge
 
 
-def crystal(name="Crystal_Blue", seed=120, size=1024):
+def crystal(name="Crystal_Blue", seed=120, size=1024, lift=1.0):
     """Cristal bleu-gris à facettes (rocher de l'Oracle, T2-P044, T3-P006) : grandes
     facettes de tons voisins (bleu-gris, ardoise, pointes violettes et sarcelle),
-    arêtes claires, veines pâles ; rugosité basse."""
+    arêtes claires, veines pâles ; rugosité basse. lift : éclaircissement de la palette
+    (pointes des amas, mêmes facettes que le fût un ton plus clair)."""
     h = w = size
     ids, edge = _voronoi(h, w, seed, 34)
     rng = np.random.default_rng(seed + 1)
     pal = np.array([[78, 96, 128], [92, 112, 146], [70, 86, 116], [104, 122, 152],
                     [88, 92, 132], [76, 104, 122], [112, 132, 160]], np.float32)
-    col = pal[rng.integers(0, len(pal), 64)[ids % 64]]
+    col = pal[rng.integers(0, len(pal), 64)[ids % 64]] * lift
     shade = rng.uniform(0.82, 1.12, 64)[ids % 64]
     grad = fbm(h, w, seed + 2, 4, 3)
     col = col * (shade * (0.9 + 0.2 * grad))[..., None]
@@ -1315,8 +1316,9 @@ def door_oracle(name="Door_Oracle", seed=124, size=1024):
 TEXTURES.update({
     "Crystal_Blue": crystal,
     "Crystal_Glow": lambda: flat("Crystal_Glow", 125, (196, 222, 236), 0.3, 0.12),
-    # Pointes des amas de la salle de l'Oracle (04/12/2026) : bleu clair, lueur douce.
-    "Crystal_Tip": lambda: flat("Crystal_Tip", 128, (140, 186, 228), 0.3, 0.12),
+    # Pointes des amas de la salle de l'Oracle (04/12/2026) : mêmes facettes que le fût
+    # (Crystal_Blue), un ton plus clair ; la lueur douce vient de l'émission.
+    "Crystal_Tip": lambda: crystal("Crystal_Tip", 120, lift=1.18),
     "Stone_Oracle": carved_stone,
     "Floor_Oracle": floor_rings,
     "Mist_Frozen": mist,

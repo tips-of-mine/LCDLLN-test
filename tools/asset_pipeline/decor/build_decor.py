@@ -126,7 +126,7 @@ _MATS = {}
 # GBufferC.a = 1 - émission) ; lighting.frag ajoute albedo × émission × 6.
 EMISSIVE = {
     "Crystal_Glow": 0.55,
-    "Crystal_Tip": 0.3,    # pointes des amas de la salle (04/12/2026) : lueur bleutée douce
+    "Crystal_Tip": 0.12,   # pointes des amas (04/12/2026) : lueur douce, couleur du cristal gardée
     "Mist_Frozen": 0.35,
 }
 

@@ -4149,10 +4149,11 @@ def p_tent_pilgrim(spec, lod):
 # escalier, grande porte). Décisions du propriétaire (25/11/2026) : rocher en cristal
 # bleu, porte réinterprétée (emblème abstrait, pas de visage), brume figée lumineuse
 # sans figure de l'Oracle.
-def _prism(part, base, sides_xy, h, tip, lean, uv=0.15):
+def _prism(part, base, sides_xy, h, tip, lean, uv=0.15, tip_part=None):
     """Prisme de cristal : polygone de base (liste de (x, y) relatifs à base), pointe
     oblique au sommet (tip : décalage (x, y) de la pointe), inclinaison lean (x, y) par
-    mètre de hauteur. Faces planes (rendu à facettes)."""
+    mètre de hauteur. Faces planes (rendu à facettes). tip_part (option) : matériau de la
+    pyramide du sommet (pointe lumineuse des amas de l'Oracle), le fût restant dans part."""
     b = Vector(base)
     n = len(sides_xy)
     lo = [b + Vector((x, y, 0)) for x, y in sides_xy]
@@ -4162,12 +4163,15 @@ def _prism(part, base, sides_xy, h, tip, lean, uv=0.15):
         k2 = (k + 1) % n
         e = (lo[k2] - lo[k]).length
         _quad(part, lo[k], lo[k2], mid[k2], mid[k], ((0, 0), (e * uv, 0), (e * uv, h * 0.72 * uv), (0, h * 0.72 * uv)))
-        i = len(part.v)
-        part.v += [mid[k], mid[k2], top]
-        part.f.append((i, i + 1, i + 2))
-        part.uv.append([(0, 0), (e * uv, 0), (e * uv * 0.5, h * 0.28 * uv)])
-        part.cn.append(None)
+        tp = tip_part if tip_part is not None else part
+        i = len(tp.v)
+        tp.v += [mid[k], mid[k2], top]
+        tp.f.append((i, i + 1, i + 2))
+        tp.uv.append([(0, 0), (e * uv, 0), (e * uv * 0.5, h * 0.28 * uv)])
+        tp.cn.append(None)
     part.smooth = False
+    if tip_part is not None:
+        tip_part.smooth = False
 
 
 def _poly(rng, r, n):
@@ -4209,10 +4213,13 @@ def p_oracle_crystal_slab(spec, lod):
 
 def p_oracle_crystal_cluster(spec, lod):
     """Amas de cristaux de la salle de l'Oracle (T3-P006-C1, T3-P007-C1) : 7 à 11
-    prismes rayonnants depuis la base, pointes lumineuses (Crystal_Glow, émissif)."""
+    prismes rayonnants depuis la base, pointes lumineuses (Crystal_Tip, émissif doux).
+    04/12/2026 (retour du propriétaire, capture en jeu) : la pointe lumineuse EST la
+    pyramide du sommet de chaque prisme. Avant, un bloc Crystal_Glow était posé sur la
+    pointe (sa base sur le sommet) : cubes blancs qui semblaient flotter."""
     m = M()
     rng = random.Random(spec["seed"])
-    c, g = m.p("Crystal_Blue"), m.p("Crystal_Glow")
+    c, g = m.p("Crystal_Blue"), m.p("Crystal_Tip")
     n = {0: 11, 1: 7, 2: 4}[lod]
     for k in range(n):
         a = 2 * math.pi * k / n + rng.uniform(-0.2, 0.2)
@@ -4221,11 +4228,8 @@ def p_oracle_crystal_cluster(spec, lod):
         r = rng.uniform(0.22, 0.4) if k else 0.5
         base = (math.cos(a) * 0.35 * (k > 0), math.sin(a) * 0.35 * (k > 0), 0)
         pts = _poly(rng, r, 6 if lod == 0 else 5)
-        _prism(c, base, pts, h * 0.85, (0, 0), (math.cos(a) * tilt, math.sin(a) * tilt), 0.6)
-        # pointe lumineuse
-        b = Vector(base) + Vector((math.cos(a) * tilt * h * 0.85, math.sin(a) * tilt * h * 0.85, h * 0.85))
-        _prism(g, tuple(b), [(x * 0.45, y * 0.45) for x, y in pts], h * 0.18, (0, 0),
-               (math.cos(a) * tilt, math.sin(a) * tilt), 0.6)
+        _prism(c, base, pts, h * 0.85, (0, 0), (math.cos(a) * tilt, math.sin(a) * tilt), 0.6,
+               tip_part=g)
     return m.out()
 
 

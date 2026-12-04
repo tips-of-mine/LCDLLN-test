@@ -38,7 +38,7 @@ Build production : `npm run build` puis `npm start` ou image Docker.
 - `LCDLLN_MAINTENANCE` *(optionnelle)* — `1` ou `true` pendant une maintenance :
   `GET /api/server-status` renvoie `maintenance` (pastille orange du launcher).
   Préférer les plages planifiées de `/admin/maintenance` (table `maintenance_windows`,
-  migration `0116`) : sans redémarrage du portail, annoncées à l'avance dans le
+  migration `0119`) : sans redémarrage du portail, annoncées à l'avance dans le
   launcher, en bandeau sur toutes les pages du portail et, au choix, en actualité.
   `GET /api/server-status` renvoie alors aussi `window` (plage en cours ou prochaine,
   14 jours) : `{"start","end","active","message"}`, dates en UTC.

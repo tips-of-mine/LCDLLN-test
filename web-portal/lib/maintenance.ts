@@ -1,4 +1,4 @@
-// Plages de maintenance planifiées (table maintenance_windows, migration 0116).
+// Plages de maintenance planifiées (table maintenance_windows, migration 0119).
 //
 // Planifiées depuis /admin/maintenance. Pendant une plage, /api/server-status répond
 // « maintenance » ; la plage en cours ou la prochaine (dans les 14 jours) est

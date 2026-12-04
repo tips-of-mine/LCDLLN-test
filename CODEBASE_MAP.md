@@ -512,7 +512,7 @@ Les clés utilisées dans les écrans auth commencent par `auth.`, `common.`, `l
 | `sql/migrations/0113_roadmap_items_v31.sql` | Roadmap publique v31 : « Les actualités de l'équipe dans le launcher ». |
 | `sql/migrations/0114_news_images.sql` | Table `news_images` : images des actualités (fichiers dans le volume Docker `lcdlln-news-images`). |
 | `sql/migrations/0115_roadmap_items_v32.sql` | Roadmap publique v32 : « Des images dans les actualités ». |
-| `sql/migrations/0116_maintenance_windows.sql` | Table `maintenance_windows` : plages de maintenance planifiées (`/admin/maintenance`). |
+| `sql/migrations/0119_maintenance_windows.sql` | Table `maintenance_windows` : plages de maintenance planifiées (`/admin/maintenance`). |
 | `sql/migrations/0117_roadmap_items_v33.sql` | Roadmap publique v33 : « Les maintenances annoncées à l'avance ». |
 | `game/data/persistence/db/migrations/0002_characters_equipment.sql` | Schéma de l'équipement porté par personnage (`character_equipment`). Le store runtime shard est un fichier KV texte (clés `equipment.<slot>.item_id`) ; ce `.sql` versionne le schéma cible. |
 | `src/masterd/migrations/MigrationRunner.h/.cpp` | Applique les migrations au démarrage du serveur (découverte auto par numéro de version). |

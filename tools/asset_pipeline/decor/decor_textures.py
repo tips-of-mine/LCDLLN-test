@@ -1315,6 +1315,8 @@ def door_oracle(name="Door_Oracle", seed=124, size=1024):
 TEXTURES.update({
     "Crystal_Blue": crystal,
     "Crystal_Glow": lambda: flat("Crystal_Glow", 125, (196, 222, 236), 0.3, 0.12),
+    # Pointes des amas de la salle de l'Oracle (04/12/2026) : bleu clair, lueur douce.
+    "Crystal_Tip": lambda: flat("Crystal_Tip", 128, (140, 186, 228), 0.3, 0.12),
     "Stone_Oracle": carved_stone,
     "Floor_Oracle": floor_rings,
     "Mist_Frozen": mist,

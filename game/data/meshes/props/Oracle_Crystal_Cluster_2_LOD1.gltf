@@ -36,7 +36,7 @@
   },
   {
    "doubleSided": true,
-   "name": "MI_Decor_Crystal_Glow",
+   "name": "MI_Decor_Crystal_Tip",
    "normalTexture": {
     "index": 3
    },
@@ -49,9 +49,9 @@
     }
    },
    "emissiveFactor": [
-    0.55,
-    0.55,
-    0.55
+    0.3,
+    0.3,
+    0.3
    ]
   }
  ],
@@ -74,7 +74,7 @@
       "NORMAL": 5,
       "TEXCOORD_0": 6
      },
-     "indices": 3,
+     "indices": 7,
      "material": 1
     }
    ]
@@ -124,126 +124,138 @@
   },
   {
    "mimeType": "image/png",
-   "name": "T_Decor_Crystal_Glow_Normal.png",
-   "uri": "T_Decor_Crystal_Glow_Normal.png"
+   "name": "T_Decor_Crystal_Tip_Normal.png",
+   "uri": "T_Decor_Crystal_Tip_Normal.png"
   },
   {
    "mimeType": "image/png",
-   "name": "T_Decor_Crystal_Glow_BaseColor.png",
-   "uri": "T_Decor_Crystal_Glow_BaseColor.png"
+   "name": "T_Decor_Crystal_Tip_BaseColor.png",
+   "uri": "T_Decor_Crystal_Tip_BaseColor.png"
   },
   {
    "mimeType": "image/png",
-   "name": "T_Decor_Crystal_Glow_ORM.png",
-   "uri": "T_Decor_Crystal_Glow_ORM.png"
+   "name": "T_Decor_Crystal_Tip_ORM.png",
+   "uri": "T_Decor_Crystal_Tip_ORM.png"
   }
  ],
  "accessors": [
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 245,
+   "count": 140,
    "max": [
-    1.55717933177948,
-    5.2343339920043945,
-    3.720677375793457
+    1.6455541849136353,
+    4.566802024841309,
+    3.8745689392089844
    ],
    "min": [
-    -2.8019585609436035,
+    -2.9609785079956055,
     0,
-    -1.9772876501083374
+    -2.0895049571990967
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 245,
+   "count": 140,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 245,
+   "count": 140,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 315,
+   "count": 210,
    "type": "SCALAR"
   },
   {
    "bufferView": 4,
    "componentType": 5126,
-   "count": 245,
+   "count": 105,
    "max": [
-    1.495486855506897,
+    1.6455541849136353,
     6.342781066894531,
-    4.488330364227295
+    3.931837558746338
    ],
    "min": [
-    -3.137685537338257,
-    2.691102981567383,
-    -1.7656923532485962
+    -2.9609785079956055,
+    2.3479082584381104,
+    -2.0895049571990967
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 245,
+   "count": 105,
    "type": "VEC3"
   },
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 245,
+   "count": 105,
    "type": "VEC2"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 105,
+   "type": "SCALAR"
   }
  ],
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 2940,
+   "byteLength": 1680,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 2940,
-   "byteOffset": 2940,
+   "byteLength": 1680,
+   "byteOffset": 1680,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1960,
-   "byteOffset": 5880,
+   "byteLength": 1120,
+   "byteOffset": 3360,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 630,
-   "byteOffset": 7840,
+   "byteLength": 420,
+   "byteOffset": 4480,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteLength": 2940,
-   "byteOffset": 8472,
+   "byteLength": 1260,
+   "byteOffset": 4900,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 2940,
-   "byteOffset": 11412,
+   "byteLength": 1260,
+   "byteOffset": 6160,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1960,
-   "byteOffset": 14352,
+   "byteLength": 840,
+   "byteOffset": 7420,
    "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 210,
+   "byteOffset": 8260,
+   "target": 34963
   }
  ],
  "samplers": [
@@ -254,7 +266,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 16312,
+   "byteLength": 8472,
    "uri": "Oracle_Crystal_Cluster_2_LOD1.bin"
   }
  ]

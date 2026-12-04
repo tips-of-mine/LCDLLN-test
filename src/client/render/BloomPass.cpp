@@ -421,6 +421,10 @@ namespace engine::render
 			return false;
 		}
 		m_maxFrames = (maxFrames > 0) ? maxFrames : 1;
+		// 04/12/2026 — un jeu de descripteurs PAR MIP et par frame : les 5 passes de la
+		// chaîne sont enregistrées dans le même command buffer ; mettre à jour un seul jeu
+		// entre elles (comportement indéfini) faisait lire à toutes la dernière source.
+		const uint32_t setCount = m_maxFrames * kBloomMipCount;
 
 		{
 			VkAttachmentDescription colorAtt{};
@@ -489,13 +493,13 @@ namespace engine::render
 		{
 			VkDescriptorPoolSize poolSize{};
 			poolSize.type            = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-			poolSize.descriptorCount = m_maxFrames;
+			poolSize.descriptorCount = setCount * 1u;
 
 			VkDescriptorPoolCreateInfo poolInfo{};
 			poolInfo.sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
 			poolInfo.poolSizeCount = 1;
 			poolInfo.pPoolSizes    = &poolSize;
-			poolInfo.maxSets       = m_maxFrames;
+			poolInfo.maxSets       = setCount;
 
 			VkResult res = vkCreateDescriptorPool(device, &poolInfo, nullptr, &m_descriptorPool);
 			if (res != VK_SUCCESS)
@@ -507,14 +511,14 @@ namespace engine::render
 		}
 
 		{
-			std::vector<VkDescriptorSetLayout> layouts(m_maxFrames, m_descriptorSetLayout);
+			std::vector<VkDescriptorSetLayout> layouts(setCount, m_descriptorSetLayout);
 			VkDescriptorSetAllocateInfo allocInfo{};
 			allocInfo.sType              = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
 			allocInfo.descriptorPool     = m_descriptorPool;
-			allocInfo.descriptorSetCount = m_maxFrames;
+			allocInfo.descriptorSetCount = setCount;
 			allocInfo.pSetLayouts        = layouts.data();
 
-			m_descriptorSets.resize(m_maxFrames, VK_NULL_HANDLE);
+			m_descriptorSets.resize(setCount, VK_NULL_HANDLE);
 			VkResult res = vkAllocateDescriptorSets(device, &allocInfo, m_descriptorSets.data());
 			if (res != VK_SUCCESS)
 			{
@@ -661,6 +665,7 @@ namespace engine::render
 		VkExtent2D extentDst,
 		ResourceId idSrc,
 		ResourceId idDst,
+		uint32_t mipIndex,
 		uint32_t frameIndex)
 	{
 		if (!IsValid() || extentDst.width == 0 || extentDst.height == 0) return;
@@ -669,7 +674,7 @@ namespace engine::render
 		VkImageView viewDst = registry.getImageView(idDst);
 		if (viewSrc == VK_NULL_HANDLE || viewDst == VK_NULL_HANDLE) return;
 
-		const uint32_t setIdx = frameIndex % m_maxFrames;
+		const uint32_t setIdx = (frameIndex % m_maxFrames) * kBloomMipCount + (mipIndex % kBloomMipCount);
 		VkDescriptorSet ds = m_descriptorSets[setIdx];
 
 		VkDescriptorImageInfo imageInfo{};
@@ -792,12 +797,20 @@ namespace engine::render
 			return false;
 		}
 		m_maxFrames = (maxFrames > 0) ? maxFrames : 1;
+		// 04/12/2026 — un jeu de descripteurs PAR MIP et par frame : les 5 passes de la
+		// chaîne sont enregistrées dans le même command buffer ; mettre à jour un seul jeu
+		// entre elles (comportement indéfini) faisait lire à toutes la dernière source.
+		const uint32_t setCount = m_maxFrames * kBloomMipCount;
 
 		{
 			VkAttachmentDescription colorAtt{};
 			colorAtt.format         = bloomFormat;
 			colorAtt.samples        = VK_SAMPLE_COUNT_1_BIT;
-			colorAtt.loadOp         = VK_ATTACHMENT_LOAD_OP_LOAD;
+			// 04/12/2026 — plus de LOAD + blend additif : BloomUp_i n'est écrit par aucune
+			// autre passe, il gardait donc le contenu des frames précédentes et le bloom
+			// s'accumulait sans fin (taches blanches figées autour des cristaux de l'Oracle).
+			// La passe écrit maintenant Up_i = mélange(Down_i, tente(Up_{i+1})).
+			colorAtt.loadOp         = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
 			colorAtt.storeOp        = VK_ATTACHMENT_STORE_OP_STORE;
 			colorAtt.stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
 			colorAtt.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
@@ -836,17 +849,21 @@ namespace engine::render
 		}
 
 		{
-			VkDescriptorSetLayoutBinding binding{};
-			binding.binding            = 0;
-			binding.descriptorType     = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-			binding.descriptorCount    = 1;
-			binding.stageFlags         = VK_SHADER_STAGE_FRAGMENT_BIT;
-			binding.pImmutableSamplers = nullptr;
+			// binding 0 = mip plus petit (Up_{i+1} ou Down_5), binding 1 = Down_i.
+			VkDescriptorSetLayoutBinding bindings[2]{};
+			for (uint32_t b = 0; b < 2; ++b)
+			{
+				bindings[b].binding            = b;
+				bindings[b].descriptorType     = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+				bindings[b].descriptorCount    = 1;
+				bindings[b].stageFlags         = VK_SHADER_STAGE_FRAGMENT_BIT;
+				bindings[b].pImmutableSamplers = nullptr;
+			}
 
 			VkDescriptorSetLayoutCreateInfo layoutInfo{};
 			layoutInfo.sType        = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-			layoutInfo.bindingCount = 1;
-			layoutInfo.pBindings    = &binding;
+			layoutInfo.bindingCount = 2;
+			layoutInfo.pBindings    = bindings;
 
 			VkResult res = vkCreateDescriptorSetLayout(device, &layoutInfo, nullptr, &m_descriptorSetLayout);
 			if (res != VK_SUCCESS)
@@ -860,13 +877,13 @@ namespace engine::render
 		{
 			VkDescriptorPoolSize poolSize{};
 			poolSize.type            = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-			poolSize.descriptorCount = m_maxFrames;
+			poolSize.descriptorCount = setCount * 2u;
 
 			VkDescriptorPoolCreateInfo poolInfo{};
 			poolInfo.sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
 			poolInfo.poolSizeCount = 1;
 			poolInfo.pPoolSizes    = &poolSize;
-			poolInfo.maxSets       = m_maxFrames;
+			poolInfo.maxSets       = setCount;
 
 			VkResult res = vkCreateDescriptorPool(device, &poolInfo, nullptr, &m_descriptorPool);
 			if (res != VK_SUCCESS)
@@ -878,14 +895,14 @@ namespace engine::render
 		}
 
 		{
-			std::vector<VkDescriptorSetLayout> layouts(m_maxFrames, m_descriptorSetLayout);
+			std::vector<VkDescriptorSetLayout> layouts(setCount, m_descriptorSetLayout);
 			VkDescriptorSetAllocateInfo allocInfo{};
 			allocInfo.sType              = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
 			allocInfo.descriptorPool     = m_descriptorPool;
-			allocInfo.descriptorSetCount = m_maxFrames;
+			allocInfo.descriptorSetCount = setCount;
 			allocInfo.pSetLayouts        = layouts.data();
 
-			m_descriptorSets.resize(m_maxFrames, VK_NULL_HANDLE);
+			m_descriptorSets.resize(setCount, VK_NULL_HANDLE);
 			VkResult res = vkAllocateDescriptorSets(device, &allocInfo, m_descriptorSets.data());
 			if (res != VK_SUCCESS)
 			{
@@ -981,13 +998,7 @@ namespace engine::render
 			ds.depthWriteEnable = VK_FALSE;
 
 			VkPipelineColorBlendAttachmentState blendAtt{};
-			blendAtt.blendEnable         = VK_TRUE;
-			blendAtt.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
-			blendAtt.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
-			blendAtt.colorBlendOp        = VK_BLEND_OP_ADD;
-			blendAtt.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-			blendAtt.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-			blendAtt.alphaBlendOp         = VK_BLEND_OP_ADD;
+			blendAtt.blendEnable         = VK_FALSE;
 			blendAtt.colorWriteMask      = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT
 				| VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
 
@@ -1037,32 +1048,41 @@ namespace engine::render
 	void BloomUpsamplePass::Record(VkDevice device, VkCommandBuffer cmd, Registry& registry,
 		VkExtent2D extentDst,
 		ResourceId idSrc,
+		ResourceId idDown,
 		ResourceId idDst,
+		uint32_t mipIndex,
 		uint32_t frameIndex)
 	{
 		if (!IsValid() || extentDst.width == 0 || extentDst.height == 0) return;
 
 		VkImageView viewSrc = registry.getImageView(idSrc);
+		VkImageView viewDown = registry.getImageView(idDown);
 		VkImageView viewDst = registry.getImageView(idDst);
-		if (viewSrc == VK_NULL_HANDLE || viewDst == VK_NULL_HANDLE) return;
+		if (viewSrc == VK_NULL_HANDLE || viewDown == VK_NULL_HANDLE || viewDst == VK_NULL_HANDLE) return;
 
-		const uint32_t setIdx = frameIndex % m_maxFrames;
+		const uint32_t setIdx = (frameIndex % m_maxFrames) * kBloomMipCount + (mipIndex % kBloomMipCount);
 		VkDescriptorSet ds = m_descriptorSets[setIdx];
 
-		VkDescriptorImageInfo imageInfo{};
-		imageInfo.sampler     = m_sampler;
-		imageInfo.imageView   = viewSrc;
-		imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+		VkDescriptorImageInfo imageInfos[2]{};
+		imageInfos[0].sampler     = m_sampler;
+		imageInfos[0].imageView   = viewSrc;
+		imageInfos[0].imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+		imageInfos[1].sampler     = m_sampler;
+		imageInfos[1].imageView   = viewDown;
+		imageInfos[1].imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 
-		VkWriteDescriptorSet write{};
-		write.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-		write.dstSet          = ds;
-		write.dstBinding      = 0;
-		write.dstArrayElement = 0;
-		write.descriptorCount = 1;
-		write.descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-		write.pImageInfo      = &imageInfo;
-		vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
+		VkWriteDescriptorSet writes[2]{};
+		for (uint32_t b = 0; b < 2; ++b)
+		{
+			writes[b].sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+			writes[b].dstSet          = ds;
+			writes[b].dstBinding      = b;
+			writes[b].dstArrayElement = 0;
+			writes[b].descriptorCount = 1;
+			writes[b].descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+			writes[b].pImageInfo      = &imageInfos[b];
+		}
+		vkUpdateDescriptorSets(device, 2, writes, 0, nullptr);
 
 		// Audit 2026-06-10 (Lot B2) — cache framebuffer (pattern WaterPass) :
 		// l'ancien framebuffer temporaire était détruit avant le vkQueueSubmit (UB).

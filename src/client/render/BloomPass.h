@@ -104,10 +104,12 @@ namespace engine::render
 			VkPipelineCache pipelineCache = VK_NULL_HANDLE);
 
 		/// Records downsample: read idSrc (larger mip), write idDst (smaller). extentDst = output size.
+		/// mipIndex choisit un jeu de descripteurs propre à ce niveau (un par mip et par frame).
 		void Record(VkDevice device, VkCommandBuffer cmd, Registry& registry,
 			VkExtent2D extentDst,
 			ResourceId idSrc,
 			ResourceId idDst,
+			uint32_t mipIndex,
 			uint32_t frameIndex);
 
 		void Destroy(VkDevice device);
@@ -131,8 +133,7 @@ namespace engine::render
 		uint32_t m_maxFrames = 2;
 	};
 
-	/// Bloom upsample pass (M08.2): samples smaller mip (bilinear), additive blend into larger mip.
-	/// Order: from smallest (Mip5) toward Mip0; each pass adds upsampled(Mip_{i+1}) to Mip_i.
+	/// Bloom upsample pass (M08.2): Up_i = mélange(Down_i, tente(Up_{i+1})), du plus petit mip vers Mip0.
 	class BloomUpsamplePass
 	{
 	public:
@@ -147,11 +148,15 @@ namespace engine::render
 			uint32_t maxFrames = 2,
 			VkPipelineCache pipelineCache = VK_NULL_HANDLE);
 
-		/// Records upsample: read idSrc (smaller mip), add into idDst (larger mip). extentDst = output size. Uses LOAD + additive blend.
+		/// Records upsample : idDst = mélange(idDown, tente(idSrc)). idSrc = mip plus petit,
+		/// idDown = BloomDown du même niveau. Écriture complète (pas de LOAD ni de blend) :
+		/// aucune accumulation d'une frame à l'autre. mipIndex : jeu de descripteurs du niveau.
 		void Record(VkDevice device, VkCommandBuffer cmd, Registry& registry,
 			VkExtent2D extentDst,
 			ResourceId idSrc,
+			ResourceId idDown,
 			ResourceId idDst,
+			uint32_t mipIndex,
 			uint32_t frameIndex);
 
 		void Destroy(VkDevice device);

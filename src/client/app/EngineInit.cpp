@@ -1996,7 +1996,7 @@ namespace engine
 												VkExtent2D ext = m_vkSwapchain.GetExtent();
 												VkExtent2D extentDst{ std::max(1u, ext.width >> (i+1)), std::max(1u, ext.height >> (i+1)) };
 												const uint32_t frameIdx = m_currentFrame % 2;
-												m_pipeline->GetBloomDownsamplePass().Record(m_vkDeviceContext.GetDevice(), cmd, reg, extentDst, idSrc, idDst, frameIdx);
+												m_pipeline->GetBloomDownsamplePass().Record(m_vkDeviceContext.GetDevice(), cmd, reg, extentDst, idSrc, idDst, i, frameIdx);
 											});
 									}
 
@@ -2007,20 +2007,22 @@ namespace engine
 										const engine::render::ResourceId idSrc = (i == engine::render::kBloomMipCount - 2)
 											? m_fgBloomDownMipIds[i + 1]
 											: m_fgBloomUpMipIds[i + 1];
+										const engine::render::ResourceId idDown = m_fgBloomDownMipIds[i];
 										const engine::render::ResourceId idDst = m_fgBloomUpMipIds[i];
 										char passName[32];
 										std::snprintf(passName, sizeof(passName), "Bloom_Upsample_%u", i);
 										m_frameGraph.addPass(passName,
-											[this, idSrc, idDst](engine::render::PassBuilder& b) {
+											[this, idSrc, idDown, idDst](engine::render::PassBuilder& b) {
 												b.read(idSrc, engine::render::ImageUsage::SampledRead);
+												b.read(idDown, engine::render::ImageUsage::SampledRead);
 												b.write(idDst, engine::render::ImageUsage::ColorWrite);
 											},
-											[this, i, idSrc, idDst](VkCommandBuffer cmd, engine::render::Registry& reg) {
+											[this, i, idSrc, idDown, idDst](VkCommandBuffer cmd, engine::render::Registry& reg) {
 												if (!m_pipeline->GetBloomUpsamplePass().IsValid()) return;
 												VkExtent2D ext = m_vkSwapchain.GetExtent();
 												VkExtent2D extentDst{ std::max(1u, ext.width >> i), std::max(1u, ext.height >> i) };
 												const uint32_t frameIdx = m_currentFrame % 2;
-												m_pipeline->GetBloomUpsamplePass().Record(m_vkDeviceContext.GetDevice(), cmd, reg, extentDst, idSrc, idDst, frameIdx);
+												m_pipeline->GetBloomUpsamplePass().Record(m_vkDeviceContext.GetDevice(), cmd, reg, extentDst, idSrc, idDown, idDst, i, frameIdx);
 											});
 									}
 

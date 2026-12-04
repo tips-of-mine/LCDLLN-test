@@ -32,10 +32,21 @@ vec3 ACESFilm(vec3 x)
     return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
 }
 
+// Garde HDR (03/12/2026) : un pixel NaN ou infini (reflet spéculaire hors de la
+// plage du R16F, typiquement un cristal lisse près d'une lumière ponctuelle)
+// était étalé par la chaîne de bloom en grands carrés blancs arrondis
+// (« taches blanches » de l'Oracle). NaN -> 0, puis borné à kHdrMax.
+const float kHdrMax = 30000.0;
+vec3 SanitizeHdr(vec3 c)
+{
+    c = mix(c, vec3(0.0), isnan(c));
+    return clamp(c, vec3(0.0), vec3(kHdrMax));
+}
+
 void main()
 {
     // Sample linear-light HDR color.
-    vec3 hdr = texture(texSceneColorHDR, inUV).rgb;
+    vec3 hdr = SanitizeHdr(texture(texSceneColorHDR, inUV).rgb);
 
     // Apply linear exposure (1.0 = no change; >1.0 brightens; <1.0 darkens).
     vec3 exposed = hdr * pc.exposure;

@@ -134,6 +134,14 @@ jobs:
               miss=1
             fi
           done
+          # Un seul script par numéro : le master ignore les doublons (MigrationRunner),
+          # la table du second script ne serait jamais créée (incident 0116, déc. 2026).
+          # 0023 : doublon historique toléré par MigrationRunner (déjà appliqué partout).
+          dups=$(ls sql/migrations/*.sql | xargs -n1 basename | cut -c1-4 | sort | uniq -d | grep -vx 0023 || true)
+          for n in $dups; do
+            echo "::error::Numéro de migration en double : $n ($(ls sql/migrations/${n}_*.sql | xargs -n1 basename | tr '\n' ' '))— renuméroter l'un des fichiers."
+            miss=1
+          done
           exit $miss
 
       - name: Tests de l'outil de publication (publish.py)

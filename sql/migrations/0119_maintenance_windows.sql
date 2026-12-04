@@ -1,4 +1,8 @@
--- Migration 0116 — Plages de maintenance planifiées (table maintenance_windows).
+-- Migration 0119 — Plages de maintenance planifiées (table maintenance_windows).
+--
+-- Anciennement 0116 : numéro pris en même temps par 0116_roadmap_items_v33.sql
+-- (PR #1197) ; le master n'applique qu'un script par numéro, cette table n'avait
+-- donc jamais été créée. Renumérotée sans changement de contenu.
 --
 -- Planifiées depuis /admin/maintenance (game_master et au-dessus). Pendant une
 -- plage, GET /api/server-status répond « maintenance » ; la plage en cours ou la

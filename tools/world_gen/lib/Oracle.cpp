@@ -60,6 +60,10 @@ namespace tools::world_gen
 	{
 		constexpr double kPi = 3.14159265358979323846;
 		constexpr uint8_t kSolid = 1u, kPiece = 2u, kOccluder = 4u; ///< bits de ScatterInstance::flags
+		/// Rayon de collision des amas de cristaux : 0 = empreinte automatique du mesh côté
+		/// client (05/12/2026). Les rayons fixes (1,2 à 1,8 m) étaient plus petits que
+		/// Oracle_Crystal_Cluster_2 (≈ 3 m autour du pivot) : on entrait dans les cristaux.
+		constexpr double kCrystalAutoR = 0.0;
 
 		// --- Plan de l'Oracle (mètres, repère du rocher) ---------------------------------
 		constexpr double kApothem = 150.0;   ///< rayon moyen du pied du rocher (plan : ≈ 300 m de large)
@@ -596,7 +600,7 @@ namespace tools::world_gen
 			{
 				const Vec2 cp = o + n * (S.r[k] + kDoorS + 0.5) + t * (side * 8.2);
 				Prop(w, (k + side) % 2 ? "Oracle_Crystal_Cluster_1" : "Oracle_Crystal_Cluster_2", cp, rng.Range(0.0, 360.0), 1.0,
-					kSolid, 0, 1.6, S.plainY + kDoorH - 0.2 - w.HeightAt(cp));
+					kSolid, 0, kCrystalAutoR, S.plainY + kDoorH - 0.2 - w.HeightAt(cp));
 			}
 			BlueLight(w, c.id + "_porte_" + std::to_string(k), o + n * (S.r[k] - 2.0), S.plainY + kDoorH + 6.0, 30.0, 4.0);
 		}
@@ -1111,7 +1115,7 @@ namespace tools::world_gen
 				const Vec2 cp = o + Dir(a + 0.1) * rng.Range(86.0, 89.0);
 				if (Dot(Dir(a + 0.1), nSO) < 0.97)
 				{
-					Inner(k % 2 ? "Oracle_Crystal_Cluster_2" : "Oracle_Crystal_Cluster_1", cp, rng.Range(0.0, 360.0), 1.0, kSolid, 1.8, -0.2);
+					Inner(k % 2 ? "Oracle_Crystal_Cluster_2" : "Oracle_Crystal_Cluster_1", cp, rng.Range(0.0, 360.0), 1.0, kSolid, kCrystalAutoR, -0.2);
 					Light(w, c.id + "_cristal_" + std::to_string(k), cp + (o - cp) * 0.05, floorY + 4.0, 16.0, 1.8, 0.35, 0.6, 1.0);
 				}
 			}
@@ -1122,7 +1126,7 @@ namespace tools::world_gen
 				{
 					const Vec2 cp = o + nSO * s + tSO * (side * (kCorrHalfW - 0.9));
 					Prop(w, (static_cast<int>(s) / 6 + side) % 2 ? "Oracle_Crystal_Cluster_1" : "Oracle_Crystal_Cluster_2", cp,
-						rng.Range(0.0, 360.0), 0.8, kSolid, 0, 1.2, doorY - 0.2 - w.HeightAt(cp));
+						rng.Range(0.0, 360.0), 0.8, kSolid, 0, kCrystalAutoR, doorY - 0.2 - w.HeightAt(cp));
 				}
 			for (double s = kHallR + 4.0; s < corrEnd; s += 10.0)
 				Light(w, c.id + "_couloir_" + std::to_string(static_cast<int>(s)), o + nSO * s, doorY + 4.0, 12.0, 1.6, 0.4, 0.6, 1.0);
@@ -1266,7 +1270,7 @@ namespace tools::world_gen
 			const Vec2 d = Dir(k * kPi / 3.0 + 0.5);
 			const Vec2 cp = o + d * rng.Range(17.0, 19.5);
 			if (Dot(d, east) > 0.8) continue; // couloir de la porte libre
-			Inner(k % 2 ? "Oracle_Crystal_Cluster_1" : "Oracle_Crystal_Cluster_2", cp, rng.Range(0.0, 360.0), 1.0, kSolid, 1.8, -0.2);
+			Inner(k % 2 ? "Oracle_Crystal_Cluster_1" : "Oracle_Crystal_Cluster_2", cp, rng.Range(0.0, 360.0), 1.0, kSolid, kCrystalAutoR, -0.2);
 			Light(w, c.id + "_cristal_" + std::to_string(k), cp + (o - cp) * 0.15, floorY + 3.5, 12.0, 1.6, 0.35, 0.6, 1.0);
 		}
 		{

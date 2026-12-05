@@ -12,7 +12,7 @@
 // Conditions (décisions du propriétaire du 25/11/2026) :
 //   - requires_quests : chaque quête listée doit être acceptée, prête à rendre ou
 //     terminée (porte SO : « L'Appel de l'Oracle » ; porte E : « L'Épreuve des Échos ») ;
-//   - min_group : taille de groupe minimale (porte E : raid, au moins 3 membres) ;
+//   - min_group : lu pour compatibilité, ignoré — la taille du groupe ne bloque jamais (05/12/2026) ;
 //   - un joueur mort ne passe pas ; les sorties (intérieur -> palier) n'ont aucune condition.
 //
 // Cartes instanciées (v1.0.146) : un passage `to_instance` envoie le joueur dans l'exemplaire
@@ -52,7 +52,7 @@ namespace engine::server
 		double toX = 0.0, toY = 0.0, toZ = 0.0; ///< point d'arrivée (même carte, m)
 		float toYawDeg = 0.0f;             ///< orientation à l'arrivée (degrés, informatif)
 		std::vector<std::string> requiredQuests; ///< quêtes exigées (acceptée, prête ou terminée)
-		uint32_t minGroup = 0;             ///< taille de groupe minimale (0 ou 1 = seul admis)
+		uint32_t minGroup = 0;             ///< lu pour compatibilité, jamais bloquant (05/12/2026)
 		std::string deniedMessage;         ///< message système en cas de refus (vide = aucun)
 		/// v1.0.146 — modèle de carte instanciée (world/instances/instance_templates.json) : le joueur
 		/// rejoint l'exemplaire de son groupe ; to_* = retour devant la porte (fin, sortie).
@@ -113,10 +113,10 @@ namespace engine::server
 		const DoorPassage* PassageAt(engine::world::cells::CellMap map, double x, double z) const;
 
 		/// Vrai si chaque quête de \p p est satisfaite selon \p questSatisfied (appelé avec
-		/// l'identifiant de quête ; vrai si acceptée, prête à rendre ou terminée) et si
-		/// \p groupSize ≥ minGroup. Fonction pure.
-		static bool ConditionsMet(const DoorPassage& p, const std::function<bool(std::string_view)>& questSatisfied,
-			uint32_t groupSize);
+		/// l'identifiant de quête ; vrai si acceptée, prête à rendre ou terminée). La taille
+		/// du groupe ne bloque jamais un passage (05/12/2026) : minGroup est lu mais ignoré.
+		/// Fonction pure.
+		static bool ConditionsMet(const DoorPassage& p, const std::function<bool(std::string_view)>& questSatisfied);
 
 		/// À chaque position acceptée d'un joueur : réarmement (5 s hors de tout rayon),
 		/// puis, si le joueur vivant et armé est dans le rayon d'un passage : Pass si

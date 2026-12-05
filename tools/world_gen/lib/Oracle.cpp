@@ -32,7 +32,7 @@
 //     de cristal ; on y entre par la porte SO (passage conditionnel : quête
 //     « L'Appel de l'Oracle ») ;
 //   - SALLE DES ÉCHOS sous la facette est : raid (Gardien des Échos et échos de cristal),
-//     entrée par la porte E (quête « L'Épreuve des Échos » et groupe d'au moins 3) ;
+//     entrée par la porte E (quête « L'Épreuve des Échos », seul ou en groupe : v1.0.147) ;
 //   - PNJ de quête : veilleur de la grande porte (dehors), prêtresse du dais (dedans) ;
 //   - camp extérieur : tentes de couleur, mâts à fanions, feux éclairés la nuit, bassins
 //     des pèlerins (eau) et abreuvoirs, menhirs bleus ramenés à 3-5 m (T2-P044).
@@ -1173,8 +1173,8 @@ namespace tools::world_gen
 			Pass(c.id + "_porte_so_sortie", "Grande porte de l'Oracle (sortie)", o + nSO * (corrEnd - 1.6), doorY, 1.8,
 				o + nSO * (S.r[kMainFacet] + kPassOutS), doorY, nSO, {}, 0, "", "");
 			Pass(c.id + "_porte_e_entree", "Porte de l'est (salle des Echos, exemplaire du groupe)", o + nE * (S.r[kEchoFacet] + kPassInS), doorY, 2.5,
-				o + nE * (S.r[kEchoFacet] + kPassOutS), doorY, nE, { "oracle_appel", "oracle_echos" }, 3,
-				"La porte de l'est ne s'ouvre qu'à un groupe d'au moins trois compagnons engagés dans « L'Épreuve des Échos ».",
+				o + nE * (S.r[kEchoFacet] + kPassOutS), doorY, nE, { "oracle_appel", "oracle_echos" }, 0,
+				"La porte de l'est reste close : il faut avoir accepté « L'Épreuve des Échos ».",
 				"salle_echos");
 			// PNJ de quête : veilleur au pied de l'escalier SO, prêtresse au bord du bassin.
 			auto Npc = [&](Vec2 p, Vec2 face, const char* label, const char* role, const char* msg, const char* mesh,

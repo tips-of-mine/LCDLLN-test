@@ -117,13 +117,12 @@ namespace engine::server
 		return nullptr;
 	}
 
-	bool DoorPassages::ConditionsMet(const DoorPassage& p, const std::function<bool(std::string_view)>& questSatisfied,
-		uint32_t groupSize)
+	bool DoorPassages::ConditionsMet(const DoorPassage& p, const std::function<bool(std::string_view)>& questSatisfied)
 	{
 		for (const std::string& q : p.requiredQuests)
 			if (!questSatisfied || !questSatisfied(q))
 				return false;
-		return p.minGroup <= 1u || groupSize >= p.minGroup;
+		return true;
 	}
 
 	DoorPassageResult DoorPassages::Update(DoorPassageTravelState& state, cells::CellMap map,

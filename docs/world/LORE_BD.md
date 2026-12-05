@@ -5575,7 +5575,7 @@ ramenées à la BD.
 | Escaliers | 12 m de large (33 pièces) | **6 m** (15 rangs de 2 pièces de 3 m), palier entaillé de 10 m au lieu de 16 |
 | Intérieur | Aucun (porte fermée sur la roche) | **Salle de l'Oracle** : cratère de 50 m de rayon au niveau des paliers, 16 parois sculptées à niches (`decor_224`), 16 colonnes (`decor_223`), dais gravé à gradins (`decor_225`), colonne de brume figée et de lumière (`decor_227`, sans figure), chaînes (`decor_228`), amas de cristaux (`decor_220`), voûte de cristal (`decor_226`) ; zone d'ambiance sombre, lumière froide |
 | Raid | — | **Salle des Échos** sous la facette est (94 m du centre, rayon 28 m) : Gardien des Échos (créature 170, niveau 20) et 4 échos de cristal (171, niveau 18) |
-| Accès | — | **Passages conditionnels** (`world/<monde>/passages.json`, généré ; shard `DoorPassages`) : porte SO → salle de l'Oracle si « L'Appel de l'Oracle » est acceptée ; porte E → salle des Échos si « L'Épreuve des Échos » est acceptée et le groupe compte au moins 3 membres ; sorties sans condition ; refus signalé une fois par message système |
+| Accès | — | **Passages conditionnels** (`world/<monde>/passages.json`, généré ; shard `DoorPassages`) : porte SO → salle de l'Oracle si « L'Appel de l'Oracle » est acceptée ; porte E → salle des Échos si « L'Épreuve des Échos » est acceptée (sans condition de nombre depuis v1.0.147, 16.73) ; sorties sans condition ; refus signalé une fois par message système |
 | PNJ de quête | — | Veilleur de la grande porte (pied de l'escalier SO, donne `oracle_appel`), prêtresse du dais (salle de l'Oracle, reçoit `oracle_appel`, donne et reçoit `oracle_echos`, hebdomadaire, crédit partagé) |
 | Tentes | Faîte de 1,6 à 2,3 m | **Agrandies ×1,5** (×1,4 la tente longue) : 2,7 à 3,3 m au faîte ; toiles **rouge sombre** et **bleu-gris** (`Tent_Pilgrim_4`, `_5`) ; pavillon de l'auberge et tentes des échoppes agrandis |
 | Plaine | — | Mâts à longs fanions jaunes (`decor_230`), feux de familles éclairés la nuit (au plus 90), **4 bassins des pèlerins** (eau, `water.bin`) à 618 m du centre avec abreuvoirs, abreuvoirs le long de l'allée |
@@ -5816,7 +5816,7 @@ vit), **I4 a** (capacité par carte), **I5 a** (aucun verrou), **I6 b** (shard d
 | Rocher de l'Oracle | 2 escaliers et 2 portes | forme extérieure **inchangée** ; **8 escaliers et 8 portes**, seules SO (grande porte) et E (salle des Échos) s'ouvrent |
 | Abords | menhirs épars de 6-9 m (430-860 m) ; pans de toile et marches en lévitation | **21 menhirs géants** (`Oracle_Menhir_Giant_1/2`, 34 à 42 m) entre 235 et 405 m, mêlés aux tentes ; pans de toile et marches posés au sol |
 | Salle de l'Oracle | salle de 70 m au niveau des portes, « puits » central | couloir de cristal de 14 m depuis la grande porte, palier, **grand escalier** de 8 rangées descendant de 12 m, **salle de 200 m** sous une voûte de cristal (32 panneaux), **bassin de 100 m** (6 m de profondeur), dais et colonne de lumière ; prêtresse au bord du bassin ; reste dans le monde ouvert |
-| Salle des Échos | creusée dans le rocher, sous la porte E, partagée par tous | **carte instanciée** : la porte E (quêtes « L'Appel de l'Oracle » et « L'Épreuve des Échos », groupe de 3) envoie le groupe dans **son exemplaire** de la salle, sur la carte « Intérieurs » (`world/interieurs/world_master.json`, cellule N000_E000, salle creusée dans une masse de roche à 300 m) ; 10 joueurs au plus ; succès : Gardien des Échos (170) vaincu ; échec : 30 min ; retour devant la porte E 15 s après l'issue |
+| Salle des Échos | creusée dans le rocher, sous la porte E, partagée par tous | **carte instanciée** : la porte E (quêtes « L'Appel de l'Oracle » et « L'Épreuve des Échos », seul ou en groupe depuis v1.0.147) envoie le groupe dans **son exemplaire** de la salle, sur la carte « Intérieurs » (`world/interieurs/world_master.json`, cellule N000_E000, salle creusée dans une masse de roche à 300 m) ; 10 joueurs au plus ; succès : Gardien des Échos (170) vaincu ; échec : 30 min ; retour devant la porte E 15 s après l'issue |
 
 **Cartes instanciées (règle `regle_cartes_instanciees`).** Un modèle (`world/instances/instance_templates.json`, shard
 seul) porte la capacité, l'événement de succès (`kill:<archétype>`) et les conditions d'échec (`timer`,
@@ -5842,6 +5842,19 @@ le dépôt ; textures procédurales.
 sol, salle de 200 m, bassin, couloir, grand escalier, 3 passages ; `TestInterieursV1146` : salle des Échos générée,
 Gardien et 4 échos, aucun habitant, arrivée et sortie), `instance_directory_tests`, `door_passages_tests`,
 `world_cells_tests` ; `check_lod_silhouettes.py` ; contrôles du lore.
+
+### 16.73 Accès sans condition de nombre (v1.0.147)
+
+**Règle du propriétaire** (05/12/2026, test en jeu seul à la porte de l'est) : l'accès à une quête ou à un passage
+dépend (1) d'avoir la quête, (2) d'en remplir les conditions d'accès (quêtes préalables, objets possédés), mais
+**en aucun cas du nombre de joueurs**. La porte E de l'Oracle s'ouvre donc à un joueur seul qui a « L'Appel de
+l'Oracle » et « L'Épreuve des Échos » ; il entre dans l'exemplaire de son groupe (le sien s'il est seul).
+
+**Mise en œuvre** : `DoorPassages::ConditionsMet` ne regarde plus que les quêtes (le champ `min_group` de
+`passages.json` reste lu pour compatibilité mais n'est jamais bloquant) ; le générateur pose `min_group: 0` sur
+la porte E ; texte de la quête et dialogue de la prêtresse mis à jour.
+
+**Lore** : v1.0.146 → v1.0.147 ; note `lieu_oracle` ; 1 entrée au registre des décisions.
 
 ## 17. Questions ouvertes
 

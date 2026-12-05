@@ -173,7 +173,8 @@ namespace engine::server
 		const uint64_t nowMs = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
 			std::chrono::steady_clock::now().time_since_epoch()).count());
 		const bool alive = client.stats.currentHealth > 0u && (client.stateFlags & kEntityStateDead) == 0u;
-		// Conditions : quêtes acceptées, prêtes à rendre ou terminées ; taille du groupe.
+		// Conditions : quêtes acceptées, prêtes à rendre ou terminées. La taille du groupe ne
+		// bloque jamais un passage (règle du propriétaire, 05/12/2026).
 		auto questSatisfied = [&client](std::string_view questId) {
 			for (const QuestState& q : client.questStates)
 			{
@@ -184,12 +185,9 @@ namespace engine::server
 			}
 			return false;
 		};
-		// v1.0.146 — membres partis vers le shard d'instances comptés avec le groupe.
-		uint32_t groupSize = 1u;
-		(void)InstanceGroupOf(client, groupSize);
 		const DoorPassageResult result = m_doorPassages.Update(client.doorPassageTravel, ClientCellMap(client),
 			client.positionMetersX, client.positionMetersZ, alive, nowMs,
-			[&](const DoorPassage& p) { return DoorPassages::ConditionsMet(p, questSatisfied, groupSize); });
+			[&](const DoorPassage& p) { return DoorPassages::ConditionsMet(p, questSatisfied); });
 		if (result.outcome == DoorPassageOutcome::None || result.passage == nullptr)
 		{
 			return;
@@ -197,7 +195,7 @@ namespace engine::server
 		const DoorPassage& p = *result.passage;
 		if (result.outcome == DoorPassageOutcome::Denied)
 		{
-			LOG_INFO(Net, "[ServerApp] Passage '{}' refuse (client_id={}, groupe={})", p.id, client.clientId, groupSize);
+			LOG_INFO(Net, "[ServerApp] Passage '{}' refuse (client_id={})", p.id, client.clientId);
 			if (!p.deniedMessage.empty())
 				SendChatSystemNotice(client, p.deniedMessage);
 			return;

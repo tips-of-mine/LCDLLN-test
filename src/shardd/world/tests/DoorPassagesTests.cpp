@@ -55,14 +55,14 @@ int main()
 	// Conditions.
 	std::set<std::string> quests;
 	auto has = [&](std::string_view q) { return quests.count(std::string(q)) != 0; };
-	Check(so && !DoorPassages::ConditionsMet(*so, has, 1), "SO : refus sans la quete");
+	Check(so && !DoorPassages::ConditionsMet(*so, has), "SO : refus sans la quete");
 	quests.insert("oracle_appel");
-	Check(so && DoorPassages::ConditionsMet(*so, has, 1), "SO : passe avec la quete, seul");
+	Check(so && DoorPassages::ConditionsMet(*so, has), "SO : passe avec la quete, seul");
+	Check(e && !DoorPassages::ConditionsMet(*e, has), "E : refus sans la seconde quete");
 	quests.insert("oracle_echos");
-	Check(e && !DoorPassages::ConditionsMet(*e, has, 2), "E : refus a deux");
-	Check(e && DoorPassages::ConditionsMet(*e, has, 3), "E : passe a trois");
+	Check(e && DoorPassages::ConditionsMet(*e, has), "E : passe seul avec les deux quetes (min_group ignore)");
 	const DoorPassage* out = net.Find(CellMap::Royaumes, "oracle_so_sortie");
-	Check(out && DoorPassages::ConditionsMet(*out, nullptr, 0), "sortie sans condition");
+	Check(out && DoorPassages::ConditionsMet(*out, nullptr), "sortie sans condition");
 
 	// Déroulé : connexion (désarmé), réarmement, refus signalé une fois, passage.
 	bool allow = false;

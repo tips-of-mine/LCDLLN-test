@@ -5287,9 +5287,9 @@ namespace
 			"oracle v1.0.146 : porte SO -> haut du couloir (niveau des portes), quete L'Appel de l'Oracle");
 		Check(soOut && soOut->requiredQuests.empty() && std::fabs(w->HeightAt(soOut->destination) - doorY) < 0.6
 			&& dist(soOut->destination) > dist(soOut->position), "oracle v1.0.146 : sortie du couloir vers le palier SO");
-		Check(eIn && eIn->requiredQuests.size() == 2 && eIn->minGroup == 3 && eIn->toInstance == "salle_echos"
+		Check(eIn && eIn->requiredQuests.size() == 2 && eIn->minGroup == 0 && eIn->toInstance == "salle_echos"
 			&& std::fabs(w->HeightAt(eIn->destination) - doorY) < 0.6,
-			"oracle v1.0.146 : porte E -> exemplaire de la salle des Echos (quete, groupe de 3, retour au palier)");
+			"oracle : porte E -> exemplaire de la salle des Echos (quetes seules, aucune taille de groupe, retour au palier)");
 		// PNJ de quête, raid, ambiances.
 		int npcs = 0, raid = 0;
 		for (const InteractableDef& d : w->interactables)

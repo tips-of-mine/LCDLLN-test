@@ -133,7 +133,7 @@
   },
   "oracle_echos": {
     "title": "L'Épreuve des Échos",
-    "description": "Derrière la porte de l'est, la salle des Échos garde ce que l'Oracle tait. Réunissez un groupe d'au moins trois compagnons et abattez le Gardien des Échos.",
+    "description": "Derrière la porte de l'est, la salle des Échos garde ce que l'Oracle tait. Entrez par la porte de l'est, seul ou avec vos compagnons, et abattez le Gardien des Échos.",
     "completion": "Les échos se sont tus. Reviens quand la lune aura tourné.",
     "steps": ["Gardien des Échos abattu : {current}/{required}"]
   }

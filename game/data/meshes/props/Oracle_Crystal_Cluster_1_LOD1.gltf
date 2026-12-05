@@ -21,7 +21,7 @@
  "materials": [
   {
    "doubleSided": true,
-   "name": "MI_Decor_Crystal_Blue",
+   "name": "MI_Decor_Crystal_Tip",
    "normalTexture": {
     "index": 0
    },
@@ -31,21 +31,6 @@
     },
     "metallicRoughnessTexture": {
      "index": 2
-    }
-   }
-  },
-  {
-   "doubleSided": true,
-   "name": "MI_Decor_Crystal_Tip",
-   "normalTexture": {
-    "index": 3
-   },
-   "pbrMetallicRoughness": {
-    "baseColorTexture": {
-     "index": 4
-    },
-    "metallicRoughnessTexture": {
-     "index": 5
     }
    },
    "emissiveFactor": [
@@ -67,15 +52,6 @@
      },
      "indices": 3,
      "material": 0
-    },
-    {
-     "attributes": {
-      "POSITION": 4,
-      "NORMAL": 5,
-      "TEXCOORD_0": 6
-     },
-     "indices": 7,
-     "material": 1
     }
    ]
   }
@@ -92,36 +68,9 @@
   {
    "sampler": 0,
    "source": 2
-  },
-  {
-   "sampler": 0,
-   "source": 3
-  },
-  {
-   "sampler": 0,
-   "source": 4
-  },
-  {
-   "sampler": 0,
-   "source": 5
   }
  ],
  "images": [
-  {
-   "mimeType": "image/png",
-   "name": "T_Decor_Crystal_Blue_Normal.png",
-   "uri": "T_Decor_Crystal_Blue_Normal.png"
-  },
-  {
-   "mimeType": "image/png",
-   "name": "T_Decor_Crystal_Blue_BaseColor.png",
-   "uri": "T_Decor_Crystal_Blue_BaseColor.png"
-  },
-  {
-   "mimeType": "image/png",
-   "name": "T_Decor_Crystal_Blue_ORM.png",
-   "uri": "T_Decor_Crystal_Blue_ORM.png"
-  },
   {
    "mimeType": "image/png",
    "name": "T_Decor_Crystal_Tip_Normal.png",
@@ -142,10 +91,10 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 140,
+   "count": 245,
    "max": [
     1.6055107116699219,
-    3.4905576705932617,
+    4.847996711730957,
     1.20508873462677
    ],
    "min": [
@@ -158,103 +107,45 @@
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 140,
+   "count": 245,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 140,
+   "count": 245,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 210,
-   "type": "SCALAR"
-  },
-  {
-   "bufferView": 4,
-   "componentType": 5126,
-   "count": 105,
-   "max": [
-    1.6055107116699219,
-    4.847996711730957,
-    1.20508873462677
-   ],
-   "min": [
-    -1.6934306621551514,
-    1.6559057235717773,
-    -1.6974940299987793
-   ],
-   "type": "VEC3"
-  },
-  {
-   "bufferView": 5,
-   "componentType": 5126,
-   "count": 105,
-   "type": "VEC3"
-  },
-  {
-   "bufferView": 6,
-   "componentType": 5126,
-   "count": 105,
-   "type": "VEC2"
-  },
-  {
-   "bufferView": 7,
-   "componentType": 5123,
-   "count": 105,
+   "count": 315,
    "type": "SCALAR"
   }
  ],
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 1680,
+   "byteLength": 2940,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1680,
-   "byteOffset": 1680,
+   "byteLength": 2940,
+   "byteOffset": 2940,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1120,
-   "byteOffset": 3360,
+   "byteLength": 1960,
+   "byteOffset": 5880,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 420,
-   "byteOffset": 4480,
-   "target": 34963
-  },
-  {
-   "buffer": 0,
-   "byteLength": 1260,
-   "byteOffset": 4900,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteLength": 1260,
-   "byteOffset": 6160,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteLength": 840,
-   "byteOffset": 7420,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteLength": 210,
-   "byteOffset": 8260,
+   "byteLength": 630,
+   "byteOffset": 7840,
    "target": 34963
   }
  ],

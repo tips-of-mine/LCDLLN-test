@@ -4216,10 +4216,12 @@ def p_oracle_crystal_cluster(spec, lod):
     prismes rayonnants depuis la base, pointes lumineuses (Crystal_Tip, émissif doux).
     04/12/2026 (retour du propriétaire, capture en jeu) : la pointe lumineuse EST la
     pyramide du sommet de chaque prisme. Avant, un bloc Crystal_Glow était posé sur la
-    pointe (sa base sur le sommet) : cubes blancs qui semblaient flotter."""
+    pointe (sa base sur le sommet) : cubes blancs qui semblaient flotter.
+    05/12/2026 : chaque cristal entier (fût et pointe) dans un seul matériau bleu clair
+    (Crystal_Tip) ; le fût en Crystal_Blue, plus sombre, tranchait avec la pointe."""
     m = M()
     rng = random.Random(spec["seed"])
-    c, g = m.p("Crystal_Blue"), m.p("Crystal_Tip")
+    c = g = m.p("Crystal_Tip")
     n = {0: 11, 1: 7, 2: 4}[lod]
     for k in range(n):
         a = 2 * math.pi * k / n + rng.uniform(-0.2, 0.2)

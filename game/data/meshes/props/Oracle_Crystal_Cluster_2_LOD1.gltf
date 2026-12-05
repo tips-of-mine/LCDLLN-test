@@ -37,7 +37,12 @@
     0.12,
     0.12,
     0.12
-   ]
+   ],
+   "extensions": {
+    "KHR_materials_transmission": {
+     "transmissionFactor": 0.55
+    }
+   }
   }
  ],
  "meshes": [
@@ -160,5 +165,8 @@
    "byteLength": 8472,
    "uri": "Oracle_Crystal_Cluster_2_LOD1.bin"
   }
+ ],
+ "extensionsUsed": [
+  "KHR_materials_transmission"
  ]
 }

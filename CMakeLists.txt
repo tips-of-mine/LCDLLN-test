@@ -462,6 +462,7 @@ add_library(engine_core
   src/client/render/UnderwaterPass.cpp
   src/client/render/WaterMeshGpu.cpp
   src/client/render/WaterPass.cpp
+  src/client/render/TransmissivePass.cpp
   src/client/render/DayNightCycle.cpp
   src/client/render/SkyPass.cpp
   src/client/render/WeatherSystem.cpp

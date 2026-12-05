@@ -1818,7 +1818,9 @@ namespace engine
 									// SceneColor en SHADER_READ et PostWater en COLOR_ATTACHMENT avant le
 									// lambda. On bascule manuellement en layouts transfer pour la copie,
 									// puis on restaure pour que (2) trouve les bons layouts.
-									if (m_waterPass.IsValid() && m_waterMeshGpu.IsValid())
+									// 05/12/2026 — la passe porte aussi les décors transmissifs : elle est
+									// enregistrée dès que l'un des deux dessins est possible.
+									if ((m_waterPass.IsValid() && m_waterMeshGpu.IsValid()) || m_transmissivePass.IsValid())
 									{
 										m_frameGraph.addPass("Water",
 											[this](engine::render::PassBuilder& b) {
@@ -2327,6 +2329,20 @@ namespace engine
 				{
 					LOG_WARN(Render, "[Boot] WaterPass::Init failed — Water_Passthrough fallback");
 				}
+			}
+			// 05/12/2026 — décors transmissifs (cristaux…) : même cible que l'eau. Sans cette
+			// passe, les matériaux transmissifs restent opaques dans le GBuffer.
+			if (m_pipeline)
+			{
+				std::vector<uint32_t> tVert = loadSpirv("shaders/transmissive.vert.spv");
+				std::vector<uint32_t> tFrag = loadSpirv("shaders/transmissive.frag.spv");
+				if (!tVert.empty() && !tFrag.empty()
+					&& m_transmissivePass.Init(m_vkDeviceContext.GetDevice(), VK_FORMAT_R16G16B16A16_SFLOAT,
+						tVert.data(), tVert.size(), tFrag.data(), tFrag.size(),
+						m_pipeline->GetMaterialDescriptorCache().GetLayout(), 2u))
+					LOG_INFO(Render, "[Boot] TransmissivePass init OK");
+				else
+					LOG_WARN(Render, "[Boot] TransmissivePass indisponible : décors transmissifs rendus opaques");
 			}
 			else
 			{
@@ -3709,7 +3725,9 @@ namespace engine
 		bool editorWaterDirty = false; // seule la scène sert ici
 		if (!(m_worldEditorExe && TryGetEditorWaterScene(scene, editorWaterDirty)) && m_clientWaterScene)
 			scene = m_clientWaterScene.get();
-		if (!scene || !m_waterMeshGpu.IsValid()) return;
+		// 05/12/2026 — la passe porte aussi les décors transmissifs : la copie de la scène est
+		// faite même sans eau à dessiner, l'eau seulement si elle est prête.
+		const bool drawWater = scene != nullptr && m_waterMeshGpu.IsValid() && m_waterPass.IsValid();
 
 		VkImage src = reg.getImage(m_fgSceneColorHDRId);
 		VkImage dst = reg.getImage(m_fgSceneColorHDRPostWaterId);
@@ -3781,9 +3799,33 @@ namespace engine
 			m_waterPass.SetSkyboxCube(m_pipeline->GetSpecularPrefilterPass().GetImageView(),
 				m_pipeline->GetSpecularPrefilterPass().GetSampler());
 		const uint32_t frameIdx = m_currentFrame % 2;
-		m_waterPass.Record(m_vkDeviceContext.GetDevice(), cmd, reg, m_vkSwapchain.GetExtent(),
-			m_fgSceneColorHDRId, m_fgDepthId, m_fgSceneColorHDRPostWaterId,
-			m_waterMeshGpu, base, *scene, frameIdx);
+		if (drawWater)
+			m_waterPass.Record(m_vkDeviceContext.GetDevice(), cmd, reg, m_vkSwapchain.GetExtent(),
+				m_fgSceneColorHDRId, m_fgDepthId, m_fgSceneColorHDRPostWaterId,
+				m_waterMeshGpu, base, *scene, frameIdx);
+
+		// (3) 05/12/2026 — décors transmissifs (cristaux…) par-dessus : ils voient la scène
+		//     éclairée (SceneColor_HDR) déformée, et sont cachés par la scène opaque (profondeur).
+		if (m_transmissivePass.IsValid() && !m_transmissiveBatches.empty() && m_transmissiveInstBuffer != VK_NULL_HANDLE)
+		{
+			engine::render::TransmissivePushConstants tp{};
+			std::memcpy(tp.viewProj, rs.viewProjMatrix.m, sizeof(tp.viewProj));
+			tp.cameraPos[0] = rs.camera.position.x;
+			tp.cameraPos[1] = rs.camera.position.y;
+			tp.cameraPos[2] = rs.camera.position.z;
+			tp.cameraPos[3] = static_cast<float>(m_cfg.GetDouble("render.transmissive.distortion", 0.035));
+			tp.sunDir[0] = m_transSunDir[0];
+			tp.sunDir[1] = m_transSunDir[1];
+			tp.sunDir[2] = m_transSunDir[2];
+			tp.sunDir[3] = m_transAmbient;
+			tp.sunColor[0] = m_transSunColor[0];
+			tp.sunColor[1] = m_transSunColor[1];
+			tp.sunColor[2] = m_transSunColor[2];
+			m_transmissivePass.Record(m_vkDeviceContext.GetDevice(), cmd, reg, m_vkSwapchain.GetExtent(),
+				m_fgSceneColorHDRId, m_fgDepthId, m_fgSceneColorHDRPostWaterId, tp,
+				m_transmissiveBatches.data(), static_cast<uint32_t>(m_transmissiveBatches.size()),
+				m_transmissiveInstBuffer, frameIdx);
+		}
 	}
 	// Ancien corps de lambda du constructeur — voir la documentation dans Engine.h.
 	void Engine::RecordLightingFramePass(VkCommandBuffer cmd, engine::render::Registry& reg)
@@ -4023,6 +4065,13 @@ namespace engine
 			pointLightUbo.lights[i].colorIntensity[3] = pl.intensity * intensityScale;
 		}
 
+		// 05/12/2026 — soleil et ambiance retenus pour l'éclairage simple des décors transmissifs.
+		for (int i = 0; i < 3; ++i)
+		{
+			m_transSunDir[i] = lp.lightDir[i];
+			m_transSunColor[i] = lp.lightColor[i];
+		}
+		m_transAmbient = 0.2126f * lp.ambientColor[0] + 0.7152f * lp.ambientColor[1] + 0.0722f * lp.ambientColor[2];
 		const uint32_t frameIdx = m_currentFrame % 2;
 		m_pipeline->GetLightingPass().Record(
 			m_vkDeviceContext.GetDevice(), cmd, reg,

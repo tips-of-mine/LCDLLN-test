@@ -149,7 +149,19 @@ namespace engine
 						mat.flags = engine::render::MaterialFlags::Emissive;
 						mat.emissive = rep->emissive;
 					}
+					// 05/12/2026 — matériau transmissif (KHR_materials_transmission) : dessiné par
+					// TransmissivePass au lieu du GBuffer, seulement si la passe est prête (sinon
+					// il reste opaque, comme avant).
+					const bool transmissive = rep->transmission > 0.0f && !rep->alphaCutout && m_transmissivePass.IsValid();
+					if (transmissive)
+					{
+						mat.flags = static_cast<engine::render::MaterialFlags>(
+							static_cast<uint32_t>(mat.flags) | static_cast<uint32_t>(engine::render::MaterialFlags::Transmissive));
+						mat.transmission = rep->transmission;
+					}
 					idx = materialCache.CreateMaterial(m_vkDeviceContext.GetDevice(), mat);
+					if (transmissive && idx != materialCache.GetDefaultMaterialIndex())
+						m_transmissiveMaterials.insert(idx);
 				}
 			}
 			else if (engine::world::scatter::UsesKitTextures(matName))
@@ -485,6 +497,9 @@ namespace engine
 		m_scatterMeshes.clear();
 		m_scatterField.Clear();
 		m_scatterMatCache.clear();
+		m_transmissiveMaterials.clear();
+		m_transmissiveBatches.clear();
+		m_transmissiveInstBuffer = VK_NULL_HANDLE;
 	}
 
 	void Engine::GatherScatterLayers(std::vector<ScatterLayer>& out) const
@@ -666,57 +681,85 @@ namespace engine
 		m_perfScatter.total = itemTotal;
 		m_perfScatter.visible = visibleTotal;
 		m_perfScatter.parts = refs.size();
-		if (refs.empty()) return;
-		std::sort(refs.begin(), refs.end(), [](const DrawRef& a, const DrawRef& b) {
+		// 05/12/2026 — matériaux transmissifs : retirés du GBuffer, dessinés plus tard par
+		// TransmissivePass (passe Water) avec le même tampon d'instances (après les opaques).
+		static thread_local std::vector<DrawRef> transRefs;
+		transRefs.clear();
+		m_transmissiveBatches.clear();
+		m_transmissiveInstBuffer = VK_NULL_HANDLE;
+		if (!m_transmissiveMaterials.empty())
+		{
+			const auto mid = std::stable_partition(refs.begin(), refs.end(), [this](const DrawRef& r) {
+				return m_transmissiveMaterials.count(r.material) == 0u;
+			});
+			transRefs.assign(mid, refs.end());
+			refs.erase(mid, refs.end());
+		}
+		if (refs.empty() && transRefs.empty()) return;
+		const auto byBatchKey = [](const DrawRef& a, const DrawRef& b) {
 			if (a.mesh != b.mesh) return a.mesh < b.mesh;
 			if (a.material != b.material) return a.material < b.material;
 			if (a.fadeQ != b.fadeQ) return a.fadeQ < b.fadeQ;
 			if (a.layer != b.layer) return a.layer < b.layer;
 			return a.item < b.item;
-		});
+		};
+		std::sort(refs.begin(), refs.end(), byBatchKey);
+		std::sort(transRefs.begin(), transRefs.end(), byBatchKey);
 
 		const uint32_t slot = m_currentFrame % kScatterFrameSlots;
-		const uint32_t needed = static_cast<uint32_t>(refs.size());
+		const uint32_t opaqueCount = static_cast<uint32_t>(refs.size());
+		const uint32_t needed = opaqueCount + static_cast<uint32_t>(transRefs.size());
 		if (!EnsureScatterInstanceBuffer(slot, needed) || m_scatterInstMapped[slot] == nullptr) return;
 		auto* dst = static_cast<uint8_t*>(m_scatterInstMapped[slot]);
 
+		// Écrit les matrices de \p list à partir de l'instance \p base et en fait des lots.
+		const auto buildBatches = [&](const std::vector<DrawRef>& list, uint32_t base,
+			std::vector<engine::render::InstanceBatch>& out) {
+			const uint32_t count = static_cast<uint32_t>(list.size());
+			for (uint32_t i = 0; i < count;)
+			{
+				uint32_t j = i;
+				while (j < count && list[j].mesh == list[i].mesh && list[j].material == list[i].material && list[j].fadeQ == list[i].fadeQ)
+				{
+					// Matrice du champ + décalage de la cellule (translation en m12/m14).
+					const ScatterLayer& layer = layers[list[j].layer];
+					float model[16];
+					std::memcpy(model, layer.field->Item(list[j].item).model.m, sizeof(model));
+					model[12] += layer.offsetX;
+					model[14] += layer.offsetZ;
+					std::memcpy(dst + static_cast<size_t>(base + j) * engine::render::kInstanceMatrixSizeBytes,
+						model, engine::render::kInstanceMatrixSizeBytes);
+					++j;
+				}
+				engine::render::InstanceBatch b;
+				b.mesh = list[i].mesh;
+				b.materialIndex = list[i].material;
+				b.materialDescriptorSet = materialCache.GetDescriptorSet();
+				b.instanceCount = j - i;
+				b.instanceBufferOffset = (base + i) * engine::render::kInstanceMatrixSizeBytes;
+				b.fade = list[i].fadeQ >= 16u ? 1.0f : static_cast<float>(list[i].fadeQ) / 15.0f;
+				out.push_back(b);
+				i = j;
+			}
+		};
+
 		static thread_local std::vector<engine::render::InstanceBatch> batches;
 		batches.clear();
-		for (uint32_t i = 0; i < needed;)
-		{
-			uint32_t j = i;
-			while (j < needed && refs[j].mesh == refs[i].mesh && refs[j].material == refs[i].material && refs[j].fadeQ == refs[i].fadeQ)
-			{
-				// Matrice du champ + décalage de la cellule (translation en m12/m14).
-				const ScatterLayer& layer = layers[refs[j].layer];
-				float model[16];
-				std::memcpy(model, layer.field->Item(refs[j].item).model.m, sizeof(model));
-				model[12] += layer.offsetX;
-				model[14] += layer.offsetZ;
-				std::memcpy(dst + static_cast<size_t>(j) * engine::render::kInstanceMatrixSizeBytes,
-					model, engine::render::kInstanceMatrixSizeBytes);
-				++j;
-			}
-			engine::render::InstanceBatch b;
-			b.mesh = refs[i].mesh;
-			b.materialIndex = refs[i].material;
-			b.materialDescriptorSet = materialCache.GetDescriptorSet();
-			b.instanceCount = j - i;
-			b.instanceBufferOffset = i * engine::render::kInstanceMatrixSizeBytes;
-			b.fade = refs[i].fadeQ >= 16u ? 1.0f : static_cast<float>(refs[i].fadeQ) / 15.0f;
-			batches.push_back(b);
-			i = j;
-		}
+		buildBatches(refs, 0u, batches);
+		buildBatches(transRefs, opaqueCount, m_transmissiveBatches);
+		if (!m_transmissiveBatches.empty())
+			m_transmissiveInstBuffer = m_scatterInstBuf[slot];
 		m_perfScatter.batches = batches.size();
-		geom.RecordInstanced(m_vkDeviceContext.GetDevice(), cmd, reg, m_vkSwapchain.GetExtent(),
-			m_fgGBufferAId, m_fgGBufferBId, m_fgGBufferCId, m_fgGBufferVelocityId, m_fgDepthId,
-			rs.prevViewProjMatrix.m, rs.viewProjMatrix.m,
-			batches.data(), static_cast<uint32_t>(batches.size()), m_scatterInstBuf[slot],
-			/*loadExistingGbuffer*/ true);
+		if (!batches.empty())
+			geom.RecordInstanced(m_vkDeviceContext.GetDevice(), cmd, reg, m_vkSwapchain.GetExtent(),
+				m_fgGBufferAId, m_fgGBufferBId, m_fgGBufferCId, m_fgGBufferVelocityId, m_fgDepthId,
+				rs.prevViewProjMatrix.m, rs.viewProjMatrix.m,
+				batches.data(), static_cast<uint32_t>(batches.size()), m_scatterInstBuf[slot],
+				/*loadExistingGbuffer*/ true);
 
 		if ((m_currentFrame % 120) == 0)
-			LOG_DEBUG(Render, "[Scatter] visibles={} draws={} lots={} (total={}, champs={})",
-				visibleTotal, needed, batches.size(), itemTotal, layers.size());
+			LOG_DEBUG(Render, "[Scatter] visibles={} draws={} lots={} transmissifs={} (total={}, champs={})",
+				visibleTotal, needed, batches.size(), m_transmissiveBatches.size(), itemTotal, layers.size());
 	}
 }
 

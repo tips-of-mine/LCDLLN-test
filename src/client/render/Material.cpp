@@ -449,6 +449,7 @@ namespace engine::render
 		gpuData.tiling[0] = mat.tiling[0];
 		gpuData.tiling[1] = mat.tiling[1];
 		gpuData.padding[0] = mat.emissive; // v1.0.141 — lu seulement avec le bit Emissive
+		gpuData.padding[1] = mat.transmission; // 05/12/2026 — lu seulement avec le bit Transmissive
 
 		const uint32_t materialIndex = static_cast<uint32_t>(m_materials.size());
 		m_materials.push_back(gpuData);

@@ -130,6 +130,9 @@ std::optional<StaticMeshCpuData> StaticMeshLoader::LoadCpuOnlyForTests(const std
                 if (prim->material->has_emissive_strength)
                     em *= prim->material->emissive_strength.emissive_strength;
                 sub.emissive = std::clamp(em, 0.0f, 1.0f);
+                // 05/12/2026 — matériau transmissif (on voit à travers, déformé).
+                if (prim->material->has_transmission)
+                    sub.transmission = std::clamp(prim->material->transmission.transmission_factor, 0.0f, 1.0f);
             }
             out.submeshes.push_back(std::move(sub));
             meshLoaded = true;

@@ -43,6 +43,9 @@ struct StaticSubMesh
     /// glTF (× KHR_materials_emissive_strength si présent), 0 = matériau non émissif
     /// (cristaux et brume de l'Oracle, atelier décors).
     float       emissive = 0.0f;
+    /// 05/12/2026 — part transmise [0, 1] (KHR_materials_transmission, transmissionFactor) :
+    /// 0 = opaque ; > 0 = matériau translucide dessiné par TransmissivePass.
+    float       transmission = 0.0f;
 };
 
 /// Données CPU d'un mesh statique : sommets + indices triangulaires + sous-maillages.

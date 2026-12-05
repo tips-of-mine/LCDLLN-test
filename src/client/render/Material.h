@@ -28,6 +28,10 @@ namespace engine::render
 		/// Lore v1.0.141 — émissif : gbuffer_geometry.frag écrit GBufferC.a = 1 − émission
 		/// (MaterialGpuData.padding[0], [0, 1]) ; lighting.frag ajoute albedo × émission × 6.
 		Emissive = 1u << 3,
+		/// 05/12/2026 — transmissif (glTF KHR_materials_transmission) : le matériau n'est
+		/// pas écrit dans le GBuffer mais dessiné par TransmissivePass (on voit à travers,
+		/// déformé et teinté) ; transmission dans MaterialGpuData.padding[1], [0, 1].
+		Transmissive = 1u << 4,
 	};
 
 	/// Per-material texture handles + tiling parameters.
@@ -47,6 +51,7 @@ namespace engine::render
 		float         tiling[2] = { 1.0f, 1.0f }; ///< UV tiling scale (s, t).
 		MaterialFlags flags     = MaterialFlags::None;
 		float         emissive  = 0.0f; ///< v1.0.141 — intensité d'émission [0, 1] (avec le bit Emissive)
+		float         transmission = 0.0f; ///< 05/12/2026 — part transmise [0, 1] (avec le bit Transmissive)
 	};
 
 	/// GPU-side material payload used by the bindless geometry shader path.
@@ -57,7 +62,7 @@ namespace engine::render
 		uint32_t ormIndex = 2;
 		uint32_t flags = 0;
 		float tiling[2] = { 1.0f, 1.0f };
-		float padding[2] = { 0.0f, 0.0f }; ///< [0] = émission (bit Emissive, v1.0.141), [1] libre
+		float padding[2] = { 0.0f, 0.0f }; ///< [0] = émission (bit Emissive, v1.0.141), [1] = transmission (bit Transmissive)
 	};
 
 	/// Manages a global bindless texture array and a material buffer storing texture indices.

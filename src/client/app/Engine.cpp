@@ -986,6 +986,7 @@ namespace engine
 			// (les ressources sont indépendantes mais l'ordre symétrique d'Init est plus
 			// lisible côté boot ↔ shutdown).
 			m_waterPass.Destroy(m_vkDeviceContext.GetDevice());
+			m_transmissivePass.Destroy(m_vkDeviceContext.GetDevice());
 			// Textures muettes WaterPass (normalMap + skybox cube).
 			{
 				VkDevice dev = m_vkDeviceContext.GetDevice();
@@ -1391,6 +1392,7 @@ namespace engine
 				// VkImageView source : un resize détruit toutes les vues FG → cache
 				// stale. Invalidation au même endroit que terrain/pipeline.
 				m_waterPass.InvalidateFramebufferCache(m_vkDeviceContext.GetDevice());
+				m_transmissivePass.InvalidateFramebufferCache(m_vkDeviceContext.GetDevice());
 				// Audit 2026-06-10 (Lot B2) — UnderwaterPass cache désormais son
 				// framebuffer (pattern WaterPass) ; pas membre de DeferredPipeline,
 				// donc invalidation ici comme m_waterPass.

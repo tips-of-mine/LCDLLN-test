@@ -130,6 +130,13 @@ EMISSIVE = {
     "Mist_Frozen": 0.35,
 }
 
+# 05/12/2026 — matériaux transmissifs (KHR_materials_transmission) : le moteur les dessine
+# par TransmissivePass (on voit à travers, déformé et teinté). Valeur = part transmise :
+# 0,55 = translucide (choix du propriétaire pour les cristaux de l'Oracle).
+TRANSMISSION = {
+    "Crystal_Tip": 0.55,
+}
+
 
 def _img(name, non_color):
     path = os.path.join(PROPS, name)
@@ -1054,6 +1061,11 @@ def export(ob, path, alpha_mats):
         if tex in EMISSIVE:
             k = EMISSIVE[tex]
             m["emissiveFactor"] = [k, k, k]
+        if tex in TRANSMISSION:
+            m.setdefault("extensions", {})["KHR_materials_transmission"] = {"transmissionFactor": TRANSMISSION[tex]}
+            used = g.setdefault("extensionsUsed", [])
+            if "KHR_materials_transmission" not in used:
+                used.append("KHR_materials_transmission")
     for im in g.get("images", []):
         if "uri" in im:
             im["uri"] = os.path.basename(im["uri"].replace("\\", "/"))

@@ -90,6 +90,7 @@
 #include "src/client/render/UnderwaterPass.h"
 #include "src/client/render/WaterMeshGpu.h"
 #include "src/client/render/WaterPass.h"
+#include "src/client/render/TransmissivePass.h"
 #include "src/client/render/DayNightCycle.h"
 #include "src/client/render/SkyPass.h"
 #include "src/client/render/gi/DdgiVolume.h"
@@ -801,6 +802,17 @@ namespace engine
 		///       Water_Passthrough (vkCmdCopyImage SceneColor_HDR → PostWater) prend
 		///       le relais — le rendu reste fonctionnel, juste sans réflexion.
 		engine::render::WaterPass    m_waterPass;
+		/// 05/12/2026 — décors transmissifs (cristaux…) : dessinés dans la passe Water, après
+		/// l'eau, à partir des lots préparés par RecordScatterGeometry (même frame).
+		engine::render::TransmissivePass m_transmissivePass;
+		std::unordered_set<uint32_t> m_transmissiveMaterials;            ///< indices de matériaux transmissifs
+		std::vector<engine::render::InstanceBatch> m_transmissiveBatches; ///< lots de la frame en cours
+		VkBuffer m_transmissiveInstBuffer = VK_NULL_HANDLE;               ///< tampon d'instances de ces lots
+		/// Soleil et ambiance de la dernière passe d'éclairage (pour l'éclairage simple des
+		/// décors transmissifs) : xyz = direction vers le soleil / radiance, ambiance en luminance.
+		float m_transSunDir[3] = { 0.0f, 1.0f, 0.0f };
+		float m_transSunColor[3] = { 1.0f, 1.0f, 1.0f };
+		float m_transAmbient = 0.2f;
 		/// Buffer GPU des meshes d'eau (lakes + rivers). Reconstruit à la demande
 		/// lorsque la WaterScene devient dirty (mode éditeur ou client).
 		engine::render::WaterMeshGpu m_waterMeshGpu;

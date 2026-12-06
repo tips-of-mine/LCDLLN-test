@@ -1329,10 +1329,17 @@ namespace engine::server
 			LOG_INFO(Net, "[ServerApp] Entree en monde sur la carte '{}' (client_id={}, zone_id={})",
 				engine::world::cells::WorldIdOf(ClientCellMap(acceptedClient)), acceptedClient.clientId, acceptedClient.zoneId);
 		}
-		if (relocatedAtLogin || otherMapAtLogin)
+		// v1.0.147 — arrivée par transfert de shard (retour d'un exemplaire) : le client
+		// garde la position de l'ancien shard (salle des Échos, 300 m d'altitude) puisqu'il
+		// n'a pas relu characters.spawn_* ; seul le XZ était recalé par la correction de
+		// mouvement, d'où la chute depuis le ciel devant la porte. Monde en cellules hors
+		// exemplaire : la position officielle est toujours imposée à l'entrée en monde
+		// (sans effet visible à une connexion normale : même position que le client).
+		const bool imposeAtLogin = m_cellWorld && acceptedClient.instanceId == 0;
+		if (relocatedAtLogin || otherMapAtLogin || imposeAtLogin)
 		{
 			// Mouvement client-autoritaire : sans ce message, le client garderait sa
-			// position (hors monde) et l'imposerait au premier Input.
+			// position (hors monde ou celle du shard précédent) et l'imposerait au premier Input.
 			m_antiCheat.Reset(acceptedClient.persistenceCharacterKey);
 			SendForcePosition(acceptedClient, kForcePositionReasonTeleport);
 		}

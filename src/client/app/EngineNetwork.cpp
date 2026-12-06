@@ -621,8 +621,10 @@ namespace engine
 			m_weatherUi.OnUpdateNotification(*parsed);
 			// Signal autoritaire unique -> pilote le visuel (particules + nuages).
 			// (Branchement absent jusqu'ici : la météo serveur n'affectait pas le rendu.)
-			m_weatherSystem.SetWeather(
-				engine::render::MapServerKindToWeatherState(parsed->kind));
+			// v1.0.149 — sur la Lune, ciel toujours dégagé : l'annonce est gardée pour le retour.
+			m_lastServerWeather = static_cast<uint8_t>(engine::render::MapServerKindToWeatherState(parsed->kind));
+			m_weatherSystem.SetWeather(IsLunarMapActive() ? engine::render::WeatherState::Clear
+				: engine::render::MapServerKindToWeatherState(parsed->kind));
 			return;
 		}
 		// CMANGOS.31 (Phase 5.31 step 3+4) — Dispatch des reponses

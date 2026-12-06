@@ -120,13 +120,18 @@ namespace engine::server
 				LOG_WARN(Net, "[GmCommand] ADM.1 annuaire des lieux : {} ({} départ(s) seulement)", error, app.m_gmPlaces.Size());
 			else
 				LOG_INFO(Net, "[GmCommand] ADM.1 annuaire des lieux chargé ({} lieux)", app.m_gmPlaces.Size());
-			// Seconde carte : les lieux des Enfers s'ajoutent (téléport inter-carte).
+			// Autres cartes : les lieux des Enfers et, depuis la v1.0.149, de la Lune s'ajoutent
+			// (téléport inter-carte). Les Intérieurs (exemplaires par groupe) n'en ont pas.
 			if (app.m_cellWorld)
 			{
-				std::string enfersError;
-				const std::string enfers(engine::world::cells::WorldIdOf(engine::world::cells::CellMap::Enfers));
-				if (!app.m_gmPlaces.AppendFromContent(app.m_config, enfers, enfersError))
-					LOG_WARN(Net, "[GmCommand] ADM.1 lieux des Enfers : {}", enfersError);
+				for (const engine::world::cells::CellMap other : { engine::world::cells::CellMap::Enfers,
+						engine::world::cells::CellMap::Lune })
+				{
+					std::string otherError;
+					const std::string world(engine::world::cells::WorldIdOf(other));
+					if (!app.m_gmPlaces.AppendFromContent(app.m_config, world, otherError))
+						LOG_WARN(Net, "[GmCommand] ADM.1 lieux de la carte '{}' : {}", world, otherError);
+				}
 			}
 		}
 		return app.m_gmPlaces;

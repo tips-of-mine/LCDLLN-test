@@ -79,6 +79,11 @@ namespace tools::world_gen
 			case 'V': return { 190.0, 60.0, 240.0, 0 };  // volcanique
 			case '%': return { 42.5, 2.5, 0.0, 0 };      // marais
 			case '&': return { 42.0, 2.0, 0.0, 0 };      // marais + rivière
+			// v1.0.149 — Lune (codes propres à sa carte) : plaines de cratères, mers de poussière
+			// presque plates, hauts plateaux de la couronne (non générés : murs de bord).
+			case 'C': return { 170.0, 36.0, 0.0, 0 };    // champ de cratères
+			case 'D': return { 140.0, 10.0, 0.0, 0 };    // mer de poussière
+			case 'H': return { 420.0, 110.0, 420.0, 0 }; // hauts plateaux lunaires
 			default:  return { 60.0, 20.0, 0.0, 0 };
 			}
 		}
@@ -854,6 +859,74 @@ namespace tools::world_gen
 		return Clamp(lava, 0.0, 1.0);
 	}
 
+	double LunarCraterOffset(const WorldMaster& m, double x, double z)
+	{
+		if (!IsLunarMap(m)) return 0.0;
+		const uint64_t seed = m.seed;
+		// Distance aux villes et aux lieux du master : cratères effacés autour (plateaux,
+		// arche, palais praticables) ; cuvette de la cité autour d'une capitale.
+		double clear = 1e18;
+		double bowl = 0.0;
+		for (const PoiDef& p : m.pois)
+		{
+			const engine::world::cells::CellPoint c = engine::world::cells::CellCenter({ p.n, p.e });
+			const double px = c.x + (p.hasPosition ? p.positionXM : p.offsetX);
+			const double pz = c.z + (p.hasPosition ? p.positionZM : p.offsetZ);
+			clear = std::min(clear, std::hypot(x - px, z - pz) - 60.0);
+		}
+		for (const CityDef& c : m.cities)
+		{
+			const engine::world::cells::CellPoint cc = engine::world::cells::CellCenter({ c.n, c.e });
+			const double cx = cc.x + (c.hasPosition ? c.positionXM : 0.0);
+			const double cz = cc.z + (c.hasPosition ? c.positionZM : 0.0);
+			const double d = std::hypot(x - cx, z - cz);
+			clear = std::min(clear, d - 250.0);
+			if (c.kind == "capitale")
+			{
+				// Cuvette de la cité : fond abaissé de 22 m jusqu'à ≈ 650 m, rebord de ≈ 45 m
+				// centré à ≈ 820 m (pente ≈ 15° : les chemins le franchissent).
+				const double rim = 820.0 + 60.0 * Fbm(x, z, 900.0, 2, seed + 9301);
+				bowl += -22.0 * SmoothStep(rim - 80.0, rim - 260.0, d)
+					+ 45.0 * std::exp(-((d - rim) * (d - rim)) / (2.0 * 170.0 * 170.0));
+			}
+		}
+		// Trois échelles de cratères : treillis jittérisé, un cratère au plus par case du
+		// treillis (présence tirée au sort), profil en cuvette + bourrelet.
+		struct Scale { double cell, rMin, rMax, depthK, chance; uint64_t salt; };
+		static const Scale kScales[] = {
+			{ 1700.0, 250.0, 550.0, 0.12, 0.55, 9311 },
+			{ 520.0, 60.0, 160.0, 0.20, 0.50, 9312 },
+			{ 150.0, 12.0, 40.0, 0.24, 0.40, 9313 },
+		};
+		double h = 0.0;
+		for (const Scale& sc : kScales)
+		{
+			const int ci = static_cast<int>(std::floor(x / sc.cell)), cj = static_cast<int>(std::floor(z / sc.cell));
+			for (int dj = -1; dj <= 1; ++dj)
+				for (int di = -1; di <= 1; ++di)
+				{
+					const int i = ci + di, j = cj + dj;
+					const uint64_t hsh = Hash(seed, sc.salt, static_cast<uint64_t>(static_cast<int64_t>(i)),
+						static_cast<uint64_t>(static_cast<int64_t>(j)));
+					if (ToUnit(hsh) > sc.chance) continue;
+					const double u1 = ToUnit(Mix64(hsh)), u2 = ToUnit(Mix64(hsh + 1)), u3 = ToUnit(Mix64(hsh + 2));
+					const double R = sc.rMin + (sc.rMax - sc.rMin) * u3;
+					const double cx = (i + 0.15 + 0.7 * u1) * sc.cell, cz = (j + 0.15 + 0.7 * u2) * sc.cell;
+					const double d = std::hypot(x - cx, z - cz);
+					if (d > R * 1.8) continue;
+					const double D = sc.depthK * R;
+					const double t = d / R;
+					// Cuvette parabolique, bourrelet gaussien juste au-delà du bord.
+					const double cup = t < 1.0 ? -D * (1.0 - t * t) : 0.0;
+					const double lip = 0.28 * D * std::exp(-((t - 1.0) * (t - 1.0)) / (2.0 * 0.18 * 0.18));
+					h += cup + lip;
+				}
+		}
+		// Effacement près des lieux (fondu sur 250 m) ; la cuvette de la cité reste entière.
+		const double keep = SmoothStep(0.0, 250.0, clear);
+		return h * keep + bowl;
+	}
+
 	/// v1.0.131 — point visé dans une case de passage d'une route du lore : un point de la
 	/// case tiré au hasard (déterministe : graine, case) à ±3 km du centre, au lieu du centre
 	/// lui-même ; les routes ne relient plus les centres des cases en ligne droite.
@@ -961,7 +1034,9 @@ namespace tools::world_gen
 	double MacroHeight(const WorldMaster& m, double x, double z)
 	{
 		const uint64_t seed = m.seed;
-		const bool infernal = IsInfernalMap(m);
+		// v1.0.149 : la Lune suit le relief historique (profils sans grandes collines ni cols
+		// des Royaumes), ses cratères s'ajoutent à la fin.
+		const bool infernal = IsInfernalMap(m) || IsLunarMap(m);
 		// Domain warp (~±0,3 case) : côtes et reliefs organiques.
 		const double wx = x + Fbm(x, z, 2.0 * kC, 3, seed + 11) * 0.9 * kC;
 		const double wz = z + Fbm(x, z, 2.0 * kC, 3, seed + 12) * 0.9 * kC;
@@ -1054,6 +1129,8 @@ namespace tools::world_gen
 		// Reliefs locaux posés à la main (v1.0.72) : colline de Vaerdhun, crevasse de Vharholdt ;
 		// massifs de l'Île de la Trêve (v1.0.77).
 		if (!m.reliefs.empty()) h += ReliefOffset(m, x, z, h);
+		// v1.0.149 — Lune : cratères (cuvettes à rebord) et cuvette de la cité.
+		if (IsLunarMap(m)) h += LunarCraterOffset(m, x, z);
 		// v1.0.130 — abords calmes : le plafond historique (height_scale_m 1 200 m) y est
 		// rétabli, sans quoi les anciens massifs y dresseraient des parois infranchissables
 		// (route 000074 vers le gouffre de Thurvhal).
@@ -1866,7 +1943,8 @@ namespace tools::world_gen
 		// Aucun ruisseau aux Enfers : l'eau n'y coule pas, seuls les fleuves de lave du
 		// master y serpentent (palette v1.0.83 : pas de bleu ni de vert sur la carte).
 		// Ni aux Intérieurs (v1.0.146) : la roche autour des salles est pleine.
-		if (!IsInfernalMap(g.master) && !IsInteriorMap(g.master))
+		// v1.0.149 : ni sur la Lune (aucune eau).
+		if (!IsInfernalMap(g.master) && !IsInteriorMap(g.master) && !IsLunarMap(g.master))
 		{
 			const int nx = filled.width, nz = filled.height;
 			// Nœuds occupés par un cours d'eau (index du point de rivière) et zone d'exclusion des sources.
@@ -2190,7 +2268,10 @@ namespace tools::world_gen
 			if (OnTowerSummit(w.master, p.center, 0.0)) continue;
 			// v1.0.132 : un château (enceinte, douves) demande un plateau plus large.
 			// v1.0.144 : une arène (gradins, descente des geôles) aussi.
-			const double R = p.kind == "chateau" ? 40.0 * p.scale + 8.0 : (p.kind == "arene" ? ArenaFootprintM(p) : 40.0);
+			// v1.0.149 : donjon de la Lune (enceinte de 70 × 64 m) et terrasse de l'arche lunaire
+			// (anneau de piliers et aire de pose des vers) demandent aussi un plateau plus large.
+			const double R = p.kind == "chateau" ? 40.0 * p.scale + 8.0 : (p.kind == "arene" ? ArenaFootprintM(p)
+				: (p.kind == "palais_lunaire" ? 58.0 : ((p.kind == "portail" && IsLunarMap(w.master)) ? 54.0 : 40.0)));
 			double sum = 0.0, cnt = 0.0;
 			ForDisc(w.height, p.center, R, [&](int i, int j, double) { sum += w.height.At(i, j); cnt += 1.0; });
 			flatten(p.center, R, 60.0, std::max(cnt > 0 ? sum / cnt : sea + 8.0, sea + 5.0), false);

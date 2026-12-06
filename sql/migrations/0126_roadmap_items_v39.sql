@@ -1,4 +1,4 @@
--- Migration 0124 — Roadmap items v39 : suivi des objectifs dans les donjons et les raids
+-- Migration 0126 — Roadmap items v39 : suivi des objectifs dans les donjons et les raids
 -- (boîte à outils de construction de carte, demande du propriétaire du 06/12/2026).
 --
 -- Règle CLAUDE.md « Roadmap publique » : insertion idempotente par titre.

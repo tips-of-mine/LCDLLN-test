@@ -137,6 +137,25 @@ namespace
 			CreatureArchetypeLibrary lib = MakeLibrary();
 			if (lib.LoadFromText(bad, error)) return false;
 		}
+		// v1.0.149 — garde lunaire : hostile à tout joueur hors de la Lune Noire (faction).
+		{
+			const char* lune = R"({ "archetypes": [
+    { "id": 261, "name": "Garde lunaire", "level": 14,
+      "stats": { "hp": 600, "damage": 14, "accuracy": 85, "rangeMeters": 2.0, "critRate": 2, "critMult": 1.5, "attackPeriodMs": 2200 },
+      "xpReward": 0, "model": { "mesh": "humains" },
+      "behavior": { "kind": "ambient", "attackable": false, "hostileExceptFactions": ["lune_noire"], "aggroRadius": 18 } } ] })";
+			CreatureArchetypeLibrary lib = MakeLibrary();
+			if (!lib.LoadFromText(lune, error)) return false;
+			const CreatureArchetype* g = lib.Find(261);
+			if (!g || !g->HasHostility() || g->IsHostileTo("humains", "lune_noire") || !g->IsHostileTo("humains", "lumiere")
+				|| !g->IsHostileTo("elfes", "") || g->CanBeAttackedBy("humains", "lune_noire") || !g->CanBeAttackedBy("nains", "naine"))
+				return false;
+			if (guard->IsHostileTo("demons", "lumiere") || !guard->IsHostileTo("humains", "lune_noire") || villager->HasHostility())
+				return false;
+			const char* vide = R"({ "archetypes": [ { "id": 1, "name": "X", "level": 1, "stats": { "hp": 5, "damage": 0, "accuracy": 0, "rangeMeters": 1, "critRate": 0, "critMult": 1, "attackPeriodMs": 1000 }, "xpReward": 0, "model": { "mesh": "humains" }, "behavior": { "hostileExceptFactions": [] } } ] })";
+			CreatureArchetypeLibrary bad = MakeLibrary();
+			if (bad.LoadFromText(vide, error)) return false;
+		}
 		LOG_INFO(Core, "[CreatureArchetypeLibraryTests] race hostility OK");
 		return true;
 	}

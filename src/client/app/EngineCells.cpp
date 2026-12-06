@@ -218,6 +218,14 @@ namespace engine
 		if (previous == cells::CellMap::Royaumes)
 			FlushMapDiscovery();
 
+		// v1.0.149 — transition : voile qui se dissipe (fondu, décision 8b), ciel recapturé
+		// pour l'éclairage ambiant ; la Lune n'a ni nuages ni météo (le serveur reste maître
+		// de la météo des autres cartes : sa dernière annonce est rétablie au retour).
+		m_mapTransitionFade = 1.0f;
+		m_iblForceRegen = true;
+		m_weatherSystem.SetWeather(map == cells::CellMap::Lune ? engine::render::WeatherState::Clear
+			: static_cast<engine::render::WeatherState>(m_lastServerWeather));
+
 		m_cellLoader.Start();
 		m_taaHistoryInvalid = true;
 		LOG_INFO(Core, "[Cells] Carte '{}' active : {} cellule(s) generee(s) ({} ms)", world, m_generatedCells.Cells().size(),
@@ -247,6 +255,10 @@ namespace engine
 			line.text = "Vous franchissez le passage.";
 		else if (previous == cells::CellMap::Interieurs)
 			line.text = "Vous ressortez devant la porte.";
+		else if (map == cells::CellMap::Lune)
+			line.text = "Les flammes vertes vous emportent : vous arrivez sur la Lune."; // v1.0.149
+		else if (previous == cells::CellMap::Lune)
+			line.text = "L'arche vous rend à la Terre, au cœur de la Tour Carrée.";
 		else
 			line.text = map == cells::CellMap::Enfers ? "Vous arrivez dans les Enfers." : "Vous revenez dans les Royaumes.";
 		m_chatUi.PushNetworkLine(line);
@@ -1057,7 +1069,8 @@ namespace engine
 	void Engine::AppendCellVortices(const engine::core::Config& cfg, uint32_t zoneId)
 	{
 		// Générateur 06/12/2026 : world.vortices.<i>.{x, y, z, yaw_deg, radius_m, kind,
-		// requires.{count, <j>}}, positions GLOBALES.
+		// requires.{count, <j>}}, positions GLOBALES ; v1.0.149 : kind « voyage » (vert) et
+		// free_factions.{count, <j>}.
 		const int count = static_cast<int>(cfg.GetInt("world.vortices.count", 0));
 		int added = 0;
 		for (int i = 0; i < count; ++i)
@@ -1072,7 +1085,16 @@ namespace engine
 			v.z = m_renderFrame.ToRenderZ(cfg.GetDouble(b + "z", 0.0));
 			v.yawRad = static_cast<float>(cfg.GetDouble(b + "yaw_deg", 0.0) * 3.14159265358979 / 180.0);
 			v.radius = static_cast<float>(std::clamp(cfg.GetDouble(b + "radius_m", 2.5), 0.5, 20.0));
-			v.kind = cfg.GetString(b + "kind", "quest") == "raid" ? uint8_t{ 1 } : uint8_t{ 0 };
+			const std::string kind = cfg.GetString(b + "kind", "quest");
+			v.kind = kind == "raid" ? uint8_t{ 1 } : (kind == "voyage" ? uint8_t{ 2 } : uint8_t{ 0 });
+			// v1.0.149 — factions toujours admises (free_factions.{count, <j>}).
+			const int ff = static_cast<int>(cfg.GetInt(b + "free_factions.count", 0));
+			for (int j = 0; j < ff; ++j)
+			{
+				std::string f = cfg.GetString(b + "free_factions." + std::to_string(j), "");
+				if (!f.empty())
+					v.freeFactions.push_back(std::move(f));
+			}
 			const int rq = static_cast<int>(cfg.GetInt(b + "requires.count", 0));
 			for (int j = 0; j < rq; ++j)
 			{
@@ -1110,6 +1132,16 @@ namespace engine
 			bool lit = true;
 			for (const std::string& q : v.requiredQuests)
 				lit = lit && questOk(q);
+			// v1.0.149 — une faction admise d'office allume le vortex (même règle que
+			// PortalNetwork::ConditionsMet côté shard). Sans quête exigée, une liste de
+			// factions réserve le passage à ces factions.
+			if (!v.freeFactions.empty())
+			{
+				bool freeFaction = false;
+				for (const std::string& f : v.freeFactions)
+					freeFaction = freeFaction || (!m_localFactionId.empty() && f == m_localFactionId);
+				lit = freeFaction || (lit && !v.requiredQuests.empty());
+			}
 			const float target = lit ? 1.0f : 0.0f;
 			if (v.glow < 0.0f)
 				v.glow = target; // première évaluation : pas de fondu au chargement

@@ -78,6 +78,9 @@ Au centre (`citadelle_legion`, kind `camp`, race `demons`, `start_for` `["legion
 
 ## 3. Les portails
 
+Vue d'ensemble de tous les moyens de changer de lieu (portails, passages, portes d'instance, arche de la Tour
+Carrée vers la Lune depuis la v1.0.149) : [`PORTAILS.md`](PORTAILS.md).
+
 Les 5 Portes des enfers du continent (`poi_porte_1..5`) sont reliées une à une
 aux 5 portails des Enfers (champ `link` des POI, `"<monde>:<id>"`) :
 

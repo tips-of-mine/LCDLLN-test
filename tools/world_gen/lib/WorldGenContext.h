@@ -214,13 +214,33 @@ namespace tools::world_gen
 	/// remplit les conditions (requiredQuests), terne sinon. Aucune collision.
 	struct VortexDef
 	{
-		enum class Kind : uint8_t { Quest = 0, Raid = 1 };
+		/// v1.0.149 : Voyage = arche entre deux cartes (Tour Carrée ↔ Lune), vert des flammes.
+		enum class Kind : uint8_t { Quest = 0, Raid = 1, Voyage = 2 };
 		Vec2   position;                       ///< centre au sol (GLOBAL, m)
 		double groundY = 0.0;                  ///< altitude du sol sous le vortex (m)
 		double yawDeg = 0.0;                   ///< orientation : le disque fait face à +Z local tourné de yaw
 		double radiusM = 2.5;                  ///< rayon du disque (m)
-		Kind   kind = Kind::Quest;             ///< couleur : bleu (quête), violet (raid)
+		Kind   kind = Kind::Quest;             ///< couleur : bleu (quête), violet (raid), vert (voyage)
 		std::vector<std::string> requiredQuests; ///< mêmes quêtes que le passage (vide = toujours vif)
+		/// v1.0.149 — factions toujours admises (mêmes que le portail : vif pour elles).
+		std::vector<std::string> freeFactions;
+	};
+
+	/// Boîte à outils (06/12/2026) — bloqueur invisible : mur de collision SANS mesh, écrit dans
+	/// le zone.json de la cellule (world.blockers) et lu par le client seul (collisionneur de
+	/// la cellule, src/client/app/EngineCells.cpp). Boîte orientée : rectangle au sol de
+	/// demi-dimensions (halfAlongM, halfThickM) dont l'axe long suit \p along, bornée en
+	/// altitude par [baseY, baseY + heightM]. Barrière latérale pure (pas de dessus marchable).
+	/// Règle d'usage : double toujours un obstacle visible (docs/world/BOITE_A_OUTILS.md).
+	struct BlockerDef
+	{
+		std::string id;            ///< identifiant stable (journaux, débogage)
+		Vec2   center;             ///< centre du rectangle (GLOBAL, m)
+		Vec2   along{ 1.0, 0.0 };  ///< axe long, unitaire (x, z)
+		double halfAlongM = 1.0;   ///< demi-longueur le long de \p along (m)
+		double halfThickM = 0.15;  ///< demi-épaisseur (m)
+		double baseY = 0.0;        ///< altitude du bas (m)
+		double heightM = 3.0;      ///< hauteur (m) ; ≈ 1,1 m = garde-corps franchissable en sautant
 	};
 
 	/// Boîte à outils (06/12/2026) — bloqueur invisible : mur de collision SANS mesh, écrit dans
@@ -413,6 +433,15 @@ namespace tools::world_gen
 	/// Carte des Intérieurs (v1.0.146) : salles d'instance seules — ni lieux procéduraux,
 	/// ni végétation, ni micro-repères, ni faune (la roche hors des salles est inaccessible).
 	inline bool IsInteriorMap(const WorldMaster& m) { return m.cellMap == engine::world::cells::CellMap::Interieurs; }
+	/// Carte de la Lune (v1.0.149, docs/world/PORTAILS.md) : base de la Lune Noire — relief de
+	/// cratères (LunarCraterOffset), sol de régolithe (splat lunaire), ni végétation vivante, ni
+	/// eau, ni champs ; rochers, petits lieux lunaires et faune de vers (Lune.cpp).
+	inline bool IsLunarMap(const WorldMaster& m) { return m.cellMap == engine::world::cells::CellMap::Lune; }
+	/// v1.0.149 — relief des cratères de la Lune (m, à ajouter à MacroHeight) : cuvettes à
+	/// rebord sur trois échelles (≈ 250-550 m, 60-160 m, 12-40 m de rayon), effacées près des
+	/// villes et des lieux ; grande cuvette de la cité (rebord à ≈ 800 m) autour d'une capitale.
+	/// 0 hors de la Lune. Fonction PURE du master et de la position.
+	double LunarCraterOffset(const WorldMaster& m, double x, double z);
 	/// v1.0.83 : présence de lave en (x, z), dans [0, 1] (0 hors des Enfers) :
 	/// mers de lave autour des lieux `volcan` (≈ 1,7 km de rayon, bord bruité) et
 	/// fleuves de lave sinueux (≈ 80-120 m de large) dans le biome volcanique `V`,
@@ -890,6 +919,18 @@ namespace tools::world_gen
 	/// déterministe, loin des routes, villes, eaux et reliefs posés. Effet de bord :
 	/// w.scatter, occupation, w.report.microLandmarks. Après les ponts, avant la forêt.
 	void BuildMicroLandmarks(World& w);
+	/// v1.0.149 — lieux bâtis de la LUNE (Lune.cpp) : arche de la Terrasse des Vers (portail
+	/// vers la Tour Carrée, piliers d'ocre, aire de pose des vers, vortex vert), palais de la Lune
+	/// Noire (salle du trône, cœur des prières, bibliothèque et archives, réfectoire), serres,
+	/// quartier des Légions, obélisques, nid des vers (rencontre forte), belvédère ; petits lieux
+	/// lunaires tous les ≈ 600 m. Sans effet hors de la Lune. Effet de bord : w.scatter,
+	/// w.pointLights, w.vortices, w.spawners, arrivées des portails (PoiDef::arrival).
+	void BuildLunarLandmarks(World& w);
+	/// v1.0.149 — arche au cœur de la Tour Carrée (portail vers la Lune) : arche gothique au
+	/// centre du rez-de-chaussée, face à la porte (\p doorDir), vortex vert (terne pour qui ne
+	/// remplit pas les conditions du portail), lueur ; arrivée posée entre l'arche et la porte.
+	/// Effet de bord : w.scatter, w.pointLights, w.vortices, \p p.arrival.
+	void BuildTowerArchPortal(World& w, PoiDef& p, Vec2 doorDir);
 	/// Rues, lots, bâtiments, remparts, mobilier, graphe PNJ. Settlements.cpp
 	/// Champs clôturés hors les murs, état `reconstruction` ; v1.0.107 : torches,
 	/// éboulis, lumières (w.pointLights) et zone sombre (w.ambianceZones) des gouffres ;

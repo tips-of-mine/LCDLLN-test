@@ -383,7 +383,7 @@ jobs:
           tar -xf build/world-cache/world.tar -C "$GITHUB_WORKSPACE"
           echo "[monde] sorties reprises du commit $(cat build/world-cache/gen-sha.txt) (aucune génération)"
 
-      - name: Générer les mondes « royaumes », « enfers » et « interieurs » (tools/world_gen)
+      - name: Générer les mondes « royaumes », « enfers », « interieurs » et « lune » (tools/world_gen)
         if: steps.plan.outputs.gen == 'true' && steps.worldcache.outputs.cache-matched-key == ''
         run: |
           set -euo pipefail
@@ -431,11 +431,17 @@ jobs:
           test -s "$HELL/start_locations.json" || { echo "[FAIL] $HELL/start_locations.json absent"; exit 1; }
           grep -q '"legion"' "$HELL/start_locations.json" || { echo "[FAIL] depart de la Legion infernale absent de $HELL/start_locations.json"; exit 1; }
           grep -q '"demons"' "$HELL/start_locations.json" || { echo "[FAIL] repli des demons absent de $HELL/start_locations.json"; exit 1; }
-          for W in royaumes enfers; do
+          # v1.0.149 : 6 portails aux Royaumes (5 Portes des enfers + arche de la Tour Carrée).
+          for WN in royaumes:6 enfers:5; do
+            W="${WN%%:*}"; N="${WN##*:}"
             P="$GITHUB_WORKSPACE/game/data/world/$W/portals.json"
             test -s "$P" || { echo "[FAIL] $P absent"; exit 1; }
-            grep -q '"portal_count": 5' "$P" || { echo "[FAIL] 5 portails attendus dans $P"; exit 1; }
+            grep -q "\"portal_count\": $N" "$P" || { echo "[FAIL] $N portails attendus dans $P"; exit 1; }
           done
+          grep -q '"link": "lune:poi_lune_arche"' "$GITHUB_WORKSPACE/game/data/world/royaumes/portals.json" \
+            || { echo "[FAIL] arche de la Tour Carree sans lien vers la Lune (world/royaumes/portals.json)"; exit 1; }
+          grep -q '"free_factions": \[ "lune_noire" \]' "$GITHUB_WORKSPACE/game/data/world/royaumes/portals.json" \
+            || { echo "[FAIL] conditions de l'arche de la Tour Carree absentes"; exit 1; }
           # v1.0.146 : carte des Intérieurs (modèles des cartes instanciées). Aucun départ ni
           # portail ; la porte E de l'Oracle mène à l'exemplaire de la salle des Échos.
           "$GEN" --content "$GITHUB_WORKSPACE/game/data" --world interieurs
@@ -446,6 +452,20 @@ jobs:
           grep -q '"to_instance": "salle_echos"' "$GITHUB_WORKSPACE/game/data/world/royaumes/passages.json" \
             || { echo "[FAIL] porte E de l'Oracle sans exemplaire (world/royaumes/passages.json)"; exit 1; }
           echo "[OK] carte des Interieurs et salle des Echos instanciee"
+          # v1.0.149 : carte de la Lune (base de la Lune Noire, docs/world/PORTAILS.md) : départ de
+          # la faction lune_noire, arche reliée à la Tour Carrée, aucun lieu secret sur l'affiche.
+          "$GEN" --content "$GITHUB_WORKSPACE/game/data" --world lune --portal-out "$GITHUB_WORKSPACE/build/portal-maps/lune"
+          MOON="$GITHUB_WORKSPACE/game/data/world/lune"
+          test -s "$MOON/start_locations.json" || { echo "[FAIL] $MOON/start_locations.json absent"; exit 1; }
+          grep -q '"start_factions": "lune_noire"' "$MOON/start_locations.json" || { echo "[FAIL] depart de la Lune Noire absent"; exit 1; }
+          grep -q '"portal_count": 1' "$MOON/portals.json" || { echo "[FAIL] 1 portail attendu dans $MOON/portals.json"; exit 1; }
+          grep -q '"link": "royaumes:poi_arche"' "$MOON/portals.json" || { echo "[FAIL] arche de la Lune sans lien vers la Tour Carree"; exit 1; }
+          test -s "$GITHUB_WORKSPACE/build/portal-maps/lune/portal_map.png" || { echo "[FAIL] affiche du portail absente (lune)"; exit 1; }
+          python3 "$GITHUB_WORKSPACE/scripts/check_portal_map_secrets.py" \
+            "$GITHUB_WORKSPACE/build/portal-maps/lune/portal_map.json" "$MOON/secret_places.json"
+          python3 "$GITHUB_WORKSPACE/scripts/check_portal_map_secrets.py" \
+            "$GITHUB_WORKSPACE/build/portal-maps/lune/places/index.json" "$MOON/secret_places.json"
+          echo "[OK] carte de la Lune et arche de la Tour Carree"
 
       # Launcher : couche « monde » du stockage par empreinte (push ou « Run workflow » sur
       # main, comme release-client.yml qui accepte les deux). Seuls les
@@ -485,7 +505,7 @@ jobs:
           set -euo pipefail
           mkdir -p build/world-cache
           git ls-files -z --others --modified -- game/data \
-            | grep -zvE '\.(r16h|slap|grms|gndm)$|^game/data/instances/zone_(cell|enfers|interieurs)_' \
+            | grep -zvE '\.(r16h|slap|grms|gndm)$|^game/data/instances/zone_(cell|enfers|interieurs|lune)_' \
             | tar --null -T - -cf build/world-cache/world.tar
           echo "${{ github.sha }}" > build/world-cache/gen-sha.txt
           ls -la build/world-cache

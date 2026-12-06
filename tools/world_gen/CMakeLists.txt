@@ -16,6 +16,7 @@ add_library(world_gen_lib STATIC
   lib/Toolbox.cpp
   lib/Landmarks.cpp
   lib/Oracle.cpp
+  lib/Lune.cpp       # v1.0.149 : carte de la Lune (arche, palais, lieux lunaires)
   lib/Roads.cpp
   lib/Settlements.cpp
   lib/Vegetation.cpp

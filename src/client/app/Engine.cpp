@@ -275,9 +275,10 @@ namespace engine
 		if (remote.archetypeId == 0u || remote.archetypeId >= engine::server::kGatheringNodeArchetypeBase)
 			return engine::client::NameplateCategory::Other;
 		const engine::client::CreatureAppearance* appearance = m_creatureCatalog.Find(remote.archetypeId);
-		// Seconde carte (Les Enfers) — PNJ d'ambiance hostile à la race du joueur : ennemi.
+		// Seconde carte (Les Enfers) — PNJ d'ambiance hostile à la race du joueur : ennemi ;
+		// v1.0.149 : ou à sa faction (garde lunaire, hostile à tout non-membre de la Lune Noire).
 		if (appearance != nullptr && appearance->ambient)
-			return appearance->IsHostileToRace(m_localRaceId)
+			return appearance->IsHostileTo(m_localRaceId, m_localFactionId)
 				? engine::client::NameplateCategory::HostileMob
 				: engine::client::NameplateCategory::AmbientNpc;
 		if (appearance != nullptr && appearance->animal)
@@ -1537,8 +1538,9 @@ namespace engine
 		const float dotSun = dn.lightDir[0]*m_iblLastSunDir[0]
 		                   + dn.lightDir[1]*m_iblLastSunDir[1]
 		                   + dn.lightDir[2]*m_iblLastSunDir[2];
-		if (m_iblRegenTimer >= kIblMinRegenInterval && dotSun < kIblSunCosThreshold)
+		if ((m_iblRegenTimer >= kIblMinRegenInterval && dotSun < kIblSunCosThreshold) || m_iblForceRegen)
 		{
+			m_iblForceRegen = false;
 			engine::render::SkyCaptureParams iblSky{};
 			for (int i = 0; i < 3; ++i)
 			{
@@ -1552,6 +1554,14 @@ namespace engine
 			iblSky.moonIllumination = dn.moonIllumination;
 			// Lot 2 (2026-07-18) — même modèle de ciel que sky.frag.
 			iblSky.skyModel = m_cfg.GetBool("client.sky.analytic", true) ? 1.0f : 0.0f;
+			// v1.0.149 — Lune : dégradé (sans diffusion atmosphérique) aux couleurs du ciel
+			// lunaire de sky.frag, pour un éclairage ambiant bleu nuit cohérent.
+			if (IsLunarMapActive())
+			{
+				iblSky.skyModel = 0.0f;
+				const float zen[3] = { 0.035f, 0.05f, 0.12f }, hor[3] = { 0.11f, 0.105f, 0.13f };
+				for (int i = 0; i < 3; ++i) { iblSky.zenithColor[i] = zen[i]; iblSky.horizonColor[i] = hor[i]; }
+			}
 			m_pipeline->RegenerateIbl(m_vkDeviceContext.GetDevice(),
 			                          m_vkDeviceContext.GetGraphicsQueue(), iblSky);
 			m_iblRegenTimer = 0.0f;

@@ -133,6 +133,12 @@ namespace tools::world_gen
 				return { House("chaumiere_4x4", 3), House("longere_6x10", 2), House("forge_6x6", 0.6) };
 			if (c.race == "elfes")
 				return { House("chaumiere_4x4", 2), House("maison_4x6", 2), House("longere_6x10", 1) };
+			// v1.0.149 — Palais de la Lune Noire (Lune) : cité forteresse de brique et de pierre
+			// (manoirs, casernes, forges, hautes maisons), sans colombages ni chaume.
+			if (c.faction == "lune_noire")
+				return { House("maison_haute_6x8", 3), House("manoir_8x12", 2), House("caserne_8x14", 1.5),
+					House("maison_brique_6x8", 2), House("maison_brique_4x6", 1.2), House("forge_6x6", 0.8),
+					House("echoppe_4x8", 1.2), House("maison_6x6", 1.5) };
 			if (c.race == "demons" || c.kind == "camp")
 				return { House("chaumiere_4x4", 2), House("ruine_6x6", 1), House("forge_6x6", 0.5) };
 			// Atelier décors T2 (n° 92) : toits d'ardoise et tourelles dans les villes de l'Empire.
@@ -2770,7 +2776,7 @@ namespace tools::world_gen
 			//     ni villes démoniaques.
 			const FieldPlan fp = FieldsFor(c);
 			// Aucune culture aux Enfers (palette v1.0.83 : pas de végétation vivante).
-			if (fp.count > 0 && !IsInfernalMap(w.master))
+			if (fp.count > 0 && !IsInfernalMap(w.master) && !IsLunarMap(w.master)) // v1.0.149 : ni sur la Lune
 			{
 				int made = 0;
 				for (int attempt = 0; attempt < fp.attempts && made < fp.count; ++attempt)

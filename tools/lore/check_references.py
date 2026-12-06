@@ -18,7 +18,7 @@
 # (`skill_trees[].skills[].id`) ; plus les noms des collections elles-mêmes (une règle
 # transverse peut s'appliquer à « factions »). Une case de la carte des Enfers s'écrit
 # « enfers:<case> » (zones_chasse, v1.0.71) : elle est valide si <case> a la forme d'une case.
-# S'y ajoutent (v1.0.115) les villes et lieux du master des Enfers
+# S'y ajoutent (v1.0.115) les villes et lieux du master des Enfers (v1.0.149 : et de la Lune, cases « lune:<case> »)
 # (game/data/world/enfers/world_master.json, `cities[].id` et `pois[].id` : départ de la Légion
 # infernale, `citadelle_legion`) et le mot-clé « monde_entier » (règle qui s'applique au monde
 # entier).
@@ -45,6 +45,10 @@ import sys
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LORE = os.path.join(REPO, "legacy", "world-builder-html", "lune-noire-data.json")
 MASTER_ENFERS = os.path.join(REPO, "game", "data", "world", "enfers", "world_master.json")
+# v1.0.149 : la carte de la Lune (départ de la Lune Noire, lieux lune:<case>).
+MASTER_LUNE = os.path.join(REPO, "game", "data", "world", "lune", "world_master.json")
+# Préfixes de case des cartes autres que le continent (« <carte>:<case> »).
+PREFIXES_CARTES = ("enfers:", "lune:")
 
 # Valeurs admises qui ne désignent pas une fiche (v1.0.115).
 MOTS_CLES = {"monde_entier"}
@@ -170,6 +174,7 @@ def ids_connus(data):
             if isinstance(s, dict) and isinstance(s.get("id"), str):
                 ids.add(s["id"])
     ids |= ids_enfers()
+    ids |= ids_master(MASTER_LUNE)
     return ids
 
 
@@ -177,9 +182,17 @@ def ids_enfers():
     """Identifiants des villes et lieux du master des Enfers (MASTER_ENFERS).
 
     \\return set de chaînes, vide si le fichier est absent (checkout partiel). Lecture seule."""
-    if not os.path.isfile(MASTER_ENFERS):
+    return ids_master(MASTER_ENFERS)
+
+
+def ids_master(chemin_master):
+    """Identifiants des villes et lieux d'un world_master (Enfers, Lune : v1.0.149).
+
+    \\param chemin_master chemin du fichier. \\return set de chaînes, vide si le fichier est
+    absent (checkout partiel). Lecture seule."""
+    if not os.path.isfile(chemin_master):
         return set()
-    with open(MASTER_ENFERS, encoding="utf-8") as f:
+    with open(chemin_master, encoding="utf-8") as f:
         m = json.load(f)
     return {e["id"] for coll in ("cities", "pois") for e in m.get(coll, []) if isinstance(e.get("id"), str)}
 
@@ -188,8 +201,9 @@ def est_valide(valeur, ids):
     """Vrai si `valeur` (chaîne de forme identifiant) désigne une fiche existante."""
     if valeur in ids:
         return True
-    if valeur.startswith("enfers:"):
-        return bool(CASE_RE.match(valeur[len("enfers:"):]))
+    for prefixe in PREFIXES_CARTES:
+        if valeur.startswith(prefixe):
+            return bool(CASE_RE.match(valeur[len(prefixe):]))
     return False
 
 
@@ -207,7 +221,13 @@ def orphelines(data):
             if not isinstance(fiche, dict):
                 continue
             for v in chemin(fiche, champ.split(".")):
-                if not isinstance(v, str) or not v or not ID_RE.match(v.replace("enfers:", "", 1)):
+                if not isinstance(v, str) or not v:
+                    continue
+                sans_carte = v
+                for prefixe in PREFIXES_CARTES:
+                    if sans_carte.startswith(prefixe):
+                        sans_carte = sans_carte[len(prefixe):]
+                if not ID_RE.match(sans_carte):
                     continue
                 if est_valide(v, ids):
                     continue

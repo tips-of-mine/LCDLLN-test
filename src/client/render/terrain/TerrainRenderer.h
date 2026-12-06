@@ -84,6 +84,8 @@ namespace engine::render::terrain
         ///   render.terrain.grass_mask_visual_strength (float, default 0.35) — multiplie le masque herbe en fragment (0 = off).
         ///   render.terrain.lava_layer (bool, default false) — v1.0.123 : le canal A du splat est
         ///     la lave lumineuse (cellules des Enfers, zone.json générée par tools/world_gen).
+        ///   render.terrain.lunar_layer (bool, default false) — v1.0.149 : le canal A du splat est
+        ///     le régolithe clair de la Lune ; terre et roche désaturées en gris ocre.
         ///   terrain.world_size             (float, default 1024.0) – total terrain world extent (metres)
         ///   terrain.height_scale           (float, default 200.0)  – max height in world units
         ///   terrain.origin_x               (float, default -512.0) – world X of terrain corner
@@ -372,6 +374,7 @@ namespace engine::render::terrain
 
         float                 m_grassMaskVisualStrength = 0.0f; ///< `render.terrain.grass_mask_visual_strength` (0 = off)
         bool                  m_lavaLayer = false;              ///< `render.terrain.lava_layer` : canal A = lave (Enfers)
+        bool                  m_lunarLayer = false;             ///< `render.terrain.lunar_layer` : canal A = régolithe (Lune, v1.0.149)
         bool                  m_crystalLayer = false;           ///< `render.terrain.crystal_layer` : canal A = cristal bleu là où la roche domine aussi (rocher de l'Oracle, v1.0.141)
 
         // ── M34.3: Cliff pipeline ─────────────────────────────────────────────────

@@ -210,7 +210,7 @@ namespace engine::server
 	bool ServerApp::EngageHostileRaces(MobEntity& mob)
 	{
 		const CreatureArchetype* arch = m_archetypeLibrary.Find(mob.archetypeId);
-		if (arch == nullptr || arch->hostileToRaces.empty())
+		if (arch == nullptr || !arch->HasHostility())
 		{
 			return false;
 		}
@@ -232,7 +232,7 @@ namespace engine::server
 		{
 			if (!client.hasReplicatedState || !engine::world::cells::SameMap(client.zoneId, mob.zoneId)
 				|| client.stats.currentHealth == 0 || (client.stateFlags & kEntityStateDead) != 0u
-				|| client.gm.invisible || !arch->IsHostileToRace(client.raceId))
+				|| client.gm.invisible || !arch->IsHostileTo(client.raceId, client.factionId))
 			{
 				continue;
 			}
@@ -250,7 +250,7 @@ namespace engine::server
 		}
 		// Menace minimale : la riposte du joueur (dégâts) prendra vite le dessus.
 		mob.threatTable.push_back(ThreatEntry{ best->entityId, 1u });
-		LOG_INFO(Net, "[ServerApp] PNJ hostile a la race '{}' : agression (mob_entity_id={}, archetype={}, client_id={}, distance={:.1f} m)",
+		LOG_INFO(Net, "[ServerApp] PNJ hostile (race '{}') : agression (mob_entity_id={}, archetype={}, client_id={}, distance={:.1f} m)",
 			best->raceId, mob.entityId, mob.archetypeId, best->clientId, std::sqrt(bestSq));
 		return true;
 	}
@@ -266,7 +266,7 @@ namespace engine::server
 			return false;
 		}
 		const CreatureArchetype* arch = m_archetypeLibrary.Find(mob.archetypeId);
-		return arch != nullptr && arch->CanBeAttackedByRace(attacker.raceId);
+		return arch != nullptr && arch->CanBeAttackedBy(attacker.raceId, attacker.factionId);
 	}
 
 	float ServerApp::CurrentWorldHour() const

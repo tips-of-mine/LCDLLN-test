@@ -2,6 +2,9 @@
 
 #include <cmath>
 #include <cstdio>
+#include <fstream>
+#include <iterator>
+#include <string>
 
 using engine::world::BuildingCollisionCatalog;
 
@@ -54,6 +57,20 @@ int main()
 	{
 		BuildingCollisionCatalog bad;
 		check(!bad.LoadFromJson("{ ceci n'est pas du json"), "invalide: load echoue");
+	}
+
+	// 6) Catalogue réel (ctest tourne à la racine du dépôt) : la grande porte de l'Oracle
+	//    est une boîte pleine (avant : « door » dans le nom -> passage, on la traversait).
+	{
+		std::ifstream in("game/data/collision/building_pieces.json", std::ios::binary);
+		const std::string txt((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+		BuildingCollisionCatalog real;
+		check(!txt.empty() && real.LoadFromJson(txt), "reel: building_pieces.json charge");
+		const auto* door = real.Lookup("Oracle_Door_Grand");
+		check(door != nullptr && !door->passable && door->boxes.size() == 1, "reel: grande porte de l'Oracle pleine");
+		check(door && door->boxes.size() == 1 && std::fabs(door->boxes[0].hz - 0.8f) < 1e-4f
+				&& std::fabs(door->boxes[0].hx - 5.4f) < 1e-4f, "reel: grande porte 10,8 x 1,6 m");
+		check(real.Lookup("Oracle_Hall_Wall") != nullptr, "reel: paroi de la salle toujours au catalogue");
 	}
 
 	if (g_fail == 0) std::printf("BuildingCollisionCatalogTests: OK\n");

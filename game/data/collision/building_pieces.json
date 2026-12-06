@@ -366,6 +366,11 @@
       "box_count": 1,
       "box_0": { "cx": 0.0, "cy": 20.0, "cz": 0.0, "hx": 9.4, "hy": 20.0, "hz": 1.0 }
     },
+    "_comment_oracle_door": "v1.0.147 : grande porte fermee de l'Oracle (Oracle_Door_Grand, 10,8 x 14,5 m, 1,6 m d'epaisseur) : une boite pleine. Sans elle, le nom « door » en faisait un passage franchissable (on traversait la porte). Les declencheurs des passages restent atteignables devant la porte.",
+    "oracle_door_grand": {
+      "box_count": 1,
+      "box_0": { "cx": 0.0, "cy": 7.25, "cz": 0.0, "hx": 5.4, "hy": 7.25, "hz": 0.8 }
+    },
 
     "_comment_kendrhir": "v1.0.142 (atelier Kendrhir, BD T1) : enceinte de rondins (module 4 m, ligne des fûts en z = 0, extérieur en -z), tours, contreforts obliques, donjon. La porte (Gate_Rampart_Wood_1) et les brèches sont posées sans collision par le générateur (passages libres).",
     "rampart_wood_1": {

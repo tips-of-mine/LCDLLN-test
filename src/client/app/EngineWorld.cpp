@@ -236,6 +236,23 @@ namespace engine
 				*target.collider);
 			return;
 		}
+		// Décor dont le mesh a des boîtes au catalogue de collision (grandes portes de
+		// l'Oracle…) : ces boîtes l'emportent sur le cylindre. Sans cela, un décor nommé
+		// « door » devenait un passage franchissable et l'on traversait la porte fermée.
+		{
+			const std::string& path = m_scatterField.MeshPaths()[meshId];
+			std::string base = path;
+			if (const auto sl = base.find_last_of("/\\"); sl != std::string::npos) base = base.substr(sl + 1);
+			if (const auto dot = base.find_last_of('.'); dot != std::string::npos) base = base.substr(0, dot);
+			const auto* piece = m_buildingCollisionCatalog.Lookup(base);
+			if (piece != nullptr && !piece->passable && !piece->boxes.empty())
+			{
+				const float ex = 0.5f * (wMax.x - wMin.x), ez = 0.5f * (wMax.z - wMin.z);
+				RegisterBuildingPieceCollision(path, model, 0.5f * (wMin.x + wMax.x), 0.5f * (wMin.z + wMax.z),
+					std::sqrt(ex * ex + ez * ez), wMin.y, wMax.y, collisionRadius, *target.collider);
+				return;
+			}
+		}
 		// Décor (tronc, rocher, mobilier) : cylindre autour du pivot, dessus
 		// marchable (comportement historique de LoadScenery / BuildPropFromMesh).
 		float radius = collisionRadius;

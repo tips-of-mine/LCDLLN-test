@@ -213,6 +213,11 @@ collisionneur de la cellule (`Engine::AppendCellBlockers`, `src/client/app/Engin
 Les tests refusent un identifiant en double, un mesh absent, une pièce sans collision
 ou un outil absent de ce document.
 
+**Fiches de décor du lore** : `tools/lore/sync_decors.py` marque un décor « posé par le
+générateur » quand le source d'un lieu cite son mesh. Le catalogue (`Toolbox.cpp`) est exclu de
+cette recherche : nommer un mesh n'est pas le poser. Le premier lieu qui posera un objet par son
+identifiant de catalogue (`Place`) devra faire reconnaître cet usage par le script, dans la même PR.
+
 **Ajouter un outil composé** : une fonction dans `Toolbox.h` (commentaire `///` : rôle,
 paramètres avec unités, effet de bord), construite sur les primitives ; un cas dans
 `TestBoiteAOutils` ; un exemple au §2.

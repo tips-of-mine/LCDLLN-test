@@ -243,23 +243,6 @@ namespace tools::world_gen
 		double heightM = 3.0;      ///< hauteur (m) ; ≈ 1,1 m = garde-corps franchissable en sautant
 	};
 
-	/// Boîte à outils (06/12/2026) — bloqueur invisible : mur de collision SANS mesh, écrit dans
-	/// le zone.json de la cellule (world.blockers) et lu par le client seul (collisionneur de
-	/// la cellule, src/client/app/EngineCells.cpp). Boîte orientée : rectangle au sol de
-	/// demi-dimensions (halfAlongM, halfThickM) dont l'axe long suit \p along, bornée en
-	/// altitude par [baseY, baseY + heightM]. Barrière latérale pure (pas de dessus marchable).
-	/// Règle d'usage : double toujours un obstacle visible (docs/world/BOITE_A_OUTILS.md).
-	struct BlockerDef
-	{
-		std::string id;            ///< identifiant stable (journaux, débogage)
-		Vec2   center;             ///< centre du rectangle (GLOBAL, m)
-		Vec2   along{ 1.0, 0.0 };  ///< axe long, unitaire (x, z)
-		double halfAlongM = 1.0;   ///< demi-longueur le long de \p along (m)
-		double halfThickM = 0.15;  ///< demi-épaisseur (m)
-		double baseY = 0.0;        ///< altitude du bas (m)
-		double heightM = 3.0;      ///< hauteur (m) ; ≈ 1,1 m = garde-corps franchissable en sautant
-	};
-
 	/// v1.0.146 — arrivée d'un modèle de carte instanciée (écrite dans instance_entries.json,
 	/// lue par le shard avec world/instances/instance_templates.json).
 	struct InstanceEntryDef

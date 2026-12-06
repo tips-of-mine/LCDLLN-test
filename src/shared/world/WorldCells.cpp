@@ -61,6 +61,7 @@ namespace engine::world::cells
 			{ "enfers", "enfers_", kEnfersZoneIdBase, kEnfersMapId, kEnfersMinN, kEnfersMaxN, kEnfersMinE, kEnfersMaxE },
 			{ "interieurs", "interieurs_", kInterieursZoneIdBase, kInterieursMapId,
 				kInterieursMinN, kInterieursMaxN, kInterieursMinE, kInterieursMaxE },
+			{ "lune", "lune_", kLuneZoneIdBase, kLuneMapId, kLuneMinN, kLuneMaxN, kLuneMinE, kLuneMaxE },
 		};
 
 		/// Entrée du registre de la carte \p map.

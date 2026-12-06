@@ -1,0 +1,75 @@
+{
+    "_comment": "Lune (lore v1.0.148) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 260-262). Meme format que villageois.json. Textes sans accents (convention des dialogues).",
+    "start": "intro",
+    "nodes": {
+        "count": 3,
+        "0": {
+            "id": "intro",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "Le palais ne dort jamais. Que veux-tu ?"
+                },
+                "1": {
+                    "text": "Le serviteur porte un panier de cristaux bleus.",
+                    "cue": true
+                }
+            },
+            "choices": {
+                "count": 3,
+                "0": {
+                    "text": "Que fait-on ici ?",
+                    "next": "a"
+                },
+                "1": {
+                    "text": "Un conseil ?",
+                    "next": "b"
+                },
+                "2": {
+                    "text": "Bonne journee.",
+                    "action": "end"
+                }
+            }
+        },
+        "1": {
+            "id": "a",
+            "lines": {
+                "count": 1,
+                "0": {
+                    "text": "On sert. On cultive l'orge sous les coupoles, on taille le cristal, on nourrit les vers. Rien ne pousse dehors."
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Un conseil ?",
+                    "next": "b"
+                },
+                "1": {
+                    "text": "Merci.",
+                    "action": "end"
+                }
+            }
+        },
+        "2": {
+            "id": "b",
+            "lines": {
+                "count": 1,
+                "0": {
+                    "text": "Ne regarde pas la Terre trop longtemps. Ceux qui le font finissent par vouloir y retourner."
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Que fait-on ici ?",
+                    "next": "a"
+                },
+                "1": {
+                    "text": "A bientot.",
+                    "action": "end"
+                }
+            }
+        }
+    }
+}

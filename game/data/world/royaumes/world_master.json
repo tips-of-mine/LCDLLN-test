@@ -2301,7 +2301,12 @@
       "name": "Tour Carrée de la Lune Noire",
       "cell": "S004_E020",
       "kind": "tour",
-      "description": "Tour carrée de trente étages, dite « Grande Arche » : portail entre la Lune et la Terre ([DÉCISION] v1.0.128 : un seul lieu)."
+      "description": "Tour carrée de vingt-quatre étages, dite « Grande Arche » : en son cœur, l'arche aux flammes vertes mène à la Lune ([DÉCISION] v1.0.128 : un seul lieu ; v1.0.148 : arche vers la Lune, docs/world/PORTAILS.md).",
+      "link": "lune:poi_lune_arche",
+      "portal_radius_m": 2.5,
+      "free_factions": ["lune_noire"],
+      "requires_quests": ["lune_incursion"],
+      "denied_message": "Les flammes de l'arche restent ternes : seuls la Lune Noire et ceux qui préparent l'incursion de Dhuzvelt peuvent les franchir."
     },
     {
       "id": "poi_porte_1",
@@ -11289,6 +11294,22 @@
       "yaw_deg": 90,
       "dialogue_id": "nain_capitaine",
       "npc_target_id": "npc:nain_brunhild"
+    },
+    {
+      "city": "hamlet_dustfield",
+      "x": 6,
+      "z": -4,
+      "radius": 1.5,
+      "npc": true,
+      "label": "Orveth",
+      "role": "Guetteur de la Tour Carrée",
+      "message": "Orveth : Chaque nuit, la tour s'allume de vert. Quelque chose passe par là.",
+      "mesh": "models/characters/humains/Male_Ranger/Male_Ranger.glb",
+      "scale": 95.0,
+      "rot_x_deg": -90.0,
+      "yaw_deg": 270,
+      "dialogue_id": "lune_guetteur",
+      "npc_target_id": "npc:lune_orveth"
     }
   ]
 }

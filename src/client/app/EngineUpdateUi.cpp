@@ -753,6 +753,8 @@ namespace engine
 						m_worldMapView = engine::render::WorldMapViewState{};
 				}
 				DrawWorldPlacesHud(menuOpen ? nullptr : ImGui::GetForegroundDrawList(), dw, dh, ImGui::GetIO().DeltaTime);
+				// v1.0.148 — voile de transition entre cartes (portail, arche, renvoi d'instance).
+				DrawMapTransitionFade(ImGui::GetForegroundDrawList(), dw, dh, ImGui::GetIO().DeltaTime);
 
 				// Chantier 1 — la touche I est LIBÉRÉE : l'inventaire est désormais
 				// l'onglet Personnage de la fenêtre unifiée (ouverte par F1).
@@ -1445,7 +1447,7 @@ namespace engine
 				// pas des ennemis — jamais ciblés au Tab (le serveur refuse l'attaque).
 				// Seconde carte : sauf ceux hostiles à la race du joueur (Légion / humains).
 				if (const engine::client::CreatureAppearance* tabApp = m_creatureCatalog.Find(re.archetypeId);
-					tabApp != nullptr && tabApp->ambient && !tabApp->IsHostileToRace(m_localRaceId))
+					tabApp != nullptr && tabApp->ambient && !tabApp->IsHostileTo(m_localRaceId, m_localFactionId))
 					continue;
 				// Rejet des ennemis non visibles (hors frustum / dans le dos).
 				if (!isOnScreen(re.positionX, re.positionY + 1.0f, re.positionZ))
@@ -3242,5 +3244,23 @@ namespace engine
 		}
 	}
 
+	// Client Windows uniquement (ImGui n'est compilé que sous _WIN32) ; seul appelant : la passe
+	// HUD de UpdateUi, elle-même gardée.
+	void Engine::DrawMapTransitionFade(ImDrawList* fg, float w, float h, float dtSeconds)
+	{
+		// Lore v1.0.148 (décision 8b) : au changement de carte, le chargement est synchrone ; un
+		// voile bleu nuit très sombre (jamais noir pur, direction artistique) couvre l'écran puis
+		// se dissipe en ≈ 1,2 s, en ralentissant à la fin (courbe quadratique).
+		if (m_mapTransitionFade <= 0.0f)
+			return;
+		constexpr float kFadeSeconds = 1.2f;
+		const float dt = std::clamp(dtSeconds, 0.0f, 0.1f); // la frame du chargement ne compte pas
+		m_mapTransitionFade = std::max(0.0f, m_mapTransitionFade - dt / kFadeSeconds);
+		if (fg == nullptr || m_mapTransitionFade <= 0.0f)
+			return;
+		const float a = m_mapTransitionFade * m_mapTransitionFade;
+		fg->AddRectFilled(ImVec2(0.0f, 0.0f), ImVec2(w, h),
+			ImGui::GetColorU32(ImVec4(0.03f, 0.04f, 0.08f, a)));
+	}
 #endif
 } // namespace engine

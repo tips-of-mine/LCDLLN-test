@@ -1901,6 +1901,22 @@ namespace engine
 		/// Seconde carte (Les Enfers) — carte résidente (une seule à la fois) : dossiers
 		/// zones/cell_* ou zones/enfers_*, world/<carte>/ pour les lieux et la carte.
 		engine::world::cells::CellMap m_activeCellMap = engine::world::cells::CellMap::Royaumes;
+		/// Lore v1.0.148 — vrai si la carte résidente est la Lune (ciel lunaire avec la Terre,
+		/// ni nuages ni météo). Main thread.
+		bool IsLunarMapActive() const
+		{
+			return m_cellWorld && m_activeCellMap == engine::world::cells::CellMap::Lune;
+		}
+		/// Lore v1.0.148 (décision 8b du 06/12/2026) — fondu de transition entre cartes : opacité
+		/// [0, 1] du voile posé sur l'écran au changement de carte, qui se dissipe en ≈ 1,2 s.
+		float m_mapTransitionFade = 0.0f;
+		/// v1.0.148 — dernière météo annoncée par le serveur, rétablie en quittant la Lune.
+		uint8_t m_lastServerWeather = 0;
+		/// v1.0.148 — demande une capture IBL immédiate (changement de ciel au changement de carte).
+		bool m_iblForceRegen = false;
+		/// v1.0.148 — dessine le voile de transition entre cartes sur \p fg (taille \p w × \p h)
+		/// et le dissipe de \p dtSeconds. Aucun effet si le voile est déjà levé. Main thread.
+		void DrawMapTransitionFade(ImDrawList* fg, float w, float h, float dtSeconds);
 		engine::world::cells::RenderFrame m_renderFrame;
 		engine::world::cells::GeneratedCellSet m_generatedCells;
 		std::unique_ptr<engine::world::cells::CellHeightFields> m_cellHeights;
@@ -2563,8 +2579,10 @@ namespace engine
 			float x = 0.0f, groundY = 0.0f, z = 0.0f; ///< pied du vortex (repère de rendu, m)
 			float yawRad = 0.0f;                     ///< orientation du disque (rad)
 			float radius = 2.5f;                     ///< rayon du disque (m)
-			uint8_t kind = 0;                        ///< 0 quête (bleu), 1 raid (violet)
+			uint8_t kind = 0;                        ///< 0 quête (bleu), 1 raid (violet), 2 voyage (vert, v1.0.148)
 			std::vector<std::string> requiredQuests; ///< quêtes exigées (vide = toujours vif)
+			/// v1.0.148 — factions toujours admises (arche de la Tour Carrée : vif pour elles).
+			std::vector<std::string> freeFactions;
 			float glow = -1.0f;                      ///< éclat lissé [0, 1] ; < 0 = pas encore évalué
 		};
 		std::vector<PortalVortex> m_portalVortices;

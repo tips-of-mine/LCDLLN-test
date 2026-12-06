@@ -236,6 +236,7 @@ jobs:
             Invoke-WorldGen -World "royaumes"
             Invoke-WorldGen -World "enfers"
             Invoke-WorldGen -World "interieurs"   # v1.0.146 : cartes instanciées
+            Invoke-WorldGen -World "lune"         # v1.0.148 : base de la Lune Noire
           }
           # -StripServerOnly : fichiers réservés au serveur (lieux secrets, spawners…).
           Copy-GameData -StripServerOnly

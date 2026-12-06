@@ -38,7 +38,7 @@ layout(push_constant) uniform SkyPC
     float moonIntensity;     // 0..1, fade jour/nuit
     float moonPhase;         // 0..15
     float moonIllumination;  // 0..1
-    float skyModel;          // 0 = dégradé legacy ; 1 = diffusion analytique (2026-07-17)
+    float skyModel;          // 0 = dégradé legacy ; 1 = diffusion analytique (2026-07-17) ; 2 = Lune (v1.0.148)
     float _pad3;
     vec4  cameraPos;         // xyz = position monde caméra (reconstruction viewDir)
 } pc;
@@ -261,6 +261,65 @@ vec3 RenderMoonDisk(vec3 viewDir, vec3 baseSky)
     return withDisk + vec3(0.55, 0.60, 0.75) * glow * pc.moonIntensity;
 }
 
+// -------------------------------------------------------------------------
+// Lore v1.0.148 — ciel de la LUNE (pc.skyModel ≈ 2) : la Terre bleue vue depuis la
+// base de la Lune Noire, à la place du disque lunaire. Disque plus grand (≈ 7°),
+// océans bleus, terres vert-brun et nuages blancs procéduraux, terminateur selon la
+// phase (même phase que la lune terrestre), fin liseré d'atmosphère bleu ; visible de
+// jour comme de nuit (pc.moonIntensity = 1 côté moteur).
+// -------------------------------------------------------------------------
+float EarthNoise(vec2 p)
+{
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    float a = StarHash13(vec3(i, 7.0));
+    float b = StarHash13(vec3(i + vec2(1.0, 0.0), 7.0));
+    float c = StarHash13(vec3(i + vec2(0.0, 1.0), 7.0));
+    float d = StarHash13(vec3(i + vec2(1.0, 1.0), 7.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+vec3 RenderEarthDisk(vec3 viewDir, vec3 baseSky)
+{
+    float cosA = dot(viewDir, pc.moonDir);
+    const float kEarthRadius = 0.062;
+    if (cosA <= cos(kEarthRadius * 1.6)) return baseSky;
+
+    vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), pc.moonDir));
+    vec3 up    = cross(pc.moonDir, right);
+    float u    = dot(viewDir, right) / sin(kEarthRadius);
+    float v    = dot(viewDir, up)    / sin(kEarthRadius);
+    float r2   = u * u + v * v;
+
+    // Liseré d'atmosphère (au-delà du disque).
+    float rim = smoothstep(1.35, 1.0, sqrt(r2)) * step(1.0, r2);
+    if (r2 > 1.0)
+        return baseSky + vec3(0.25, 0.45, 0.95) * rim * 0.35;
+
+    // Sphère : normale locale pour un relief et un terminateur arrondis.
+    float z = sqrt(max(0.0, 1.0 - r2));
+    vec2 sp = vec2(u, v) / max(0.35, z);           // étirement vers le bord
+    float land  = smoothstep(0.52, 0.62, EarthNoise(sp * 2.6 + vec2(3.1, 1.7)) * 0.7 + EarthNoise(sp * 6.0) * 0.3);
+    float cloud = smoothstep(0.55, 0.75, EarthNoise(sp * 4.2 + vec2(9.3, 2.2)) * 0.6 + EarthNoise(sp * 11.0) * 0.4);
+    vec3 ocean  = vec3(0.10, 0.28, 0.62);
+    vec3 ground = mix(vec3(0.26, 0.42, 0.20), vec3(0.52, 0.44, 0.30), EarthNoise(sp * 9.0));
+    vec3 surf   = mix(ocean, ground, land);
+    surf        = mix(surf, vec3(0.92, 0.94, 0.97), cloud * 0.85);
+
+    // Terminateur selon la phase : même décalage que le disque lunaire.
+    float shadowOffset = 1.0 - pc.moonIllumination * 2.0;
+    if (pc.moonPhase < 7.5) shadowOffset = -shadowOffset;
+    float lit = smoothstep(1.0, 0.9, length(vec2(u - shadowOffset, v)));
+    lit = max(lit, 0.06);                           // face nocturne à peine visible
+    // Limbe légèrement assombri, bord bleuté.
+    surf *= mix(0.55, 1.0, z);
+    surf += vec3(0.10, 0.18, 0.35) * pow(1.0 - z, 3.0);
+
+    float edge = smoothstep(1.0, 0.97, sqrt(r2));
+    return mix(baseSky, surf * lit * 1.4, edge);
+}
+
 void main()
 {
     // ---- Reconstruct view direction from NDC --------------------------------
@@ -279,7 +338,14 @@ void main()
     // Rayleigh+Mie (défaut) ou l'ancien dégradé 2 couleurs (repli via
     // config client.sky.analytic=false, zéro rebuild).
     vec3 skyColor;
-    if (pc.skyModel > 0.5)
+    const bool lunarSky = pc.skyModel > 1.5; // v1.0.148 : ciel de la Lune (sans atmosphère)
+    if (lunarSky)
+    {
+        // Dégradé bleu nuit (jamais noir pur) : pas de diffusion, horizon à peine plus clair.
+        float t = clamp(viewDir.y, 0.0, 1.0);
+        skyColor = mix(pc.horizonColor, pc.zenithColor, pow(t, 0.45));
+    }
+    else if (pc.skyModel > 0.5)
     {
         skyColor = AnalyticSky(viewDir, normalize(pc.lightDir));
     }
@@ -315,6 +381,12 @@ void main()
     {
         sunContrib = vec3(0.0);
     }
+    // v1.0.148 — Lune : soleil blanc et net, sans couronne orangée ni halo atmosphérique.
+    if (lunarSky)
+    {
+        sunContrib = vec3(1.0, 0.97, 0.92) * sunDisk * 2.8 + vec3(1.0, 0.96, 0.90) * pow(sunDot, 400.0) * 0.6;
+        if (pc.lightDir.y < -0.02) sunContrib = vec3(0.0);
+    }
 
     // ---- Below-horizon transition -------------------------------------------
     // Below the horizon we keep a thin ground-reflection band (darkened horizon colour).
@@ -326,12 +398,15 @@ void main()
 
     // ---- Étoiles nocturnes (lot 3) — sous la lune, fondu au crépuscule ------
     float nightFactor = smoothstep(0.0, -0.12, pc.lightDir.y);
+    // v1.0.148 — Lune : étoiles de jour comme de nuit (pas d'atmosphère pour les masquer).
+    if (lunarSky) nightFactor = 1.0;
     skyColor += Stars(viewDir, nightFactor);
 
     // ---- Phase 5 Lunar — disque lunaire procedural ---------------------------
     // Compose le disque lunaire (avec ombre dependant de la phase) sur la
     // couleur ciel courante. Si moonIntensity == 0 (jour), no-op.
-    skyColor = RenderMoonDisk(viewDir, skyColor);
+    // v1.0.148 — sur la Lune, c'est la Terre bleue qui occupe cette place.
+    skyColor = lunarSky ? RenderEarthDisk(viewDir, skyColor) : RenderMoonDisk(viewDir, skyColor);
 
     // ---- Final colour --------------------------------------------------------
     outColor = vec4(skyColor + sunContrib, 1.0);

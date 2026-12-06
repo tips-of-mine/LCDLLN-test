@@ -50,4 +50,10 @@ game/data/zones/interieurs_*/
 game/data/instances/zone_interieurs_*/
 game/data/world/interieurs/*
 !game/data/world/interieurs/world_master.json
+# Carte de la Lune (v1.0.148, lcdlln_world_gen --world lune) : même règle,
+# seule world/lune/world_master.json est versionnée. Cf. docs/world/PORTAILS.md.
+game/data/zones/lune_*/
+game/data/instances/zone_lune_*/
+game/data/world/lune/*
+!game/data/world/lune/world_master.json
 __pycache__/

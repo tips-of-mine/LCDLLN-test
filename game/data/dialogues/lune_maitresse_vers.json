@@ -1,0 +1,82 @@
+{
+    "_comment": "Lune (lore v1.0.148) — PNJ de quete (world_master.json interactables ou tools/world_gen/lib/Lune.cpp). Les boutons Accepter/Rendre sont injectes a l'execution (UIModel.giverList), pas dans ce JSON. Textes sans accents (convention des dialogues).",
+    "start": "intro",
+    "nodes": {
+        "count": 3,
+        "0": {
+            "id": "intro",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "Les vers sentent la peur. Ne leur en donne pas."
+                },
+                "1": {
+                    "text": "Morgwen caresse le flanc ecailleux d'un grand ver couche pres des mangeoires.",
+                    "cue": true
+                }
+            },
+            "choices": {
+                "count": 3,
+                "0": {
+                    "text": "Que sont ces vers ?",
+                    "next": "about"
+                },
+                "1": {
+                    "text": "Que dois-je faire ?",
+                    "next": "task"
+                },
+                "2": {
+                    "text": "Au revoir.",
+                    "action": "end"
+                }
+            }
+        },
+        "1": {
+            "id": "about",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "Les grands vers portent les seigneurs d'ici a la Terre, et parfois plus loin. Les petits, eux, sortent des crateres et rongent tout ce que l'arche nous apporte."
+                },
+                "1": {
+                    "text": "Leur mere couve au sud-est, dans un nid d'os. Personne n'y descend seul deux fois."
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Que dois-je faire ?",
+                    "next": "task"
+                },
+                "1": {
+                    "text": "Merci.",
+                    "action": "end"
+                }
+            }
+        },
+        "2": {
+            "id": "task",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "Abats les jeunes vers autour de la cite. Ensuite, si tu tiens encore debout, descends au Nid de la Ver-mere."
+                },
+                "1": {
+                    "text": "(Pour t'engager ou rendre une tache, choisis 'Accepter' / 'Rendre' ci-dessous.)",
+                    "cue": true
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Revenir.",
+                    "next": "intro"
+                },
+                "1": {
+                    "text": "Au revoir.",
+                    "action": "end"
+                }
+            }
+        }
+    }
+}

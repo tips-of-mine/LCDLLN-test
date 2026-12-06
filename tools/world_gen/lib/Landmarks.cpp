@@ -893,7 +893,7 @@ namespace tools::world_gen
 
 	void BuildLandmarks(World& w)
 	{
-		for (const PoiDef& p : w.pois)
+		for (PoiDef& p : w.pois) // non constant : l'arche de la Tour Carrée pose son arrivée (v1.0.148)
 		{
 			if (p.kind != "tour" && p.kind != "chateau" && p.kind != "phare" && p.kind != "cascade" && p.kind != "pont" && p.kind != "palais"
 				&& p.kind != "arene" && p.kind != "cathedrale") continue;
@@ -926,6 +926,10 @@ namespace tools::world_gen
 				const int levels = carree ? 24 : 3 + static_cast<int>(rng.Next() * 3.0);
 				BuildTower(w, p.center, (carree ? 5.0 : 3.0) * p.scale, levels, !carree, toward, ruin, rng);
 				w.Occupy(p.center, (carree ? 8.0 : 5.0) * p.scale);
+				// v1.0.148 — Tour Carrée : arche vers la Lune au cœur du rez-de-chaussée (portail
+				// relié du master), face à la porte (même direction que BuildTower).
+				if (!p.link.empty() && !ruin)
+					BuildTowerArchPortal(w, p, toward);
 			}
 			else if (p.kind == "phare")
 			{
@@ -1038,6 +1042,8 @@ namespace tools::world_gen
 			}
 			++w.report.landmarks;
 		}
+		// v1.0.148 — lieux bâtis et petits lieux de la Lune (Lune.cpp ; sans effet ailleurs).
+		BuildLunarLandmarks(w);
 	}
 
 	// ---------------------------------------------------------------------------------
@@ -1206,7 +1212,9 @@ namespace tools::world_gen
 
 	void BuildMicroLandmarks(World& w)
 	{
-		if (IsInfernalMap(w.master) || IsInteriorMap(w.master)) return; // Enfers, Intérieurs : rien (cartes nues, explicite)
+		// Enfers, Intérieurs : rien (cartes nues, explicite) ; Lune (v1.0.148) : ses petits lieux
+		// propres sont posés par BuildLunarLandmarks (Lune.cpp).
+		if (IsInfernalMap(w.master) || IsInteriorMap(w.master) || IsLunarMap(w.master)) return;
 		const double step = 1100.0;
 		const double sea = w.master.scale.seaLevelM;
 		const int gi0 = static_cast<int>(std::floor(w.terrainOriginX / step)) - 1;

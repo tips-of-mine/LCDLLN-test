@@ -1,0 +1,75 @@
+{
+    "_comment": "Lune (lore v1.0.148) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 260-262). Meme format que villageois.json. Textes sans accents (convention des dialogues).",
+    "start": "intro",
+    "nodes": {
+        "count": 3,
+        "0": {
+            "id": "intro",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "Garde lunaire. Circule."
+                },
+                "1": {
+                    "text": "Sa lance ne s'abaisse pas tout a fait.",
+                    "cue": true
+                }
+            },
+            "choices": {
+                "count": 3,
+                "0": {
+                    "text": "Que gardez-vous ?",
+                    "next": "a"
+                },
+                "1": {
+                    "text": "Un conseil ?",
+                    "next": "b"
+                },
+                "2": {
+                    "text": "Bonne journee.",
+                    "action": "end"
+                }
+            }
+        },
+        "1": {
+            "id": "a",
+            "lines": {
+                "count": 1,
+                "0": {
+                    "text": "Le palais, l'arche et ceux qui servent la Lune Noire. Les autres ne restent pas longtemps."
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Un conseil ?",
+                    "next": "b"
+                },
+                "1": {
+                    "text": "Merci.",
+                    "action": "end"
+                }
+            }
+        },
+        "2": {
+            "id": "b",
+            "lines": {
+                "count": 1,
+                "0": {
+                    "text": "Reste sur les chemins. Hors de la cuvette, les vers des crateres chassent tout ce qui marche."
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Que gardez-vous ?",
+                    "next": "a"
+                },
+                "1": {
+                    "text": "A bientot.",
+                    "action": "end"
+                }
+            }
+        }
+    }
+}

@@ -106,6 +106,58 @@ int main()
 		&& !net.Update(gm, CellMap::Royaumes, 0.0, 130020.0, true, 5200).has_value() && gm.armed,
 		"teleport : rearme 5 s apres la sortie du rayon");
 
+	// v1.0.148 — arche de la Tour Carrée ↔ arche de la Lune : la Lune Noire passe toujours,
+	// les autres seulement avec la quête d'incursion ; arrivée explicite dans la Tour.
+	{
+		PortalNetwork lune;
+		const char* kTour = R"({ "schema_version": 1, "world": "royaumes", "portal_count": 1, "portals": [
+		  { "id": "poi_arche", "link": "lune:poi_lune_arche", "x": 200000, "y": 90, "z": 40000, "radius_m": 2.5,
+		    "arrival_offset_m": 8, "free_factions": [ "lune_noire" ], "requires_quests": [ "lune_incursion" ],
+		    "denied_message": "L'arche reste muette.", "arrival_x": 200000, "arrival_z": 40003.5 } ] })";
+		const char* kLune = R"({ "schema_version": 1, "world": "lune", "portal_count": 1, "portals": [
+		  { "id": "poi_lune_arche", "link": "royaumes:poi_arche", "x": 120, "y": 300, "z": -40, "radius_m": 2.5, "arrival_offset_m": 8 } ] })";
+		Check(lune.AddFromText(kTour, err) && lune.AddFromText(kLune, err) && lune.LinkedCount() == 2, "arches de la Tour et de la Lune");
+		const auto* tour = lune.Find(CellMap::Royaumes, "poi_arche");
+		const auto* arche = lune.Find(CellMap::Lune, "poi_lune_arche");
+		Check(tour && tour->IsConditional() && tour->freeFactions.size() == 1 && tour->requiredQuests.size() == 1
+			&& tour->hasArrival && arche && !arche->IsConditional() && !arche->hasArrival, "lecture des conditions et de l'arrivee");
+		bool hasQuest = false;
+		auto quests = [&hasQuest](std::string_view q) { return hasQuest && q == "lune_incursion"; };
+		// Non-membre sans la quête : refus signalé UNE fois, pas de transfert.
+		PortalTravelState humain;
+		humain.armed = true;
+		auto r = lune.UpdateWithConditions(humain, CellMap::Royaumes, 200000.0, 40001.0, true, 0, "lumiere", quests);
+		Check(!r.destination && r.denied == tour, "non-membre sans quete : refuse et signale");
+		r = lune.UpdateWithConditions(humain, CellMap::Royaumes, 200000.0, 40001.5, true, 100, "lumiere", quests);
+		Check(!r.destination && r.denied == nullptr && humain.armed, "refus signale une seule fois par entree");
+		// La quête acceptée : il passe sans ressortir du rayon.
+		hasQuest = true;
+		r = lune.UpdateWithConditions(humain, CellMap::Royaumes, 200000.0, 40001.0, true, 200, "lumiere", quests);
+		Check(r.destination && r.destination->map == CellMap::Lune && r.destination->toId == "poi_lune_arche"
+			&& std::fabs(r.destination->z - (-40.0 + 8.0)) < 1e-9, "quete d'incursion : passage vers la Lune");
+		// La Lune Noire passe toujours, sans quête.
+		PortalTravelState noir;
+		noir.armed = true;
+		r = lune.UpdateWithConditions(noir, CellMap::Royaumes, 200000.0, 40000.0, true, 0, "lune_noire", {});
+		Check(r.destination.has_value(), "Lune Noire : passage libre");
+		// Retour depuis la Lune : ouvert à tous, arrivée explicite DANS la Tour (hors du rayon).
+		PortalTravelState retour;
+		retour.armed = true;
+		r = lune.UpdateWithConditions(retour, CellMap::Lune, 120.0, -39.0, true, 0, "lumiere", {});
+		Check(r.destination && r.destination->map == CellMap::Royaumes && std::fabs(r.destination->z - 40003.5) < 1e-9
+			&& std::fabs(r.destination->y - 90.0) < 1e-9 && lune.PortalAt(CellMap::Royaumes, r.destination->x, r.destination->z) == nullptr,
+			"retour : arrivee explicite dans la Tour, hors du rayon de l'arche");
+		// L'ancienne entrée (sans faction ni quête) refuse un portail conditionnel.
+		PortalTravelState anonyme;
+		anonyme.armed = true;
+		Check(!lune.Update(anonyme, CellMap::Royaumes, 200000.0, 40000.0, true, 0).has_value(), "Update sans faction : portail conditionnel ferme");
+		// Portail réservé aux factions libres (sans quête) : personne d'autre ne passe.
+		engine::server::PortalEndpoint reserve;
+		reserve.freeFactions = { "lune_noire" };
+		Check(PortalNetwork::ConditionsMet(reserve, "lune_noire", {}) && !PortalNetwork::ConditionsMet(reserve, "lumiere", quests),
+			"portail reserve : faction libre seulement");
+	}
+
 	if (g_fail == 0) std::printf("portal_network_tests: OK\n");
 	return g_fail == 0 ? 0 : 1;
 }

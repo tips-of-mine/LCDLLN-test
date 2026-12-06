@@ -1,8 +1,9 @@
 {
   "meta": {
     "source": "Chroniques de la Lune Noire -- Tomes 0-14 (Ledroit/Pontet/Froideval, Dargaud)",
-    "version": "1.0.147",
+    "version": "1.0.148",
     "notes": [
+      "v1.0.148 : [DÉCISION] Magistrya, lac, ponton, commerces et plongeoir (atelier du propriétaire du 06/12/2026, capture en jeu) : lac ramené de 650 à 320 m de rayon (ponton d'environ 170 m) ; garde-corps du ponton solides (on ne tombe plus à l'eau en marchant, un saut les franchit) ; aucun commerce sur l'île ni au socle : chaque service a son échoppe sur un palier de la tour, en trois bandes (bas : marché, herboriste ; milieu : armes, armures, forge, infirmerie et auberge au milieu de la tour ; haut : banque, guilde, temple, école de magie), écurie sur la rive ; plongeoir de pierre au sommet, derrière le laboratoire, et exploit secret « Six Cents Mètres de Foi » (sauter du plongeoir et finir dans le lac) ; dégâts de chute sur la terre au-delà de 10 m (mortels vers 27 m), l'eau amortit toutes les chutes. LORE_BD §16.74.",
       "v1.0.147 : [DÉCISION] Accès aux quêtes et passages (règle du propriétaire du 05/12/2026) : l'accès dépend d'avoir la quête et d'en remplir les conditions (quêtes préalables, objets), jamais du nombre de joueurs du groupe ; la porte E de l'Oracle (salle des Échos) s'ouvre donc à un joueur seul qui a « L'Appel de l'Oracle » et « L'Épreuve des Échos ». LORE_BD §16.73.",
       "v1.0.146 : [DÉCISION] Arbres, Oracle et cartes instanciées (atelier du propriétaire des 02-03/12/2026, captures en jeu, BD-T2 p.44-46 et BD-T3 p.6-7) : la forme d'un arbre reste la même quelle que soit la distance (niveaux de détail et billboard tirés de la même silhouette) ; rocher de l'Oracle : forme extérieure inchangée, 8 escaliers et 8 portes (seules SO et E s'ouvrent), une vingtaine de menhirs bleus géants d'environ 40 m mêlés aux tentes, plus aucun objet en lévitation ; salle de l'Oracle de 200 m sous la grande porte, atteinte par un couloir de cristal et un grand escalier de descente (BD-T3 p.6-7), bassin central de 100 m ; cartes instanciées : une porte à conditions envoie un groupe dans son propre exemplaire d'une petite carte de quête ou de raid (nouvelle carte « Intérieurs »), la salle des Échos étant la première. LORE_BD §16.72.",
       "v1.0.145 : [DÉCISION] Lhynn et l'Oracle d'après les planches (retours du propriétaire du 27/11/2026, captures en jeu) : salle du trône du palais impérial en longue nef couverte (72 × 26 m) d'après BD-T1 p.28 (porte de bois sculptée à caissons dorés, rangées de statues colossales encapuchonnées, rosace, trône au sommet d'une pyramide à degrés couverte du tapis rouge), plateforme du palais élargie de 56 à 70 m (Q4 b), haute baie rectangulaire de la façade d'après BD-T3 p.24 (Q5 b : reproduction plus fidèle de la porte, soumise à Mediatoon) ; rocher de l'Oracle en forme BD stricte (bloc bleu arrondi et allongé, deux portes visibles seulement, SO et E, rien sur le rocher, menhirs épars dans la plaine, grandes tentes pyramidales devant la grande porte, plaine craquelée ; Q6 b, BD-T2 p.44) ; fleurs et plantes low-poly retirées du générateur (Q7 a). Rendu : silhouettes lointaines du bâti (une capitale se voit en entier), vues lointaines allongées, nuages tenus au-dessus du relief (taches blanches), plantes sans couleur corrigées. LORE_BD §16.71.",
@@ -10801,10 +10802,13 @@
         "ville-tour droite et très haute (600 m) en cône étroit autour d'une aiguille rocheuse",
         "bâtiments distincts empilés (un à trois niveaux chacun), toits d'ardoise à chaque retrait, tourelles d'angle",
         "escaliers entre chaque colonne de bâtiments (cages d'escalier du socle au palais)",
-        "au centre d'un grand lac",
-        "un long ponton de bois depuis la rive (gibets et poteau indicateur à l'entrée)",
+        "au centre d'un lac (320 m de rayon, v1.0.148)",
+        "un ponton de bois d'environ 170 m depuis la rive, garde-corps solides (gibets et poteau indicateur à l'entrée)",
         "geôles voûtées au socle",
-        "palais du Magister au sommet (salle du trône, laboratoire)"
+        "palais du Magister au sommet (salle du trône, laboratoire)",
+        "commerces dans les étages : une échoppe par service sur un palier de la tour (marché et herboriste en bas ; armes, armures, forge, infirmerie et auberge au milieu ; banque, guilde, temple et école de magie sous le palais), aucune sur l'île",
+        "écurie sur la rive, à la tête du ponton",
+        "plongeoir de pierre au sommet, derrière le laboratoire (côté lac)"
       ],
       "notes": [
         "[BD-T2] Immense ville-tour construite autour d'un pic rocheux, s'enroulant comme 'un serpent de pierre'. Les plus belles demeures sont vers les hauteurs.",
@@ -10828,7 +10832,11 @@
         "[DÉCISION] (v1.0.143) Un seul long ponton de bois depuis la rive, comme sur la planche p.19 (arbitrage Q2 a) : la note « 4 pontons cardinaux » est abandonnée ; gibets et poteau indicateur à la tête du ponton ; LORE_BD §16.69.",
         "[DÉCISION] (v1.0.143) Geôles voûtées au socle, adossées à la face de la tour (arbitrage Q3 a ; [BD-T2] p.22 : voûtes, gros piliers, banquettes, anneaux, soupiraux) ; service prison ajouté, avec son geôlier (Q6 a) ; LORE_BD §16.69.",
         "[DÉCISION] (v1.0.143) Retour du test visuel du propriétaire (27/11/2026) : la rampe en spirale rappelait la tour de Babel ou Minas Tirith ; Magistrya est plus droite et plus haute, sans palier circulaire, et l'on voit les séparations entre les bâtiments, avec des escaliers entre chacun. Arbitrages : hauteur 600 m ; accès à pied partout jusqu'au sommet ; silhouette en cône étroit (rayon 120 m au socle, 30 m au sommet) ; bâtiments non visitables, portes décoratives sur les paliers (Q3 a). Aiguille rocheuse couverte de bâtiments distincts d'un à trois niveaux de 12,5 m (pierre, enduit, brique, pierre sèche), toits d'ardoise à chaque retrait, tourelles d'angle ; 24 cages d'escalier sous 300 m, 12 au-dessus, du socle au palais ; les habitants vivent et circulent dans les étages (altitude réelle). Remplace une première version en spirale de 250 m (Q1 b), jamais livrée. LORE_BD §16.69.",
-        "[DÉCISION] (v1.0.143) Couleur : Magistrya n'est pas blanche mais orangée et claire (retours du propriétaire du 27/11/2026, vérifiés dans la BD : T2 p.19, 20, 25, 27, pierre ocre doré sous des toits d'ardoise bleue) ; bâtiments en grès doré clair (dominant), brique ocre et un peu de brique rouge, tourelles de pierre ocre ; ni enduit blanc ni pierre grise ; LORE_BD §16.69."
+        "[DÉCISION] (v1.0.143) Couleur : Magistrya n'est pas blanche mais orangée et claire (retours du propriétaire du 27/11/2026, vérifiés dans la BD : T2 p.19, 20, 25, 27, pierre ocre doré sous des toits d'ardoise bleue) ; bâtiments en grès doré clair (dominant), brique ocre et un peu de brique rouge, tourelles de pierre ocre ; ni enduit blanc ni pierre grise ; LORE_BD §16.69.",
+        "[DÉCISION] (v1.0.148, 06/12/2026) : le lac était beaucoup trop grand : rayon ramené de 650 à 320 m (Q1 b), ponton d'environ 170 m.",
+        "[DÉCISION] (v1.0.148, 06/12/2026) : les garde-corps du ponton bloquent les joueurs qui marchent (on tombait facilement à l'eau) mais un joueur qui saute peut les franchir (Q4 a).",
+        "[DÉCISION] (v1.0.148, 06/12/2026) : aucun commerce autour de Magistrya sur l'île : tous les commerces sont dans la tour, à différents étages (Q9 a : bas, milieu, haut) ; l'auberge est au milieu de la tour (Q2, la décision prime sur la BD « au pied ») ; l'écurie reste sur la rive (Q3 a) ; prison et cimetière inchangés.",
+        "[DÉCISION] (v1.0.148, 06/12/2026) : plongeoir au sommet (Q5 a) ; sauter du plongeoir et finir dans le lac débloque l'exploit caché « Six Cents Mètres de Foi » (Q6 a, Q7 b ; exploit_six_cents_metres_de_foi)."
       ],
       "dimensions_estimees": {
         "hauteur": "600 m (sommet du palais au-dessus du socle) [DÉCISION v1.0.143]",
@@ -30672,6 +30680,30 @@
       },
       "notes": [
         "[GD] (v1.0.115) Exploit créé pour la récompense du raid (Décision du propriétaire (13/11/2026)) ; voir dialogue_mort_haghendorf_t11."
+      ]
+    },
+    {
+      "id": "exploit_six_cents_metres_de_foi",
+      "name": "Six Cents Mètres de Foi",
+      "type": "defi",
+      "death_cause_detail": "",
+      "how_to_obtain": "S'élancer du plongeoir du sommet de Magistrya (derrière le laboratoire du palais du Magister) et finir sa chute dans l'eau du lac, environ 600 m plus bas. Il faut courir : en marchant, on s'écrase sur les toits de la tour.",
+      "eligible": {
+        "races": [],
+        "factions": [],
+        "classes": []
+      },
+      "location": {
+        "ville_id": "sauken_glude_of_magistrya",
+        "details": "Plongeoir du sommet, côté lac ; arrivée dans le lac, au-delà du socle."
+      },
+      "rewards": {
+        "title": "",
+        "reward": "",
+        "power": ""
+      },
+      "notes": [
+        "[DÉCISION] (v1.0.148, 06/12/2026) : exploit caché jusqu'au déblocage (Q6 a), nom choisi par le propriétaire (Q7 b). Débloqué par le shard (jump_challenges.json, migration 0122). LORE_BD §16.74."
       ]
     }
   ],
@@ -248159,6 +248191,41 @@
           "nom": "Accès sans condition de nombre",
           "decision": "Règle du propriétaire (05/12/2026) : l'accès à une quête ou à un passage dépend de la quête et de ses conditions (quêtes, objets), jamais du nombre de joueurs ; porte E de l'Oracle ouverte au joueur seul. LORE_BD §16.73.",
           "version": "1.0.147"
+        },
+        {
+          "collection": "villes",
+          "id": "sauken_glude_of_magistrya_lac_v1148",
+          "nom": "Magistrya : lac de 320 m",
+          "decision": "Arbitrage Q1 b (06/12/2026) : le lac était beaucoup trop grand ; rayon ramené de 650 à 320 m, ponton d'environ 170 m. LORE_BD §16.74.",
+          "version": "1.0.148"
+        },
+        {
+          "collection": "villes",
+          "id": "sauken_glude_of_magistrya_gardecorps_v1148",
+          "nom": "Magistrya : garde-corps du ponton",
+          "decision": "Arbitrage Q4 a (06/12/2026) : garde-corps solides (on ne tombe plus à l'eau en marchant) mais franchissables en sautant. LORE_BD §16.74.",
+          "version": "1.0.148"
+        },
+        {
+          "collection": "villes",
+          "id": "sauken_glude_of_magistrya_commerces_v1148",
+          "nom": "Magistrya : commerces dans les étages",
+          "decision": "Arbitrages Q2, Q3 a et Q9 a (06/12/2026) : aucun commerce sur l'île ; une échoppe par service sur un palier de la tour en trois bandes (bas, milieu, haut) ; auberge au milieu de la tour ; écurie sur la rive. LORE_BD §16.74.",
+          "version": "1.0.148"
+        },
+        {
+          "collection": "exploits",
+          "id": "exploit_six_cents_metres_de_foi",
+          "nom": "Six Cents Mètres de Foi",
+          "decision": "Arbitrages Q5 a, Q6 a et Q7 b (06/12/2026) : plongeoir au sommet ; exploit caché débloqué par un saut du plongeoir fini dans le lac. LORE_BD §16.74.",
+          "version": "1.0.148"
+        },
+        {
+          "collection": "regles",
+          "id": "regle_degats_chute_v1148",
+          "nom": "Dégâts de chute",
+          "decision": "Arbitrage Q8 b (06/12/2026) : dégâts de chute seulement quand le joueur touche la terre, pas l'eau : l'eau amortit les chutes. LORE_BD §16.74.",
+          "version": "1.0.148"
         }
       ]
     },
@@ -253211,6 +253278,14 @@
         "vol_zone_speciale_m": 400,
         "vitesse_niv20_ms": 15,
         "vitesse_niv100_ms": 18
+      },
+      "chutes": {
+        "degats_terre_au_dela_m": 10,
+        "perte_vie_par_m_pct": 6,
+        "mortel_vers_m": 27,
+        "eau": "amortit toute chute (aucun dégât)",
+        "vitesse_limite_chute_ms": 55,
+        "source": "[DÉCISION] (v1.0.148, 06/12/2026, Q8 b) : dégâts de chute seulement si le joueur touche la terre, pas l'eau : l'eau amortit les chutes. Valeurs [GD]. LORE_BD §16.74."
       }
     },
     "mounts_rules": {
@@ -359574,7 +359649,7 @@
         "T1-P030-C2"
       ],
       "placement": "",
-      "generated": false,
+      "generated": true,
       "source": "[BD] T1"
     },
     {

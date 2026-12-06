@@ -105,6 +105,11 @@ namespace engine::gameplay
 			float friction = 20.0f;     ///< m/s^2 (horizontal decel when no input)
 
 			float gravity = -20.0f; ///< m/s^2
+			/// v1.0.148 — vitesse limite de chute (m/s), sous la chute bornée du shard
+			/// (MovementLimits::maxFallMetersPerSecond, 60 m/s) : sans elle, une chute de
+			/// 600 m (plongeoir de Magistrya) atteignait 155 m/s et la position officielle
+			/// du shard restait loin derrière celle du client. 0 = sans limite.
+			float maxFallSpeed = 55.0f;
 
 			float maxSlopeDeg = 45.0f; ///< walkable slope
 			float maxStep = 0.3f;      ///< m — lissage des petites marches/terrain

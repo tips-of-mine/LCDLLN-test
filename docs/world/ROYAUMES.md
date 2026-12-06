@@ -189,7 +189,8 @@ format `src/shared/world/MapFeatures.h`), `start_locations.json`
 (départs par race + `generated_cells`, lus par le master et le shard),
 `quest_poi.json`, `portals.json` (portails reliés à une autre carte, lus par le shard),
 `sea_lines.json` (v1.0.124 : pontons des lignes maritimes ; v1.0.125, schéma 2 : quais et trajets des bateaux,
-lus par le shard).
+lus par le shard), `jump_challenges.json` (v1.0.148 : défis de saut d'une ville-tour — plongeoir du
+sommet, lac, socle, exploit secret ; lu par le shard seul, retiré du paquet client).
 
 La seconde carte se génère de la même façon : `--world enfers` (9 cellules,
 ~2 min ; sorties `zones/enfers_*`, `world/enfers/`). La CI génère les deux.
@@ -273,7 +274,11 @@ voisines raccord au mètre près :
    (île = socle) ; un ponton du socle à la rive ; routes arrêtées sur la rive
    (`CityRoadAnchor`) ; geôles ; graphe des PNJ en **3D** (altitude de chaque nœud) ; un POI de
    genre `palais` au centre est bâti par `Landmarks.cpp` sur le dallage du sommet (palais du
-   Magister). Ex. : Magistrya (LORE_BD §16.69).
+   Magister). Ex. : Magistrya (LORE_BD §16.69). Depuis la v1.0.148 (LORE_BD §16.74) : garde-corps
+   du ponton solides, aucun commerce au socle — une **échoppe par service** sur un palier côté lac
+   (enseigne, marchandise, torche, marchand à l'altitude réelle), en trois bandes de hauteur,
+   auberge au milieu de la tour ; écurie sur la rive ; **plongeoir** au sommet (opposé au portail)
+   et défi de saut écrit dans `jump_challenges.json`.
    Depuis la v1.0.144 (Feyhin Lokcthat, LORE_BD §16.70), une acropole peut aussi porter
    `city_radius_m` (rayon de la ville sur la butte, 60 à 260 m), `back_town` (ville basse
    au pied du revers : trois rues en arc au-delà du pied de la falaise, hors de l'eau) et

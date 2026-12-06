@@ -233,7 +233,8 @@ plus être reprise du cache : Build Linux le signale (relancer avec « regen_wor
 
 Lus seulement par le serveur (vérifié dans `src/client` et `src/shared`) :
 `secret_places.json`, `spawners.json`, `passages.json`, `sea_lines.json`,
-`portals.json`, `gathering_nodes.json`. Liste unique dans
+`portals.json`, `gathering_nodes.json`, `instance_templates.json`, `instance_entries.json`,
+`jump_challenges.json` (v1.0.148 : défis de saut, exploit secret). Liste unique dans
 `tools/release/publish.py` (`SERVER_ONLY`) et `.github/scripts/package-windows.ps1`
 (`$ServerOnlyFiles`) — **à tenir alignées**. `publish.py` échoue si l'un d'eux
 apparaît dans une couche.

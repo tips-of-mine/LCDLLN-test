@@ -5900,7 +5900,7 @@ trop grand ; les rambardes du ponton ne bloquent pas les joueurs, on tombe facil
 - **Exploit** : `world/royaumes/jump_challenges.json` (généré, réservé au serveur) donne au shard le bout du
   plongeoir, le sommet, le lac et le socle. Le shard (`src/shardd/world/FallTracker.h`) suit les chutes par
   l'état d'animation rapporté par le client (saut, chute, nage) : une chute partie du plongeoir et finie à la
-  nage dans le lac débloque l'exploit (migration `0122`, caché jusqu'au déblocage).
+  nage dans le lac débloque l'exploit (migration `0125`, caché jusqu'au déblocage).
 - **Dégâts de chute** : sur la terre, au-delà de 10 m, 6 % de la vie maximale par mètre (mortel vers 27 m) ;
   aucun dans l'eau ; MJ invincible, en vol ou à bord d'un bateau : aucun. Vitesse limite de chute du client
   fixée à 55 m/s (sous la chute bornée du shard, 60 m/s).

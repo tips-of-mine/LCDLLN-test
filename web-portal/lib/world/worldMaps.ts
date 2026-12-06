@@ -2,7 +2,7 @@
 //
 // Les affiches sont produites par la CI (tools/world_gen --portal-out), converties
 // en WebP et copiées dans public/maps/<monde>/ par scripts/pack-linux-docker-bundle.sh :
-//   portal_map.webp        affiche pleine définition (4096 px Royaumes, 2048 px Enfers)
+//   portal_map.webp        affiche pleine définition (4096 px Royaumes, 2048 px Enfers et Lune)
 //   portal_map_1600.webp   aperçu affiché dans la page
 //   portal_map.json        étiquettes (villes importantes, régions, lieux), SANS secrets
 // En développement (pas de bundle CI), les fichiers sont absents : la page affiche
@@ -14,7 +14,7 @@ import path from 'node:path'
 export type MapLabel = { name: string; kind?: string; u: number; v: number }
 
 export type WorldMap = {
-  /** Identifiant du monde (`royaumes`, `enfers`). */
+  /** Identifiant du monde (`royaumes`, `enfers`, `lune`). */
   world: string
   /** Nom affiché (lu dans portal_map.json). */
   displayName: string
@@ -28,11 +28,12 @@ export type WorldMap = {
 }
 
 /** Mondes publiés, dans l'ordre d'affichage. */
-export const WORLD_MAP_IDS = ['royaumes', 'enfers'] as const
+export const WORLD_MAP_IDS = ['royaumes', 'enfers', 'lune'] as const
 
 const FALLBACK_NAMES: Record<string, string> = {
   royaumes: 'Les Royaumes de la Lune Noire',
   enfers: 'Les Enfers',
+  lune: 'La Lune',
 }
 
 /** Répertoire public servi par Next (standalone : /app/public). */

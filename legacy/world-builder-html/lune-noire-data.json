@@ -1,8 +1,9 @@
 {
   "meta": {
     "source": "Chroniques de la Lune Noire -- Tomes 0-14 (Ledroit/Pontet/Froideval, Dargaud)",
-    "version": "1.0.147",
+    "version": "1.0.148",
     "notes": [
+      "v1.0.148 : [DÉCISION] Portails et carte de la Lune (atelier du propriétaire du 06/12/2026, décisions 1c à 14a) : les moyens de changer de lieu sont mis au clair (docs/world/PORTAILS.md : portails entre cartes, passages d'une même carte, portes d'instance, téléport MJ) ; quatrième carte « lune » (9 cases, base principale de la Lune Noire, départ de sa faction), reliée aux Royaumes par l'arche au cœur de la Tour Carrée (24 étages en jeu) ; la Lune Noire passe librement, les autres avec la quête « L'incursion de la Lune » ; la Lune leur est hostile (garde lunaire) ; capitale complète nommée « Palais de la Lune Noire » (pas de nom de ville), quartiers en français ; trois créatures nouvelles (grand ver, ver des cratères, ver-mère) ; vortex vert pour l'arche seule ; fondu de transition entre cartes ; la Lune est jouée par le shard du monde. LORE_BD §16.74.",
       "v1.0.147 : [DÉCISION] Accès aux quêtes et passages (règle du propriétaire du 05/12/2026) : l'accès dépend d'avoir la quête et d'en remplir les conditions (quêtes préalables, objets), jamais du nombre de joueurs du groupe ; la porte E de l'Oracle (salle des Échos) s'ouvre donc à un joueur seul qui a « L'Appel de l'Oracle » et « L'Épreuve des Échos ». LORE_BD §16.73.",
       "v1.0.146 : [DÉCISION] Arbres, Oracle et cartes instanciées (atelier du propriétaire des 02-03/12/2026, captures en jeu, BD-T2 p.44-46 et BD-T3 p.6-7) : la forme d'un arbre reste la même quelle que soit la distance (niveaux de détail et billboard tirés de la même silhouette) ; rocher de l'Oracle : forme extérieure inchangée, 8 escaliers et 8 portes (seules SO et E s'ouvrent), une vingtaine de menhirs bleus géants d'environ 40 m mêlés aux tentes, plus aucun objet en lévitation ; salle de l'Oracle de 200 m sous la grande porte, atteinte par un couloir de cristal et un grand escalier de descente (BD-T3 p.6-7), bassin central de 100 m ; cartes instanciées : une porte à conditions envoie un groupe dans son propre exemplaire d'une petite carte de quête ou de raid (nouvelle carte « Intérieurs »), la salle des Échos étant la première. LORE_BD §16.72.",
       "v1.0.145 : [DÉCISION] Lhynn et l'Oracle d'après les planches (retours du propriétaire du 27/11/2026, captures en jeu) : salle du trône du palais impérial en longue nef couverte (72 × 26 m) d'après BD-T1 p.28 (porte de bois sculptée à caissons dorés, rangées de statues colossales encapuchonnées, rosace, trône au sommet d'une pyramide à degrés couverte du tapis rouge), plateforme du palais élargie de 56 à 70 m (Q4 b), haute baie rectangulaire de la façade d'après BD-T3 p.24 (Q5 b : reproduction plus fidèle de la porte, soumise à Mediatoon) ; rocher de l'Oracle en forme BD stricte (bloc bleu arrondi et allongé, deux portes visibles seulement, SO et E, rien sur le rocher, menhirs épars dans la plaine, grandes tentes pyramidales devant la grande porte, plaine craquelée ; Q6 b, BD-T2 p.44) ; fleurs et plantes low-poly retirées du générateur (Q7 a). Rendu : silhouettes lointaines du bâti (une capitale se voit en entier), vues lointaines allongées, nuages tenus au-dessus du relief (taches blanches), plantes sans couleur corrigées. LORE_BD §16.71.",
@@ -471,7 +472,26 @@
         "depart": {
           "type": "lieu",
           "id": "lieu_palais_lune_noire_lunaire",
-          "cell": ""
+          "carte": "lune",
+          "cell": "N000_E000",
+          "region": {
+            "carte": "lune",
+            "cells": [
+              "N001_W001",
+              "N001_E000",
+              "N001_E001",
+              "N000_W001",
+              "N000_E000",
+              "N000_E001",
+              "S001_W001",
+              "S001_E000",
+              "S001_E001"
+            ],
+            "niveaux": [
+              1,
+              10
+            ]
+          }
         }
       },
       "region_id": "",
@@ -44858,6 +44878,215 @@
       "counter_quest_races": [],
       "notes": [
         "[DÉCISION] (v1.0.141) Raid de la salle des Échos, renouvelable chaque semaine, crédit partagé dans le groupe. Jeu : quest_definitions.json, id oracle_echos ; créatures 170 et 171."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": false
+    },
+    {
+      "id": "quest_lune_accueil",
+      "name": "Le serment de l'Arche",
+      "description": "Vaeltharn, le héraut, envoie chaque nouveau serviteur de la Lune Noire à Morgwen, la maîtresse des vers.",
+      "category": "secondaire",
+      "tags": [
+        "[GD]",
+        "lune"
+      ],
+      "difficulty": 1,
+      "repeatable": false,
+      "type": "[GD] Quête de la Lune (v1.0.148)",
+      "steps": [
+        "Écouter Vaeltharn, le héraut du palais.",
+        "Rejoindre Morgwen sur la Terrasse des Vers."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Écouter Vaeltharn, le héraut du palais.",
+          "lieu_id": "lieu_palais_lune_noire_lunaire"
+        },
+        {
+          "texte": "Rejoindre Morgwen sur la Terrasse des Vers.",
+          "lieu_id": "lieu_lune_terrasse_des_vers"
+        }
+      ],
+      "source_lore": [
+        "lieu_palais_lune_noire_lunaire"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [
+        "faction_black_moon"
+      ],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [],
+      "region_id": "region_lune",
+      "counter_quest_id": "",
+      "counter_quest_factions": [],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.148) Jeu : lune_accueil."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": false
+    },
+    {
+      "id": "quest_lune_vers",
+      "name": "Les vers des cratères",
+      "description": "Les jeunes vers sortent des cratères et rongent les vivres venus de la Terre : en abattre six.",
+      "category": "secondaire",
+      "tags": [
+        "[GD]",
+        "lune"
+      ],
+      "difficulty": 1,
+      "repeatable": false,
+      "type": "[GD] Quête de la Lune (v1.0.148)",
+      "steps": [
+        "Abattre six vers des cratères autour de la cité.",
+        "Revenir auprès de Morgwen."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Abattre six vers des cratères autour de la cité.",
+          "lieu_id": "lieu_palais_lune_noire_lunaire"
+        },
+        {
+          "texte": "Revenir auprès de Morgwen.",
+          "lieu_id": "lieu_lune_terrasse_des_vers"
+        }
+      ],
+      "source_lore": [
+        "lieu_palais_lune_noire_lunaire"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [
+        "faction_black_moon"
+      ],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [
+        "quest_lune_accueil"
+      ],
+      "region_id": "region_lune",
+      "counter_quest_id": "",
+      "counter_quest_factions": [],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.148) Jeu : lune_vers (mob 181)."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": false
+    },
+    {
+      "id": "quest_lune_mere",
+      "name": "La mère du nid",
+      "description": "Descendre au Nid de la Ver-mère et tuer la mère des vers des cratères.",
+      "category": "secondaire",
+      "tags": [
+        "[GD]",
+        "lune"
+      ],
+      "difficulty": 3,
+      "repeatable": false,
+      "type": "[GD] Quête de la Lune (v1.0.148)",
+      "steps": [
+        "Descendre au Nid de la Ver-mère.",
+        "Abattre la ver-mère.",
+        "Revenir auprès de Morgwen."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Descendre au Nid de la Ver-mère.",
+          "lieu_id": "lieu_lune_nid_de_la_ver_mere"
+        },
+        {
+          "texte": "Abattre la ver-mère.",
+          "lieu_id": "lieu_lune_nid_de_la_ver_mere"
+        },
+        {
+          "texte": "Revenir auprès de Morgwen.",
+          "lieu_id": "lieu_lune_terrasse_des_vers"
+        }
+      ],
+      "source_lore": [
+        "lieu_palais_lune_noire_lunaire"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [
+        "faction_black_moon"
+      ],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [
+        "quest_lune_vers"
+      ],
+      "region_id": "region_lune",
+      "counter_quest_id": "",
+      "counter_quest_factions": [],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.148) Jeu : lune_mere (mob 182), rencontre forte, crédit partagé."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": false
+    },
+    {
+      "id": "quest_lune_incursion",
+      "name": "L'incursion de la Lune",
+      "description": "Orveth, guetteur de Dhuzvelt, a vu l'arche de la Tour Carrée emporter des légionnaires : franchir l'arche, abattre trois gardes lunaires et revenir.",
+      "category": "exploration",
+      "tags": [
+        "[GD]",
+        "lune"
+      ],
+      "difficulty": 4,
+      "repeatable": false,
+      "type": "[GD] Quête de la Lune (v1.0.148)",
+      "steps": [
+        "Écouter Orveth à Dhuzvelt.",
+        "Franchir l'arche au cœur de la Tour Carrée.",
+        "Abattre trois gardes lunaires.",
+        "Revenir auprès d'Orveth."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Écouter Orveth à Dhuzvelt.",
+          "lieu_id": "lieu_black_moon_square_tower"
+        },
+        {
+          "texte": "Franchir l'arche au cœur de la Tour Carrée.",
+          "lieu_id": "lieu_black_moon_square_tower"
+        },
+        {
+          "texte": "Abattre trois gardes lunaires.",
+          "lieu_id": "lieu_lune_terrasse_des_vers"
+        },
+        {
+          "texte": "Revenir auprès d'Orveth.",
+          "lieu_id": "lieu_black_moon_square_tower"
+        }
+      ],
+      "source_lore": [
+        "lieu_palais_lune_noire_lunaire"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [],
+      "region_id": "region_lune",
+      "counter_quest_id": "",
+      "counter_quest_factions": [],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.148) Jeu : lune_incursion (mob 261) ; ouvre l'arche aux autres factions que la Lune Noire (Q4 c), la Lune leur est hostile (Q11 b)."
       ],
       "quest_kind": "",
       "has_counter_quest": false
@@ -178155,6 +178384,75 @@
         "[GD] (v1.0.115) Fiche générique créée pour la règle rule_langue_draakhs (Décision du propriétaire (13/11/2026)) ; pas de zone de chasse propre."
       ],
       "bestiaire": false
+    },
+    {
+      "id": "creature_grand_ver_lunaire",
+      "name": "Grand ver lunaire",
+      "type": "beast",
+      "difficulty": "boss",
+      "level_min": 15,
+      "level_max": 15,
+      "description": "Ver géant que montent les seigneurs de la Lune Noire ; il se pose sur la Terrasse des Vers.",
+      "region_id": "region_lune",
+      "ville_id": "",
+      "faction_id": "",
+      "drops": [],
+      "abilities_traits": [
+        "Monture des seigneurs",
+        "Ni attaquable ni hostile (ambiance)"
+      ],
+      "notes": [
+        "[BD-T6 p.34-35] grand ver qui porte Haazheel par l'arche ; [GD] (v1.0.148) archétype 180."
+      ],
+      "habitat": "Lune",
+      "groupe": "",
+      "zones_chasse": []
+    },
+    {
+      "id": "creature_ver_des_crateres",
+      "name": "Ver des cratères",
+      "type": "beast",
+      "difficulty": "weak",
+      "level_min": 2,
+      "level_max": 6,
+      "description": "Jeune ver fouisseur qui sort des cratères et ronge les caisses venues de la Terre.",
+      "region_id": "region_lune",
+      "ville_id": "",
+      "faction_id": "",
+      "drops": [],
+      "abilities_traits": [
+        "Fouisseur",
+        "Chasse en bande"
+      ],
+      "notes": [
+        "[GD] (v1.0.148) Faune de la région de départ de la Lune (archétype 181)."
+      ],
+      "habitat": "Lune",
+      "groupe": "",
+      "zones_chasse": []
+    },
+    {
+      "id": "creature_ver_mere_des_crateres",
+      "name": "Ver-mère des cratères",
+      "type": "beast",
+      "difficulty": "elite",
+      "level_min": 12,
+      "level_max": 12,
+      "description": "Mère des vers des cratères, qui couve sa nichée au fond d'un nid d'os.",
+      "region_id": "region_lune",
+      "ville_id": "",
+      "faction_id": "",
+      "drops": [],
+      "abilities_traits": [
+        "Rencontre forte",
+        "Entourée de sa couvée"
+      ],
+      "notes": [
+        "[GD] (v1.0.148) Rencontre forte du Nid de la Ver-mère (archétype 182)."
+      ],
+      "habitat": "Lune",
+      "groupe": "",
+      "zones_chasse": []
     }
   ],
   "regions": [
@@ -179991,6 +180289,20 @@
           "max": 34
         }
       }
+    },
+    {
+      "id": "region_lune",
+      "name": "La Lune",
+      "type": "region",
+      "description": "Base principale de la Lune Noire : une cuvette au milieu des champs de cratères et des mers de poussière, la Terre bleue immobile dans le ciel.",
+      "notes": [
+        "[DÉCISION] (v1.0.148) Carte « lune » de 9 cases (game/data/world/lune/world_master.json), région de départ de la Lune Noire, niveaux 1 à 10 pour elle, 25 à 35 pour les autres factions (hostile). LORE_BD §16.74."
+      ],
+      "niveau_ref": {
+        "min": 1,
+        "max": 10
+      },
+      "niveau_par_faction": {}
     }
   ],
   "loots": [
@@ -248159,6 +248471,48 @@
           "nom": "Accès sans condition de nombre",
           "decision": "Règle du propriétaire (05/12/2026) : l'accès à une quête ou à un passage dépend de la quête et de ses conditions (quêtes, objets), jamais du nombre de joueurs ; porte E de l'Oracle ouverte au joueur seul. LORE_BD §16.73.",
           "version": "1.0.147"
+        },
+        {
+          "collection": "regles",
+          "id": "regle_portails_cartes",
+          "nom": "Moyens de déplacement entre lieux",
+          "decision": "Quatre mécanismes : portails entre cartes (portals.json, PortalNetwork), passages d'une même carte et portes d'instance (passages.json, DoorPassages, InstanceDirectory), téléport MJ ; documentés dans docs/world/PORTAILS.md. LORE_BD §16.74.",
+          "version": "1.0.148"
+        },
+        {
+          "collection": "lieux",
+          "id": "lieu_palais_lune_noire_lunaire",
+          "nom": "Palais de la Lune Noire (sur la Lune)",
+          "decision": "Base principale de la Lune Noire sur une quatrième carte « lune » (9 cases, Q2 a, Q3 b), capitale complète (Q1 c) sans nom de ville : « Palais de la Lune Noire », quartiers en français (Q10 a). Départ de la faction lune_noire. LORE_BD §16.74.",
+          "version": "1.0.148"
+        },
+        {
+          "collection": "lieux",
+          "id": "lieu_black_moon_square_tower",
+          "nom": "Tour Carrée de la Lune Noire",
+          "decision": "Arche aux flammes vertes au cœur du rez-de-chaussée (Q5 c), arche de 4 m et déclencheur de 2,5 m dans la tour de 10 m (Q12 a) ; 24 étages en jeu (Q6 a, le texte du T6 en compte trente). LORE_BD §16.74.",
+          "version": "1.0.148"
+        },
+        {
+          "collection": "regles",
+          "id": "regle_acces_lune",
+          "nom": "Accès à la Lune",
+          "decision": "La Lune Noire franchit l'arche librement ; les autres factions avec la quête « L'incursion de la Lune » (Q4 c) ; sur la Lune, la garde leur est hostile (Q11 b). LORE_BD §16.74.",
+          "version": "1.0.148"
+        },
+        {
+          "collection": "creatures",
+          "id": "creature_ver_des_crateres",
+          "nom": "Vers de la Lune",
+          "decision": "Trois créatures nouvelles (Q14 a) : grand ver lunaire (monture et ambiance), ver des cratères, ver-mère des cratères (rencontre forte). LORE_BD §16.74.",
+          "version": "1.0.148"
+        },
+        {
+          "collection": "regles",
+          "id": "regle_portails_cartes",
+          "nom": "Vortex et transition",
+          "decision": "Vortex vert (flammes de l'arche, BD-A5 p.12) réservé à l'arche Tour Carrée ↔ Lune (Q7 a) ; fondu de transition à chaque changement de carte (Q8 b) ; la Lune est jouée par le shard du monde (Q9 a). LORE_BD §16.74.",
+          "version": "1.0.148"
         }
       ]
     },
@@ -252816,6 +253170,25 @@
       "notes": [
         "[DÉCISION] (v1.0.146) Décisions I1 a, I2 b, I3 a, I4 a, I5 a et I6 b du propriétaire (02/12/2026). Un shard dédié porte les exemplaires (transfert entre shards, groupes tenus par le master). LORE_BD §16.72."
       ]
+    },
+    {
+      "id": "regle_portails_cartes",
+      "name": "Portails et cartes",
+      "category": "lore_mecanique",
+      "description": "Le monde du jeu compte quatre cartes : les Royaumes (continent), les Enfers, les Intérieurs (cartes de quête et de raid instanciées) et la Lune (base de la Lune Noire). On passe de l'une à l'autre par des portails appariés : les cinq Portes des enfers et leurs cinq portails, et l'arche aux flammes vertes au cœur de la Tour Carrée, reliée à l'arche de la Terrasse des Vers sur la Lune. Les portes à conditions d'une même carte mènent à une salle (l'Oracle) ou à l'exemplaire d'un groupe (salle des Échos).",
+      "applies_to": [
+        "lieu_black_moon_square_tower",
+        "lieu_palais_lune_noire_lunaire",
+        "lieu_salle_des_echos"
+      ],
+      "mechanique_jeu": "Portails entre cartes : world/<monde>/portals.json (shard PortalNetwork) ; rayon, arrivée hors du rayon apparié, réarmement 5 s, mort refusé ; v1.0.148 : conditions facultatives (factions libres, quêtes), arrivée explicite. Passages : passages.json (DoorPassages). Voir docs/world/PORTAILS.md.",
+      "apparition_window": "",
+      "incantations_connues": [],
+      "training_minimum": "",
+      "source": "[BD-A5 p.12] cercle de flammes vertes ; [BD-T6 p.34-35] arche et grand ver ; [GD] v1.0.148",
+      "notes": [
+        "[DÉCISION] (v1.0.148) Atelier du propriétaire du 06/12/2026 (LORE_BD §16.74)."
+      ]
     }
   ],
   "game_design": {
@@ -255680,7 +256053,8 @@
         "Architecture volontairement austère et intimidante",
         "Point focal mystique ou portail cosmique potentiel",
         "[DÉCISION] (v1.0.128) La Tour Carrée et la « Grande Arche » du master (poi_arche, portail entre la Lune et la Terre) sont un seul et même lieu (décision du propriétaire du 19/11/2026) ; le POI prend le nom de la Tour. LORE_BD §16.54.",
-        "[DÉCISION] (v1.0.132) Lieu bâti en jeu : genre `tour` du master, forme générée (Landmarks.cpp). LORE_BD §16.58."
+        "[DÉCISION] (v1.0.132) Lieu bâti en jeu : genre `tour` du master, forme générée (Landmarks.cpp). LORE_BD §16.58.",
+        "[DÉCISION] (v1.0.148) Arche aux flammes vertes au cœur du rez-de-chaussée, reliée à l'arche de la Terrasse des Vers sur la Lune (portail poi_arche ↔ lune:poi_lune_arche) ; la Lune Noire passe librement, les autres avec « L'incursion de la Lune ». En jeu : 24 étages (≈ 75 m), le T6 en compte trente (Q6 a). LORE_BD §16.74."
       ]
     },
     {
@@ -257783,7 +258157,7 @@
       "cell": "",
       "position_x_m": null,
       "position_z_m": null,
-      "region_id": "",
+      "region_id": "region_lune",
       "province": "",
       "zone_id": "",
       "faction_control": "lune_noire",
@@ -257856,8 +258230,11 @@
         "[BD-T6] p.34-35 : résidence réelle d'Haazheel Thorn ; atteinte à dos de « grand ver » par l'arche. Hors de la carte terrestre.",
         "[DÉCISION] (v1.0.56) Hors carte et non accessible au joueur à l'époque du jeu (Q20).",
         "[BD-A5 p.3-4] « Son palais inaccessible, une gigantesque forteresse édifiée sur la Lune » : salle du trône, « cœur des prières », grande bibliothèque, réfectoire ; accès par un cercle de flammes vertes (p.12).",
-        "[DÉCISION] (v1.0.61) Lieu de départ de la faction La Lune Noire (faction_black_moon) : remplace la décision v1.0.56 « non accessible au joueur » pour les personnages de cette faction. Hors carte terrestre : carte ou instance à créer [À VÉRIFIER]."
-      ]
+        "[DÉCISION] (v1.0.61) Lieu de départ de la faction La Lune Noire (faction_black_moon) : remplace la décision v1.0.56 « non accessible au joueur » pour les personnages de cette faction. Hors carte terrestre : carte ou instance à créer [À VÉRIFIER].",
+        "[DÉCISION] (v1.0.148) Quatrième carte « lune » (9 cases) : capitale complète « Palais de la Lune Noire » (ville du master palais_lune_noire, sans autre nom), Donjon du Trône (salle du trône, cœur des prières, grande bibliothèque et archives interdites, réfectoire), Terrasse des Vers et son arche, serres, quartier des Légions ; départ de la Lune Noire. Remplace « carte ou instance à créer ». LORE_BD §16.74."
+      ],
+      "carte": "lune",
+      "carte_cell": "N000_E000"
     },
     {
       "id": "lieu_temple_methraton_lhynn",
@@ -357149,6 +357526,1101 @@
       ],
       "carte": "interieurs",
       "carte_cell": "N000_E000"
+    },
+    {
+      "id": "lieu_lune_terrasse_des_vers",
+      "name": "Terrasse des Vers",
+      "alias": "",
+      "type": "passage_poi",
+      "importance": "",
+      "cell": "",
+      "position_x_m": null,
+      "position_z_m": null,
+      "region_id": "region_lune",
+      "province": "",
+      "zone_id": "",
+      "faction_control": "faction_black_moon",
+      "features": [
+        "arche gothique au cercle de flammes vertes",
+        "anneau de piliers d'ocre",
+        "aire de pose des grands vers, os et mangeoires"
+      ],
+      "dimensions_estimees": {
+        "hauteur": "",
+        "largeur": "",
+        "diametre": "",
+        "zone_visible": ""
+      },
+      "topographie": {
+        "forme_generale": "",
+        "relief": "",
+        "implantation": "",
+        "pentes": "",
+        "gorge": ""
+      },
+      "elements_principaux": [],
+      "architecture": {
+        "presence": "",
+        "style": "",
+        "etat": ""
+      },
+      "hydrographie": {
+        "type": "",
+        "eau": "",
+        "couleur": "",
+        "elements": ""
+      },
+      "vegetation": {
+        "densite": "",
+        "type": "",
+        "repartition": "",
+        "couleur": "",
+        "champs": "",
+        "arbres": "",
+        "herbe": ""
+      },
+      "couleurs_dominantes": [],
+      "ambiance": {
+        "atmosphere": "",
+        "sentiment": "",
+        "niveau_menace": ""
+      },
+      "ciel_climat": {
+        "ciel": "",
+        "nuages": "",
+        "luminosite": "",
+        "meteo": ""
+      },
+      "style_artistique": {
+        "medium": "",
+        "traits": "",
+        "texture": "",
+        "inspiration": ""
+      },
+      "niveau_occupation": "",
+      "acces": {
+        "route_principale": "",
+        "distance_visuelle": "",
+        "dominance_paysage": ""
+      },
+      "remarques_visuelles": [],
+      "prompt_image_ultra_detaille": "",
+      "footprint_tiles": [],
+      "notes": [
+        "[BD-A5 p.3-4, p.12 ; BD-T6 p.34-35] terrasse aux piliers jaunes, aire de pose des « vers », accès par un cercle de flammes vertes ; [GD] (v1.0.148) arche reliée au cœur de la Tour Carrée (poi_lune_arche), réinterprétation générique."
+      ],
+      "carte": "lune",
+      "carte_cell": "N000_E000"
+    },
+    {
+      "id": "lieu_lune_donjon_du_trone",
+      "name": "Donjon du Trône",
+      "alias": "",
+      "type": "palace_poi",
+      "importance": "",
+      "cell": "",
+      "position_x_m": null,
+      "position_z_m": null,
+      "region_id": "region_lune",
+      "province": "",
+      "zone_id": "",
+      "faction_control": "faction_black_moon",
+      "features": [
+        "salle du trône aux colonnes torsadées",
+        "cœur des prières",
+        "grande bibliothèque et archives interdites",
+        "réfectoire"
+      ],
+      "dimensions_estimees": {
+        "hauteur": "",
+        "largeur": "",
+        "diametre": "",
+        "zone_visible": ""
+      },
+      "topographie": {
+        "forme_generale": "",
+        "relief": "",
+        "implantation": "",
+        "pentes": "",
+        "gorge": ""
+      },
+      "elements_principaux": [],
+      "architecture": {
+        "presence": "",
+        "style": "",
+        "etat": ""
+      },
+      "hydrographie": {
+        "type": "",
+        "eau": "",
+        "couleur": "",
+        "elements": ""
+      },
+      "vegetation": {
+        "densite": "",
+        "type": "",
+        "repartition": "",
+        "couleur": "",
+        "champs": "",
+        "arbres": "",
+        "herbe": ""
+      },
+      "couleurs_dominantes": [],
+      "ambiance": {
+        "atmosphere": "",
+        "sentiment": "",
+        "niveau_menace": ""
+      },
+      "ciel_climat": {
+        "ciel": "",
+        "nuages": "",
+        "luminosite": "",
+        "meteo": ""
+      },
+      "style_artistique": {
+        "medium": "",
+        "traits": "",
+        "texture": "",
+        "inspiration": ""
+      },
+      "niveau_occupation": "",
+      "acces": {
+        "route_principale": "",
+        "distance_visuelle": "",
+        "dominance_paysage": ""
+      },
+      "remarques_visuelles": [],
+      "prompt_image_ultra_detaille": "",
+      "footprint_tiles": [],
+      "notes": [
+        "[BD-A5 p.3-4] salle du trône, « cœur des prières », grande bibliothèque, réfectoire du palais de la Lune Noire ; [GD] (v1.0.148) donjon au fond de la cuvette (poi_lune_donjon), formes génériques."
+      ],
+      "carte": "lune",
+      "carte_cell": "N000_E000"
+    },
+    {
+      "id": "lieu_lune_serres_de_la_voute",
+      "name": "Serres de la Voûte",
+      "alias": "",
+      "type": "farm_hamlet",
+      "importance": "",
+      "cell": "",
+      "position_x_m": null,
+      "position_z_m": null,
+      "region_id": "region_lune",
+      "province": "",
+      "zone_id": "",
+      "faction_control": "faction_black_moon",
+      "features": [
+        "coupoles de culture",
+        "orge et vigne sous abri"
+      ],
+      "dimensions_estimees": {
+        "hauteur": "",
+        "largeur": "",
+        "diametre": "",
+        "zone_visible": ""
+      },
+      "topographie": {
+        "forme_generale": "",
+        "relief": "",
+        "implantation": "",
+        "pentes": "",
+        "gorge": ""
+      },
+      "elements_principaux": [],
+      "architecture": {
+        "presence": "",
+        "style": "",
+        "etat": ""
+      },
+      "hydrographie": {
+        "type": "",
+        "eau": "",
+        "couleur": "",
+        "elements": ""
+      },
+      "vegetation": {
+        "densite": "",
+        "type": "",
+        "repartition": "",
+        "couleur": "",
+        "champs": "",
+        "arbres": "",
+        "herbe": ""
+      },
+      "couleurs_dominantes": [],
+      "ambiance": {
+        "atmosphere": "",
+        "sentiment": "",
+        "niveau_menace": ""
+      },
+      "ciel_climat": {
+        "ciel": "",
+        "nuages": "",
+        "luminosite": "",
+        "meteo": ""
+      },
+      "style_artistique": {
+        "medium": "",
+        "traits": "",
+        "texture": "",
+        "inspiration": ""
+      },
+      "niveau_occupation": "",
+      "acces": {
+        "route_principale": "",
+        "distance_visuelle": "",
+        "dominance_paysage": ""
+      },
+      "remarques_visuelles": [],
+      "prompt_image_ultra_detaille": "",
+      "footprint_tiles": [],
+      "notes": [
+        "[GD] (v1.0.148) Nom et lieu proposés, à valider par le propriétaire. Les vivres de la capitale ne poussent que sous les coupoles (poi_lune_serres)."
+      ],
+      "carte": "lune",
+      "carte_cell": "N000_E000"
+    },
+    {
+      "id": "lieu_lune_quartier_des_legions",
+      "name": "Quartier des Légions",
+      "alias": "",
+      "type": "camp_poi",
+      "importance": "",
+      "cell": "",
+      "position_x_m": null,
+      "position_z_m": null,
+      "region_id": "region_lune",
+      "province": "",
+      "zone_id": "",
+      "faction_control": "faction_black_moon",
+      "features": [
+        "champ de manœuvre",
+        "râteliers et mannequins"
+      ],
+      "dimensions_estimees": {
+        "hauteur": "",
+        "largeur": "",
+        "diametre": "",
+        "zone_visible": ""
+      },
+      "topographie": {
+        "forme_generale": "",
+        "relief": "",
+        "implantation": "",
+        "pentes": "",
+        "gorge": ""
+      },
+      "elements_principaux": [],
+      "architecture": {
+        "presence": "",
+        "style": "",
+        "etat": ""
+      },
+      "hydrographie": {
+        "type": "",
+        "eau": "",
+        "couleur": "",
+        "elements": ""
+      },
+      "vegetation": {
+        "densite": "",
+        "type": "",
+        "repartition": "",
+        "couleur": "",
+        "champs": "",
+        "arbres": "",
+        "herbe": ""
+      },
+      "couleurs_dominantes": [],
+      "ambiance": {
+        "atmosphere": "",
+        "sentiment": "",
+        "niveau_menace": ""
+      },
+      "ciel_climat": {
+        "ciel": "",
+        "nuages": "",
+        "luminosite": "",
+        "meteo": ""
+      },
+      "style_artistique": {
+        "medium": "",
+        "traits": "",
+        "texture": "",
+        "inspiration": ""
+      },
+      "niveau_occupation": "",
+      "acces": {
+        "route_principale": "",
+        "distance_visuelle": "",
+        "dominance_paysage": ""
+      },
+      "remarques_visuelles": [],
+      "prompt_image_ultra_detaille": "",
+      "footprint_tiles": [],
+      "notes": [
+        "[GD] (v1.0.148) Nom et lieu proposés, à valider par le propriétaire. Casernement des légions de la Lune Noire (poi_lune_legions)."
+      ],
+      "carte": "lune",
+      "carte_cell": "N000_E000"
+    },
+    {
+      "id": "lieu_lune_citernes_de_glace",
+      "name": "Citernes de glace",
+      "alias": "",
+      "type": "open_dungeon_poi",
+      "importance": "",
+      "cell": "",
+      "position_x_m": null,
+      "position_z_m": null,
+      "region_id": "region_lune",
+      "province": "",
+      "zone_id": "",
+      "faction_control": "faction_black_moon",
+      "features": [
+        "salles voûtées",
+        "glace bleue",
+        "grille rouillée"
+      ],
+      "dimensions_estimees": {
+        "hauteur": "",
+        "largeur": "",
+        "diametre": "",
+        "zone_visible": ""
+      },
+      "topographie": {
+        "forme_generale": "",
+        "relief": "",
+        "implantation": "",
+        "pentes": "",
+        "gorge": ""
+      },
+      "elements_principaux": [],
+      "architecture": {
+        "presence": "",
+        "style": "",
+        "etat": ""
+      },
+      "hydrographie": {
+        "type": "",
+        "eau": "",
+        "couleur": "",
+        "elements": ""
+      },
+      "vegetation": {
+        "densite": "",
+        "type": "",
+        "repartition": "",
+        "couleur": "",
+        "champs": "",
+        "arbres": "",
+        "herbe": ""
+      },
+      "couleurs_dominantes": [],
+      "ambiance": {
+        "atmosphere": "",
+        "sentiment": "",
+        "niveau_menace": ""
+      },
+      "ciel_climat": {
+        "ciel": "",
+        "nuages": "",
+        "luminosite": "",
+        "meteo": ""
+      },
+      "style_artistique": {
+        "medium": "",
+        "traits": "",
+        "texture": "",
+        "inspiration": ""
+      },
+      "niveau_occupation": "",
+      "acces": {
+        "route_principale": "",
+        "distance_visuelle": "",
+        "dominance_paysage": ""
+      },
+      "remarques_visuelles": [],
+      "prompt_image_ultra_detaille": "",
+      "footprint_tiles": [],
+      "notes": [
+        "[GD] (v1.0.148) Nom et lieu proposés, à valider par le propriétaire. Lieu secret (poi_lune_citernes) : la glace qui abreuve la cité."
+      ],
+      "carte": "lune",
+      "carte_cell": "N000_E000",
+      "secret": true
+    },
+    {
+      "id": "lieu_lune_obelisques_de_la_priere",
+      "name": "Obélisques de la Prière",
+      "alias": "",
+      "type": "shrine_poi",
+      "importance": "",
+      "cell": "",
+      "position_x_m": null,
+      "position_z_m": null,
+      "region_id": "region_lune",
+      "province": "",
+      "zone_id": "",
+      "faction_control": "faction_black_moon",
+      "features": [
+        "cinq obélisques",
+        "pierre levée"
+      ],
+      "dimensions_estimees": {
+        "hauteur": "",
+        "largeur": "",
+        "diametre": "",
+        "zone_visible": ""
+      },
+      "topographie": {
+        "forme_generale": "",
+        "relief": "",
+        "implantation": "",
+        "pentes": "",
+        "gorge": ""
+      },
+      "elements_principaux": [],
+      "architecture": {
+        "presence": "",
+        "style": "",
+        "etat": ""
+      },
+      "hydrographie": {
+        "type": "",
+        "eau": "",
+        "couleur": "",
+        "elements": ""
+      },
+      "vegetation": {
+        "densite": "",
+        "type": "",
+        "repartition": "",
+        "couleur": "",
+        "champs": "",
+        "arbres": "",
+        "herbe": ""
+      },
+      "couleurs_dominantes": [],
+      "ambiance": {
+        "atmosphere": "",
+        "sentiment": "",
+        "niveau_menace": ""
+      },
+      "ciel_climat": {
+        "ciel": "",
+        "nuages": "",
+        "luminosite": "",
+        "meteo": ""
+      },
+      "style_artistique": {
+        "medium": "",
+        "traits": "",
+        "texture": "",
+        "inspiration": ""
+      },
+      "niveau_occupation": "",
+      "acces": {
+        "route_principale": "",
+        "distance_visuelle": "",
+        "dominance_paysage": ""
+      },
+      "remarques_visuelles": [],
+      "prompt_image_ultra_detaille": "",
+      "footprint_tiles": [],
+      "notes": [
+        "[GD] (v1.0.148) Nom et lieu proposés, à valider par le propriétaire. Lieu de prière de la Lune Noire (poi_lune_obelisques)."
+      ],
+      "carte": "lune",
+      "carte_cell": "N001_E000"
+    },
+    {
+      "id": "lieu_lune_cercle_des_veilleurs",
+      "name": "Cercle des Veilleurs",
+      "alias": "",
+      "type": "shrine_poi",
+      "importance": "",
+      "cell": "",
+      "position_x_m": null,
+      "position_z_m": null,
+      "region_id": "region_lune",
+      "province": "",
+      "zone_id": "",
+      "faction_control": "faction_black_moon",
+      "features": [
+        "obélisques tournés vers la Terre"
+      ],
+      "dimensions_estimees": {
+        "hauteur": "",
+        "largeur": "",
+        "diametre": "",
+        "zone_visible": ""
+      },
+      "topographie": {
+        "forme_generale": "",
+        "relief": "",
+        "implantation": "",
+        "pentes": "",
+        "gorge": ""
+      },
+      "elements_principaux": [],
+      "architecture": {
+        "presence": "",
+        "style": "",
+        "etat": ""
+      },
+      "hydrographie": {
+        "type": "",
+        "eau": "",
+        "couleur": "",
+        "elements": ""
+      },
+      "vegetation": {
+        "densite": "",
+        "type": "",
+        "repartition": "",
+        "couleur": "",
+        "champs": "",
+        "arbres": "",
+        "herbe": ""
+      },
+      "couleurs_dominantes": [],
+      "ambiance": {
+        "atmosphere": "",
+        "sentiment": "",
+        "niveau_menace": ""
+      },
+      "ciel_climat": {
+        "ciel": "",
+        "nuages": "",
+        "luminosite": "",
+        "meteo": ""
+      },
+      "style_artistique": {
+        "medium": "",
+        "traits": "",
+        "texture": "",
+        "inspiration": ""
+      },
+      "niveau_occupation": "",
+      "acces": {
+        "route_principale": "",
+        "distance_visuelle": "",
+        "dominance_paysage": ""
+      },
+      "remarques_visuelles": [],
+      "prompt_image_ultra_detaille": "",
+      "footprint_tiles": [],
+      "notes": [
+        "[GD] (v1.0.148) Nom et lieu proposés, à valider par le propriétaire. Les prêtres y guettent les passages de l'arche (poi_lune_veilleurs)."
+      ],
+      "carte": "lune",
+      "carte_cell": "N000_E001"
+    },
+    {
+      "id": "lieu_lune_mine_de_cristal",
+      "name": "Mine de cristal de la Mer Grise",
+      "alias": "",
+      "type": "mine_poi",
+      "importance": "",
+      "cell": "",
+      "position_x_m": null,
+      "position_z_m": null,
+      "region_id": "region_lune",
+      "province": "",
+      "zone_id": "",
+      "faction_control": "faction_black_moon",
+      "features": [
+        "amas de cristal bleu",
+        "grue et chariots"
+      ],
+      "dimensions_estimees": {
+        "hauteur": "",
+        "largeur": "",
+        "diametre": "",
+        "zone_visible": ""
+      },
+      "topographie": {
+        "forme_generale": "",
+        "relief": "",
+        "implantation": "",
+        "pentes": "",
+        "gorge": ""
+      },
+      "elements_principaux": [],
+      "architecture": {
+        "presence": "",
+        "style": "",
+        "etat": ""
+      },
+      "hydrographie": {
+        "type": "",
+        "eau": "",
+        "couleur": "",
+        "elements": ""
+      },
+      "vegetation": {
+        "densite": "",
+        "type": "",
+        "repartition": "",
+        "couleur": "",
+        "champs": "",
+        "arbres": "",
+        "herbe": ""
+      },
+      "couleurs_dominantes": [],
+      "ambiance": {
+        "atmosphere": "",
+        "sentiment": "",
+        "niveau_menace": ""
+      },
+      "ciel_climat": {
+        "ciel": "",
+        "nuages": "",
+        "luminosite": "",
+        "meteo": ""
+      },
+      "style_artistique": {
+        "medium": "",
+        "traits": "",
+        "texture": "",
+        "inspiration": ""
+      },
+      "niveau_occupation": "",
+      "acces": {
+        "route_principale": "",
+        "distance_visuelle": "",
+        "dominance_paysage": ""
+      },
+      "remarques_visuelles": [],
+      "prompt_image_ultra_detaille": "",
+      "footprint_tiles": [],
+      "notes": [
+        "[GD] (v1.0.148) Nom et lieu proposés, à valider par le propriétaire. Cristaux qui éclairent le palais (poi_lune_mine)."
+      ],
+      "carte": "lune",
+      "carte_cell": "N000_W001"
+    },
+    {
+      "id": "lieu_lune_avant_poste_nord",
+      "name": "Avant-poste de la Mer de Poussière",
+      "alias": "",
+      "type": "camp_poi",
+      "importance": "",
+      "cell": "",
+      "position_x_m": null,
+      "position_z_m": null,
+      "region_id": "region_lune",
+      "province": "",
+      "zone_id": "",
+      "faction_control": "faction_black_moon",
+      "features": [
+        "fortin de pieux"
+      ],
+      "dimensions_estimees": {
+        "hauteur": "",
+        "largeur": "",
+        "diametre": "",
+        "zone_visible": ""
+      },
+      "topographie": {
+        "forme_generale": "",
+        "relief": "",
+        "implantation": "",
+        "pentes": "",
+        "gorge": ""
+      },
+      "elements_principaux": [],
+      "architecture": {
+        "presence": "",
+        "style": "",
+        "etat": ""
+      },
+      "hydrographie": {
+        "type": "",
+        "eau": "",
+        "couleur": "",
+        "elements": ""
+      },
+      "vegetation": {
+        "densite": "",
+        "type": "",
+        "repartition": "",
+        "couleur": "",
+        "champs": "",
+        "arbres": "",
+        "herbe": ""
+      },
+      "couleurs_dominantes": [],
+      "ambiance": {
+        "atmosphere": "",
+        "sentiment": "",
+        "niveau_menace": ""
+      },
+      "ciel_climat": {
+        "ciel": "",
+        "nuages": "",
+        "luminosite": "",
+        "meteo": ""
+      },
+      "style_artistique": {
+        "medium": "",
+        "traits": "",
+        "texture": "",
+        "inspiration": ""
+      },
+      "niveau_occupation": "",
+      "acces": {
+        "route_principale": "",
+        "distance_visuelle": "",
+        "dominance_paysage": ""
+      },
+      "remarques_visuelles": [],
+      "prompt_image_ultra_detaille": "",
+      "footprint_tiles": [],
+      "notes": [
+        "[GD] (v1.0.148) Nom et lieu proposés, à valider par le propriétaire. Poste des légions sur la mer de poussière (poi_lune_avant_poste_nord)."
+      ],
+      "carte": "lune",
+      "carte_cell": "N001_W001"
+    },
+    {
+      "id": "lieu_lune_avant_poste_sud",
+      "name": "Avant-poste du Sud",
+      "alias": "",
+      "type": "camp_poi",
+      "importance": "",
+      "cell": "",
+      "position_x_m": null,
+      "position_z_m": null,
+      "region_id": "region_lune",
+      "province": "",
+      "zone_id": "",
+      "faction_control": "faction_black_moon",
+      "features": [
+        "poste de garde"
+      ],
+      "dimensions_estimees": {
+        "hauteur": "",
+        "largeur": "",
+        "diametre": "",
+        "zone_visible": ""
+      },
+      "topographie": {
+        "forme_generale": "",
+        "relief": "",
+        "implantation": "",
+        "pentes": "",
+        "gorge": ""
+      },
+      "elements_principaux": [],
+      "architecture": {
+        "presence": "",
+        "style": "",
+        "etat": ""
+      },
+      "hydrographie": {
+        "type": "",
+        "eau": "",
+        "couleur": "",
+        "elements": ""
+      },
+      "vegetation": {
+        "densite": "",
+        "type": "",
+        "repartition": "",
+        "couleur": "",
+        "champs": "",
+        "arbres": "",
+        "herbe": ""
+      },
+      "couleurs_dominantes": [],
+      "ambiance": {
+        "atmosphere": "",
+        "sentiment": "",
+        "niveau_menace": ""
+      },
+      "ciel_climat": {
+        "ciel": "",
+        "nuages": "",
+        "luminosite": "",
+        "meteo": ""
+      },
+      "style_artistique": {
+        "medium": "",
+        "traits": "",
+        "texture": "",
+        "inspiration": ""
+      },
+      "niveau_occupation": "",
+      "acces": {
+        "route_principale": "",
+        "distance_visuelle": "",
+        "dominance_paysage": ""
+      },
+      "remarques_visuelles": [],
+      "prompt_image_ultra_detaille": "",
+      "footprint_tiles": [],
+      "notes": [
+        "[GD] (v1.0.148) Nom et lieu proposés, à valider par le propriétaire. Poste au bord des champs de cratères du sud (poi_lune_avant_poste_sud)."
+      ],
+      "carte": "lune",
+      "carte_cell": "S001_E000"
+    },
+    {
+      "id": "lieu_lune_nid_de_la_ver_mere",
+      "name": "Nid de la Ver-mère",
+      "alias": "",
+      "type": "open_dungeon_poi",
+      "importance": "",
+      "cell": "",
+      "position_x_m": null,
+      "position_z_m": null,
+      "region_id": "region_lune",
+      "province": "",
+      "zone_id": "",
+      "faction_control": "faction_black_moon",
+      "features": [
+        "fosse d'os et d'aiguilles rocheuses"
+      ],
+      "dimensions_estimees": {
+        "hauteur": "",
+        "largeur": "",
+        "diametre": "",
+        "zone_visible": ""
+      },
+      "topographie": {
+        "forme_generale": "",
+        "relief": "",
+        "implantation": "",
+        "pentes": "",
+        "gorge": ""
+      },
+      "elements_principaux": [],
+      "architecture": {
+        "presence": "",
+        "style": "",
+        "etat": ""
+      },
+      "hydrographie": {
+        "type": "",
+        "eau": "",
+        "couleur": "",
+        "elements": ""
+      },
+      "vegetation": {
+        "densite": "",
+        "type": "",
+        "repartition": "",
+        "couleur": "",
+        "champs": "",
+        "arbres": "",
+        "herbe": ""
+      },
+      "couleurs_dominantes": [],
+      "ambiance": {
+        "atmosphere": "",
+        "sentiment": "",
+        "niveau_menace": ""
+      },
+      "ciel_climat": {
+        "ciel": "",
+        "nuages": "",
+        "luminosite": "",
+        "meteo": ""
+      },
+      "style_artistique": {
+        "medium": "",
+        "traits": "",
+        "texture": "",
+        "inspiration": ""
+      },
+      "niveau_occupation": "",
+      "acces": {
+        "route_principale": "",
+        "distance_visuelle": "",
+        "dominance_paysage": ""
+      },
+      "remarques_visuelles": [],
+      "prompt_image_ultra_detaille": "",
+      "footprint_tiles": [],
+      "notes": [
+        "[GD] (v1.0.148) Nom et lieu proposés, à valider par le propriétaire. Rencontre forte de la région (poi_lune_nid, quête lune_mere)."
+      ],
+      "carte": "lune",
+      "carte_cell": "S001_E001"
+    },
+    {
+      "id": "lieu_lune_belvedere_de_la_terre",
+      "name": "Belvédère de la Terre",
+      "alias": "",
+      "type": "shrine_poi",
+      "importance": "",
+      "cell": "",
+      "position_x_m": null,
+      "position_z_m": null,
+      "region_id": "region_lune",
+      "province": "",
+      "zone_id": "",
+      "faction_control": "faction_black_moon",
+      "features": [
+        "arche rocheuse qui encadre la Terre",
+        "carnet d'un guetteur"
+      ],
+      "dimensions_estimees": {
+        "hauteur": "",
+        "largeur": "",
+        "diametre": "",
+        "zone_visible": ""
+      },
+      "topographie": {
+        "forme_generale": "",
+        "relief": "",
+        "implantation": "",
+        "pentes": "",
+        "gorge": ""
+      },
+      "elements_principaux": [],
+      "architecture": {
+        "presence": "",
+        "style": "",
+        "etat": ""
+      },
+      "hydrographie": {
+        "type": "",
+        "eau": "",
+        "couleur": "",
+        "elements": ""
+      },
+      "vegetation": {
+        "densite": "",
+        "type": "",
+        "repartition": "",
+        "couleur": "",
+        "champs": "",
+        "arbres": "",
+        "herbe": ""
+      },
+      "couleurs_dominantes": [],
+      "ambiance": {
+        "atmosphere": "",
+        "sentiment": "",
+        "niveau_menace": ""
+      },
+      "ciel_climat": {
+        "ciel": "",
+        "nuages": "",
+        "luminosite": "",
+        "meteo": ""
+      },
+      "style_artistique": {
+        "medium": "",
+        "traits": "",
+        "texture": "",
+        "inspiration": ""
+      },
+      "niveau_occupation": "",
+      "acces": {
+        "route_principale": "",
+        "distance_visuelle": "",
+        "dominance_paysage": ""
+      },
+      "remarques_visuelles": [],
+      "prompt_image_ultra_detaille": "",
+      "footprint_tiles": [],
+      "notes": [
+        "[GD] (v1.0.148) Nom et lieu proposés, à valider par le propriétaire. Lieu secret (poi_lune_belvedere)."
+      ],
+      "carte": "lune",
+      "carte_cell": "N001_E001",
+      "secret": true
+    },
+    {
+      "id": "lieu_lune_serre_abandonnee",
+      "name": "Serre abandonnée",
+      "alias": "",
+      "type": "ruins_settlement",
+      "importance": "",
+      "cell": "",
+      "position_x_m": null,
+      "position_z_m": null,
+      "region_id": "region_lune",
+      "province": "",
+      "zone_id": "",
+      "faction_control": "faction_black_moon",
+      "features": [
+        "coupoles brisées",
+        "cultures mortes"
+      ],
+      "dimensions_estimees": {
+        "hauteur": "",
+        "largeur": "",
+        "diametre": "",
+        "zone_visible": ""
+      },
+      "topographie": {
+        "forme_generale": "",
+        "relief": "",
+        "implantation": "",
+        "pentes": "",
+        "gorge": ""
+      },
+      "elements_principaux": [],
+      "architecture": {
+        "presence": "",
+        "style": "",
+        "etat": ""
+      },
+      "hydrographie": {
+        "type": "",
+        "eau": "",
+        "couleur": "",
+        "elements": ""
+      },
+      "vegetation": {
+        "densite": "",
+        "type": "",
+        "repartition": "",
+        "couleur": "",
+        "champs": "",
+        "arbres": "",
+        "herbe": ""
+      },
+      "couleurs_dominantes": [],
+      "ambiance": {
+        "atmosphere": "",
+        "sentiment": "",
+        "niveau_menace": ""
+      },
+      "ciel_climat": {
+        "ciel": "",
+        "nuages": "",
+        "luminosite": "",
+        "meteo": ""
+      },
+      "style_artistique": {
+        "medium": "",
+        "traits": "",
+        "texture": "",
+        "inspiration": ""
+      },
+      "niveau_occupation": "",
+      "acces": {
+        "route_principale": "",
+        "distance_visuelle": "",
+        "dominance_paysage": ""
+      },
+      "remarques_visuelles": [],
+      "prompt_image_ultra_detaille": "",
+      "footprint_tiles": [],
+      "notes": [
+        "[GD] (v1.0.148) Nom et lieu proposés, à valider par le propriétaire. Lieu secret (poi_lune_serre_abandonnee) : première serre, abandonnée après une famine."
+      ],
+      "carte": "lune",
+      "carte_cell": "S001_W001",
+      "secret": true
     }
   ],
   "route_types": [
@@ -359574,7 +361046,7 @@
         "T1-P030-C2"
       ],
       "placement": "",
-      "generated": false,
+      "generated": true,
       "source": "[BD] T1"
     },
     {
@@ -359610,7 +361082,7 @@
         "T1-P029-C1"
       ],
       "placement": "",
-      "generated": false,
+      "generated": true,
       "source": "[BD] T1"
     },
     {
@@ -359722,7 +361194,7 @@
         "T1-P033-C2"
       ],
       "placement": "",
-      "generated": false,
+      "generated": true,
       "source": "[BD] T1"
     },
     {
@@ -360283,7 +361755,7 @@
         "T2-P045-C1"
       ],
       "placement": "intérieurs de palais et de temples",
-      "generated": false,
+      "generated": true,
       "source": "[BD] T2"
     },
     {
@@ -360995,7 +362467,7 @@
         "T3-P043-C1"
       ],
       "placement": "tables d'auberge et de banquet",
-      "generated": false,
+      "generated": true,
       "source": "[BD] T3"
     },
     {
@@ -361411,7 +362883,7 @@
         "T4-P008-C4"
       ],
       "placement": "palais, châteaux",
-      "generated": false,
+      "generated": true,
       "source": "[BD] T4"
     },
     {
@@ -361428,7 +362900,7 @@
         "T4-P007"
       ],
       "placement": "intérieurs de palais",
-      "generated": false,
+      "generated": true,
       "source": "[BD] T4"
     },
     {
@@ -361446,7 +362918,7 @@
         "T4-P007"
       ],
       "placement": "bureaux, bibliothèques, banques",
-      "generated": false,
+      "generated": true,
       "source": "[BD] T4"
     },
     {
@@ -361732,7 +363204,7 @@
         "T5-P025-C5"
       ],
       "placement": "grandes tentes, halles",
-      "generated": false,
+      "generated": true,
       "source": "[BD] T5"
     },
     {
@@ -362047,7 +363519,7 @@
         "T6-P029"
       ],
       "placement": "intérieurs (catalogue) : bibliothèques, écoles de magie",
-      "generated": false,
+      "generated": true,
       "source": "[BD] T6"
     },
     {
@@ -362065,7 +363537,7 @@
         "T6-P028"
       ],
       "placement": "intérieurs (catalogue) : bibliothèques, administrations",
-      "generated": false,
+      "generated": true,
       "source": "[BD] T6"
     },
     {
@@ -362335,7 +363807,7 @@
         "T10-P007"
       ],
       "placement": "intérieurs (catalogue) : écoles de magie, bibliothèques, observatoires",
-      "generated": false,
+      "generated": true,
       "source": "[BD] T10"
     },
     {

@@ -17,6 +17,8 @@
 # Correspondance lore ↔ master : celle de sync_positions.py (même id de ville ; lieu
 # `lieu_x` = POI `poi_x`, sinon même nom dans la même case, sinon table explicite).
 # Une fiche secrète sans entrée au master est normale (rien à cacher) : signalée seulement.
+# v1.0.148 : la carte de la Lune est contrôlée aussi (lieu du lore `carte: lune` ↔ POI du
+# master de la Lune de même nom et de même case).
 #
 # Lancement : python3 tools/lore/check_secrets.py   (Python standard, aucune écriture)
 
@@ -26,6 +28,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sync_positions import LORE, MASTER, correspondances  # noqa: E402
+
+# v1.0.148 : master de la carte de la Lune (lieux secrets de la base de la Lune Noire).
+MASTER_LUNE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                           "game", "data", "world", "lune", "world_master.json")
 
 
 def main():
@@ -61,7 +67,32 @@ def main():
             if bout in secrets:
                 erreurs.append("route %s : extrémité secrète %s" % (r.get("id"), bout))
 
-    sans_master = [o["id"] for o in orphelins if o.get("secret") is True]
+    # v1.0.148 — carte de la Lune (game/data/world/lune/world_master.json) : lieu du lore de
+    # `carte` « lune » ↔ POI du master de même nom dans la case `carte_cell`.
+    lune_ids = set()
+    if os.path.isfile(MASTER_LUNE):
+        with open(MASTER_LUNE, encoding="utf-8") as f:
+            lune = json.load(f)
+        pois_lune = {(p["name"], p["cell"]): p for p in lune.get("pois", [])}
+        for fiche in lore.get("lieux", []):
+            if fiche.get("carte") != "lune":
+                continue
+            p = pois_lune.get((fiche.get("name"), fiche.get("carte_cell")))
+            if p is None:
+                continue
+            lune_ids.add(fiche["id"])
+            if (fiche.get("secret") is True) != (p.get("secret") is True):
+                erreurs.append("%s : secret %s au lore, %s au master de la Lune (pois.%s)"
+                               % (fiche["id"], fiche.get("secret") is True, p.get("secret") is True, p["id"]))
+        for p in lune.get("pois", []):
+            if p.get("secret") is True:
+                secrets.add(p["id"])
+        for r in lune.get("lore_roads", []):
+            for bout in (r.get("from"), r.get("to")):
+                if bout in {q["id"] for q in lune.get("pois", []) if q.get("secret") is True}:
+                    erreurs.append("route %s (Lune) : extrémité secrète %s" % (r.get("id"), bout))
+
+    sans_master = [o["id"] for o in orphelins if o.get("secret") is True and o["id"] not in lune_ids]
     print("[check_secrets] %d lieu(x)/ville(s) secret(s) au master ; %d fiche(s) secrète(s) sans entrée au master%s"
           % (len(secrets), len(sans_master), (" : " + ", ".join(sorted(sans_master))) if sans_master else ""))
     for e in erreurs:

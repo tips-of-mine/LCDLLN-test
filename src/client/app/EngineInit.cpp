@@ -3534,8 +3534,14 @@ namespace engine
 		// échelle de couverture/densité + altitude/épaisseur de la couche.
 		float cloudCoverage = cp.coverage * static_cast<float>(m_cfg.GetDouble("render.clouds.coverage_scale", 1.0));
 		cloudCoverage = cloudCoverage < 0.0f ? 0.0f : (cloudCoverage > 1.0f ? 1.0f : cloudCoverage);
+		// v1.0.148 — Lune : aucun nuage (pas d'atmosphère). La passe reste dans le graphe
+		// (construit une fois), mais sa couverture est nulle.
+		if (IsLunarMapActive())
+			cloudCoverage = 0.0f;
 		float cloudDensityV = cp.density * static_cast<float>(m_cfg.GetDouble("render.clouds.density_scale", 1.0));
 		if (cloudDensityV < 0.0f) cloudDensityV = 0.0f;
+		if (IsLunarMapActive())
+			cloudDensityV = 0.0f; // v1.0.148 : couche vide sur la Lune
 		const double baseAltCfg = m_cfg.GetDouble("render.clouds.base_altitude_m", 0.0); // 0 = auto (météo)
 		const double thickCfg   = m_cfg.GetDouble("render.clouds.thickness_m", 0.0);     // 0 = auto
 		float cloudBaseAlt = baseAltCfg > 0.0 ? static_cast<float>(baseAltCfg) : cp.baseAltMeters;
@@ -3944,7 +3950,7 @@ namespace engine
 		// courante (dérivée du WeatherSystem, même source que CloudPass).
 		// Modulation scalaire pure (aucun changement de pipeline/descriptor) ;
 		// couplée au flag nuages, désactivable via overcast_strength = 0.
-		if (m_cfg.GetBool("render.clouds.enabled", true))
+		if (m_cfg.GetBool("render.clouds.enabled", true) && !IsLunarMapActive())
 		{
 			const float overcastStrength = static_cast<float>(m_cfg.GetDouble("render.clouds.overcast_strength", 0.6));
 			engine::render::CloudParams ocCur = engine::render::CloudWeatherMapper::ParamsFor(m_weatherSystem.GetCurrentState());
@@ -4492,6 +4498,16 @@ namespace engine
 			// dégradé legacy sans rebuild (filet visuel).
 			skyPc.skyModel =
 				m_cfg.GetBool("client.sky.analytic", true) ? 1.0f : 0.0f;
+			// Lore v1.0.148 — Lune : ciel sans atmosphère (sky.frag, modèle 2) : bleu nuit
+			// étoilé (jamais noir pur, direction artistique), soleil net, et la Terre bleue
+			// à la place de la lune (même direction et même phase que la lune terrestre).
+			if (IsLunarMapActive())
+			{
+				skyPc.skyModel = 2.0f;
+				const float zen[3] = { 0.035f, 0.05f, 0.12f }, hor[3] = { 0.11f, 0.105f, 0.13f };
+				for (int i = 0; i < 3; ++i) { skyPc.zenithColor[i] = zen[i]; skyPc.horizonColor[i] = hor[i]; }
+				skyPc.moonIntensity = 1.0f; // la Terre se voit de jour comme de nuit
+			}
 			// Position caméra : sert au sky.frag à reconstruire un vrai
 			// rayon de vue (sinon ciel uniforme, soleil/lune invisibles).
 			skyPc.cameraPos[0]     = rs.camera.position.x;

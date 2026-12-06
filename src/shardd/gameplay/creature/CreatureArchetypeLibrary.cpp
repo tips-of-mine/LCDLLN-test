@@ -666,6 +666,26 @@ namespace engine::server
 						archetype.hostileToRaces.push_back(race.stringValue);
 					}
 				}
+				// v1.0.148 — hostilité envers tout joueur hors des factions listées (Lune Noire).
+				if (const JsonValue* factions = FindObjectMember(*behavior, "hostileExceptFactions"); factions != nullptr)
+				{
+					if (factions->type != JsonType::Array || factions->arrayValue.empty())
+					{
+						outError = entryLabel + ": behavior.hostileExceptFactions must be a non-empty array of strings";
+						m_archetypes.clear();
+						return false;
+					}
+					for (const JsonValue& faction : factions->arrayValue)
+					{
+						if (faction.type != JsonType::String || faction.stringValue.empty())
+						{
+							outError = entryLabel + ": behavior.hostileExceptFactions must be an array of non-empty strings";
+							m_archetypes.clear();
+							return false;
+						}
+						archetype.hostileExceptFactions.push_back(faction.stringValue);
+					}
+				}
 				if (const JsonValue* radius = FindObjectMember(*behavior, "aggroRadius"); radius != nullptr)
 				{
 					if (!TryGetFloat(*radius, archetype.aggroRadiusMeters) || archetype.aggroRadiusMeters < 1.0f
@@ -707,5 +727,17 @@ namespace engine::server
 			if (race == raceId)
 				return true;
 		return false;
+	}
+
+	bool CreatureArchetype::IsHostileTo(std::string_view raceId, std::string_view factionId) const
+	{
+		if (IsHostileToRace(raceId))
+			return true;
+		if (hostileExceptFactions.empty())
+			return false;
+		for (const std::string& faction : hostileExceptFactions)
+			if (faction == factionId)
+				return false;
+		return true;
 	}
 }

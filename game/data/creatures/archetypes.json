@@ -402,6 +402,65 @@
       "model": {"mesh": "nains", "scale": 1.1}
     },
     {
+      "_comment": "Lore v1.0.148 — monture des seigneurs de la Lune Noire (BD-T6 p.34-35) : se pose sur la Terrasse des Vers ; ambiance, ni attaquable ni hostile. Modele provisoire (orcs agrandi) en attendant un modele de ver.",
+      "id": 180,
+      "name": "Grand ver lunaire",
+      "category": "animal",
+      "level": 15,
+      "stats": {
+        "hp": 3000,
+        "damage": 0,
+        "accuracy": 0.0,
+        "rangeMeters": 4.0,
+        "critRate": 0.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 4000
+      },
+      "xpReward": 0,
+      "model": {"mesh": "orcs", "scale": 2.6},
+      "behavior": {
+        "kind": "ambient",
+        "attackable": false,
+        "moveSpeed": 1.0,
+        "role": "Grand ver"
+      }
+    },
+    {
+      "_comment": "Lore v1.0.148 — faune de la Lune (region de depart de la Lune Noire, niveaux 1 a 10) : jeune ver fouisseur des crateres. Modele provisoire.",
+      "id": 181,
+      "name": "Ver des crateres",
+      "category": "animal",
+      "level": 3,
+      "stats": {
+        "hp": 95,
+        "damage": 7,
+        "accuracy": 82.0,
+        "rangeMeters": 2.2,
+        "critRate": 3.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 1900
+      },
+      "xpReward": 22,
+      "model": {"mesh": "orcs", "scale": 0.7}
+    },
+    {
+      "_comment": "Lore v1.0.148 — rencontre forte de la Lune (Nid de la Ver-mere, quete lune_mere) : prevue pour un joueur de niveau 10 bien equipe ou deux joueurs. Modele provisoire.",
+      "id": 182,
+      "name": "Ver-mere des crateres",
+      "level": 12,
+      "stats": {
+        "hp": 1900,
+        "damage": 30,
+        "accuracy": 88.0,
+        "rangeMeters": 4.0,
+        "critRate": 5.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 2600
+      },
+      "xpReward": 650,
+      "model": {"mesh": "orcs", "scale": 2.2}
+    },
+    {
       "id": 200,
       "name": "Villageois",
       "level": 1,
@@ -879,6 +938,80 @@
         "moveSpeed": 1.6,
         "role": "Garde",
         "dialogueId": "amb_garde_neutre"
+      }
+    },
+    {
+      "_comment": "Lore v1.0.148 — habitant du Palais de la Lune Noire (Lune). Ni attaquable ni hostile.",
+      "id": 260,
+      "name": "Serviteur de la Lune Noire",
+      "level": 8,
+      "stats": {
+        "hp": 500,
+        "damage": 6,
+        "accuracy": 80.0,
+        "rangeMeters": 2.0,
+        "critRate": 2.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 3000
+      },
+      "xpReward": 0,
+      "model": {"mesh": "humains", "scale": 1.0, "gender": "male"},
+      "behavior": {
+        "kind": "ambient",
+        "attackable": false,
+        "moveSpeed": 1.35,
+        "role": "Serviteur",
+        "dialogueId": "amb_villageois_lune"
+      }
+    },
+    {
+      "_comment": "Lore v1.0.148 (decision 11b du 06/12/2026) — garde de la Lune Noire : attaque a vue tout joueur qui n'est pas de la Lune Noire (hostileExceptFactions) ; les incurses peuvent le frapper.",
+      "id": 261,
+      "name": "Garde lunaire",
+      "level": 14,
+      "stats": {
+        "hp": 900,
+        "damage": 15,
+        "accuracy": 82.0,
+        "rangeMeters": 2.0,
+        "critRate": 2.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 2800
+      },
+      "xpReward": 0,
+      "model": {"mesh": "humains", "scale": 1.1, "gender": "male"},
+      "behavior": {
+        "kind": "ambient",
+        "attackable": false,
+        "moveSpeed": 1.7,
+        "role": "Garde",
+        "hostileExceptFactions": ["lune_noire"],
+        "aggroRadius": 18.0,
+        "dialogueId": "amb_garde_lune"
+      }
+    },
+    {
+      "_comment": "Lore v1.0.148 — marchand et aubergiste du Palais de la Lune Noire. Ni attaquable ni hostile.",
+      "id": 262,
+      "name": "Marchand lunaire",
+      "level": 8,
+      "stats": {
+        "hp": 500,
+        "damage": 6,
+        "accuracy": 80.0,
+        "rangeMeters": 2.0,
+        "critRate": 2.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 3000
+      },
+      "xpReward": 0,
+      "model": {"mesh": "humains", "scale": 1.02, "gender": "female"},
+      "behavior": {
+        "kind": "ambient",
+        "attackable": false,
+        "moveSpeed": 1.2,
+        "role": "Marchand",
+        "talkTarget": "vendor:1"
       }
     }
   ]

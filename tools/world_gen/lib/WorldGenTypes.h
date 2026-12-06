@@ -224,7 +224,7 @@ namespace tools::world_gen
 		std::string id;
 		std::string name;
 		std::string cell;
-		std::string kind;        ///< monolithe|faille|ruine|portail|foret|etang|champ_bataille|volcan|gouffre|temple|sanctuaire|port|cite|defile|salle ; v1.0.132 : tour|chateau|phare|cascade|pont (forme bâtie, Landmarks.cpp) ; v1.0.140 : palais (sommet d'une acropole) ; v1.0.144 : cathedrale (sommet d'une acropole), arene (arène et ses geôles creusées)
+		std::string kind;        ///< monolithe|faille|ruine|portail|foret|etang|champ_bataille|volcan|gouffre|temple|sanctuaire|port|cite|defile|salle ; v1.0.132 : tour|chateau|phare|cascade|pont (forme bâtie, Landmarks.cpp) ; v1.0.140 : palais (sommet d'une acropole) ; v1.0.144 : cathedrale (sommet d'une acropole), arene (arène et ses geôles creusées) ; v1.0.148 (Lune.cpp) : palais_lunaire|terrasse_vers|serre|obelisque|nid_vers|caserne|belvedere
 		/// v1.0.132 — état bâti (clé `state` : "" = intact, "ruine") et échelle (clé `scale`, défaut 1,
 		/// 0,5 à 2) des formes générées (tour, château, phare, pont).
 		std::string state;
@@ -256,6 +256,18 @@ namespace tools::world_gen
 		/// généré sur le terrain (aplanissement) : seul son affichage est caché. Interdit
 		/// pour un portail relié (`link`) et pour une extrémité de route du lore.
 		bool   secret = false;
+		/// v1.0.148 (docs/world/PORTAILS.md) — portail relié (`link`) : rayon de déclenchement
+		/// (clé `portal_radius_m`, défaut 6 m, borné à 1..12), factions qui passent toujours
+		/// (`free_factions`), quêtes exigées des autres (`requires_quests`) et message de refus
+		/// (`denied_message`). Recopiés dans portals.json (shard) et sur le vortex (client).
+		double portalRadiusM = 6.0;
+		std::vector<std::string> freeFactions;
+		std::vector<std::string> requiredQuests;
+		std::string deniedMessage;
+		/// v1.0.148 — point d'arrivée explicite (GLOBAL, m) quand on arrive par ce portail,
+		/// posé par le générateur (Tour Carrée : entre l'arche et la porte) ; sinon décalage au sud.
+		bool hasArrival = false;
+		Vec2 arrival;
 	};
 
 	/// Relief local posé à la main (section `reliefs`, v1.0.72), ancré sur le

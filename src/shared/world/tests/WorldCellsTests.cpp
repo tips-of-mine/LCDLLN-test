@@ -116,13 +116,26 @@ int main()
 	// v1.0.146 : troisième carte, les Intérieurs (une cellule par quête ou raid instancié).
 	Check(CellMapOfZoneId(kInterieursZoneIdBase) == CellMap::Interieurs && CellZoneId({ 0, 0 }, CellMap::Interieurs) >= kInterieursZoneIdBase,
 		"plage interieurs");
-	Check(!IsCellZoneId(kInterieursMapId) && !IsCellZoneId(kInterieursZoneIdBase + kCellZoneIdSpan), "hors plage interieurs");
+	Check(!IsCellZoneId(kInterieursMapId) && CellMapOfZoneId(kInterieursZoneIdBase + kCellZoneIdSpan) != CellMap::Interieurs,
+		"hors plage interieurs");
 	Check(IsInLoreGrid({ 0, 0 }, CellMap::Interieurs) && IsInLoreGrid({ 0, 99 }, CellMap::Interieurs)
 		&& !IsInLoreGrid({ 1, 0 }, CellMap::Interieurs) && !IsInLoreGrid({ 0, -1 }, CellMap::Interieurs), "grille des interieurs");
 	Check(CellDirName({ 0, 3 }, CellMap::Interieurs) == "interieurs_n000_e003" && CellMapOfDirName("interieurs_n000_e003") == CellMap::Interieurs,
 		"dossier des interieurs");
 	Check(CellMapFromWorldId("interieurs") == CellMap::Interieurs && MapIdOfZone(CellZoneId({ 0, 2 }, CellMap::Interieurs)) == kInterieursMapId,
 		"monde et carte des interieurs");
+	// v1.0.148 : quatrième carte, la Lune (base de la Lune Noire, carré 3×3).
+	Check(CellMapOfZoneId(kLuneZoneIdBase) == CellMap::Lune && CellZoneId({ 0, 0 }, CellMap::Lune) >= kLuneZoneIdBase
+		&& CellZoneId({ 0, 0 }, CellMap::Lune) != CellZoneId({ 0, 0 }, CellMap::Interieurs), "plage lune");
+	Check(!IsCellZoneId(kLuneMapId) && !IsCellZoneId(kLuneZoneIdBase + kCellZoneIdSpan), "hors plage lune");
+	Check(IsInLoreGrid({ 1, 1 }, CellMap::Lune) && IsInLoreGrid({ -1, -1 }, CellMap::Lune)
+		&& !IsInLoreGrid({ 2, 0 }, CellMap::Lune) && !IsInLoreGrid({ 0, -2 }, CellMap::Lune), "grille de la lune");
+	Check(CellDirName({ -1, 1 }, CellMap::Lune) == "lune_s001_e001" && CellMapOfDirName("lune_s001_e001") == CellMap::Lune,
+		"dossier de la lune");
+	Check(CellMapFromWorldId("lune") == CellMap::Lune && WorldIdOf(CellMap::Lune) == "lune"
+		&& MapIdOf(CellMap::Lune) == kLuneMapId && CellMapFromMapId(kLuneMapId) == CellMap::Lune
+		&& MapIdOfZone(CellZoneId({ 1, 0 }, CellMap::Lune)) == kLuneMapId, "monde et carte de la lune");
+	Check(!SameMap(CellZoneId({ 0, 0 }, CellMap::Lune), CellZoneId({ 0, 0 })), "lune et royaumes : cartes differentes");
 	Check(CellMapFromWorldId("enfers") == CellMap::Enfers && CellMapFromWorldId("royaumes") == CellMap::Royaumes
 		&& !CellMapFromWorldId("feyhin").has_value() && WorldIdOf(CellMap::Enfers) == "enfers", "identifiants de monde");
 	Check(CellMapFromMapId(kEnfersMapId) == CellMap::Enfers && CellMapFromMapId(kCellWorldMapId) == CellMap::Royaumes

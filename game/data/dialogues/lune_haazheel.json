@@ -1,0 +1,50 @@
+{
+    "_comment": "Lune (lore v1.0.148) — PNJ de quete (world_master.json interactables ou tools/world_gen/lib/Lune.cpp). Les boutons Accepter/Rendre sont injectes a l'execution (UIModel.giverList), pas dans ce JSON. Textes sans accents (convention des dialogues).",
+    "start": "intro",
+    "nodes": {
+        "count": 2,
+        "0": {
+            "id": "intro",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "La Terre n'est qu'un reflet. Ici, tout m'obeit."
+                },
+                "1": {
+                    "text": "Haazheel Thorn ne quitte pas son estrade ; les flammes vertes dansent dans son regard.",
+                    "cue": true
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Qui etes-vous ?",
+                    "next": "about"
+                },
+                "1": {
+                    "text": "Je me retire.",
+                    "action": "end"
+                }
+            }
+        },
+        "1": {
+            "id": "about",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "Celui qui tient la Lune Noire. Tu le sais deja, sinon tu ne serais pas vivant dans cette salle."
+                },
+                "1": {
+                    "text": "Sers bien, et la Terre entiere te sera promise."
+                }
+            },
+            "choices": {
+                "count": 1,
+                "0": {
+                    "text": "Je me retire.",
+                    "action": "end"
+                }
+            }
+        }
+    }
+}

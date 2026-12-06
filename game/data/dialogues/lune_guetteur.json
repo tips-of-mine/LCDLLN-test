@@ -1,0 +1,82 @@
+{
+    "_comment": "Lune (lore v1.0.148) — PNJ de quete (world_master.json interactables ou tools/world_gen/lib/Lune.cpp). Les boutons Accepter/Rendre sont injectes a l'execution (UIModel.giverList), pas dans ce JSON. Textes sans accents (convention des dialogues).",
+    "start": "intro",
+    "nodes": {
+        "count": 3,
+        "0": {
+            "id": "intro",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "Chaque nuit, la tour s'allume de vert. Quelque chose passe par la."
+                },
+                "1": {
+                    "text": "Orveth ne quitte pas des yeux la Tour Carree, au loin sur les terres arides.",
+                    "cue": true
+                }
+            },
+            "choices": {
+                "count": 3,
+                "0": {
+                    "text": "Que se passe-t-il a la tour ?",
+                    "next": "about"
+                },
+                "1": {
+                    "text": "Que puis-je faire ?",
+                    "next": "task"
+                },
+                "2": {
+                    "text": "Au revoir.",
+                    "action": "end"
+                }
+            }
+        },
+        "1": {
+            "id": "about",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "Au coeur de la tour, une arche aux flammes vertes. Des legionnaires y entrent et n'en ressortent pas... du moins pas sur Terre."
+                },
+                "1": {
+                    "text": "On dit qu'elle mene a la Lune, au palais de la Lune Noire. Les flammes restent ternes pour ceux qu'elles ne connaissent pas."
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Que puis-je faire ?",
+                    "next": "task"
+                },
+                "1": {
+                    "text": "Merci.",
+                    "action": "end"
+                }
+            }
+        },
+        "2": {
+            "id": "task",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "Prepare-toi, et franchis l'arche avec mon signe : elle te laissera passer. La-haut, tout ce qui n'est pas de la Lune Noire est un ennemi. Abats trois de leurs gardes et reviens me dire ce que tu as vu."
+                },
+                "1": {
+                    "text": "(Pour t'engager ou rendre une tache, choisis 'Accepter' / 'Rendre' ci-dessous.)",
+                    "cue": true
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Revenir.",
+                    "next": "intro"
+                },
+                "1": {
+                    "text": "Au revoir.",
+                    "action": "end"
+                }
+            }
+        }
+    }
+}

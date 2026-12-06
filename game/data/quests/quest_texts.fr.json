@@ -136,5 +136,29 @@
     "description": "Derrière la porte de l'est, la salle des Échos garde ce que l'Oracle tait. Entrez par la porte de l'est, seul ou avec vos compagnons, et abattez le Gardien des Échos.",
     "completion": "Les échos se sont tus. Reviens quand la lune aura tourné.",
     "steps": ["Gardien des Échos abattu : {current}/{required}"]
+  },
+  "lune_accueil": {
+    "title": "Le serment de l'Arche",
+    "description": "Vaeltharn, le héraut, vous envoie à la Terrasse des Vers : Morgwen, la maîtresse des vers, éprouve chaque nouveau serviteur de la Lune Noire.",
+    "completion": "Tu es arrivé par les flammes vertes comme les autres. Voyons si tu tiens debout ici.",
+    "steps": ["Parler à Morgwen, sur la Terrasse des Vers : {current}/{required}"]
+  },
+  "lune_vers": {
+    "title": "Les vers des cratères",
+    "description": "Les jeunes vers sortent des cratères et rongent les caisses venues de la Terre. Abattez-en six autour de la cité.",
+    "completion": "Six de moins. Leur mère, elle, ne pardonnera pas.",
+    "steps": ["Vers des cratères abattus : {current}/{required}"]
+  },
+  "lune_mere": {
+    "title": "La mère du nid",
+    "description": "Au sud-est, au Nid de la Ver-mère, la mère des vers couve sa nichée. Seul ou bien accompagné, descendez dans la fosse et tuez-la.",
+    "completion": "Le nid se tait. Haazheel saura qu'un nouveau serviteur tient parole.",
+    "steps": ["Ver-mère abattue : {current}/{required}"]
+  },
+  "lune_incursion": {
+    "title": "L'incursion de la Lune",
+    "description": "Orveth a vu les flammes vertes de la Tour Carrée emporter des légionnaires vers la Lune. Franchissez l'arche au cœur de la tour et abattez trois gardes lunaires : sur la Lune, tout ce qui n'est pas de la Lune Noire est un ennemi.",
+    "completion": "Tu en es revenu. Peu peuvent le dire. Ce que tu as vu là-haut vaut plus que de l'or.",
+    "steps": ["Gardes lunaires abattus : {current}/{required}"]
   }
 }

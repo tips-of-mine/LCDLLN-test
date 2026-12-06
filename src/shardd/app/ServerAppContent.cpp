@@ -178,7 +178,7 @@ namespace engine::server
 				const CreatureArchetype* arch = m_archetypeLibrary.Find(runtimeState.definition.archetypeId);
 				const bool ambientArch = arch != nullptr && arch->ambient;
 				const bool attackableArch = arch == nullptr || arch->attackable;
-				const bool raceHostileArch = arch != nullptr && !arch->hostileToRaces.empty();
+				const bool raceHostileArch = arch != nullptr && arch->HasHostility();
 				bool rejected = false;
 				runtimeState.populationClass = engine::world::ResolveShardPopulationClass(
 					runtimeState.definition.populationClass,

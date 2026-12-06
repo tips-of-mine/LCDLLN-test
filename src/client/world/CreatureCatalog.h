@@ -53,6 +53,24 @@ namespace engine::client
 					return true;
 			return false;
 		}
+		/// Lore v1.0.148 (Lune) — factions épargnées (behavior.hostileExceptFactions) : non vide =
+		/// hostile à tout personnage dont la faction de jeu n'est pas listée (garde lunaire).
+		std::vector<std::string> hostileExceptFactions;
+
+		/// v1.0.148 — vrai si ce PNJ est hostile à un personnage de race \p raceId et de faction
+		/// \p factionId : race hostile, ou faction hors de hostileExceptFactions (même règle que
+		/// CreatureArchetype::IsHostileTo côté shard).
+		bool IsHostileTo(std::string_view raceId, std::string_view factionId) const
+		{
+			if (IsHostileToRace(raceId))
+				return true;
+			if (hostileExceptFactions.empty())
+				return false;
+			for (const std::string& faction : hostileExceptFactions)
+				if (faction == factionId)
+					return false;
+			return true;
+		}
 	};
 
 	/// Combat SP1 — catalogue client des archétypes de créatures (lecture seule,

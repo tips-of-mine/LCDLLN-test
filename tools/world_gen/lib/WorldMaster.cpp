@@ -302,11 +302,21 @@ namespace tools::world_gen
 				{
 					const size_t colon = d.link.find(':');
 					const std::string linkWorld = colon == std::string::npos ? std::string() : d.link.substr(0, colon);
-					if (d.kind != "portail" || colon == std::string::npos || colon + 1 >= d.link.size()
+					// v1.0.149 : une tour peut porter un portail (arche de la Tour Carrée vers la Lune).
+					if ((d.kind != "portail" && d.kind != "tour") || colon == std::string::npos || colon + 1 >= d.link.size()
 						|| !engine::world::cells::CellMapFromWorldId(linkWorld) || linkWorld == out.worldId)
 					{
-						err = "master: link invalide pour POI '" + d.id + "' (attendu : portail, \"<autre monde>:<id>\")"; return false;
+						err = "master: link invalide pour POI '" + d.id + "' (attendu : portail ou tour, \"<autre monde>:<id>\")"; return false;
 					}
+				}
+				// v1.0.149 — rayon et conditions d'un portail relié (docs/world/PORTAILS.md).
+				d.portalRadiusM = std::clamp(GetNum(p, "portal_radius_m", 6.0), 1.0, 12.0);
+				d.freeFactions = GetStrArray(p, "free_factions");
+				d.requiredQuests = GetStrArray(p, "requires_quests");
+				d.deniedMessage = GetStr(p, "denied_message");
+				if (d.link.empty() && (!d.freeFactions.empty() || !d.requiredQuests.empty()))
+				{
+					err = "master: conditions de portail sans link pour POI '" + d.id + "'"; return false;
 				}
 				// Lieu secret (v1.0.110) : caché de places.json ; un portail relié ne peut
 				// pas l'être (le shard et le client doivent connaître ses deux extrémités).

@@ -208,6 +208,7 @@ namespace tools::world_gen
 		struct SplatTrace
 		{
 			bool infernal = false;
+			bool lunar = false;      ///< v1.0.149 : splat de la Lune (LunarSplat)
 			char cover = 0;          ///< code de couverture au point même (Royaumes)
 			double coastSand = 0.0;  ///< part de sable d'une côte (BaseSplat)
 			double shoreK = 0.0;     ///< rivage / fond (0..1)
@@ -310,6 +311,51 @@ namespace tools::world_gen
 			return { 0.0, dirt / sum * (1.0 - lava), rock / sum * (1.0 - lava), lava, 0.0 };
 		}
 
+		/// v1.0.149 — splat de la LUNE : ni herbe ni neige. Terre (régolithe sombre, gris ocre
+		/// côté client) sur les plaines et le fond des cratères, roche sur les pentes, les rebords
+		/// et les hauts plateaux, canal A (« neige ») = régolithe CLAIR des mers de poussière et
+		/// des éjectas (rendu par la couche lunar_layer du client). Rues et emprise urbaine en
+		/// terre battue. Fonction pure (lecture seule de \p w).
+		SplatTexel LunarSplat(const World& w, Vec2 p, SplatTrace* trace = nullptr)
+		{
+			const double slope = w.SlopeDegAt(p);
+			const double n = Fbm(p.x, p.z, 30.0, 3, w.master.seed + 9401);
+			double dirt = 0.0, rock = 0.0, dust = 0.0;
+			const double off[5][2] = { { 0, 0 }, { 60, 0 }, { -60, 0 }, { 0, 60 }, { 0, -60 } };
+			for (const auto& o : off)
+			{
+				const char c = MacroBiome(w.master, p.x + o[0], p.z + o[1]);
+				if (c == 'D') { dust += 0.75 * 0.2; dirt += 0.25 * 0.2; }      // mer de poussière
+				else if (c == 'H') { rock += 0.7 * 0.2; dirt += 0.3 * 0.2; }   // hauts plateaux
+				else { dirt += 0.55 * 0.2; dust += 0.3 * 0.2; rock += 0.15 * 0.2; } // champ de cratères
+			}
+			// Taches d'éjectas clairs et d'affleurements.
+			const double patch = Clamp(n * 0.9, -0.25, 0.25);
+			dust = std::max(0.0, dust + patch);
+			dirt = std::max(0.0, dirt - patch * 0.5);
+			// Pentes (rebords de cratères) : roche.
+			const double rockK = SmoothStep(18.0, 32.0, slope + n * 4.0);
+			rock = std::max(rock, rockK);
+			dust *= 1.0 - rockK;
+			const int ri = w.roadDist.IndexX(p.x), rj = w.roadDist.IndexZ(p.z);
+			if (w.roadDist.InBounds(ri, rj))
+			{
+				const double k = SmoothStep(2.2, -0.8, w.roadDist.At(ri, rj));
+				if (trace) trace->roadK = k;
+				rock *= 1 - k; dust *= 1 - k; dirt = Lerp(dirt, 1.0, k);
+			}
+			const int ui = w.urban.IndexX(p.x), uj = w.urban.IndexZ(p.z);
+			if (w.urban.InBounds(ui, uj))
+			{
+				const uint8_t u = w.urban.At(ui, uj);
+				if (trace) trace->urban = u;
+				if (u == 2) { dirt = 0.95; rock = 0.05; dust = 0.0; }
+				else if (u == 1) dirt += 0.35;
+			}
+			const double sum = std::max(1e-6, dirt + rock + dust);
+			return { 0.0, dirt / sum, rock / sum, dust / sum, 0.0 };
+		}
+
 		/// Biome effectif (EffectiveCover(MacroBiome)) des échantillons du splat, calculé
 		/// une seule fois par nœud d'une grille calée sur les centres de texels de la
 		/// cellule (marge de 14 texels pour les échantillons à ±60 m), puis RÉUTILISÉ
@@ -407,6 +453,12 @@ namespace tools::world_gen
 			{
 				if (trace) trace->infernal = true;
 				return InfernalSplat(w, p, trace);
+			}
+			// v1.0.149 : la Lune aussi (régolithe, ni herbe ni neige).
+			if (IsLunarMap(w.master))
+			{
+				if (trace) trace->lunar = true;
+				return LunarSplat(w, p, trace);
 			}
 			const double h = w.HeightAt(p);
 			const double slope = w.SlopeDegAt(p);
@@ -507,6 +559,13 @@ namespace tools::world_gen
 			int dom = 0; // 0 herbe, 1 terre, 2 roche, 3 neige (même règle que le client : premier maximum)
 			const double ch[4] = { t.grass, t.dirt, t.rock, t.snow };
 			for (int k = 1; k < 4; ++k) if (ch[k] > ch[dom]) dom = k;
+			if (tr.lunar)
+			{
+				// v1.0.149 — Lune : poussière (canal A, sable fin) ou pierre ; rues en terre battue.
+				if (tr.urban == 2 || tr.roadK >= 0.5) return GroundClass::PackedEarth;
+				if (dom == 3) return GroundClass::Sand;
+				return dom == 2 ? GroundClass::Rock : GroundClass::Gravel;
+			}
 			if (tr.infernal)
 			{
 				// Canal A = lave : on n'y marche que sur la croûte refroidie (pierre).
@@ -586,6 +645,17 @@ namespace tools::world_gen
 			r = Lerp(r, 128, ash); g = Lerp(g, 122, ash); b = Lerp(b, 118, ash);
 		}
 
+		/// v1.0.149 — couleur de terrain de la LUNE (carte du monde, vignettes) : gris ocre
+		/// chaud, mers de poussière plus claires, hauts plateaux plus sombres (jamais noir).
+		void LunarTerrainColor(char code, double h, double x, double z, uint64_t seed, double& r, double& g, double& b)
+		{
+			if (code == 'D') { r = 170; g = 162; b = 148; }
+			else if (code == 'H') { r = 104; g = 98; b = 92; }
+			else { r = 138; g = 130; b = 118; }
+			const double v = 0.92 + 0.08 * Fbm(x, z, 800.0, 2, seed + 9402) + Clamp((h - 150.0) / 1500.0, -0.1, 0.1);
+			r *= v; g *= v; b *= v;
+		}
+
 		/// Style de rendu de la carte du continent. Les valeurs par défaut donnent
 		/// EXACTEMENT la carte du jeu (world_map.png) ; l'affiche du portail
 		/// (PORTAL.1) et l'aperçu (--preview-map) les ajustent.
@@ -623,7 +693,13 @@ namespace tools::world_gen
 					const double h = outside ? 6.0 : SampleBilinear(g.coarse, p.x, p.z);
 					double r, gg, b;
 					const char code = MacroBiome(g.master, p.x, p.z);
-					if (!infernal) TerrainColor(code, h, sea, r, gg, b);
+					if (IsLunarMap(g.master))
+					{
+						// v1.0.149 : vide étoilé bleu nuit hors de la carte de la Lune.
+						if (outside) { r = 14; gg = 18; b = 34; }
+						else LunarTerrainColor(code, h, p.x, p.z, g.master.seed, r, gg, b);
+					}
+					else if (!infernal) TerrainColor(code, h, sea, r, gg, b);
 					else if (outside || h < sea) { r = 30; gg = 18; b = 18; } // v1.0.83 : abîme hors de la carte des Enfers
 					else InfernalTerrainColor(code, h, p.x, p.z, g.master.seed, r, gg, b);
 					if (h >= sea)
@@ -963,8 +1039,9 @@ namespace tools::world_gen
 			// Biomes précalculés (résultat identique, ≈ 4 fois moins de bruits) ; les
 			// Enfers ont leur propre palette (InfernalSplat), sans cette grille.
 			SplatBiomeGrid grid;
-			if (!IsInfernalMap(w.master)) grid.Build(w, T, px);
-			const SplatBiomeGrid* gridPtr = IsInfernalMap(w.master) ? nullptr : &grid;
+			const bool ownPalette = IsInfernalMap(w.master) || IsLunarMap(w.master); // v1.0.149 : Lune
+			if (!ownPalette) grid.Build(w, T, px);
+			const SplatBiomeGrid* gridPtr = ownPalette ? nullptr : &grid;
 			ParallelRows(T, [&](int j) {
 				for (int i = 0; i < T; ++i)
 				{
@@ -1200,6 +1277,8 @@ namespace tools::world_gen
 			rt.objectValue["grass_mask_visual_strength"] = JNum(0.35);
 			// v1.0.123 — Enfers : le canal A du splat est la lave (rendu lumineux, client).
 			if (IsInfernalMap(w.master)) rt.objectValue["lava_layer"] = JBool(true);
+			// v1.0.149 — Lune : le canal A du splat est le régolithe clair (client, terrain.frag).
+			if (IsLunarMap(w.master)) rt.objectValue["lunar_layer"] = JBool(true);
 			// v1.0.141 — rocher de l'Oracle : canal A rendu en cristal bleu là où la roche
 			// domine aussi (peinture 1), neige ailleurs (client, terrain.frag).
 			if (w.crystalLayer) rt.objectValue["crystal_layer"] = JBool(true);
@@ -1327,7 +1406,16 @@ namespace tools::world_gen
 					e.objectValue["z"] = JNum(d.position.z);
 					e.objectValue["yaw_deg"] = JNum(d.yawDeg);
 					e.objectValue["radius_m"] = JNum(d.radiusM);
-					e.objectValue["kind"] = JStr(d.kind == VortexDef::Kind::Raid ? "raid" : "quest");
+					e.objectValue["kind"] = JStr(d.kind == VortexDef::Kind::Raid ? "raid"
+						: (d.kind == VortexDef::Kind::Voyage ? "voyage" : "quest"));
+					// v1.0.149 — factions toujours admises (arche de la Tour Carrée).
+					if (!d.freeFactions.empty())
+					{
+						JsonValue ff = JObj();
+						ff.objectValue["count"] = JNum(static_cast<double>(d.freeFactions.size()));
+						for (size_t q = 0; q < d.freeFactions.size(); ++q) ff.objectValue[std::to_string(q)] = JStr(d.freeFactions[q]);
+						e.objectValue["free_factions"] = ff;
+					}
 					JsonValue rq = JObj();
 					rq.objectValue["count"] = JNum(static_cast<double>(d.requiredQuests.size()));
 					for (size_t q = 0; q < d.requiredQuests.size(); ++q) rq.objectValue[std::to_string(q)] = JStr(d.requiredQuests[q]);
@@ -1785,7 +1873,8 @@ namespace tools::world_gen
 						if (!w.biome.data.empty()) code = w.biome.At(bi, bj);
 					}
 					double r, g, b;
-					if (!infernal) TerrainColor(code, h, sea, r, g, b);
+					if (IsLunarMap(w.master)) LunarTerrainColor(code, h, p.x, p.z, w.master.seed, r, g, b); // v1.0.149
+					else if (!infernal) TerrainColor(code, h, sea, r, g, b);
 					else InfernalTerrainColor(code, h, p.x, p.z, w.master.seed, r, g, b);
 					// Grain fin du sol (évite les aplats).
 					const double grain = 1.0 + 0.06 * ValueNoise2(p.x / 3.0, p.z / 3.0, w.master.seed ^ 0x51ull);
@@ -2264,22 +2353,34 @@ namespace tools::world_gen
 			}
 		}
 
-		// ---- portals.json : portails reliés à une AUTRE carte (Enfers ↔ Royaumes), lus
+		// ---- portals.json : portails reliés à une AUTRE carte (Enfers ↔ Royaumes ; v1.0.149 :
+		//      arche de la Tour Carrée ↔ Lune, docs/world/PORTAILS.md), lus
 		//      par le shard (src/shardd/world/PortalNetwork.h). Seuls les portails des
 		//      cellules générées y figurent (altitude connue, cellule jouable).
 		{
 			std::vector<const PoiDef*> portals;
 			for (const World* w : cells)
 				for (const PoiDef& p : w->pois)
-					if (p.kind == "portail" && !p.link.empty()) portals.push_back(&p);
+					if ((p.kind == "portail" || p.kind == "tour") && !p.link.empty()) portals.push_back(&p); // v1.0.149 : tour
 			std::string j = "{\n  \"_comment\": \"GENERE par tools/world_gen — portails entre cartes (positions GLOBALES de la carte '" + wid + "'). link = <monde>:<id du portail apparie>. Un joueur vivant dans radius_m est transfere a arrival_offset_m du portail apparie (docs/world/ENFERS.md).\",\n";
 			j += "  \"schema_version\": 1,\n  \"world\": " + Q(wid) + ",\n  \"portal_count\": " + std::to_string(portals.size()) + ",\n  \"portals\": [\n";
 			for (size_t k = 0; k < portals.size(); ++k)
 			{
 				const PoiDef& p = *portals[k];
+				// v1.0.149 — rayon propre, conditions (factions libres, quêtes) et arrivée explicite.
+				auto list = [](const std::vector<std::string>& v) {
+					std::string out = "[";
+					for (size_t q = 0; q < v.size(); ++q) out += (q ? ", " : " ") + Q(v[q]);
+					return out + (v.empty() ? "]" : " ]");
+				};
+				std::string extra;
+				if (!p.freeFactions.empty()) extra += ", \"free_factions\": " + list(p.freeFactions);
+				if (!p.requiredQuests.empty()) extra += ", \"requires_quests\": " + list(p.requiredQuests);
+				if (!p.deniedMessage.empty()) extra += ", \"denied_message\": " + Q(p.deniedMessage);
+				if (p.hasArrival) extra += ", \"arrival_x\": " + Num(p.arrival.x) + ", \"arrival_z\": " + Num(p.arrival.z);
 				j += "    { \"id\": " + Q(p.id) + ", \"name\": " + Q(p.name) + ", \"link\": " + Q(p.link) +
 					", \"cell\": " + Q(p.cell) + ", \"x\": " + Num(p.center.x) + ", \"y\": " + Num(p.y) + ", \"z\": " + Num(p.center.z) +
-					", \"radius_m\": 6, \"arrival_offset_m\": 8 }" + (k + 1 < portals.size() ? ",\n" : "\n");
+					", \"radius_m\": " + Num(p.portalRadiusM) + ", \"arrival_offset_m\": 8" + extra + " }" + (k + 1 < portals.size() ? ",\n" : "\n");
 			}
 			j += "  ]\n}\n";
 			if (!WriteFile(g.outputRoot, g.report, dir + "portals.json", j, err)) return false;

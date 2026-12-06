@@ -1,0 +1,82 @@
+{
+    "_comment": "Lune (lore v1.0.149) — PNJ de quete (world_master.json interactables ou tools/world_gen/lib/Lune.cpp). Les boutons Accepter/Rendre sont injectes a l'execution (UIModel.giverList), pas dans ce JSON. Textes sans accents (convention des dialogues).",
+    "start": "intro",
+    "nodes": {
+        "count": 3,
+        "0": {
+            "id": "intro",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "Bienvenue dans la maison de la Lune Noire. Ici, on sert ou on disparait."
+                },
+                "1": {
+                    "text": "Vaeltharn leve les yeux vers la Terre bleue, immobile au-dessus des remparts.",
+                    "cue": true
+                }
+            },
+            "choices": {
+                "count": 3,
+                "0": {
+                    "text": "Ou suis-je ?",
+                    "next": "about"
+                },
+                "1": {
+                    "text": "Je veux servir.",
+                    "next": "task"
+                },
+                "2": {
+                    "text": "Au revoir.",
+                    "action": "end"
+                }
+            }
+        },
+        "1": {
+            "id": "about",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "Sur la Lune, voyageur. Au Palais de la Lune Noire. L'arche aux flammes vertes relie cette cuvette au coeur de la Tour Carree, sur Terre."
+                },
+                "1": {
+                    "text": "Le Donjon du Trone est au nord. Le seigneur Haazheel y siege."
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Je veux servir.",
+                    "next": "task"
+                },
+                "1": {
+                    "text": "Merci.",
+                    "action": "end"
+                }
+            }
+        },
+        "2": {
+            "id": "task",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "Va trouver Morgwen, sur la Terrasse des Vers, a l'est. Elle eprouve chaque nouveau serviteur."
+                },
+                "1": {
+                    "text": "(Pour t'engager ou rendre une tache, choisis 'Accepter' / 'Rendre' ci-dessous.)",
+                    "cue": true
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Revenir.",
+                    "next": "intro"
+                },
+                "1": {
+                    "text": "Au revoir.",
+                    "action": "end"
+                }
+            }
+        }
+    }
+}

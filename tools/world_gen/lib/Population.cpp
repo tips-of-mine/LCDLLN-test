@@ -33,6 +33,14 @@ namespace tools::world_gen
 
 		/// Rôles d'ambiance → archetypeId (cf. game/data/creatures/archetypes.json, plage 200-259).
 		struct RaceNpcIds { uint32_t villagerM, villagerF, guard, merchant, innkeeper; };
+		/// v1.0.149 — rôles d'une ville selon sa faction d'abord (Lune Noire : serviteurs,
+		/// garde lunaire hostile aux non-membres, marchands), sinon selon sa race.
+		RaceNpcIds NpcIdsFor(const std::string& race);
+		RaceNpcIds NpcIdsForCity(const CityDef& c)
+		{
+			if (c.faction == "lune_noire") return { 260, 260, 261, 262, 262 };
+			return NpcIdsFor(c.race);
+		}
 		RaceNpcIds NpcIdsFor(const std::string& race)
 		{
 			if (race == "elfes")  return { 210, 211, 212, 213, 211 };
@@ -122,11 +130,19 @@ namespace tools::world_gen
 		///        faune infernale de la tranche débutant quel que soit le biome
 		///        (diablotins, chiens des cendres, ogres au plus loin), jamais
 		///        d'élémentaire de braise (niveau 12).
-		uint32_t CreatureFor(char code, double distToStart, Rng& rng, bool enfers)
+		uint32_t CreatureFor(char code, double distToStart, Rng& rng, bool enfers, bool lune = false)
 		{
 			// Paliers de progression (échelle 10 km) : ≈ niveaux 1-3 / 4-7 / 8+.
 			const bool isNear = distToStart < 1500.0;
 			const bool mid = distToStart < 4500.0;
+			// v1.0.149 — Lune (zone de départ de la Lune Noire, niveaux 1 à 10) : vers des
+			// cratères partout ; la ver-mère n'est qu'au nid des vers (Lune.cpp).
+			if (lune)
+			{
+				if (code == 'H') return 0u;                      // plateaux de bord (murs)
+				if (code == 'D' && isNear) return rng.Chance(0.5) ? 181u : 0u; // mers de poussière : rares
+				return 181u;
+			}
 			if (enfers)
 			{
 				if (code != 'V' && code != 'M') return 0u;
@@ -475,7 +491,7 @@ namespace tools::world_gen
 		{
 			const SettlementLayout* L = layoutOf[c.id];
 			if (!L || L->nodes.size() < 3) continue;
-			const RaceNpcIds ids = NpcIdsFor(c.race);
+			const RaceNpcIds ids = NpcIdsForCity(c);
 			const bool ruin = c.state == "ruine";
 			Rng cr(Hash(seed, HashString(c.id.c_str()), 77));
 			// Portes des maisons de la ville (départ / retour des tournées).
@@ -753,7 +769,8 @@ namespace tools::world_gen
 				Rng lr(h);
 				if (lr.Chance(0.3)) continue; // respirations : pas un monstre à chaque case
 				const char code = w.biome.At(w.biome.IndexX(p.x), w.biome.IndexZ(p.z));
-				const uint32_t arch = CreatureFor(code, dStart, lr, w.master.cellMap == engine::world::cells::CellMap::Enfers);
+				const uint32_t arch = CreatureFor(code, dStart, lr, w.master.cellMap == engine::world::cells::CellMap::Enfers,
+					IsLunarMap(w.master));
 				if (arch == 0) continue;
 				SpawnerDef s;
 				s.id = "faune_" + std::to_string(i) + "_" + std::to_string(j);
@@ -772,11 +789,16 @@ namespace tools::world_gen
 		//      (hameau dzorak : orcs, hameau nain : nains…), une fois par ville.
 		struct StartFauna { const char* race; uint32_t a, b; };
 		const StartFauna fauna[] = { { "elfes", 120, 121 }, { "orcs", 130, 131 }, { "nains", 140, 141 }, { "demons", 150, 151 } };
+		const StartFauna luneFauna{ "", 181, 181 }; // v1.0.149 : vers des cratères (quête « lune_vers »)
 		for (const CityDef& c : w.cities)
 			if (!c.startFor.empty())
-				for (const StartFauna& f : fauna)
+				for (const StartFauna& f0 : fauna)
 				{
-					if (c.race != f.race) continue;
+					// v1.0.149 : la ville de départ de la Lune Noire a ses vers (une fois).
+					const bool lune = c.faction == "lune_noire";
+					if (lune && &f0 != &fauna[0]) continue;
+					const StartFauna& f = lune ? luneFauna : f0;
+					if (!lune && c.race != f.race) continue;
 					Rng qr(Hash(seed, HashString(c.id.c_str()), 31337));
 					int made = 0;
 					for (int attempt = 0; attempt < 80 && made < 6; ++attempt)

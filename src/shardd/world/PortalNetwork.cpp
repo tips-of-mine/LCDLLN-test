@@ -46,6 +46,32 @@ namespace engine::server
 			if (!std::isfinite(p.x) || !std::isfinite(p.z)) continue;
 			p.linkMap = *linkMap;
 			p.linkId = link.substr(colon + 1);
+			// v1.0.149 — conditions et arrivée explicite (facultatives).
+			auto readList = [&](const std::string& key, std::vector<std::string>& out) {
+				for (int k = 0; k < 64; ++k)
+				{
+					const std::string item = std::format("{}{}[{}]", b, key, k);
+					if (!c.Has(item))
+						break;
+					std::string v = c.GetString(item, "");
+					if (!v.empty())
+						out.push_back(std::move(v));
+				}
+			};
+			readList("free_factions", p.freeFactions);
+			readList("requires_quests", p.requiredQuests);
+			p.deniedMessage = c.GetString(b + "denied_message", "");
+			if (c.Has(b + "arrival_x") && c.Has(b + "arrival_z"))
+			{
+				const double ax = c.GetDouble(b + "arrival_x", 0.0);
+				const double az = c.GetDouble(b + "arrival_z", 0.0);
+				if (std::isfinite(ax) && std::isfinite(az))
+				{
+					p.hasArrival = true;
+					p.arrivalX = ax;
+					p.arrivalZ = az;
+				}
+			}
 			added.push_back(std::move(p));
 		}
 		for (PortalEndpoint& p : added)
@@ -119,45 +145,92 @@ namespace engine::server
 			return std::nullopt;
 		PortalDestination d;
 		d.map = to->map;
-		// Arrivée au sud (+Z) du portail apparié, hors de son rayon : pas de renvoi immédiat.
-		const double offset = std::max(static_cast<double>(to->arrivalOffsetMeters), static_cast<double>(to->radiusMeters) + 1.0);
-		d.x = to->x;
 		d.y = to->y;
-		d.z = to->z + offset;
+		if (to->hasArrival)
+		{
+			// v1.0.149 — point d'arrivée posé par le générateur (Tour Carrée : entre l'arche et
+			// la porte, hors du rayon de l'arche).
+			d.x = to->arrivalX;
+			d.z = to->arrivalZ;
+		}
+		else
+		{
+			// Arrivée au sud (+Z) du portail apparié, hors de son rayon : pas de renvoi immédiat.
+			const double offset = std::max(static_cast<double>(to->arrivalOffsetMeters), static_cast<double>(to->radiusMeters) + 1.0);
+			d.x = to->x;
+			d.z = to->z + offset;
+		}
 		d.fromId = from.id;
 		d.toId = to->id;
 		return d;
 	}
 
+	bool PortalNetwork::ConditionsMet(const PortalEndpoint& p, std::string_view factionId,
+		const std::function<bool(std::string_view)>& questSatisfied)
+	{
+		if (!p.IsConditional())
+			return true;
+		for (const std::string& f : p.freeFactions)
+			if (!factionId.empty() && f == factionId)
+				return true;
+		if (p.requiredQuests.empty())
+			return false; // réservé aux factions libres
+		for (const std::string& q : p.requiredQuests)
+			if (!questSatisfied || !questSatisfied(q))
+				return false;
+		return true;
+	}
+
 	std::optional<PortalDestination> PortalNetwork::Update(PortalTravelState& state, cells::CellMap map,
 		double x, double z, bool alive, uint64_t nowMs) const
 	{
+		// Sans faction ni quête : seuls les portails sans condition laissent passer.
+		return UpdateWithConditions(state, map, x, z, alive, nowMs, {}, {}).destination;
+	}
+
+	PortalUpdateResult PortalNetwork::UpdateWithConditions(PortalTravelState& state, cells::CellMap map,
+		double x, double z, bool alive, uint64_t nowMs, std::string_view factionId,
+		const std::function<bool(std::string_view)>& questSatisfied) const
+	{
+		PortalUpdateResult result;
 		if (!std::isfinite(x) || !std::isfinite(z))
-			return std::nullopt;
+			return result;
 		const PortalEndpoint* inside = PortalAt(map, x, z);
+		// Sorti du rayon d'un portail refusé : le prochain refus sera de nouveau signalé.
+		if (!state.deniedInsideId.empty() && (inside == nullptr || inside->id != state.deniedInsideId))
+			state.deniedInsideId.clear();
 		if (!state.armed)
 		{
 			// Réarmement : sorti de tout rayon depuis kRearmDelayMs.
 			if (inside != nullptr)
 			{
 				state.outsideSinceMs.reset();
-				return std::nullopt;
+				return result;
 			}
 			if (!state.outsideSinceMs)
 			{
 				state.outsideSinceMs = nowMs;
-				return std::nullopt;
+				return result;
 			}
 			if (nowMs - *state.outsideSinceMs < kRearmDelayMs)
-				return std::nullopt;
+				return result;
 			state.armed = true;
 			state.outsideSinceMs.reset();
 		}
 		if (!alive || inside == nullptr)
-			return std::nullopt;
-		std::optional<PortalDestination> destination = DestinationOf(*inside);
-		if (destination)
+			return result;
+		if (!ConditionsMet(*inside, factionId, questSatisfied))
+		{
+			if (state.deniedInsideId != inside->id)
+			{
+				state.deniedInsideId = inside->id;
+				result.denied = inside;
+			}
+			return result;
+		}
+		result.destination = DestinationOf(*inside);
+		if (result.destination)
 			Disarm(state);
-		return destination;
+		return result;
 	}
 }

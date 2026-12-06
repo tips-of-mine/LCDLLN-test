@@ -38,6 +38,8 @@
 //    déterminisme, 3 cellules hors S008_E010 identiques octet pour octet au monde sans
 //    gouffre, réapparition au cimetière du gouffre pour une mort dans le canyon (règle du
 //    shard, RespawnRules.h) et inchangée ailleurs.
+// 13. v1.0.149 : la Lune (master, cellule du palais, arche de la Tour Carrée, génération
+//    complète ; TestLuneV1149).
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
@@ -5205,6 +5207,186 @@ namespace
 		Check(dark == 1 && w->starts.empty(), "interieurs v1.0.146 : salle sombre, aucun point de depart");
 	}
 
+	/// v1.0.149 — LA LUNE (docs/world/PORTAILS.md) : master (9 cellules, départ de la Lune
+	/// Noire, arche reliée à la Tour Carrée), cellule du palais (donjon, bibliothèque et archives,
+	/// arche, vortex vert, arrivée explicite, gardes, cuvette de la cité, aucune végétation),
+	/// arche au cœur de la Tour Carrée des Royaumes (vortex vert conditionnel, arrivée dans la
+	/// tour), puis génération complète (portals.json, départ, zone.json lunaire, secrets).
+	void TestLuneV1149()
+	{
+		using namespace tools::world_gen;
+		namespace fs = std::filesystem;
+		namespace wc = engine::world::cells;
+		// --- Masters : liaison réciproque et conditions.
+		{
+			WorldMaster lune, roy;
+			std::string err;
+			const bool okL = LoadWorldMaster(LCDLLN_CONTENT_DIR, "lune", lune, err);
+			if (!okL) std::fprintf(stderr, "  %s\n", err.c_str());
+			const bool okR = LoadWorldMaster(LCDLLN_CONTENT_DIR, "royaumes", roy, err);
+			Check(okL && okR && lune.cellMap == wc::CellMap::Lune && lune.generatedCells.size() == 9u && !lune.connectStartCities,
+				"lune v1.0.149 : master de la Lune (9 cellules, sans corridor)");
+			if (!okL || !okR) return;
+			const PoiDef* arche = nullptr;
+			const PoiDef* tour = nullptr;
+			for (const PoiDef& p : lune.pois) if (p.id == "poi_lune_arche") arche = &p;
+			for (const PoiDef& p : roy.pois) if (p.id == "poi_arche") tour = &p;
+			Check(lune.cities.size() == 1u && lune.cities[0].startFor == std::vector<std::string>{ "lune_noire" }
+				&& lune.cities[0].faction == "lune_noire" && lune.cities[0].kind == "capitale",
+				"lune v1.0.149 : capitale de la Lune Noire, depart de la faction");
+			Check(arche && tour && arche->link == "royaumes:poi_arche" && tour->link == "lune:poi_lune_arche" && tour->kind == "tour"
+				&& std::fabs(arche->portalRadiusM - 2.5) < 1e-9 && std::fabs(tour->portalRadiusM - 2.5) < 1e-9
+				&& arche->freeFactions.empty() && arche->requiredQuests.empty()
+				&& tour->freeFactions == std::vector<std::string>{ "lune_noire" }
+				&& tour->requiredQuests == std::vector<std::string>{ "lune_incursion" } && !tour->deniedMessage.empty(),
+				"lune v1.0.149 : arche de la Tour Carree <-> arche de la Lune (Lune Noire libre, sinon quete d'incursion)");
+		}
+		// --- Cellule du palais (N000_E000).
+		{
+			GlobalWorld g;
+			std::string err;
+			const bool ok = LoadWorldMaster(LCDLLN_CONTENT_DIR, "lune", g.master, err);
+			g.contentRoot = LCDLLN_CONTENT_DIR;
+			if (!ok) return;
+			BuildMacroTerrain(g); BuildMacroRivers(g); BuildMacroRoads(g);
+			auto w = std::make_unique<World>();
+			InitCell(*w, g, { 0, 0 });
+			BuildPlaces(*w); BuildCellTerrain(*w); FlattenSettlements(*w); CarveWater(*w); ApplyRoads(*w); FillSeaPockets(*w);
+			std::string e2;
+			ImportLegacyContent(*w, e2);
+			BuildSettlements(*w); BuildLandmarks(*w); BuildBridges(*w); BuildMicroLandmarks(*w); BuildForestMask(*w);
+			BuildVegetation(*w); BuildShoreVegetation(*w); BuildPopulation(*w);
+			const CityDef* c = w->FindCity("palais_lune_noire");
+			const PoiDef* arche = nullptr;
+			const PoiDef* donjon = nullptr;
+			for (const PoiDef& p : w->pois)
+			{
+				if (p.id == "poi_lune_arche") arche = &p;
+				if (p.id == "poi_lune_donjon") donjon = &p;
+			}
+			Check(c && arche && donjon, "lune v1.0.149 : capitale, arche et donjon dans N000_E000");
+			if (!c || !arche || !donjon) return;
+			auto dist = [](Vec2 a, Vec2 b) { return std::hypot(a.x - b.x, a.z - b.z); };
+			// Cuvette de la cité : le rebord (≈ 820 m) domine le fond.
+			double rim = 0.0;
+			for (int k = 0; k < 8; ++k)
+				rim += w->HeightAt(c->center + Vec2{ std::cos(k * 0.785398), std::sin(k * 0.785398) } * 820.0) / 8.0;
+			Check(rim - w->HeightAt(c->center) > 25.0, "lune v1.0.149 : la cite au fond d'une cuvette (rebord plus haut)");
+			int throne = 0, bookcases = 0, archGothic = 0, ochre = 0, trees = 0, bones = 0, treasure = 0;
+			for (const ScatterDef& s : w->scatter)
+			{
+				throne += (s.mesh.find("Throne_Wood_1") != std::string::npos && dist(s.position, donjon->center) < 45.0) ? 1 : 0;
+				bookcases += (s.mesh.find("Bookcase_Tall_1") != std::string::npos && dist(s.position, donjon->center) < 45.0) ? 1 : 0;
+				treasure += (s.mesh.find("Treasure_Pile_1") != std::string::npos && dist(s.position, donjon->center) < 45.0) ? 1 : 0;
+				archGothic += (s.mesh.find("Portal_Gothic_1") != std::string::npos && dist(s.position, arche->center) < 0.5) ? 1 : 0;
+				ochre += (s.mesh.find("Wall_Sandstone_Straight") != std::string::npos && dist(s.position, arche->center) < 20.0) ? 1 : 0;
+				// Plantes en pot de la cité admises (cultivées sous abri) ; aucune végétation au sol.
+				trees += ((s.mesh.find("Tree") != std::string::npos && s.mesh.find("_Potted") == std::string::npos)
+					|| s.mesh.find("Pine") != std::string::npos || s.mesh.find("Grass_") != std::string::npos
+					|| s.mesh.find("Bush_") != std::string::npos) ? 1 : 0;
+				bones += (s.mesh.find("Bones_Scatter") != std::string::npos && dist(s.position, c->center) > 600.0) ? 1 : 0;
+			}
+			Check(throne == 1 && bookcases >= 12 && treasure == 1, "lune v1.0.149 : donjon (salle du trone, bibliotheque, archives)");
+			Check(archGothic == 1 && ochre >= 200, "lune v1.0.149 : arche gothique et anneau de piliers d'ocre");
+			Check(trees == 0 && bones >= 10, "lune v1.0.149 : aucune vegetation, petits lieux lunaires (squelettes de vers)");
+			const VortexDef* vx = nullptr;
+			for (const VortexDef& v : w->vortices) if (dist(v.position, arche->center) < 0.5) vx = &v;
+			Check(vx && vx->kind == VortexDef::Kind::Voyage && vx->requiredQuests.empty() && vx->freeFactions.empty(),
+				"lune v1.0.149 : vortex vert sur l'arche, toujours vif");
+			Check(arche->hasArrival && dist(arche->arrival, arche->center) > arche->portalRadiusM + 1.0
+				&& dist(arche->arrival, c->center) < dist(arche->center, c->center),
+				"lune v1.0.149 : arrivee devant l'arche, hors de son rayon, cote palais");
+			int guards = 0, worms = 0, crawlers = 0, servants = 0;
+			for (const SpawnerDef& s : w->spawners)
+			{
+				guards += (s.archetypeId == 261u && dist(s.position, donjon->center) < 60.0) ? 1 : 0;
+				worms += (s.archetypeId == 180u && dist(s.position, arche->center) < 60.0) ? 1 : 0;
+				crawlers += s.archetypeId == 181u ? 1 : 0;
+				servants += s.archetypeId == 260u ? 1 : 0;
+			}
+			Check(guards >= 3 && worms == 1 && crawlers >= 4 && servants >= 10,
+				"lune v1.0.149 : gardes lunaires, grands vers, vers des crateres, serviteurs");
+			bool herald = false, mistress = false, lord = false;
+			for (const InteractableDef& d : w->interactables)
+			{
+				herald = herald || d.npcTargetId == "npc:lune_vaeltharn";
+				mistress = mistress || d.npcTargetId == "npc:lune_morgwen";
+				lord = lord || d.npcTargetId == "npc:lune_haazheel";
+			}
+			Check(herald && mistress && lord && w->starts.size() == 1u && w->starts[0].faction == "lune_noire",
+				"lune v1.0.149 : heraut, maitresse des vers, Haazheel ; depart de la Lune Noire");
+		}
+		// --- Tour Carrée (Royaumes S004_E020) : arche au cœur, vortex conditionnel, arrivée.
+		{
+			GlobalWorld g;
+			std::string err;
+			const bool ok = LoadWorldMaster(LCDLLN_CONTENT_DIR, "royaumes", g.master, err);
+			g.contentRoot = LCDLLN_CONTENT_DIR;
+			if (!ok) return;
+			BuildMacroTerrain(g); BuildMacroRivers(g); BuildMacroRoads(g);
+			auto w = std::make_unique<World>();
+			InitCell(*w, g, { -4, 20 });
+			BuildPlaces(*w); BuildCellTerrain(*w); FlattenSettlements(*w); CarveWater(*w); ApplyRoads(*w); FillSeaPockets(*w);
+			std::string e2;
+			ImportLegacyContent(*w, e2);
+			BuildSettlements(*w); BuildLandmarks(*w);
+			const PoiDef* tour = nullptr;
+			for (const PoiDef& p : w->pois) if (p.id == "poi_arche") tour = &p;
+			Check(tour != nullptr, "lune v1.0.149 : Tour Carree dans S004_E020");
+			if (!tour) return;
+			const Vec2 o = tour->center;
+			int arch = 0;
+			for (const ScatterDef& s : w->scatter)
+				arch += (s.mesh.find("Portal_Gothic_1") != std::string::npos && std::hypot(s.position.x - o.x, s.position.z - o.z) < 0.5) ? 1 : 0;
+			const VortexDef* vx = nullptr;
+			for (const VortexDef& v : w->vortices) if (std::hypot(v.position.x - o.x, v.position.z - o.z) < 0.5) vx = &v;
+			const double da = std::hypot(tour->arrival.x - o.x, tour->arrival.z - o.z);
+			Check(arch == 1 && vx && vx->kind == VortexDef::Kind::Voyage
+				&& vx->freeFactions == std::vector<std::string>{ "lune_noire" }
+				&& vx->requiredQuests == std::vector<std::string>{ "lune_incursion" },
+				"lune v1.0.149 : arche au coeur de la Tour Carree, vortex vert conditionnel");
+			Check(tour->hasArrival && da > tour->portalRadiusM + 0.5 && da < 4.5,
+				"lune v1.0.149 : arrivee depuis la Lune dans la tour (entre l'arche et la porte)");
+		}
+		// --- Génération complète de la Lune : sorties globales et zone.json.
+		{
+			const fs::path tmp = fs::temp_directory_path() / "lcdlln_world_gen_tests_lune";
+			std::error_code ec;
+			fs::remove_all(tmp, ec);
+			GenOptions o;
+			o.contentRoot = LCDLLN_CONTENT_DIR;
+			o.worldId = "lune";
+			o.outputRoot = tmp.string();
+			GenReport r;
+			std::string err;
+			const bool ok = RunWorldGen(o, r, err);
+			if (!ok) std::fprintf(stderr, "  %s\n", err.c_str());
+			Check(ok && r.cells == 9 && r.portals == 1, "lune v1.0.149 : generation des 9 cellules, un portail");
+			if (!ok) return;
+			const std::string portals = ReadText(tmp / "world/lune/portals.json");
+			Check(portals.find("\"link\": \"royaumes:poi_arche\"") != std::string::npos && portals.find("\"radius_m\": 2.5") != std::string::npos
+				&& portals.find("\"arrival_x\"") != std::string::npos, "lune v1.0.149 : portals.json (arche, rayon, arrivee)");
+			const std::string starts = ReadText(tmp / "world/lune/start_locations.json");
+			Check(starts.find("\"start_factions\": \"lune_noire\"") != std::string::npos && starts.find("lune_n000_e000") != std::string::npos
+				&& starts.find("\"humains\": {") == std::string::npos, "lune v1.0.149 : depart de la Lune Noire sur la Lune");
+			const std::string zone = ReadText(tmp / "zones/lune_n000_e000/zone.json");
+			Check(zone.find("\"lunar_layer\": true") != std::string::npos && zone.find("\"voyage\"") != std::string::npos,
+				"lune v1.0.149 : zone.json (regolithe, vortex vert)");
+			const std::string places = ReadText(tmp / "world/lune/places.json");
+			const std::string secrets = ReadText(tmp / "world/lune/secret_places.json");
+			Check(places.find("poi_lune_citernes") == std::string::npos && places.find("poi_lune_belvedere") == std::string::npos
+				&& secrets.find("poi_lune_citernes") != std::string::npos && places.find("poi_lune_donjon") != std::string::npos,
+				"lune v1.0.149 : lieux secrets hors de places.json (secret_places.json seulement)");
+			tools::zone_builder::JsonValue root; std::string e;
+			const bool okJ = tools::zone_builder::ParseJsonDocument(ReadText(tmp / "zones/lune_s001_e001/spawners.json"), root, e);
+			const auto* zid = okJ ? tools::zone_builder::FindObjectMember(root, "zoneId") : nullptr;
+			Check(zid && static_cast<uint32_t>(zid->numberValue) == wc::CellZoneId({ -1, 1 }, wc::CellMap::Lune)
+				&& ReadText(tmp / "zones/lune_s001_e001/spawners.json").find("\"archetypeId\": 182") != std::string::npos,
+				"lune v1.0.149 : zone ids de la Lune, ver-mere au nid");
+			fs::remove_all(tmp, ec);
+		}
+	}
+
 	void TestOracleV1136()
 	{
 		using namespace tools::world_gen;
@@ -5627,6 +5809,7 @@ int main()
 	TestRemplissageV1135();
 	TestOracleV1136();
 	TestInterieursV1146();
+	TestLuneV1149();
 	TestAcropoleLhynnV1140();
 	TestVilleTourMagistryaV1143();
 	TestFeyhinLokcthatV1144();

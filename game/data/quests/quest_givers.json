@@ -68,5 +68,19 @@
     {"questId": "oracle_appel", "role": 1},
     {"questId": "oracle_echos", "role": 0},
     {"questId": "oracle_echos", "role": 1}
+  ],
+  "npc:lune_vaeltharn": [
+    {"questId": "lune_accueil", "role": 0}
+  ],
+  "npc:lune_morgwen": [
+    {"questId": "lune_accueil", "role": 1},
+    {"questId": "lune_vers", "role": 0},
+    {"questId": "lune_vers", "role": 1},
+    {"questId": "lune_mere", "role": 0},
+    {"questId": "lune_mere", "role": 1}
+  ],
+  "npc:lune_orveth": [
+    {"questId": "lune_incursion", "role": 0},
+    {"questId": "lune_incursion", "role": 1}
   ]
 }

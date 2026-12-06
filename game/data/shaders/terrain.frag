@@ -219,7 +219,10 @@ void main()
     // v1.0.141 — canal A = cristal bleu là où la roche est aussi présente (peinture du
     // rocher de l'Oracle : roche 0,45 + A 0,55) ; la pierre blanche des escaliers (A 0,95,
     // roche 0,05) et la neige pure restent blanches.
-    bool  crystalMode = ubo.terrainOrigin.z > 1.5;
+    bool  crystalMode = ubo.terrainOrigin.z > 1.5 && ubo.terrainOrigin.z < 2.5;
+    // Lore v1.0.149 — canal A = régolithe de la Lune (poussière claire, gris chaud) ; la terre
+    // et la roche du kit y sont désaturées vers un gris ocre (pas de rouge-brun terrestre).
+    bool  lunarMode = ubo.terrainOrigin.z > 2.5;
     float crystalK = crystalMode ? clamp((w.b - 0.1) * 4.0, 0.0, 1.0) : 0.0;
     vec3  crystalAlb = crystalK > 0.0 ? crystalColor(vWorldPos) : vec3(0.0);
     float molten   = 0.0;
@@ -230,15 +233,28 @@ void main()
     albedo += triplanarSample(uAlbedoArray, 0.0, vWorldPos + vec3(ubo.texOffsetX.x, 0.0, ubo.texOffsetZ.x), macroN, tilingGrass).rgb * w.r;
     albedo += triplanarSample(uAlbedoArray, 1.0, vWorldPos + vec3(ubo.texOffsetX.y, 0.0, ubo.texOffsetZ.y), macroN, tilingDirt ).rgb * w.g;
     albedo += triplanarSample(uAlbedoArray, 2.0, vWorldPos + vec3(ubo.texOffsetX.z, 0.0, ubo.texOffsetZ.z), macroN, tilingRock ).rgb * w.b;
+    if (lunarMode)
+    {
+        // Terre et roche du kit : luminance gardée (grain), teinte gris ocre.
+        float lum = dot(albedo, vec3(0.299, 0.587, 0.114));
+        albedo = mix(albedo, vec3(0.70, 0.66, 0.60) * (0.35 + 1.1 * lum), 0.8);
+    }
+    vec3 regolith = vec3(0.0);
+    if (lunarMode)
+    {
+        float rn = lavaNoise(vWorldPos.xz * 0.21) * 0.6 + lavaNoise(vWorldPos.xz * 1.7) * 0.4;
+        regolith = vec3(0.66, 0.63, 0.58) * (0.82 + 0.32 * rn);
+    }
     albedo += (lavaMode ? lavaAlb
-                        : mix(triplanarSample(uAlbedoArray, 3.0, vWorldPos + vec3(ubo.texOffsetX.w, 0.0, ubo.texOffsetZ.w), macroN, tilingSnow).rgb,
-                              crystalAlb, crystalK)) * w.a;
+                        : (lunarMode ? regolith
+                                     : mix(triplanarSample(uAlbedoArray, 3.0, vWorldPos + vec3(ubo.texOffsetX.w, 0.0, ubo.texOffsetZ.w), macroN, tilingSnow).rgb,
+                                           crystalAlb, crystalK))) * w.a;
     float grassAmt = texture(uGrassMask, vUV).r * ubo.terrainParams.w;
     vec3 grassHue = vec3(0.88, 1.04, 0.82);
     albedo = mix(albedo, albedo * grassHue, clamp(grassAmt, 0.0, 1.0));
     // EAU.6 — sable sec / sable mouillé des côtes maritimes.
     float coastDry = 0.0, coastWet = 0.0;
-    if (!lavaMode)
+    if (!lavaMode && !lunarMode)
         coastSand(vWorldPos, macroN, w.g, coastDry, coastWet);
     {
         float lum = dot(albedo, vec3(0.299, 0.587, 0.114));
@@ -261,7 +277,7 @@ void main()
     detailN += triplanarSample(uNormalArray, 0.0, vWorldPos + vec3(ubo.texOffsetX.x, 0.0, ubo.texOffsetZ.x), macroN, tilingGrass).rgb * w.r;
     detailN += triplanarSample(uNormalArray, 1.0, vWorldPos + vec3(ubo.texOffsetX.y, 0.0, ubo.texOffsetZ.y), macroN, tilingDirt ).rgb * w.g;
     detailN += triplanarSample(uNormalArray, 2.0, vWorldPos + vec3(ubo.texOffsetX.z, 0.0, ubo.texOffsetZ.z), macroN, tilingRock ).rgb * w.b;
-    detailN += (lavaMode ? macroN * 0.5 + 0.5
+    detailN += ((lavaMode || lunarMode) ? macroN * 0.5 + 0.5
                          : triplanarSample(uNormalArray, 3.0, vWorldPos + vec3(ubo.texOffsetX.w, 0.0, ubo.texOffsetZ.w), macroN, tilingSnow).rgb) * w.a;
     // Decode blended detail normal and combine with macro normal
     vec3 detailNWorld = normalize(detailN * 2.0 - 1.0);
@@ -274,6 +290,7 @@ void main()
     orm += triplanarSample(uORMArray, 1.0, vWorldPos + vec3(ubo.texOffsetX.y, 0.0, ubo.texOffsetZ.y), macroN, tilingDirt ) * w.g;
     orm += triplanarSample(uORMArray, 2.0, vWorldPos + vec3(ubo.texOffsetX.z, 0.0, ubo.texOffsetZ.z), macroN, tilingRock ) * w.b;
     orm += (lavaMode ? vec4(1.0, mix(0.85, 0.45, molten), 0.0, 1.0)
+                     : lunarMode ? vec4(1.0, 0.95, 0.0, 1.0)
                      : mix(triplanarSample(uORMArray, 3.0, vWorldPos + vec3(ubo.texOffsetX.w, 0.0, ubo.texOffsetZ.w), macroN, tilingSnow),
                            vec4(0.9, 0.32, 0.0, 1.0), crystalK)) * w.a;
     // GBufferC.a = 1 − émission (1 partout sauf la lave en fusion, v1.0.123), avec une

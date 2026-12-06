@@ -49,6 +49,11 @@ namespace engine::server
 		/// dans \ref aggroRadiusMeters, puis la reprend ; ces joueurs peuvent le
 		/// frapper même s'il n'est pas `attackable` (cf. CanBeAttackedByRace).
 		std::vector<std::string> hostileToRaces;
+		/// Lore v1.0.149 (Lune : décision 11b du 06/12/2026) — hostilité par FACTION : non vide =
+		/// ce PNJ attaque à vue tout joueur dont la faction de jeu n'est PAS dans la liste
+		/// (`behavior.hostileExceptFactions`, ex. ["lune_noire"] pour la garde lunaire ; un joueur
+		/// sans faction est hostile). S'ajoute à \ref hostileToRaces.
+		std::vector<std::string> hostileExceptFactions;
 		/// Rayon (m) d'agression à vue des races hostiles (`behavior.aggroRadius`,
 		/// défaut kDefaultAggroRadiusMeters, borné à [1, 60]).
 		float aggroRadiusMeters = 12.0f;
@@ -62,6 +67,16 @@ namespace engine::server
 		/// Vrai si un joueur de la race \p raceId peut lui infliger des dégâts :
 		/// archétype attaquable, ou race hostile (on peut toujours riposter).
 		bool CanBeAttackedByRace(std::string_view raceId) const { return attackable || IsHostileToRace(raceId); }
+		/// v1.0.149 — vrai si ce PNJ est hostile à un joueur de race \p raceId et de faction
+		/// \p factionId (race hostile, ou faction hors de hostileExceptFactions).
+		bool IsHostileTo(std::string_view raceId, std::string_view factionId) const;
+		/// v1.0.149 — vrai si ce PNJ peut être hostile à quelqu'un (race ou faction).
+		bool HasHostility() const { return !hostileToRaces.empty() || !hostileExceptFactions.empty(); }
+		/// v1.0.149 — comme CanBeAttackedByRace, en tenant compte de la faction.
+		bool CanBeAttackedBy(std::string_view raceId, std::string_view factionId) const
+		{
+			return attackable || IsHostileTo(raceId, factionId);
+		}
 	};
 
 	/// Combat SP1 — catalogue serveur des archétypes de créatures, résolu depuis

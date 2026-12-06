@@ -68,6 +68,7 @@ NIVEAUX = {
     "marais_maudits_t11": (40, 56), "region_marche_est": (15, 28), "terres_desolees": (20, 40),
     "desert_central": (10, 25), "foret_des_lutins": (14, 24), "val_de_southport": (18, 28),
     "desert_des_sels": (24, 36), "confins_du_midi": (22, 34), "region_enfers_t00": (1, 10),
+    "region_lune": (1, 10),  # v1.0.149 : région de départ de la Lune Noire (carte « lune »)
 }
 # v1.0.103 (lot 28, LORE_BD §16.32) : niveaux [GD] des régions et provinces qui n'en avaient pas
 # (absentes de la table v1.0.99 : le calque en diffère sur leurs cases seulement).

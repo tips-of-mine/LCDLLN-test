@@ -379,7 +379,9 @@ namespace engine::render
 	void VortexKindColor(uint8_t kind, float outRgb[3])
 	{
 		// Bleu clair des quêtes (même famille que la lueur des portes de l'Oracle), violet des raids.
-		if (kind == 1u) { outRgb[0] = 0.72f; outRgb[1] = 0.32f; outRgb[2] = 1.0f; }
-		else            { outRgb[0] = 0.30f; outRgb[1] = 0.66f; outRgb[2] = 1.0f; }
+		// v1.0.149 : vert des flammes de l'arche de la Lune Noire (voyage entre cartes, BD-A5 p.12).
+		if (kind == 1u)      { outRgb[0] = 0.72f; outRgb[1] = 0.32f; outRgb[2] = 1.0f; }
+		else if (kind == 2u) { outRgb[0] = 0.30f; outRgb[1] = 1.0f;  outRgb[2] = 0.42f; }
+		else                 { outRgb[0] = 0.30f; outRgb[1] = 0.66f; outRgb[2] = 1.0f; }
 	}
 }

@@ -146,8 +146,30 @@ namespace engine::server
 			std::chrono::steady_clock::now().time_since_epoch()).count());
 		// Un joueur mort ne passe pas : son armement est conservé, seul le passage est bloqué.
 		const bool alive = client.stats.currentHealth > 0u && (client.stateFlags & kEntityStateDead) == 0u;
-		const std::optional<PortalDestination> destination = m_portalNetwork.Update(client.portalTravel,
-			ClientCellMap(client), client.positionMetersX, client.positionMetersZ, alive, nowMs);
+		// v1.0.149 — conditions d'un portail (arche de la Tour Carrée) : faction libre, sinon
+		// quêtes acceptées, prêtes à rendre ou terminées (même règle que les passages).
+		auto questSatisfied = [&client](std::string_view questId) {
+			for (const QuestState& q : client.questStates)
+			{
+				if (q.questId != questId)
+					continue;
+				return q.status == QuestStatus::Active || q.status == QuestStatus::ReadyToTurnIn
+					|| q.status == QuestStatus::Completed;
+			}
+			return false;
+		};
+		const PortalUpdateResult result = m_portalNetwork.UpdateWithConditions(client.portalTravel,
+			ClientCellMap(client), client.positionMetersX, client.positionMetersZ, alive, nowMs, client.factionId,
+			questSatisfied);
+		if (result.denied != nullptr)
+		{
+			LOG_INFO(Net, "[ServerApp] Portail '{}' refuse (client_id={}, faction='{}')", result.denied->id, client.clientId,
+				client.factionId);
+			if (!result.denied->deniedMessage.empty())
+				SendChatSystemNotice(client, result.denied->deniedMessage);
+			return;
+		}
+		const std::optional<PortalDestination>& destination = result.destination;
 		if (!destination)
 		{
 			return;

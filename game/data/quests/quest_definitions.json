@@ -189,6 +189,40 @@
       "rewards": {"xp": 2500, "gold": 150, "items": []},
       "repeat": "weekly",
       "partyShared": true
+    },
+    {
+      "id": "lune_accueil",
+      "giver": "npc:lune_vaeltharn",
+      "turnIn": "npc:lune_morgwen",
+      "prereqs": [],
+      "steps": [{"type": "talk", "target": "npc:lune_morgwen", "requiredCount": 1}],
+      "rewards": {"xp": 60, "gold": 10, "items": []}
+    },
+    {
+      "id": "lune_vers",
+      "giver": "npc:lune_morgwen",
+      "turnIn": "npc:lune_morgwen",
+      "prereqs": ["lune_accueil"],
+      "steps": [{"type": "kill", "target": "mob:181", "requiredCount": 6}],
+      "rewards": {"xp": 260, "gold": 55, "items": [{"itemId": 2003, "quantity": 1}]}
+    },
+    {
+      "id": "lune_mere",
+      "giver": "npc:lune_morgwen",
+      "turnIn": "npc:lune_morgwen",
+      "prereqs": ["lune_vers"],
+      "steps": [{"type": "kill", "target": "mob:182", "requiredCount": 1}],
+      "rewards": {"xp": 900, "gold": 140, "items": [{"itemId": 2003, "quantity": 3}]},
+      "partyShared": true
+    },
+    {
+      "id": "lune_incursion",
+      "giver": "npc:lune_orveth",
+      "turnIn": "npc:lune_orveth",
+      "prereqs": [],
+      "steps": [{"type": "kill", "target": "mob:261", "requiredCount": 3}],
+      "rewards": {"xp": 3200, "gold": 220, "items": []},
+      "partyShared": true
     }
   ]
 }

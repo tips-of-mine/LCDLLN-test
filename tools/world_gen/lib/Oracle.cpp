@@ -42,6 +42,7 @@
 // du splat, lumières ponctuelles bleues (portes, flancs, couronne, menhirs).
 
 #include "WorldGenContext.h"
+#include "Toolbox.h"
 #include "Random.h"
 
 #include <zone_builder/JsonDocument.h>
@@ -254,11 +255,7 @@ namespace tools::world_gen
 		void Prop(World& w, const char* mesh, Vec2 p, double yaw, double scale, uint8_t flags, uint8_t cull,
 			double collisionR = 0.0, double y = 0.0, double tilt = 0.0)
 		{
-			ScatterDef s;
-			s.mesh = std::string("meshes/props/") + mesh + ".gltf";
-			s.position = p; s.yawDeg = yaw; s.scale = scale; s.flags = flags; s.cullClass = cull;
-			s.collisionRadius = collisionR; s.yOffset = y; s.tiltDeg = tilt;
-			w.scatter.push_back(std::move(s));
+			toolbox::PlaceProp(w, mesh, p, yaw, scale, flags, cull, collisionR, y, tilt); // boîte à outils
 		}
 
 		/// Vortex de portail (06/12/2026) : repère visuel d'une entrée de quête ou de raid, ou de
@@ -269,85 +266,16 @@ namespace tools::world_gen
 		void Vortex(World& w, Vec2 p, double groundY, Vec2 facing, VortexDef::Kind kind,
 			std::vector<std::string> quests, double radiusM = 2.5)
 		{
-			VortexDef v;
-			v.position = p; v.groundY = groundY; v.yawDeg = YawFacing(facing);
-			v.radiusM = radiusM; v.kind = kind; v.requiredQuests = std::move(quests);
-			w.vortices.push_back(std::move(v));
+			toolbox::PlaceVortex(w, p, groundY, facing, kind, std::move(quests), radiusM); // boîte à outils
 		}
 
-		/// Boîte locale (Y et Z, m) d'un mesh de meshes/props/, lue dans les accesseurs POSITION
-		/// de son glTF ; mise en cache (protégée : les cellules se génèrent en parallèle).
-		/// Boîte nulle si le fichier est illisible (le contrôle d'existence des meshes le signale).
-		struct LocalYZBox { double minY = 0.0, maxY = 0.0, minZ = 0.0, maxZ = 0.0; };
-		LocalYZBox MeshLocalYZ(const World& w, const char* mesh)
-		{
-			static std::mutex mutex;
-			static std::unordered_map<std::string, LocalYZBox> cache;
-			const std::string rel = std::string("meshes/props/") + mesh + ".gltf";
-			{
-				std::lock_guard<std::mutex> lock(mutex);
-				if (auto it = cache.find(rel); it != cache.end()) return it->second;
-			}
-			LocalYZBox box;
-			std::ifstream in(w.contentRoot + "/" + rel, std::ios::binary);
-			std::stringstream text;
-			text << in.rdbuf();
-			namespace zb = tools::zone_builder;
-			zb::JsonValue root;
-			std::string err;
-			bool any = false;
-			if (in && zb::ParseJsonDocument(text.str(), root, err))
-			{
-				const zb::JsonValue* meshes = zb::FindObjectMember(root, "meshes");
-				const zb::JsonValue* accessors = zb::FindObjectMember(root, "accessors");
-				if (meshes && accessors && meshes->type == zb::JsonType::Array && accessors->type == zb::JsonType::Array)
-					for (const zb::JsonValue& m : meshes->arrayValue)
-					{
-						const zb::JsonValue* prims = zb::FindObjectMember(m, "primitives");
-						if (!prims || prims->type != zb::JsonType::Array) continue;
-						for (const zb::JsonValue& pr : prims->arrayValue)
-						{
-							const zb::JsonValue* attrs = zb::FindObjectMember(pr, "attributes");
-							const zb::JsonValue* pos = attrs ? zb::FindObjectMember(*attrs, "POSITION") : nullptr;
-							if (!pos || pos->type != zb::JsonType::Number) continue;
-							const size_t ai = static_cast<size_t>(pos->numberValue);
-							if (ai >= accessors->arrayValue.size()) continue;
-							const zb::JsonValue* mn = zb::FindObjectMember(accessors->arrayValue[ai], "min");
-							const zb::JsonValue* mx = zb::FindObjectMember(accessors->arrayValue[ai], "max");
-							if (!mn || !mx || mn->arrayValue.size() < 3 || mx->arrayValue.size() < 3) continue;
-							const double y0 = mn->arrayValue[1].numberValue, y1 = mx->arrayValue[1].numberValue;
-							const double z0 = mn->arrayValue[2].numberValue, z1 = mx->arrayValue[2].numberValue;
-							if (!any) { box = { y0, y1, z0, z1 }; any = true; }
-							else { box.minY = std::min(box.minY, y0); box.maxY = std::max(box.maxY, y1);
-								box.minZ = std::min(box.minZ, z0); box.maxZ = std::max(box.maxZ, z1); }
-						}
-					}
-			}
-			std::lock_guard<std::mutex> lock(mutex);
-			cache.emplace(rel, box);
-			return box;
-		}
-
-		/// Décalage vertical à écrire dans scatter.bin pour qu'un décor (hors pièce de bâti) ait
-		/// son PIVOT à \p yPivot mètres au-dessus du sol.
-		///
-		/// Correction du 02/12/2026 (tentes « en lévitation » du camp) : le client pose le point
-		/// le plus BAS du mesh orienté sur le sol, puis ajoute yOffset (EngineWorld.cpp,
-		/// LoadScatterInto) ; le camp donnait la hauteur du pivot. Pour un pan de toile incliné à
-		/// 60°, l'écart vaut ≈ 1,02 × l'échelle : ≈ 12 m pour les grandes tentes pyramidales.
-		/// \param tiltDeg inclinaison (rotation autour de X local, convention ComposeInstanceMatrix :
-		///                 y' = y·cos t − z·sin t)
-		/// \param scale   échelle uniforme de l'instance
-		/// \return yPivot + ordonnée (relative au pivot) du coin le plus bas de la boîte orientée
+		/// Décalage vertical à écrire dans scatter.bin pour qu'un décor ait son PIVOT à \p yPivot
+		/// mètres au-dessus du sol (correction du 02/12/2026, tentes « en lévitation » : le client
+		/// pose le point le plus BAS du mesh orienté sur le sol, puis ajoute yOffset). Le calcul
+		/// vit dans la boîte à outils (toolbox::PivotYOffset, Toolbox.h).
 		double PivotYOffset(const World& w, const char* mesh, double tiltDeg, double scale, double yPivot)
 		{
-			const LocalYZBox b = MeshLocalYZ(w, mesh);
-			const double t = tiltDeg * kPi / 180.0, c = std::cos(t), sn = std::sin(t);
-			double lowest = 1e30;
-			for (double y : { b.minY, b.maxY })
-				for (double z : { b.minZ, b.maxZ })
-					lowest = std::min(lowest, y * c - z * sn);
-			return yPivot + lowest * scale;
+			return toolbox::PivotYOffset(w, mesh, tiltDeg, scale, yPivot);
 		}
 
 		/// Lumière ponctuelle (\p type « streetlamp » : fixe ; « torch » : flamme), \p y absolu.
@@ -355,10 +283,7 @@ namespace tools::world_gen
 		void Light(World& w, const std::string& id, Vec2 p, double y, double radius, double intensity,
 			double r, double g, double b, const char* type = "streetlamp")
 		{
-			PointLightDef L;
-			L.id = id; L.type = type; L.position = p; L.y = y; L.radiusM = radius; L.intensity = intensity;
-			L.r = r; L.g = g; L.b = b;
-			w.pointLights.push_back(std::move(L));
+			toolbox::PlaceLight(w, id, p, y, radius, intensity, r, g, b, type); // boîte à outils
 		}
 		/// Bleu froid de la roche de l'Oracle (« colossale muraille bleue la nuit »).
 		void BlueLight(World& w, const std::string& id, Vec2 p, double y, double radius, double intensity)

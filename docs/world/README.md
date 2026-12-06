@@ -12,6 +12,7 @@ carte des Enfers, le lore tiré des albums, l'éditeur de lore et ses outils.
 | travailler sur la carte des Enfers | [`ENFERS.md`](ENFERS.md) (synthèse §7) |
 | modifier le monde dans l'éditeur (villes, lieux, routes, quêtes…) | [`EDITEUR_LORE.md`](EDITEUR_LORE.md) |
 | savoir quel script lancer et ce que vérifie la CI | [`OUTILS_LORE.md`](OUTILS_LORE.md) |
+| construire ou ajuster un lieu dans le générateur (portails, escaliers, murs invisibles, mobilier) | [`BOITE_A_OUTILS.md`](BOITE_A_OUTILS.md) |
 | retrouver pourquoi une décision a été prise, avec ses sources BD | [`LORE_BD.md`](LORE_BD.md) (table des matières du §16) |
 | voir ce que la branche carte v1.0.72 → v1.0.108 a changé, son impact et les points à valider | [`CHANGELOG_CARTE_v1.0.72-v1.0.108.md`](CHANGELOG_CARTE_v1.0.72-v1.0.108.md) |
 
@@ -25,6 +26,7 @@ carte des Enfers, le lore tiré des albums, l'éditeur de lore et ses outils.
 | [`EDITEUR_LORE.md`](EDITEUR_LORE.md) | Guide de l'éditeur `lune-noire-editor.html` : ouverture, export sans perte, modes Déplacer et Tracer, calques (dont secrets), formulaires, suppression, raccourcis, flux éditeur → scripts → CI → jeu, tests Playwright. |
 | [`OUTILS_LORE.md`](OUTILS_LORE.md) | Scripts de `tools/lore/` (rôle, entrées / sorties, options, quand les lancer), règles de format du JSON, workflow CI « Lore — services des villes », contrôles des builds. |
 | [`CHANGELOG_CARTE_v1.0.72-v1.0.108.md`](CHANGELOG_CARTE_v1.0.72-v1.0.108.md) | Synthèse de la branche : tableau version → commit → résumé → impact jeu → points à valider ; liste consolidée des points ouverts ; description de PR proposée. |
+| [`BOITE_A_OUTILS.md`](BOITE_A_OUTILS.md) | Boîte à outils du générateur : fonctions de pose communes, outils composés (entrée de quête ou de raid, sortie d'exemplaire, volée d'escalier), bloqueurs invisibles, catalogue d'objets, règles d'usage, façon de l'étendre. |
 | [`img/`](img/) | Captures de l'éditeur utilisées par `EDITEUR_LORE.md`. |
 
 ## Fichiers de données et outils concernés

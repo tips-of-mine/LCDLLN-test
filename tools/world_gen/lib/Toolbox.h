@@ -1,0 +1,245 @@
+#pragma once
+
+// tools/world_gen — BOÎTE À OUTILS de construction de carte (demande du 06/12/2026).
+//
+// Bibliothèque commune de POSE : tout ce qu'un lieu (ville, donjon, salle instanciée,
+// camp) pose dans une cellule passe par ces fonctions, au lieu d'aides privées recopiées
+// dans chaque fichier (Oracle.cpp, Settlements.cpp…). Trois étages :
+//
+//   1. Primitives   : PlaceProp, PlaceLight, PlaceVortex, PlacePassage, PlaceBlocker*.
+//                     Elles n'écrivent que dans le World de la cellule (w.scatter,
+//                     w.pointLights, w.vortices, w.passages, w.blockers) : aucun format
+//                     nouveau, sauf world.blockers du zone.json (additif, client seul).
+//   2. Outils composés : PlaceQuestEntrance / PlaceRaidEntrance / PlaceInstanceExit
+//                     (vortex + passage + arrivée en un appel), PlaceStairFlight (volée
+//                     d'escalier calculée entre deux altitudes, garde-corps invisibles).
+//   3. Catalogue    : objets nommés (« chaise », « fontaine », « brasero_colonne »…) avec
+//                     leurs réglages par défaut (mesh, collision, distance d'affichage,
+//                     lumière attachée). Place(w, "id", …) pose un objet du catalogue.
+//
+// Mode d'emploi, liste des outils et façon d'en ajouter : docs/world/BOITE_A_OUTILS.md
+// (les tests vérifient que chaque identifiant du catalogue y figure et que son mesh existe).
+//
+// Thread : les cellules se génèrent en parallèle ; ces fonctions ne touchent que le World
+// passé en argument (le cache des boîtes de mesh est protégé par un mutex).
+
+#include "WorldGenContext.h"
+
+#include <cstdint>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace tools::world_gen::toolbox
+{
+	// ---------------------------------------------------------------------------------
+	// Constantes partagées (bits de ScatterInstance::flags, classes de distance)
+	// ---------------------------------------------------------------------------------
+
+	constexpr uint8_t kSolid = 1u;    ///< bloque le déplacement (collision)
+	constexpr uint8_t kPiece = 2u;    ///< collision par le catalogue de pièces (collision/building_pieces.json)
+	constexpr uint8_t kOccluder = 4u; ///< occulteur caméra (fondu d'occlusion autorisé)
+
+	constexpr uint8_t kCullFar = 0u;    ///< visible de loin : arbres, bâti, grands rochers
+	constexpr uint8_t kCullMedium = 1u; ///< distance moyenne : mobilier d'extérieur, rochers
+	constexpr uint8_t kCullNear = 2u;   ///< petit objet : vaisselle, livres, bougies
+
+	/// Lacet (degrés) qui tourne l'axe -Z local d'un mesh vers la direction \p f.
+	double YawFacing(Vec2 f);
+	/// Lacet (degrés) qui aligne l'axe +X local d'un mesh sur la direction \p d.
+	double YawAlong(Vec2 d);
+
+	// ---------------------------------------------------------------------------------
+	// Mesures de mesh
+	// ---------------------------------------------------------------------------------
+
+	/// Boîte locale (Y et Z, m) d'un mesh de meshes/props/, lue dans les accesseurs POSITION
+	/// de son glTF. Boîte nulle si le fichier est illisible.
+	struct MeshBoxYZ { double minY = 0.0, maxY = 0.0, minZ = 0.0, maxZ = 0.0; };
+
+	/// \param mesh nom sans dossier ni extension (ex. "Chair_1").
+	/// Résultat mis en cache (protégé par mutex : appelable depuis plusieurs cellules).
+	MeshBoxYZ MeshLocalYZ(const World& w, const std::string& mesh);
+
+	/// Décalage vertical à écrire dans scatter.bin pour que le PIVOT d'un décor soit à
+	/// \p yPivot mètres au-dessus du sol : le client pose le point le plus BAS du mesh orienté
+	/// sur le sol, puis ajoute yOffset.
+	/// \param tiltDeg inclinaison autour de X local (y' = y·cos t − z·sin t)
+	/// \param scale   échelle uniforme de l'instance
+	double PivotYOffset(const World& w, const std::string& mesh, double tiltDeg, double scale, double yPivot);
+
+	// ---------------------------------------------------------------------------------
+	// 1. Primitives
+	// ---------------------------------------------------------------------------------
+
+	/// Pose un décor de meshes/props/.
+	/// \param mesh        nom sans dossier ni extension
+	/// \param flags       kSolid | kPiece | kOccluder
+	/// \param cull        kCullFar / kCullMedium / kCullNear
+	/// \param collisionR  rayon de collision (m) ; 0 = empreinte automatique du mesh
+	/// \param yOffset     décalage vertical au-dessus du sol (m)
+	/// \param tiltDeg     inclinaison autour de X local (degrés)
+	/// \return indice de l'instance dans w.scatter. Effet de bord : w.scatter.
+	size_t PlaceProp(World& w, const std::string& mesh, Vec2 p, double yawDeg, double scale, uint8_t flags,
+		uint8_t cull, double collisionR = 0.0, double yOffset = 0.0, double tiltDeg = 0.0);
+
+	/// Pose une lumière ponctuelle.
+	/// \param y         altitude ABSOLUE de la source (m)
+	/// \param type      "streetlamp" (fixe) ou "torch" (flamme vacillante)
+	/// \param autoNight vrai : allumée la nuit seulement
+	/// Effet de bord : w.pointLights.
+	void PlaceLight(World& w, const std::string& id, Vec2 p, double y, double radiusM, double intensity,
+		double r, double g, double b, const char* type = "streetlamp", bool autoNight = false);
+
+	/// Pose un vortex de portail (repère visuel, sans collision) : disque face à \p facing,
+	/// au sol à \p groundY. \p quests : conditions d'éclat (vide = toujours vif).
+	/// Effet de bord : w.vortices.
+	void PlaceVortex(World& w, Vec2 p, double groundY, Vec2 facing, VortexDef::Kind kind,
+		std::vector<std::string> quests, double radiusM = 2.5);
+
+	/// Paramètres d'un passage à conditions (déclencheur du shard).
+	struct PassageSpec
+	{
+		std::string id;              ///< identifiant stable, unique dans le monde
+		std::string name;            ///< nom lisible (journaux du shard)
+		Vec2   from;                 ///< centre du déclencheur (GLOBAL, m)
+		double fromY = 0.0;          ///< altitude du déclencheur (m)
+		double radiusM = 2.5;        ///< rayon du déclencheur (m)
+		Vec2   to;                   ///< point d'arrivée (GLOBAL, m)
+		double toY = 0.0;            ///< altitude du sol à l'arrivée (m)
+		Vec2   toFacing{ 0.0, 1.0 }; ///< direction regardée à l'arrivée
+		std::vector<std::string> requiredQuests; ///< quêtes exigées (acceptée, prête ou terminée)
+		std::string deniedMessage;   ///< message affiché en cas de refus
+		std::string toInstance;      ///< modèle de carte instanciée (vide = même carte)
+		bool instanceExit = false;   ///< sortie d'une carte instanciée (retour devant la porte d'entrée)
+	};
+
+	/// Pose un passage à conditions. L'arrivée est relevée de 5 cm (pas d'encastrement).
+	/// Règle du propriétaire (05/12/2026) : jamais de condition sur la taille du groupe.
+	/// Effet de bord : w.passages.
+	void PlacePassage(World& w, const PassageSpec& spec);
+
+	/// Pose un bloqueur invisible entre deux points : mur de \p heightM à partir de \p baseY.
+	/// Sans effet si les deux points sont confondus. Effet de bord : w.blockers.
+	void PlaceBlockerSegment(World& w, const std::string& id, Vec2 a, Vec2 b, double baseY, double heightM,
+		double thicknessM = 0.3);
+
+	/// Pose un bloqueur invisible rectangulaire : axe long \p along (normalisé ici),
+	/// demi-dimensions \p halfAlongM × \p halfThickM. Effet de bord : w.blockers.
+	void PlaceBlockerBox(World& w, const std::string& id, Vec2 center, Vec2 along, double halfAlongM,
+		double halfThickM, double baseY, double heightM);
+
+	// ---------------------------------------------------------------------------------
+	// 2. Outils composés
+	// ---------------------------------------------------------------------------------
+
+	/// Entrée d'une quête ou d'un raid : un déclencheur devant la porte, son vortex, et
+	/// l'endroit où le joueur arrive.
+	struct EntranceSpec
+	{
+		std::string id;                 ///< identifiant stable du passage
+		std::string name;               ///< nom lisible (journaux du shard)
+		Vec2   door;                    ///< centre du déclencheur et du vortex (GLOBAL, m)
+		double doorY = 0.0;             ///< altitude du sol devant la porte (m)
+		Vec2   outward{ 0.0, 1.0 };     ///< direction vers l'extérieur (le vortex regarde par là)
+		double radiusM = 2.5;           ///< rayon du déclencheur et du vortex (m)
+		std::vector<std::string> requiredQuests; ///< quêtes exigées (vide = libre)
+		std::string deniedMessage;      ///< message en cas de refus
+		/// Carte instanciée (world/instances/instance_templates.json) ; non vide : le groupe
+		/// rejoint son exemplaire et \p arrival sert de point de RETOUR devant la porte.
+		std::string toInstance;
+		Vec2   arrival;                 ///< arrivée (même carte) ou retour devant la porte (instance)
+		double arrivalY = 0.0;          ///< altitude du sol à l'arrivée (m)
+		Vec2   arrivalFacing{ 0.0, 1.0 }; ///< direction regardée à l'arrivée
+	};
+
+	/// Entrée de QUÊTE (vortex bleu). Effet de bord : w.passages, w.vortices.
+	void PlaceQuestEntrance(World& w, const EntranceSpec& spec);
+	/// Entrée de RAID (vortex violet). Effet de bord : w.passages, w.vortices.
+	void PlaceRaidEntrance(World& w, const EntranceSpec& spec);
+
+	/// Sortie d'une carte instanciée : déclencheur + vortex toujours vif, de la couleur du
+	/// contenu quitté ; le shard renvoie le joueur devant la porte par laquelle il est entré.
+	/// \param facing direction que regarde le vortex (vers l'intérieur de la salle)
+	/// Effet de bord : w.passages, w.vortices.
+	void PlaceInstanceExit(World& w, const std::string& id, const std::string& name, Vec2 p, double groundY,
+		Vec2 facing, VortexDef::Kind kind, double radiusM = 2.2);
+
+	/// Arrivée d'un modèle de carte instanciée (là où le groupe apparaît dans son exemplaire).
+	/// Effet de bord : w.instanceEntries.
+	void PlaceInstanceArrival(World& w, const std::string& templateId, Vec2 p, double y, Vec2 facing);
+
+	/// Volée d'escalier droite entre deux altitudes, faite de modules Stairs_Exterior_Straight
+	/// (marches marchables du catalogue de pièces).
+	struct StairSpec
+	{
+		Vec2   foot;                  ///< pied de l'escalier : bord avant de la première marche (GLOBAL, m)
+		double footY = 0.0;           ///< altitude du sol au pied (m)
+		double topY = 0.0;            ///< altitude du palier d'arrivée (m), > footY
+		Vec2   ascent{ 0.0, 1.0 };    ///< direction horizontale de la montée (normalisée ici)
+		double widthM = 2.0;          ///< largeur voulue (m) ; arrondie à un nombre entier de modules
+		double moduleScale = 1.0;     ///< échelle visée des modules (1 = contremarche ≈ 20 cm)
+		bool   sideBlockers = false;  ///< garde-corps invisibles des deux côtés
+		double railHeightM = 1.1;     ///< hauteur des garde-corps au-dessus des marches (m)
+		std::string id;               ///< préfixe des identifiants de bloqueurs
+	};
+
+	/// Résultat de PlaceStairFlight.
+	struct StairFlight
+	{
+		bool   ok = false;        ///< faux : dénivelé nul, négatif ou trop faible pour un module
+		int    modules = 0;       ///< modules dans le sens de la montée
+		int    columns = 0;       ///< modules côte à côte
+		double scale = 1.0;       ///< échelle appliquée (ajustée pour tomber juste sur topY)
+		double riserM = 0.0;      ///< hauteur d'une contremarche (m)
+		double runM = 0.0;        ///< longueur horizontale totale (m)
+		double widthM = 0.0;      ///< largeur réelle (m)
+		Vec2   top;               ///< bord du palier d'arrivée (GLOBAL, m)
+	};
+
+	/// Calcule une volée (sans rien poser) : mêmes règles que PlaceStairFlight.
+	StairFlight PlanStairFlight(const StairSpec& spec);
+
+	/// Pose la volée : l'échelle des modules est ajustée (±17 % au plus autour de
+	/// \p moduleScale à partir de trois modules ; contremarche de 12 à 26 cm dans tous les
+	/// cas à l'échelle 1) pour que la dernière marche arrive EXACTEMENT à topY.
+	/// Effet de bord : w.scatter (modules solides, pièces de bâtiment), w.blockers si demandé.
+	StairFlight PlaceStairFlight(World& w, const StairSpec& spec);
+
+	// ---------------------------------------------------------------------------------
+	// 3. Catalogue
+	// ---------------------------------------------------------------------------------
+
+	/// Interaction PRÉVUE d'un outil. Sans effet en jeu aujourd'hui : sert à repérer les
+	/// objets qui recevront leur comportement au lot « interactions » (siège, lit, coffre).
+	enum class Interaction : uint8_t { None = 0, Seat, Bed, Container };
+
+	/// Un outil du catalogue : un décor nommé et ses réglages par défaut.
+	struct ToolDef
+	{
+		const char* id;           ///< identifiant stable (français, minuscules, sans accent)
+		const char* family;       ///< mobilier | eau | lumiere | roche | cristal | donjon | escalier | cloture
+		const char* mesh;         ///< mesh de meshes/props/ (sans extension)
+		uint8_t flags;            ///< kSolid | kPiece | kOccluder
+		uint8_t cull;             ///< kCullFar / kCullMedium / kCullNear
+		double collisionR;        ///< rayon de collision (m), 0 = empreinte automatique
+		Interaction interaction;  ///< interaction prévue (lot « interactions »)
+		/// Lumière attachée : portée (m), 0 = aucune. Posée à 90 % de la hauteur du mesh,
+		/// flamme orangée, allumée la nuit seulement.
+		double lightRadiusM;
+		const char* usage;        ///< règle d'usage en une phrase
+	};
+
+	/// Tous les outils du catalogue (ordre stable).
+	std::span<const ToolDef> Catalog();
+	/// Outil d'identifiant \p id, ou nullptr.
+	const ToolDef* FindTool(std::string_view id);
+
+	/// Pose un outil du catalogue au sol, avec ses réglages par défaut (et sa lumière).
+	/// \param lightId identifiant de la lumière attachée (ignoré si l'outil n'en a pas)
+	/// \return indice dans w.scatter, ou SIZE_MAX si \p id est inconnu (rien n'est posé).
+	/// Effet de bord : w.scatter, w.pointLights.
+	size_t Place(World& w, std::string_view id, Vec2 p, double yawDeg, double scale = 1.0,
+		const std::string& lightId = std::string());
+}

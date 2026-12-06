@@ -1845,6 +1845,15 @@ namespace engine
 		/// GLOBALES converties dans le repère de rendu courant. \param zoneId cellule d'origine.
 		/// Effet de bord : m_dynamicLights et m_ambianceZones grandissent. Main thread.
 		void AppendCellLightsAndAmbiance(const engine::core::Config& cfg, uint32_t zoneId);
+		/// Boîte à outils (06/12/2026) — ajoute au collisionneur \p collider d'une cellule ses
+		/// murs invisibles (`world.blockers` du zone.json \p cfg, docs/world/BOITE_A_OUTILS.md) :
+		/// boîtes orientées sans mesh, barrières latérales pures.
+		/// \param centerX,centerZ centre GLOBAL de la cellule (m) : le collisionneur d'une
+		///        cellule est en coordonnées locales à ce centre.
+		/// \param cellName nom de la cellule (journal).
+		/// Effet de bord : \p collider grandit (index spatial invalidé). Main thread.
+		void AppendCellBlockers(const engine::core::Config& cfg, double centerX, double centerZ,
+			engine::gameplay::CompositeWorldCollider& collider, const std::string& cellName) const;
 		/// 06/12/2026 — ajoute les vortex de portail (`world.vortices`) du zone.json \p cfg d'une
 		/// cellule, positions GLOBALES converties dans le repère de rendu courant.
 		/// \param zoneId cellule d'origine. Effet de bord : m_portalVortices grandit. Main thread.

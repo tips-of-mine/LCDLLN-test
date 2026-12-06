@@ -28,7 +28,12 @@ import sys
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DECOR = os.path.join(REPO, "tools", "asset_pipeline", "decor")
 LORES = [os.path.join(REPO, "legacy", "world-builder-html", n) for n in ("lune-noire-data.json", "lune-noire-data-v20.json")]
-GEN_SOURCES = glob.glob(os.path.join(REPO, "tools", "world_gen", "lib", "*.cpp")) + \
+# Toolbox.cpp est exclu : son catalogue NOMME des meshes (boîte à outils, 06/12/2026) sans les
+# poser. Un mesh n'est « posé par le générateur » que si le source d'un lieu le cite ; un lieu
+# qui pose un objet par son identifiant de catalogue (toolbox::Place) devra donc être pris en
+# compte ici le jour où cet usage apparaît (docs/world/BOITE_A_OUTILS.md §6).
+GEN_SOURCES = [p for p in glob.glob(os.path.join(REPO, "tools", "world_gen", "lib", "*.cpp"))
+               if os.path.basename(p) != "Toolbox.cpp"] + \
     [os.path.join(REPO, "src", "shared", "world", "instances", "ForestMask.h"),
      os.path.join(REPO, "game", "data", "buildings", "templates", "maison.json")]
 

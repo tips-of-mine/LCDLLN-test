@@ -64,6 +64,11 @@ namespace tools::world_gen
 		/// client (05/12/2026). Les rayons fixes (1,2 à 1,8 m) étaient plus petits que
 		/// Oracle_Crystal_Cluster_2 (≈ 3 m autour du pivot) : on entrait dans les cristaux.
 		constexpr double kCrystalAutoR = 0.0;
+		/// Marches blanches (escaliers extérieurs et grand escalier de la salle) : pièces de
+		/// bâtiment solides (06/12/2026). Le relief de la rampe, échantillonné tous les ≈ 5 m,
+		/// s'affaisse sous ces escaliers de 6 à 12 m de large : on s'enfonçait dans les marches.
+		/// Le client pose les marches du catalogue (collision/building_pieces.json).
+		constexpr uint8_t kStairFlags = static_cast<uint8_t>(kSolid | kPiece);
 
 		// --- Plan de l'Oracle (mètres, repère du rocher) ---------------------------------
 		constexpr double kApothem = 150.0;   ///< rayon moyen du pied du rocher (plan : ≈ 300 m de large)
@@ -584,7 +589,7 @@ namespace tools::world_gen
 				for (int col = -1; col <= 1; col += 2)
 				{
 					const Vec2 p = o + n * (S.r[k] + s) + t * (col * 1.5);
-					Prop(w, "Stairs_Exterior_Straight", p, stairYaw, 1.5, 0, 0, 0.0,
+					Prop(w, "Stairs_Exterior_Straight", p, stairYaw, 1.5, kStairFlags, 0, 0.0,
 						PivotYOffset(w, "Stairs_Exterior_Straight", 0.0, 1.5, S.plainY + RampH(s) - 0.75 - w.HeightAt(p)));
 				}
 			}
@@ -1138,7 +1143,7 @@ namespace tools::world_gen
 				{
 					const Vec2 p = o + nSO * s + tSO * (col * 1.5);
 					const double h = HallFloorH() + kHallDrop * (s - (kHallR - kGrandRun)) / kGrandRun;
-					Prop(w, "Stairs_Exterior_Straight", p, grandYaw, 1.5, 0, 0, 0.0,
+					Prop(w, "Stairs_Exterior_Straight", p, grandYaw, 1.5, kStairFlags, 0, 0.0,
 						PivotYOffset(w, "Stairs_Exterior_Straight", 0.0, 1.5, S.plainY + h - 0.75 - w.HeightAt(p)));
 				}
 			}

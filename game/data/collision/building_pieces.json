@@ -150,6 +150,16 @@
       "box_6": { "cx": 0.0, "cy": 1.731, "cz": -3.463, "hx": 0.858, "hy": 1.731, "hz": 0.285 },
       "box_7": { "cx": 0.0, "cy": 1.977, "cz": -4.034, "hx": 0.858, "hy": 1.977, "hz": 0.285 }
     },
+    "_comment_stairs_exterior_straight": "v1.0.147 (06/12/2026) : volee droite Stairs_Exterior_Straight (2 x 2,08 m local, monte vers -Z) : une marche marchable par contremarche, mesuree sur le mesh (dessus 0 ; 0,22 ; 0,43 ; 0,61 ; 0,818), fond a -0,2. Escaliers de l'Oracle (echelle 1,5).",
+    "stairs_exterior_straight": {
+      "walkable": true,
+      "box_count": 5,
+      "box_0": { "cx": 0.0, "cy": -0.1, "cz": 0.77, "hx": 1.0, "hy": 0.1, "hz": 0.23 },
+      "box_1": { "cx": 0.0, "cy": 0.01, "cz": 0.345, "hx": 1.0, "hy": 0.21, "hz": 0.195 },
+      "box_2": { "cx": 0.0, "cy": 0.115, "cz": -0.035, "hx": 1.0, "hy": 0.315, "hz": 0.185 },
+      "box_3": { "cx": 0.0, "cy": 0.205, "cz": -0.42, "hx": 1.0, "hy": 0.405, "hz": 0.2 },
+      "box_4": { "cx": 0.0, "cy": 0.309, "cz": -0.85, "hx": 1.0, "hy": 0.509, "hz": 0.23 }
+    },
     "stairs_exterior_platform": {
       "walkable": true,
       "box_count": 1,

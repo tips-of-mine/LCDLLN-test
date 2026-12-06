@@ -5109,6 +5109,7 @@ namespace
 		int houses = 0;
 		for (const BuildingPlacementDef& b : w->buildings) houses += (b.cityId == c->id || dist(b.position) < 700.0) ? 1 : 0;
 		int tents = 0, stairs = 0, doors = 0, stones = 0, giantStones = 0, stallsSw = 0, blueStones = 0;
+		int stairsNoCollision = 0;
 		int canvas = 0, canvasAirborne = 0;
 		const double aSw = 3.0 * 3.141592653589793 / 4.0;
 		const Vec2 sw{ std::cos(aSw), std::sin(aSw) };
@@ -5119,6 +5120,9 @@ namespace
 			// v1.0.146 : bloc arrondi plus long sur l'axe SE-NO (pied jusqu'à ≈ 178 m) : bas des
 			// escaliers jusqu'à ≈ 226 m du centre.
 			if (s.mesh.find("Stairs_Exterior_Straight") != std::string::npos && d < 240.0) ++stairs;
+			// 06/12/2026 : marches solides (pièces du catalogue de collision, bits kSolid | kPiece).
+			if (s.mesh.find("Stairs_Exterior_Straight") != std::string::npos && d < 240.0 && (s.flags & 3u) != 3u)
+				++stairsNoCollision;
 			// v1.0.141 : grandes portes peintes (8 dehors + 2 portes intérieures des salles).
 			if (s.mesh.find("Oracle_Door_Grand") != std::string::npos && d < 170.0) ++doors;
 			// v1.0.146 : une vingtaine de menhirs géants (≈ 40 m) mêlés aux tentes (BD-T2 p.44).
@@ -5154,6 +5158,7 @@ namespace
 		// dehors.
 		// + grand escalier intérieur (8 rangs de 4 pièces) et porte du couloir.
 		Check(stairs == 8 * 30 + 32 && doors == 9, "oracle v1.0.146 : 8 escaliers de 6 m, 8 grandes portes, grand escalier et porte du couloir");
+		Check(stairsNoCollision == 0, "oracle 06/12/2026 : marches des escaliers solides (on ne s'y enfonce plus)");
 		Check(stones >= 18 && stones <= 22 && giantStones == stones && blueStones >= 9,
 			"oracle v1.0.146 : une vingtaine de menhirs geants (40 m) meles aux tentes");
 		Check(canvas >= 20 && canvasAirborne == 0, "oracle v1.0.146 : pans de toile poses au sol (aucune tente en l'air)");

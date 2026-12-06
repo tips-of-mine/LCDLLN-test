@@ -674,7 +674,8 @@ namespace engine
 		tile.collider = std::make_unique<engine::gameplay::CompositeWorldCollider>(nullptr);
 		tile.forestMask = assets.forestMask; // FORET.1 — forêt de remplissage (UpdateForestFiller)
 		const cells::CellPoint center = cells::CellCenter(cell);
-		(void)center;
+		// Boîte à outils (06/12/2026) — murs invisibles de la cellule (world.blockers).
+		AppendCellBlockers(assets.zoneOnly, center.x, center.z, *tile.collider, dir);
 		// Pose des instances différée : par tranches sur les frames suivantes
 		// (ContinueCellPlacement), ou tout de suite en chargement synchrone.
 		if (assets.hasScatter || !assets.buildings.empty())
@@ -1010,6 +1011,47 @@ namespace engine
 		}
 		if (!lights.empty() || zoneCount > 0)
 			LOG_INFO(Render, "[Cells] zone {} : {} lumiere(s), {} zone(s) d'ambiance", zoneId, lights.size(), zoneCount);
+	}
+
+	void Engine::AppendCellBlockers(const engine::core::Config& cfg, double centerX, double centerZ,
+		engine::gameplay::CompositeWorldCollider& collider, const std::string& cellName) const
+	{
+		// Générateur (boîte à outils, 06/12/2026) : world.blockers.<i>.{x, z, axis_x, axis_z,
+		// half_along, half_thick, y, height}, positions GLOBALES. Le collisionneur d'une
+		// cellule est en coordonnées LOCALES (centre de la cellule retranché).
+		const int count = static_cast<int>(cfg.GetInt("world.blockers.count", 0));
+		int added = 0;
+		for (int i = 0; i < count; ++i)
+		{
+			const std::string b = "world.blockers." + std::to_string(i) + ".";
+			if (!cfg.Has(b + "x"))
+				break;
+			const float halfAlong = static_cast<float>(cfg.GetDouble(b + "half_along", 0.0));
+			const float halfThick = static_cast<float>(cfg.GetDouble(b + "half_thick", 0.0));
+			const float height = static_cast<float>(cfg.GetDouble(b + "height", 0.0));
+			float ax = static_cast<float>(cfg.GetDouble(b + "axis_x", 1.0));
+			float az = static_cast<float>(cfg.GetDouble(b + "axis_z", 0.0));
+			const float len = std::sqrt(ax * ax + az * az);
+			// Entrée invalide (dimension nulle, axe nul) : ignorée, les suivantes restent lues.
+			if (halfAlong <= 0.0f || halfThick <= 0.0f || height <= 0.0f || len < 1.0e-4f)
+				continue;
+			ax /= len;
+			az /= len;
+			engine::gameplay::PropBox box;
+			box.cx = static_cast<float>(cfg.GetDouble(b + "x", 0.0) - centerX);
+			box.cz = static_cast<float>(cfg.GetDouble(b + "z", 0.0) - centerZ);
+			box.halfX = halfAlong;
+			box.halfZ = halfThick;
+			box.axisX = engine::math::Vec3{ ax, 0.0f, az };
+			box.axisZ = engine::math::Vec3{ -az, 0.0f, ax };
+			box.loY = static_cast<float>(cfg.GetDouble(b + "y", 0.0));
+			box.hiY = box.loY + height;
+			box.wall = true; // barrière latérale pure : pas de dessus marchable
+			collider.AddBox(box);
+			++added;
+		}
+		if (added > 0)
+			LOG_INFO(Render, "[Cells] {} : {} bloqueur(s) invisible(s)", cellName, added);
 	}
 
 	void Engine::AppendCellVortices(const engine::core::Config& cfg, uint32_t zoneId)

@@ -20,6 +20,7 @@
 // aux rondes des gardes (Population.cpp).
 
 #include "WorldGenContext.h"
+#include "Toolbox.h"
 #include "HouseCatalog.h"
 #include "Random.h"
 
@@ -278,11 +279,7 @@ namespace tools::world_gen
 		void AddProp(World& w, const std::string& mesh, Vec2 p, double yaw, double scale, uint8_t flags,
 			uint8_t cull, double collisionRadius = 0.0, double yOffset = 0.0)
 		{
-			ScatterDef s;
-			s.mesh = "meshes/props/" + mesh + ".gltf";
-			s.position = p; s.yawDeg = yaw; s.scale = scale; s.flags = flags; s.cullClass = cull;
-			s.collisionRadius = collisionRadius; s.yOffset = yOffset;
-			w.scatter.push_back(std::move(s));
+			toolbox::PlaceProp(w, mesh, p, yaw, scale, flags, cull, collisionRadius, yOffset); // boîte à outils
 		}
 
 		/// Services qui ont un panneau Sign_Service_<id> (atelier décors ; ordre et liste

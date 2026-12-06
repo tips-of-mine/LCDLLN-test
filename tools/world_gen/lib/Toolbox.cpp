@@ -1,0 +1,343 @@
+// tools/world_gen — boîte à outils de construction de carte (cf. Toolbox.h et
+// docs/world/BOITE_A_OUTILS.md).
+
+#include "Toolbox.h"
+
+#include <zone_builder/JsonDocument.h>
+
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <limits>
+#include <mutex>
+#include <sstream>
+#include <unordered_map>
+
+namespace tools::world_gen::toolbox
+{
+	namespace
+	{
+		constexpr double kPi = 3.14159265358979323846;
+
+		// --- Module d'escalier (Stairs_Exterior_Straight, mesuré sur le mesh et repris de
+		//     collision/building_pieces.json) : 5 contremarches, la montée va vers -Z local.
+		const char* const kStairMesh = "Stairs_Exterior_Straight";
+		constexpr double kStairBaseY = -0.2037;  ///< bas du module sous le pivot (m, échelle 1)
+		constexpr double kStairTopY = 0.8184;    ///< dessus de la dernière marche (m, échelle 1)
+		constexpr double kStairRise = kStairTopY - kStairBaseY; ///< dénivelé d'un module (m, échelle 1)
+		constexpr double kStairFrontZ = 1.0007;  ///< bord avant de la première marche (+Z local, m)
+		constexpr double kStairBackZ = 1.0772;   ///< bord arrière de la dernière marche (-Z local, m)
+		constexpr double kStairRun = kStairFrontZ + kStairBackZ; ///< longueur d'un module (m, échelle 1)
+		constexpr double kStairWidth = 1.8;      ///< largeur visible d'un module (m, échelle 1)
+		constexpr int kStairRisers = 5;          ///< contremarches par module
+
+		Vec2 Normalized(Vec2 v, Vec2 fallback)
+		{
+			const double len = std::hypot(v.x, v.z);
+			if (len < 1e-9) return fallback;
+			return { v.x / len, v.z / len };
+		}
+
+		/// Passage + vortex d'une entrée (quête ou raid selon \p kind).
+		void PlaceEntrance(World& w, const EntranceSpec& spec, VortexDef::Kind kind)
+		{
+			PassageSpec p;
+			p.id = spec.id; p.name = spec.name;
+			p.from = spec.door; p.fromY = spec.doorY; p.radiusM = spec.radiusM;
+			p.to = spec.arrival; p.toY = spec.arrivalY; p.toFacing = spec.arrivalFacing;
+			p.requiredQuests = spec.requiredQuests; p.deniedMessage = spec.deniedMessage;
+			p.toInstance = spec.toInstance;
+			PlacePassage(w, p);
+			PlaceVortex(w, spec.door, spec.doorY, spec.outward, kind, spec.requiredQuests, spec.radiusM);
+		}
+
+		// --- Catalogue. Ordre stable ; tout ajout se fait en fin de famille et se
+		//     documente dans docs/world/BOITE_A_OUTILS.md (contrôlé par les tests).
+		constexpr uint8_t S = kSolid;
+		constexpr uint8_t SP = static_cast<uint8_t>(kSolid | kPiece);
+		constexpr Interaction kNone = Interaction::None;
+		const ToolDef kCatalog[] = {
+			// id, famille, mesh, flags, distance, rayon collision, interaction, lumière, usage
+			{ "chaise", "mobilier", "Chair_1", S, kCullNear, 0.0, Interaction::Seat, 0.0, "Assise simple : auberges, maisons, salles communes." },
+			{ "chaise_gothique", "mobilier", "Chair_Gothic_1", S, kCullNear, 0.0, Interaction::Seat, 0.0, "Assise haute : temples, salles de conseil, palais." },
+			{ "fauteuil", "mobilier", "Armchair_Carved_1", S, kCullNear, 0.0, Interaction::Seat, 0.0, "Assise de notable : bureaux, bibliotheques." },
+			{ "tabouret", "mobilier", "Stool", S, kCullNear, 0.0, Interaction::Seat, 0.0, "Assise basse : ateliers, comptoirs, postes de garde." },
+			{ "banc", "mobilier", "Bench", S, kCullNear, 0.0, Interaction::Seat, 0.0, "Assise a plusieurs : places, tables longues, salles d'attente." },
+			{ "trone_bois", "mobilier", "Throne_Wood_1", S, kCullMedium, 0.0, Interaction::Seat, 0.0, "Siege de chef : un seul par lieu, face a l'entree." },
+			{ "table", "mobilier", "Table_Large", S, kCullNear, 0.0, kNone, 0.0, "Table commune ; poser les assises a 0,9 m de son bord." },
+			{ "table_nappe", "mobilier", "Table_Large_Cloth", S, kCullNear, 0.0, kNone, 0.0, "Table dressee : auberges, banquets." },
+			{ "table_longue", "mobilier", "Table_Carved_Long_1", S, kCullNear, 0.0, kNone, 0.0, "Table de banquet ou de conseil." },
+			{ "table_pierre", "mobilier", "Table_Stone_1", S, kCullMedium, 0.0, kNone, 0.0, "Table d'exterieur, d'autel ou de donjon." },
+			{ "lit", "mobilier", "Bed_Twin1", S, kCullNear, 0.0, Interaction::Bed, 0.0, "Lit simple : chambres d'auberge, maisons." },
+			{ "lit_paillasse", "mobilier", "Bed_Pallet_1", S, kCullNear, 0.0, Interaction::Bed, 0.0, "Couchage pauvre : casernes, geoles, camps." },
+			{ "lit_baldaquin", "mobilier", "Bed_Canopy_1", S, kCullMedium, 0.0, Interaction::Bed, 0.0, "Lit de notable : palais, chambres de maitre." },
+			{ "armoire", "mobilier", "Wardrobe_Painted_1", S, kCullNear, 0.0, kNone, 0.0, "Rangement haut, dos au mur." },
+			{ "bibliotheque", "mobilier", "Bookcase_Tall_1", S, kCullNear, 0.0, kNone, 0.0, "Rayonnage de livres, dos au mur." },
+			{ "coffre", "mobilier", "Chest_Wood", S, kCullNear, 0.0, Interaction::Container, 0.0, "Coffre : recompense de curiosite, jamais en plein passage." },
+			{ "tonneau", "mobilier", "Barrel", S, kCullNear, 0.0, kNone, 0.0, "Remplissage de caves, quais, arriere-cours." },
+			{ "caisse", "mobilier", "Crate_Wooden", S, kCullNear, 0.0, kNone, 0.0, "Remplissage d'entrepots et de quais ; empilable." },
+
+			{ "fontaine", "eau", "Fountain_Basin_1", S, kCullMedium, 0.0, kNone, 0.0, "Repere de place : une par place, au centre ou sur un axe." },
+			{ "abreuvoir", "eau", "Trough_Stone_1", S, kCullNear, 0.0, kNone, 0.0, "Pres des ecuries et des entrees de ville." },
+
+			{ "brasero_colonne", "lumiere", "Brazier_Column_1", S, kCullMedium, 0.0, kNone, 10.0, "Marque une entree ou un seuil important ; par paires." },
+			{ "brasero_perche", "lumiere", "Brazier_Pole_1", S, kCullMedium, 0.0, kNone, 9.0, "Balise un chemin de nuit, tous les 15 a 25 m." },
+			{ "torche_perche", "lumiere", "Torch_Pole_1", S, kCullMedium, 0.0, kNone, 7.0, "Balise legere : camps, sentiers, abords de donjon." },
+			{ "lanterne", "lumiere", "Lantern_Globe_1", 0, kCullNear, 0.0, kNone, 6.0, "Lumiere d'interieur ou de porche." },
+			{ "feu_de_camp", "lumiere", "Bonfire_Stack_1", S, kCullMedium, 0.0, kNone, 12.0, "Point de repit : camps, salles de repos avant un boss." },
+
+			{ "rocher_1", "roche", "Rock_Medium_1", S, kCullMedium, 0.0, kNone, 0.0, "Rocher moyen ; varier lacet et echelle (0,7 a 1,6)." },
+			{ "rocher_2", "roche", "Rock_Medium_2", S, kCullMedium, 0.0, kNone, 0.0, "Rocher moyen ; varier lacet et echelle (0,7 a 1,6)." },
+			{ "rocher_3", "roche", "Rock_Medium_3", S, kCullMedium, 0.0, kNone, 0.0, "Rocher moyen ; varier lacet et echelle (0,7 a 1,6)." },
+			{ "rocher_mousse_1", "roche", "Rock_Mossy_1", S, kCullMedium, 0.0, kNone, 0.0, "Rocher de foret ou de berge." },
+			{ "rocher_mousse_2", "roche", "Rock_Mossy_2", S, kCullMedium, 0.0, kNone, 0.0, "Rocher de foret ou de berge." },
+			{ "aiguille_roche", "roche", "Rock_Spire_1", S, kCullFar, 0.0, kNone, 0.0, "Repere visible de loin ; annonce un lieu." },
+			{ "arche_roche", "roche", "Rock_Arch_1", S, kCullFar, 0.0, kNone, 0.0, "Porte naturelle : cadre une vue ou une entree." },
+			{ "menhir", "roche", "Standing_Stone_1", S, kCullMedium, 0.0, kNone, 0.0, "Pierre dressee : balise d'un lieu ancien." },
+
+			{ "cristal_amas_1", "cristal", "Oracle_Crystal_Cluster_1", S, kCullMedium, 0.0, kNone, 0.0, "Amas de cristal translucide ; collision automatique." },
+			{ "cristal_amas_2", "cristal", "Oracle_Crystal_Cluster_2", S, kCullMedium, 0.0, kNone, 0.0, "Grand amas de cristal translucide ; collision automatique." },
+			{ "cristal_dalle", "cristal", "Oracle_Crystal_Slab_1", S, kCullFar, 0.0, kNone, 0.0, "Lame de cristal dressee, visible de loin." },
+
+			{ "pilier_donjon", "donjon", "Dungeon_Pillar_1", S, kCullMedium, 0.0, kNone, 0.0, "Rythme une salle ; sert de couvert en combat." },
+			{ "grille_donjon", "donjon", "Dungeon_Grate_1", S, kCullMedium, 0.0, kNone, 0.0, "Ferme une cellule ou un passage condamne." },
+			{ "herse", "donjon", "Portcullis_1", S, kCullMedium, 0.0, kNone, 0.0, "Ferme un passage principal." },
+			{ "cage", "donjon", "Cage_Large", S, kCullNear, 0.0, kNone, 0.0, "Recit par le decor : prisonniers, betes." },
+			{ "ossements", "donjon", "Bones_Scatter_1", 0, kCullNear, 0.0, kNone, 0.0, "Recit par le decor : annonce un danger. Sans collision." },
+			{ "chaine_crochet", "donjon", "Chain_Hook_1", 0, kCullNear, 0.0, kNone, 0.0, "Detail de geole ou de boucherie. Sans collision." },
+
+			{ "escalier_module", "escalier", "Stairs_Exterior_Straight", SP, kCullFar, 0.0, kNone, 0.0, "Module de volee : passer par PlaceStairFlight, pas a la main." },
+			{ "escalier_colimacon", "escalier", "Stair_Spiral_1", S, kCullMedium, 0.0, kNone, 0.0, "Decor de tour (non gravissable aujourd'hui)." },
+			{ "echelle", "escalier", "Ladder_Wood_1", 0, kCullNear, 0.0, kNone, 0.0, "Decor (non gravissable aujourd'hui). Sans collision." },
+
+			{ "cloture_bois", "cloture", "Prop_WoodenFence_Single", SP, kCullMedium, 0.0, kNone, 0.0, "Cloture basse de 2 m : champs, enclos ; boite fine du catalogue de pieces." },
+			{ "grille_fer", "cloture", "Fence_Iron_Spear_1", S, kCullMedium, 0.0, kNone, 0.0, "Cloture de cimetiere, de jardin clos." },
+			{ "pieu_palissade", "cloture", "Palisade_Stake_1", S, kCullMedium, 0.0, kNone, 0.0, "Palissade de camp ; poser serre." },
+		};
+	}
+
+	double YawFacing(Vec2 f) { return std::atan2(-f.x, -f.z) * 180.0 / kPi; }
+	double YawAlong(Vec2 d) { return std::atan2(-d.z, d.x) * 180.0 / kPi; }
+
+	MeshBoxYZ MeshLocalYZ(const World& w, const std::string& mesh)
+	{
+		static std::mutex mutex;
+		static std::unordered_map<std::string, MeshBoxYZ> cache;
+		const std::string rel = "meshes/props/" + mesh + ".gltf";
+		// La clé inclut la racine de contenu : les tests génèrent depuis plusieurs racines.
+		const std::string key = w.contentRoot + "/" + rel;
+		{
+			std::lock_guard<std::mutex> lock(mutex);
+			if (auto it = cache.find(key); it != cache.end()) return it->second;
+		}
+		MeshBoxYZ box;
+		std::ifstream in(key, std::ios::binary);
+		std::stringstream text;
+		text << in.rdbuf();
+		namespace zb = tools::zone_builder;
+		zb::JsonValue root;
+		std::string err;
+		bool any = false;
+		if (in && zb::ParseJsonDocument(text.str(), root, err))
+		{
+			const zb::JsonValue* meshes = zb::FindObjectMember(root, "meshes");
+			const zb::JsonValue* accessors = zb::FindObjectMember(root, "accessors");
+			if (meshes && accessors && meshes->type == zb::JsonType::Array && accessors->type == zb::JsonType::Array)
+				for (const zb::JsonValue& m : meshes->arrayValue)
+				{
+					const zb::JsonValue* prims = zb::FindObjectMember(m, "primitives");
+					if (!prims || prims->type != zb::JsonType::Array) continue;
+					for (const zb::JsonValue& pr : prims->arrayValue)
+					{
+						const zb::JsonValue* attrs = zb::FindObjectMember(pr, "attributes");
+						const zb::JsonValue* pos = attrs ? zb::FindObjectMember(*attrs, "POSITION") : nullptr;
+						if (!pos || pos->type != zb::JsonType::Number) continue;
+						const size_t ai = static_cast<size_t>(pos->numberValue);
+						if (ai >= accessors->arrayValue.size()) continue;
+						const zb::JsonValue* mn = zb::FindObjectMember(accessors->arrayValue[ai], "min");
+						const zb::JsonValue* mx = zb::FindObjectMember(accessors->arrayValue[ai], "max");
+						if (!mn || !mx || mn->arrayValue.size() < 3 || mx->arrayValue.size() < 3) continue;
+						const double y0 = mn->arrayValue[1].numberValue, y1 = mx->arrayValue[1].numberValue;
+						const double z0 = mn->arrayValue[2].numberValue, z1 = mx->arrayValue[2].numberValue;
+						if (!any) { box = { y0, y1, z0, z1 }; any = true; }
+						else { box.minY = std::min(box.minY, y0); box.maxY = std::max(box.maxY, y1);
+							box.minZ = std::min(box.minZ, z0); box.maxZ = std::max(box.maxZ, z1); }
+					}
+				}
+		}
+		std::lock_guard<std::mutex> lock(mutex);
+		cache.emplace(key, box);
+		return box;
+	}
+
+	double PivotYOffset(const World& w, const std::string& mesh, double tiltDeg, double scale, double yPivot)
+	{
+		const MeshBoxYZ b = MeshLocalYZ(w, mesh);
+		const double t = tiltDeg * kPi / 180.0, c = std::cos(t), sn = std::sin(t);
+		double lowest = 1e30;
+		for (double y : { b.minY, b.maxY })
+			for (double z : { b.minZ, b.maxZ })
+				lowest = std::min(lowest, y * c - z * sn);
+		return yPivot + lowest * scale;
+	}
+
+	size_t PlaceProp(World& w, const std::string& mesh, Vec2 p, double yawDeg, double scale, uint8_t flags,
+		uint8_t cull, double collisionR, double yOffset, double tiltDeg)
+	{
+		ScatterDef s;
+		s.mesh = "meshes/props/" + mesh + ".gltf";
+		s.position = p; s.yawDeg = yawDeg; s.scale = scale; s.flags = flags; s.cullClass = cull;
+		s.collisionRadius = collisionR; s.yOffset = yOffset; s.tiltDeg = tiltDeg;
+		w.scatter.push_back(std::move(s));
+		return w.scatter.size() - 1;
+	}
+
+	void PlaceLight(World& w, const std::string& id, Vec2 p, double y, double radiusM, double intensity,
+		double r, double g, double b, const char* type, bool autoNight)
+	{
+		PointLightDef L;
+		L.id = id; L.type = type; L.position = p; L.y = y; L.radiusM = radiusM; L.intensity = intensity;
+		L.r = r; L.g = g; L.b = b; L.autoNight = autoNight;
+		w.pointLights.push_back(std::move(L));
+	}
+
+	void PlaceVortex(World& w, Vec2 p, double groundY, Vec2 facing, VortexDef::Kind kind,
+		std::vector<std::string> quests, double radiusM)
+	{
+		VortexDef v;
+		v.position = p; v.groundY = groundY; v.yawDeg = YawFacing(facing);
+		v.radiusM = radiusM; v.kind = kind; v.requiredQuests = std::move(quests);
+		w.vortices.push_back(std::move(v));
+	}
+
+	void PlacePassage(World& w, const PassageSpec& spec)
+	{
+		PassageDef p;
+		p.id = spec.id; p.name = spec.name; p.position = spec.from; p.y = spec.fromY; p.radiusM = spec.radiusM;
+		p.destination = spec.to; p.destY = spec.toY + 0.05; p.destYawDeg = YawFacing(spec.toFacing);
+		p.requiredQuests = spec.requiredQuests; p.minGroup = 0; p.deniedMessage = spec.deniedMessage;
+		p.toInstance = spec.toInstance; p.instanceExit = spec.instanceExit;
+		w.passages.push_back(std::move(p));
+	}
+
+	void PlaceBlockerBox(World& w, const std::string& id, Vec2 center, Vec2 along, double halfAlongM,
+		double halfThickM, double baseY, double heightM)
+	{
+		if (halfAlongM <= 0.0 || halfThickM <= 0.0 || heightM <= 0.0) return;
+		BlockerDef b;
+		b.id = id; b.center = center; b.along = Normalized(along, { 1.0, 0.0 });
+		b.halfAlongM = halfAlongM; b.halfThickM = halfThickM; b.baseY = baseY; b.heightM = heightM;
+		w.blockers.push_back(std::move(b));
+	}
+
+	void PlaceBlockerSegment(World& w, const std::string& id, Vec2 a, Vec2 b, double baseY, double heightM,
+		double thicknessM)
+	{
+		const Vec2 d = b - a;
+		const double len = std::hypot(d.x, d.z);
+		if (len < 1e-6) return;
+		PlaceBlockerBox(w, id, (a + b) * 0.5, d, len * 0.5, thicknessM * 0.5, baseY, heightM);
+	}
+
+	void PlaceQuestEntrance(World& w, const EntranceSpec& spec) { PlaceEntrance(w, spec, VortexDef::Kind::Quest); }
+	void PlaceRaidEntrance(World& w, const EntranceSpec& spec) { PlaceEntrance(w, spec, VortexDef::Kind::Raid); }
+
+	void PlaceInstanceExit(World& w, const std::string& id, const std::string& name, Vec2 p, double groundY,
+		Vec2 facing, VortexDef::Kind kind, double radiusM)
+	{
+		PassageSpec x;
+		x.id = id; x.name = name; x.from = p; x.fromY = groundY; x.radiusM = radiusM;
+		x.to = p; x.toY = groundY; x.toFacing = facing; x.instanceExit = true;
+		PlacePassage(w, x);
+		PlaceVortex(w, p, groundY, facing, kind, {}, radiusM);
+	}
+
+	void PlaceInstanceArrival(World& w, const std::string& templateId, Vec2 p, double y, Vec2 facing)
+	{
+		InstanceEntryDef e;
+		e.templateId = templateId; e.position = p; e.y = y; e.yawDeg = YawFacing(facing);
+		w.instanceEntries.push_back(std::move(e));
+	}
+
+	StairFlight PlanStairFlight(const StairSpec& spec)
+	{
+		StairFlight f;
+		const double rise = spec.topY - spec.footY;
+		const double s0 = std::max(0.25, spec.moduleScale);
+		// Sous un demi-module, la contremarche tomberait sous 10 cm : pas d'escalier (une
+		// pente de terrain suffit).
+		if (!(rise >= 0.5 * kStairRise * s0)) return f;
+		f.modules = std::max(1, static_cast<int>(std::lround(rise / (kStairRise * s0))));
+		// Petit dénivelé : l'arrondi peut étirer le module (contremarche de 30 cm pour 1,5 m) ;
+		// au-delà de +25 %, on ajoute un module (marches plus basses, toujours praticables).
+		if (rise / (f.modules * kStairRise) > 1.25 * s0) ++f.modules;
+		f.scale = rise / (f.modules * kStairRise);
+		f.riserM = kStairRise * f.scale / kStairRisers;
+		f.runM = f.modules * kStairRun * f.scale;
+		f.columns = std::max(1, static_cast<int>(std::lround(spec.widthM / (kStairWidth * f.scale))));
+		f.widthM = f.columns * kStairWidth * f.scale;
+		const Vec2 d = Normalized(spec.ascent, { 0.0, 1.0 });
+		f.top = spec.foot + d * f.runM;
+		f.ok = true;
+		return f;
+	}
+
+	StairFlight PlaceStairFlight(World& w, const StairSpec& spec)
+	{
+		const StairFlight f = PlanStairFlight(spec);
+		if (!f.ok) return f;
+		const Vec2 d = Normalized(spec.ascent, { 0.0, 1.0 });
+		const Vec2 side{ -d.z, d.x };
+		const double s = f.scale;
+		const double yaw = YawFacing(d); // la montée va vers -Z local
+		const double pitch = kStairWidth * s;
+		for (int i = 0; i < f.modules; ++i)
+		{
+			const double baseY = spec.footY + i * kStairRise * s;   // bas du module
+			const double pivotY = baseY - kStairBaseY * s;           // pivot (dessus de la 1re marche)
+			const Vec2 axis = spec.foot + d * ((kStairFrontZ + i * kStairRun) * s);
+			for (int c = 0; c < f.columns; ++c)
+			{
+				const Vec2 p = axis + side * ((c - (f.columns - 1) * 0.5) * pitch);
+				PlaceProp(w, kStairMesh, p, yaw, s, static_cast<uint8_t>(kSolid | kPiece), kCullFar, 0.0,
+					PivotYOffset(w, kStairMesh, 0.0, s, pivotY - w.HeightAt(p)));
+			}
+			if (spec.sideBlockers)
+			{
+				// Un garde-corps par module et par côté : sa base suit la volée.
+				const Vec2 mid = spec.foot + d * ((i + 0.5) * kStairRun * s);
+				const double off = f.widthM * 0.5 + 0.1;
+				const std::string base = (spec.id.empty() ? std::string("escalier") : spec.id) + "_garde_" + std::to_string(i);
+				PlaceBlockerBox(w, base + "_g", mid + side * off, d, kStairRun * s * 0.5, 0.1, baseY,
+					kStairRise * s + spec.railHeightM);
+				PlaceBlockerBox(w, base + "_d", mid - side * off, d, kStairRun * s * 0.5, 0.1, baseY,
+					kStairRise * s + spec.railHeightM);
+			}
+		}
+		return f;
+	}
+
+	std::span<const ToolDef> Catalog() { return std::span<const ToolDef>(kCatalog); }
+
+	const ToolDef* FindTool(std::string_view id)
+	{
+		for (const ToolDef& t : kCatalog)
+			if (id == t.id) return &t;
+		return nullptr;
+	}
+
+	size_t Place(World& w, std::string_view id, Vec2 p, double yawDeg, double scale, const std::string& lightId)
+	{
+		const ToolDef* t = FindTool(id);
+		if (!t) return std::numeric_limits<size_t>::max();
+		const size_t index = PlaceProp(w, t->mesh, p, yawDeg, scale, t->flags, t->cull, t->collisionR * scale);
+		if (t->lightRadiusM > 0.0)
+		{
+			const MeshBoxYZ box = MeshLocalYZ(w, t->mesh);
+			const double flameY = w.HeightAt(p) + (box.maxY - box.minY) * scale * 0.9;
+			PlaceLight(w, lightId.empty() ? std::string(t->id) : lightId, p, flameY, t->lightRadiusM, 1.6,
+				1.0, 0.55, 0.18, "torch", /*autoNight*/ true);
+		}
+		return index;
+	}
+}

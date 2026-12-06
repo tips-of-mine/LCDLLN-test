@@ -5163,6 +5163,29 @@ namespace
 		// dehors.
 		// + grand escalier intérieur (8 rangs de 4 pièces) et porte du couloir.
 		Check(stairs == 8 * 30 + 32 && doors == 9, "oracle v1.0.146 : 8 escaliers de 6 m, 8 grandes portes, grand escalier et porte du couloir");
+		// 06/12/2026 — aucune grande porte enterrée : le relief (≈ 4,9 m par point) lissait le fond
+		// des entailles sur ≈ 7 m et couvrait jusqu'à 26 m de roche les portes hors de l'axe des
+		// mailles. Sol sous toute l'empreinte de chaque porte au plus 0,5 m au-dessus de sa base ;
+		// parois sculptées : 8 fonds d'entaille + 2 flancs et le fond du couloir.
+		{
+			int buried = 0, doorsSeen = 0, backWalls = 0;
+			for (const ScatterDef& s : w->scatter)
+			{
+				const double d = dist(s.position);
+				if (s.mesh.find("Oracle_Hall_Wall") != std::string::npos && d > 104.0 && d < 240.0) ++backWalls;
+				if (s.mesh.find("Oracle_Door_Grand") == std::string::npos || d > 240.0) continue;
+				++doorsSeen;
+				const double base = w->HeightAt(s.position) + s.yOffset;
+				const Vec2 n{ (s.position.x - o.x) / d, (s.position.z - o.z) / d }, t{ -n.z, n.x };
+				double worst = -1e9;
+				for (double u = -5.0 * s.scale; u <= 5.0 * s.scale + 1e-9; u += 0.5)
+					for (double v = -0.8; v <= 0.8 + 1e-9; v += 0.4)
+						worst = std::max(worst, w->HeightAt(Vec2{ s.position.x + t.x * u + n.x * v, s.position.z + t.z * u + n.z * v }) - base);
+				if (worst > 0.5) ++buried;
+			}
+			Check(doorsSeen == 9 && buried == 0, "oracle 06/12/2026 : aucune grande porte enterree dans le relief (8 portes du rocher, porte du couloir)");
+			Check(backWalls == 11, "oracle 06/12/2026 : parois sculptees au fond des 8 entailles, aux flancs et au fond du couloir");
+		}
 		Check(stairsNoCollision == 0, "oracle 06/12/2026 : marches des escaliers solides (on ne s'y enfonce plus)");
 		Check(stones >= 18 && stones <= 22 && giantStones == stones && blueStones >= 9,
 			"oracle v1.0.146 : une vingtaine de menhirs geants (40 m) meles aux tentes");
@@ -5244,7 +5267,9 @@ namespace
 		for (const ScatterDef& s : w->scatter)
 		{
 			const double d = dist(s.position);
-			walls += s.mesh.find("Oracle_Hall_Wall") != std::string::npos ? 1 : 0;
+			// Parois de la salle seules (rayon ≈ 96 m) : les parois du fond des entailles et du couloir
+			// (06/12/2026) sont comptées à part.
+			walls += (s.mesh.find("Oracle_Hall_Wall") != std::string::npos && d < 100.0) ? 1 : 0;
 			vaults += s.mesh.find("Oracle_Vault") != std::string::npos ? 1 : 0;
 			dais += (s.mesh.find("Oracle_Hall_Dais") != std::string::npos && d < 1.0) ? 1 : 0;
 			pillar += (s.mesh.find("Oracle_Light_Pillar") != std::string::npos && d < 1.0) ? 1 : 0;

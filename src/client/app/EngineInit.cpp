@@ -3534,14 +3534,14 @@ namespace engine
 		// échelle de couverture/densité + altitude/épaisseur de la couche.
 		float cloudCoverage = cp.coverage * static_cast<float>(m_cfg.GetDouble("render.clouds.coverage_scale", 1.0));
 		cloudCoverage = cloudCoverage < 0.0f ? 0.0f : (cloudCoverage > 1.0f ? 1.0f : cloudCoverage);
-		// v1.0.148 — Lune : aucun nuage (pas d'atmosphère). La passe reste dans le graphe
+		// v1.0.149 — Lune : aucun nuage (pas d'atmosphère). La passe reste dans le graphe
 		// (construit une fois), mais sa couverture est nulle.
 		if (IsLunarMapActive())
 			cloudCoverage = 0.0f;
 		float cloudDensityV = cp.density * static_cast<float>(m_cfg.GetDouble("render.clouds.density_scale", 1.0));
 		if (cloudDensityV < 0.0f) cloudDensityV = 0.0f;
 		if (IsLunarMapActive())
-			cloudDensityV = 0.0f; // v1.0.148 : couche vide sur la Lune
+			cloudDensityV = 0.0f; // v1.0.149 : couche vide sur la Lune
 		const double baseAltCfg = m_cfg.GetDouble("render.clouds.base_altitude_m", 0.0); // 0 = auto (météo)
 		const double thickCfg   = m_cfg.GetDouble("render.clouds.thickness_m", 0.0);     // 0 = auto
 		float cloudBaseAlt = baseAltCfg > 0.0 ? static_cast<float>(baseAltCfg) : cp.baseAltMeters;
@@ -4498,7 +4498,7 @@ namespace engine
 			// dégradé legacy sans rebuild (filet visuel).
 			skyPc.skyModel =
 				m_cfg.GetBool("client.sky.analytic", true) ? 1.0f : 0.0f;
-			// Lore v1.0.148 — Lune : ciel sans atmosphère (sky.frag, modèle 2) : bleu nuit
+			// Lore v1.0.149 — Lune : ciel sans atmosphère (sky.frag, modèle 2) : bleu nuit
 			// étoilé (jamais noir pur, direction artistique), soleil net, et la Terre bleue
 			// à la place de la lune (même direction et même phase que la lune terrestre).
 			if (IsLunarMapActive())

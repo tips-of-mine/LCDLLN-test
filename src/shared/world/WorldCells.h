@@ -5,7 +5,7 @@
 // Plusieurs CARTES coexistent (registre \ref CellMap) : le continent « Royaumes »,
 // « Les Enfers » (petite carte de 9 cellules en carré 3×3, docs/world/ENFERS.md), les
 // « Intérieurs » (cartes de quête et de raid instanciées, v1.0.146) et « La Lune » (base
-// de la Lune Noire, 9 cellules, v1.0.148 ; liaisons entre cartes : docs/world/PORTAILS.md).
+// de la Lune Noire, 9 cellules, v1.0.149 ; liaisons entre cartes : docs/world/PORTAILS.md).
 // Chaque carte a son repère GLOBAL propre (même convention ci-dessous), son préfixe
 // de dossier (`cell_` / `enfers_`), sa plage d'identifiants de zone et son
 // identifiant de carte : deux points de même (x, z) sur deux cartes différentes
@@ -54,7 +54,7 @@ namespace engine::world::cells
 		/// par carte de quête ou de raid instanciée (rangée N000, E000 à E099). Chaque cellule
 		/// est jouée en autant d'exemplaires que de groupes (src/shardd/world/InstanceDirectory.h).
 		Interieurs = 2,
-		/// Lore v1.0.148 (décision du propriétaire du 06/12/2026) — « La Lune » : base principale
+		/// Lore v1.0.149 (décision du propriétaire du 06/12/2026) — « La Lune » : base principale
 		/// de la Lune Noire (palais-capitale, départ de la faction), 9 cellules en carré 3×3,
 		/// reliée aux Royaumes par l'arche de la Tour Carrée (docs/world/PORTAILS.md).
 		Lune = 3,
@@ -86,7 +86,7 @@ namespace engine::world::cells
 	inline constexpr int kInterieursMinE = 0;
 	inline constexpr int kInterieursMaxE = 99;
 	/// Bornes de la carte de la LUNE (indices inclus) : carré −1..1 de 9 cellules centré sur
-	/// N000_E000 (palais-capitale de la Lune Noire, lore v1.0.148).
+	/// N000_E000 (palais-capitale de la Lune Noire, lore v1.0.149).
 	inline constexpr int kLuneMinN = -1;
 	inline constexpr int kLuneMaxN = 1;
 	inline constexpr int kLuneMinE = -1;
@@ -102,7 +102,7 @@ namespace engine::world::cells
 	/// Un exemplaire d'instance a sa propre zone (plage 10 000 001+, InstanceDirectory) ;
 	/// cette plage-ci désigne la cellule MODÈLE (contenu, ZoneChange envoyé au client).
 	inline constexpr uint32_t kInterieursZoneIdBase = 3000000u;
-	/// Base des identifiants de zone des cellules de la Lune ([4 000 000, 5 000 000[, v1.0.148).
+	/// Base des identifiants de zone des cellules de la Lune ([4 000 000, 5 000 000[, v1.0.149).
 	inline constexpr uint32_t kLuneZoneIdBase = 4000000u;
 	/// Largeur d'une plage d'identifiants de zone (une carte) : 1000 × 1000 cellules.
 	inline constexpr uint32_t kCellZoneIdSpan = 1000000u;
@@ -190,7 +190,7 @@ namespace engine::world::cells
 	inline constexpr uint32_t kEnfersMapId = 999998u;
 	/// Identifiant de CARTE des cellules des Intérieurs (même rôle que kCellWorldMapId).
 	inline constexpr uint32_t kInterieursMapId = 999997u;
-	/// Identifiant de CARTE des cellules de la Lune (même rôle que kCellWorldMapId, v1.0.148).
+	/// Identifiant de CARTE des cellules de la Lune (même rôle que kCellWorldMapId, v1.0.149).
 	inline constexpr uint32_t kLuneMapId = 999996u;
 
 	/// Vrai si \p activeZone (valeur de `world.active_zone`) désigne le monde en cellules.

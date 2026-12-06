@@ -666,7 +666,7 @@ namespace engine::server
 						archetype.hostileToRaces.push_back(race.stringValue);
 					}
 				}
-				// v1.0.148 — hostilité envers tout joueur hors des factions listées (Lune Noire).
+				// v1.0.149 — hostilité envers tout joueur hors des factions listées (Lune Noire).
 				if (const JsonValue* factions = FindObjectMember(*behavior, "hostileExceptFactions"); factions != nullptr)
 				{
 					if (factions->type != JsonType::Array || factions->arrayValue.empty())

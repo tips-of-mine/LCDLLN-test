@@ -1,5 +1,5 @@
 {
-  "_comment": "SOURCE DE VERITE de la carte 'lune' (editable a la main, comme les Enfers ; lore v1.0.148, decisions du proprietaire du 06/12/2026, docs/world/PORTAILS.md). Base principale de la Lune Noire : 9 cellules de 10 km (carre 3x3), SEPAREE du continent (repere global propre, dossiers zones/lune_*, zone ids 4 000 000+, cf. src/shared/world/WorldCells.h). Reliee aux Royaumes par l'arche de la Tour Carree (poi_lune_arche <-> royaumes:poi_arche). Tout le contenu de zones/lune_*, instances/zone_lune_* et world/lune/ est DERIVE de ce fichier par tools/world_gen (lcdlln_world_gen --world lune, lieux batis : tools/world_gen/lib/Lune.cpp) : ne jamais editer ces sorties a la main.",
+  "_comment": "SOURCE DE VERITE de la carte 'lune' (editable a la main, comme les Enfers ; lore v1.0.149, decisions du proprietaire du 06/12/2026, docs/world/PORTAILS.md). Base principale de la Lune Noire : 9 cellules de 10 km (carre 3x3), SEPAREE du continent (repere global propre, dossiers zones/lune_*, zone ids 4 000 000+, cf. src/shared/world/WorldCells.h). Reliee aux Royaumes par l'arche de la Tour Carree (poi_lune_arche <-> royaumes:poi_arche). Tout le contenu de zones/lune_*, instances/zone_lune_* et world/lune/ est DERIVE de ce fichier par tools/world_gen (lcdlln_world_gen --world lune, lieux batis : tools/world_gen/lib/Lune.cpp) : ne jamais editer ces sorties a la main.",
   "schema_version": 1,
   "world_id": "lune",
   "display_name": "La Lune",
@@ -28,7 +28,7 @@
     "S001_E001"
   ],
   "grid": {
-    "_comment": "Une ligne par rangee de N002 (haut) a S002 (bas), 5 caracteres de W002 a E002. Codes propres a la Lune (v1.0.148) : C champ de crateres, D mer de poussiere, H hauts plateaux (couronne).",
+    "_comment": "Une ligne par rangee de N002 (haut) a S002 (bas), 5 caracteres de W002 a E002. Codes propres a la Lune (v1.0.149) : C champ de crateres, D mer de poussiere, H hauts plateaux (couronne).",
     "legend": {
       "C": "lunar_craters",
       "D": "lunar_dust_sea",
@@ -131,7 +131,7 @@
       "start_for": [
         "lune_noire"
       ],
-      "source": "[BD] BD-A5 p.3-4, 12, 30-32 ; BD-T6 p.34-35 ; [GD] v1.0.148",
+      "source": "[BD] BD-A5 p.3-4, 12, 30-32 ; BD-T6 p.34-35 ; [GD] v1.0.149",
       "description": "La base de la Lune Noire, au fond d'une immense cuvette : la cite du cratere, son donjon du trone, ses serres et ses legions ; on y arrive par l'arche aux flammes vertes de la Terrasse des Vers."
     }
   ],
@@ -147,7 +147,7 @@
       "kind": "portail",
       "link": "royaumes:poi_arche",
       "portal_radius_m": 2.5,
-      "description": "Arche gothique au milieu d'un anneau de piliers d'ocre : son cercle de flammes vertes relie la Lune au cœur de la Tour Carrée ; à côté, l'aire où se posent les grands vers [BD-A5 p.3-4, p.12 ; BD-T6 p.34-35 ; GD v1.0.148]."
+      "description": "Arche gothique au milieu d'un anneau de piliers d'ocre : son cercle de flammes vertes relie la Lune au cœur de la Tour Carrée ; à côté, l'aire où se posent les grands vers [BD-A5 p.3-4, p.12 ; BD-T6 p.34-35 ; GD v1.0.149]."
     },
     {
       "id": "poi_lune_donjon",
@@ -158,7 +158,7 @@
         "z_m": -470
       },
       "kind": "palais_lunaire",
-      "description": "Forteresse au fond de la cuvette : salle du trône d'Haazheel Thorn, cœur des prières, grande bibliothèque et réfectoire [BD-A5 p.3-4 ; GD v1.0.148]."
+      "description": "Forteresse au fond de la cuvette : salle du trône d'Haazheel Thorn, cœur des prières, grande bibliothèque et réfectoire [BD-A5 p.3-4 ; GD v1.0.149]."
     },
     {
       "id": "poi_lune_serres",
@@ -169,7 +169,7 @@
         "z_m": 150
       },
       "kind": "serre",
-      "description": "Coupoles où la Lune Noire fait pousser l'orge et la vigne qui nourrissent la capitale [GD v1.0.148]."
+      "description": "Coupoles où la Lune Noire fait pousser l'orge et la vigne qui nourrissent la capitale [GD v1.0.149]."
     },
     {
       "id": "poi_lune_legions",
@@ -180,7 +180,7 @@
         "z_m": 470
       },
       "kind": "caserne",
-      "description": "Champ de manœuvre et râteliers des légions de la Lune Noire [GD v1.0.148]."
+      "description": "Champ de manœuvre et râteliers des légions de la Lune Noire [GD v1.0.149]."
     },
     {
       "id": "poi_lune_citernes",
@@ -192,7 +192,7 @@
       },
       "kind": "salle",
       "secret": true,
-      "description": "Sous la cuvette, des salles voûtées gardent la glace qui abreuve la cité ; une grille rouillée en cache l'entrée [GD v1.0.148, lieu secret]."
+      "description": "Sous la cuvette, des salles voûtées gardent la glace qui abreuve la cité ; une grille rouillée en cache l'entrée [GD v1.0.149, lieu secret]."
     },
     {
       "id": "poi_lune_obelisques",
@@ -203,7 +203,7 @@
         "z_m": -900
       },
       "kind": "obelisque",
-      "description": "Cinq obélisques dressés autour d'une pierre levée : les fidèles y prient la Lune Noire [GD v1.0.148]."
+      "description": "Cinq obélisques dressés autour d'une pierre levée : les fidèles y prient la Lune Noire [GD v1.0.149]."
     },
     {
       "id": "poi_lune_veilleurs",
@@ -214,7 +214,7 @@
         "z_m": 400
       },
       "kind": "obelisque",
-      "description": "Obélisques tournés vers la Terre, d'où les prêtres guettent les passages de l'arche [GD v1.0.148]."
+      "description": "Obélisques tournés vers la Terre, d'où les prêtres guettent les passages de l'arche [GD v1.0.149]."
     },
     {
       "id": "poi_lune_mine",
@@ -225,7 +225,7 @@
         "z_m": -300
       },
       "kind": "salle",
-      "description": "Les cristaux bleus extraits ici éclairent le palais [GD v1.0.148]."
+      "description": "Les cristaux bleus extraits ici éclairent le palais [GD v1.0.149]."
     },
     {
       "id": "poi_lune_avant_poste_nord",
@@ -236,7 +236,7 @@
         "z_m": 600
       },
       "kind": "caserne",
-      "description": "Fortin de pieux d'où les légions surveillent la mer de poussière [GD v1.0.148]."
+      "description": "Fortin de pieux d'où les légions surveillent la mer de poussière [GD v1.0.149]."
     },
     {
       "id": "poi_lune_avant_poste_sud",
@@ -247,7 +247,7 @@
         "z_m": -500
       },
       "kind": "caserne",
-      "description": "Poste de garde au bord des champs de cratères du sud [GD v1.0.148]."
+      "description": "Poste de garde au bord des champs de cratères du sud [GD v1.0.149]."
     },
     {
       "id": "poi_lune_nid",
@@ -258,7 +258,7 @@
         "z_m": -400
       },
       "kind": "nid_vers",
-      "description": "Fosse d'os et d'aiguilles où la ver-mère couve sa nichée ; les vers des cratères en sortent [GD v1.0.148, rencontre forte]."
+      "description": "Fosse d'os et d'aiguilles où la ver-mère couve sa nichée ; les vers des cratères en sortent [GD v1.0.149, rencontre forte]."
     },
     {
       "id": "poi_lune_belvedere",
@@ -270,7 +270,7 @@
       },
       "kind": "belvedere",
       "secret": true,
-      "description": "Arche de roche sur le rebord d'un cratère : de là, la Terre emplit le ciel ; un guetteur y a laissé son carnet [GD v1.0.148, lieu secret]."
+      "description": "Arche de roche sur le rebord d'un cratère : de là, la Terre emplit le ciel ; un guetteur y a laissé son carnet [GD v1.0.149, lieu secret]."
     },
     {
       "id": "poi_lune_serre_abandonnee",
@@ -282,7 +282,7 @@
       },
       "kind": "serre",
       "secret": true,
-      "description": "Coupoles brisées et cultures mortes : la première serre de la Lune Noire, abandonnée après une famine [GD v1.0.148, lieu secret]."
+      "description": "Coupoles brisées et cultures mortes : la première serre de la Lune Noire, abandonnée après une famine [GD v1.0.149, lieu secret]."
     }
   ],
   "lore_roads": [

@@ -220,7 +220,7 @@ void main()
     // rocher de l'Oracle : roche 0,45 + A 0,55) ; la pierre blanche des escaliers (A 0,95,
     // roche 0,05) et la neige pure restent blanches.
     bool  crystalMode = ubo.terrainOrigin.z > 1.5 && ubo.terrainOrigin.z < 2.5;
-    // Lore v1.0.148 — canal A = régolithe de la Lune (poussière claire, gris chaud) ; la terre
+    // Lore v1.0.149 — canal A = régolithe de la Lune (poussière claire, gris chaud) ; la terre
     // et la roche du kit y sont désaturées vers un gris ocre (pas de rouge-brun terrestre).
     bool  lunarMode = ubo.terrainOrigin.z > 2.5;
     float crystalK = crystalMode ? clamp((w.b - 0.1) * 4.0, 0.0, 1.0) : 0.0;

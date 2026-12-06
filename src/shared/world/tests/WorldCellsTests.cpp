@@ -124,7 +124,7 @@ int main()
 		"dossier des interieurs");
 	Check(CellMapFromWorldId("interieurs") == CellMap::Interieurs && MapIdOfZone(CellZoneId({ 0, 2 }, CellMap::Interieurs)) == kInterieursMapId,
 		"monde et carte des interieurs");
-	// v1.0.148 : quatrième carte, la Lune (base de la Lune Noire, carré 3×3).
+	// v1.0.149 : quatrième carte, la Lune (base de la Lune Noire, carré 3×3).
 	Check(CellMapOfZoneId(kLuneZoneIdBase) == CellMap::Lune && CellZoneId({ 0, 0 }, CellMap::Lune) >= kLuneZoneIdBase
 		&& CellZoneId({ 0, 0 }, CellMap::Lune) != CellZoneId({ 0, 0 }, CellMap::Interieurs), "plage lune");
 	Check(!IsCellZoneId(kLuneMapId) && !IsCellZoneId(kLuneZoneIdBase + kCellZoneIdSpan), "hors plage lune");

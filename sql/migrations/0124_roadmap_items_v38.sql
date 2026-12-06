@@ -1,4 +1,4 @@
--- Migration 0123 — Roadmap items v38 : la Lune, base de la Lune Noire, et l'arche de la Tour Carrée
+-- Migration 0124 — Roadmap items v38 : la Lune, base de la Lune Noire, et l'arche de la Tour Carrée
 --
 -- Règle CLAUDE.md « Roadmap publique » : insertion idempotente par titre.
 -- Réversible : DELETE FROM roadmap_items WHERE title IN ('La Lune, base de la Lune Noire',

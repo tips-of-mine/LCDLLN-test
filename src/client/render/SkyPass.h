@@ -53,7 +53,7 @@ namespace engine::render
 			/// Rayleigh+Mie (sky.frag). Réutilise un float de padding : la
 			/// taille (160 o) et le layout restent inchangés. Piloté par la
 			/// clé de config `client.sky.analytic` (défaut true) côté Engine.
-			/// Lore v1.0.148 : 2 = ciel de la Lune (sans atmosphère, étoiles
+			/// Lore v1.0.149 : 2 = ciel de la Lune (sans atmosphère, étoiles
 			/// permanentes, la Terre bleue à la place du disque lunaire).
 			float skyModel;
 			float _pad3;

@@ -1,5 +1,5 @@
 {
-    "_comment": "Lune (lore v1.0.148) — PNJ de quete (world_master.json interactables ou tools/world_gen/lib/Lune.cpp). Les boutons Accepter/Rendre sont injectes a l'execution (UIModel.giverList), pas dans ce JSON. Textes sans accents (convention des dialogues).",
+    "_comment": "Lune (lore v1.0.149) — PNJ de quete (world_master.json interactables ou tools/world_gen/lib/Lune.cpp). Les boutons Accepter/Rendre sont injectes a l'execution (UIModel.giverList), pas dans ce JSON. Textes sans accents (convention des dialogues).",
     "start": "intro",
     "nodes": {
         "count": 3,

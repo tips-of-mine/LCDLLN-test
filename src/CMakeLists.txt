@@ -154,6 +154,8 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/world/InstanceDirectory.cpp
     # v1.0.123 : lave mortelle des Enfers (mort en 3 s).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/LavaHazard.cpp
+    # v1.0.148 : dégâts de chute (l'eau amortit) et défis de saut (plongeoir de Magistrya).
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/FallTracker.cpp
     # v1.0.124 : lignes maritimes ; v1.0.125 : bateaux (BoatFleet).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/SeaLines.cpp
     # ETAPE4.1 : sommeil et classes de fréquence des mobs.
@@ -709,6 +711,12 @@ elseif(UNIX)
   lcdlln_add_simple_test(lava_hazard_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/world/tests/LavaHazardTests.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/world/LavaHazard.cpp)
+
+  # v1.0.148 — dégâts de chute (rien dans l'eau) et défi du plongeoir de Magistrya
+  # (jump_challenges.json, exploit secret).
+  lcdlln_add_simple_test(fall_tracker_tests
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/tests/FallTrackerTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/FallTracker.cpp)
 
   # v1.0.124 — lignes maritimes (sea_lines.json) ; v1.0.125 — horaire et pose des bateaux (BoatFleet).
   lcdlln_add_simple_test(sea_lines_tests
@@ -1752,6 +1760,8 @@ lcdlln_add_simple_test(party_system_mirror_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/world/InstanceDirectory.cpp
     # v1.0.123 : lave mortelle des Enfers (mort en 3 s).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/LavaHazard.cpp
+    # v1.0.148 : dégâts de chute (l'eau amortit) et défis de saut (plongeoir de Magistrya).
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/FallTracker.cpp
     # v1.0.124 : lignes maritimes ; v1.0.125 : bateaux (BoatFleet).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/SeaLines.cpp
     # ETAPE4.1 : sommeil et classes de fréquence des mobs.

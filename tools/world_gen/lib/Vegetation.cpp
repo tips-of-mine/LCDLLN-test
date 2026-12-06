@@ -56,7 +56,7 @@ namespace tools::world_gen
 			case 'V':                     return { 0.015, 0.003, 0.0, 0.21 };
 			case '%': case '&':           return { 0.085, 0.07, 0.12, 0.015 };
 			case 'o':                     return { 0.09, 0.06, 0.03, 0.03 };
-			// v1.0.148 — Lune : rochers seulement (champs de cratères, mers de poussière, plateaux).
+			// v1.0.149 — Lune : rochers seulement (champs de cratères, mers de poussière, plateaux).
 			case 'C':                     return { 0.0, 0.0, 0.0, 0.16 };
 			case 'D':                     return { 0.0, 0.0, 0.0, 0.05 };
 			case 'H':                     return { 0.0, 0.0, 0.0, 0.2 };
@@ -175,7 +175,7 @@ namespace tools::world_gen
 				// Atelier décors T5 (n° 172) : troncs abattus et souches.
 				{ "Log_Fallen_1", 0.3, 0.9, 1.1, 0 }, { "Log_Fallen_2", 0.15, 0.9, 1.1, 0 }, { "Stump_1", 0.4, 0.85, 1.2, 0.4 } };
 			if (c == '*') return spires; // falaises et à-pics (Faille de Kashogs, T1 pl.18-19)
-			if (c == '^' || c == 'M' || c == 'V' || c == 'H' || c == 'C') return big; // v1.0.148 : Lune
+			if (c == '^' || c == 'M' || c == 'V' || c == 'H' || c == 'C') return big; // v1.0.149 : Lune
 			if (c == 'T' || c == 'R' || c == 'L' || c == 't' || c == '%' || c == '&') return forestRocks;
 			return rocks;
 		}
@@ -215,7 +215,7 @@ namespace tools::world_gen
 		w.forestMaskRes = N;
 		w.forestMask.assign(static_cast<size_t>(N) * N, 0u);
 		// v1.0.83 : aucune forêt de remplissage aux Enfers (carte vide, explicite) ; v1.0.146 : ni aux Intérieurs.
-		// v1.0.148 : ni sur la Lune (aucune végétation).
+		// v1.0.149 : ni sur la Lune (aucune végétation).
 		if (IsInfernalMap(w.master) || IsInteriorMap(w.master) || IsLunarMap(w.master)) return;
 		ParallelRows(N, [&](int j) {
 			for (int i = 0; i < N; ++i)
@@ -295,7 +295,7 @@ namespace tools::world_gen
 		for (const ClassParams& cp : classes)
 		{
 			if (infernal && (cp.cls == VegClass::Bush || cp.cls == VegClass::Small)) continue;
-			// v1.0.148 : sur la Lune, seulement des rochers (ni arbre, ni buisson, ni herbe).
+			// v1.0.149 : sur la Lune, seulement des rochers (ni arbre, ni buisson, ni herbe).
 			if (IsLunarMap(w.master) && cp.cls != VegClass::Rock) continue;
 			// Treillis GLOBAL : la case (gi, gj) couvre [gi·cellM, (gi+1)·cellM[.
 			const int gi0 = static_cast<int>(std::floor(w.terrainOriginX / cp.cellM)) - 1;
@@ -412,7 +412,7 @@ namespace tools::world_gen
 		// Atelier décors (BD T1 pl.13-14) : roseaux et massettes sur les rives des lacs et
 		// des rivières, nénuphars à la surface des lacs calme (posés à waterY : Y = sol
 		// + yOffset). Royaumes seulement. Déterministe (Hash de la graine du monde).
-		if (IsInfernalMap(w.master) || IsInteriorMap(w.master) || IsLunarMap(w.master)) return; // v1.0.148 : Lune
+		if (IsInfernalMap(w.master) || IsInteriorMap(w.master) || IsLunarMap(w.master)) return; // v1.0.149 : Lune
 		const uint64_t seed = w.master.seed;
 		auto blocked = [&](Vec2 p, double occupy) {
 			if (!w.OwnsPoint(p)) return true;

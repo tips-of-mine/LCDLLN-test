@@ -137,7 +137,7 @@ namespace
 			CreatureArchetypeLibrary lib = MakeLibrary();
 			if (lib.LoadFromText(bad, error)) return false;
 		}
-		// v1.0.148 — garde lunaire : hostile à tout joueur hors de la Lune Noire (faction).
+		// v1.0.149 — garde lunaire : hostile à tout joueur hors de la Lune Noire (faction).
 		{
 			const char* lune = R"({ "archetypes": [
     { "id": 261, "name": "Garde lunaire", "level": 14,

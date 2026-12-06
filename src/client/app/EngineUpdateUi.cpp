@@ -753,7 +753,7 @@ namespace engine
 						m_worldMapView = engine::render::WorldMapViewState{};
 				}
 				DrawWorldPlacesHud(menuOpen ? nullptr : ImGui::GetForegroundDrawList(), dw, dh, ImGui::GetIO().DeltaTime);
-				// v1.0.148 — voile de transition entre cartes (portail, arche, renvoi d'instance).
+				// v1.0.149 — voile de transition entre cartes (portail, arche, renvoi d'instance).
 				DrawMapTransitionFade(ImGui::GetForegroundDrawList(), dw, dh, ImGui::GetIO().DeltaTime);
 
 				// Chantier 1 — la touche I est LIBÉRÉE : l'inventaire est désormais
@@ -3248,7 +3248,7 @@ namespace engine
 	// HUD de UpdateUi, elle-même gardée.
 	void Engine::DrawMapTransitionFade(ImDrawList* fg, float w, float h, float dtSeconds)
 	{
-		// Lore v1.0.148 (décision 8b) : au changement de carte, le chargement est synchrone ; un
+		// Lore v1.0.149 (décision 8b) : au changement de carte, le chargement est synchrone ; un
 		// voile bleu nuit très sombre (jamais noir pur, direction artistique) couvre l'écran puis
 		// se dissipe en ≈ 1,2 s, en ralentissant à la fin (courbe quadratique).
 		if (m_mapTransitionFade <= 0.0f)

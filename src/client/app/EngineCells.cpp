@@ -218,7 +218,7 @@ namespace engine
 		if (previous == cells::CellMap::Royaumes)
 			FlushMapDiscovery();
 
-		// v1.0.148 — transition : voile qui se dissipe (fondu, décision 8b), ciel recapturé
+		// v1.0.149 — transition : voile qui se dissipe (fondu, décision 8b), ciel recapturé
 		// pour l'éclairage ambiant ; la Lune n'a ni nuages ni météo (le serveur reste maître
 		// de la météo des autres cartes : sa dernière annonce est rétablie au retour).
 		m_mapTransitionFade = 1.0f;
@@ -256,7 +256,7 @@ namespace engine
 		else if (previous == cells::CellMap::Interieurs)
 			line.text = "Vous ressortez devant la porte.";
 		else if (map == cells::CellMap::Lune)
-			line.text = "Les flammes vertes vous emportent : vous arrivez sur la Lune."; // v1.0.148
+			line.text = "Les flammes vertes vous emportent : vous arrivez sur la Lune."; // v1.0.149
 		else if (previous == cells::CellMap::Lune)
 			line.text = "L'arche vous rend à la Terre, au cœur de la Tour Carrée.";
 		else
@@ -1027,7 +1027,7 @@ namespace engine
 	void Engine::AppendCellVortices(const engine::core::Config& cfg, uint32_t zoneId)
 	{
 		// Générateur 06/12/2026 : world.vortices.<i>.{x, y, z, yaw_deg, radius_m, kind,
-		// requires.{count, <j>}}, positions GLOBALES ; v1.0.148 : kind « voyage » (vert) et
+		// requires.{count, <j>}}, positions GLOBALES ; v1.0.149 : kind « voyage » (vert) et
 		// free_factions.{count, <j>}.
 		const int count = static_cast<int>(cfg.GetInt("world.vortices.count", 0));
 		int added = 0;
@@ -1045,7 +1045,7 @@ namespace engine
 			v.radius = static_cast<float>(std::clamp(cfg.GetDouble(b + "radius_m", 2.5), 0.5, 20.0));
 			const std::string kind = cfg.GetString(b + "kind", "quest");
 			v.kind = kind == "raid" ? uint8_t{ 1 } : (kind == "voyage" ? uint8_t{ 2 } : uint8_t{ 0 });
-			// v1.0.148 — factions toujours admises (free_factions.{count, <j>}).
+			// v1.0.149 — factions toujours admises (free_factions.{count, <j>}).
 			const int ff = static_cast<int>(cfg.GetInt(b + "free_factions.count", 0));
 			for (int j = 0; j < ff; ++j)
 			{
@@ -1090,7 +1090,7 @@ namespace engine
 			bool lit = true;
 			for (const std::string& q : v.requiredQuests)
 				lit = lit && questOk(q);
-			// v1.0.148 — une faction admise d'office allume le vortex (même règle que
+			// v1.0.149 — une faction admise d'office allume le vortex (même règle que
 			// PortalNetwork::ConditionsMet côté shard). Sans quête exigée, une liste de
 			// factions réserve le passage à ces factions.
 			if (!v.freeFactions.empty())

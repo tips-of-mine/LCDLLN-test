@@ -33,7 +33,7 @@ namespace tools::world_gen
 
 		/// Rôles d'ambiance → archetypeId (cf. game/data/creatures/archetypes.json, plage 200-259).
 		struct RaceNpcIds { uint32_t villagerM, villagerF, guard, merchant, innkeeper; };
-		/// v1.0.148 — rôles d'une ville selon sa faction d'abord (Lune Noire : serviteurs,
+		/// v1.0.149 — rôles d'une ville selon sa faction d'abord (Lune Noire : serviteurs,
 		/// garde lunaire hostile aux non-membres, marchands), sinon selon sa race.
 		RaceNpcIds NpcIdsFor(const std::string& race);
 		RaceNpcIds NpcIdsForCity(const CityDef& c)
@@ -135,7 +135,7 @@ namespace tools::world_gen
 			// Paliers de progression (échelle 10 km) : ≈ niveaux 1-3 / 4-7 / 8+.
 			const bool isNear = distToStart < 1500.0;
 			const bool mid = distToStart < 4500.0;
-			// v1.0.148 — Lune (zone de départ de la Lune Noire, niveaux 1 à 10) : vers des
+			// v1.0.149 — Lune (zone de départ de la Lune Noire, niveaux 1 à 10) : vers des
 			// cratères partout ; la ver-mère n'est qu'au nid des vers (Lune.cpp).
 			if (lune)
 			{
@@ -659,6 +659,18 @@ namespace tools::world_gen
 				s.pauseMinSec = 5.0; s.pauseMaxSec = 16.0; s.schedule = "day";
 				s.hasFacePoint = true;
 				s.facePoint = c.center; // tourné vers la place (les clients)
+				// v1.0.148 — échoppe d'un palier de la ville-tour : altitude réelle du palier,
+				// regard vers le palier (pas vers l'axe de l'aiguille).
+				if (k < L->stallFacePoints.size()) s.facePoint = L->stallFacePoints[k];
+				if (k < L->stallFrontY.size() && !std::isnan(L->stallFrontY[k]))
+				{
+					// Poste à un seul point (le shard lit l'altitude réelle sur le chemin).
+					s.realHeight = true;
+					s.y = L->stallFrontY[k];
+					s.path = { L->stallFronts[k] };
+					s.pathY = { s.y };
+					s.wanderRadiusM = 0.4; // palier de 1,8 m : il reste devant sa porte
+				}
 				// ETAPE4.4 — journée de marchand : son étal, l'auberge à midi, la place le soir.
 				// (v1.0.143 : pas d'agenda sur un graphe 3D — son domicile serait un palier de la
 				// ville-tour, rejoint en ligne droite à travers les étages.)
@@ -680,9 +692,23 @@ namespace tools::world_gen
 				s.count = 1; s.respawnSec = 30; s.leashM = 200.0;
 				s.routineKind = "post"; s.wanderRadiusM = 2.0;
 				s.pauseMinSec = 4.0; s.pauseMaxSec = 12.0; s.schedule = "always";
+				// v1.0.148 — auberge d'un palier de la ville-tour (au milieu de l'aiguille) :
+				// altitude réelle, pas d'errance hors du palier, pas d'agenda (ses lieux de la
+				// journée seraient rejoints en ligne droite à travers les étages).
+				if (!std::isnan(L->innDoorY))
+				{
+					s.realHeight = true;
+					s.y = L->innDoorY;
+					s.path = { L->innDoor };
+					s.pathY = { s.y };
+					s.wanderRadiusM = 0.4;
+				}
 				// ETAPE4.4 — l'aubergiste dort à l'auberge et y travaille.
-				s.agendaProfession = "aubergiste";
-				commonPlaces(s, L->innDoor);
+				if (!graph3D)
+				{
+					s.agendaProfession = "aubergiste";
+					commonPlaces(s, L->innDoor);
+				}
 				addSpawner(s);
 				++w.report.ambientNpcs;
 			}
@@ -763,12 +789,12 @@ namespace tools::world_gen
 		//      (hameau dzorak : orcs, hameau nain : nains…), une fois par ville.
 		struct StartFauna { const char* race; uint32_t a, b; };
 		const StartFauna fauna[] = { { "elfes", 120, 121 }, { "orcs", 130, 131 }, { "nains", 140, 141 }, { "demons", 150, 151 } };
-		const StartFauna luneFauna{ "", 181, 181 }; // v1.0.148 : vers des cratères (quête « lune_vers »)
+		const StartFauna luneFauna{ "", 181, 181 }; // v1.0.149 : vers des cratères (quête « lune_vers »)
 		for (const CityDef& c : w.cities)
 			if (!c.startFor.empty())
 				for (const StartFauna& f0 : fauna)
 				{
-					// v1.0.148 : la ville de départ de la Lune Noire a ses vers (une fois).
+					// v1.0.149 : la ville de départ de la Lune Noire a ses vers (une fois).
 					const bool lune = c.faction == "lune_noire";
 					if (lune && &f0 != &fauna[0]) continue;
 					const StartFauna& f = lune ? luneFauna : f0;
@@ -809,7 +835,9 @@ namespace tools::world_gen
 			}
 			if (c->state != "ruine" && c->kind != "camp")
 			{
-				RespawnDef inn; inn.type = "inn"; inn.position = L.innDoor; inn.y = w.HeightAt(L.innDoor) + 1.0; inn.faction = "-";
+				// v1.0.148 : auberge d'un palier (ville-tour) : altitude réelle du palier.
+				RespawnDef inn; inn.type = "inn"; inn.position = L.innDoor;
+				inn.y = (std::isnan(L.innDoorY) ? w.HeightAt(L.innDoor) : L.innDoorY) + 1.0; inn.faction = "-";
 				w.respawns.push_back(inn);
 			}
 		}

@@ -552,7 +552,7 @@ namespace engine::client
 						if (race.type == JsonType::String && !race.stringValue.empty())
 							appearance.hostileToRaces.push_back(race.stringValue);
 				}
-				// v1.0.148 — hostilité par faction (garde lunaire ; tolérant).
+				// v1.0.149 — hostilité par faction (garde lunaire ; tolérant).
 				if (const JsonValue* factions = FindObjectMember(*behavior, "hostileExceptFactions");
 					factions != nullptr && factions->type == JsonType::Array)
 				{

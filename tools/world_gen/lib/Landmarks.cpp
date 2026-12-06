@@ -536,8 +536,10 @@ namespace tools::world_gen
 		/// colossales (Column_Twisted_Giant_1, ≈ 16 m), tapis, braseros, trône sur estrade et
 		/// fauteuil sculpté ; LABORATOIRE au fond (porte de bois en plein cintre, charpente, table
 		/// de pierre, étagères d'apothicaire, alambic, chaudron, chaînes à crochet). Signatures de
-		/// la BD (pentagramme marqué « H », machine d'extraction) non reproduites. Effet de bord :
-		/// w.scatter, w.pointLights, occupation de w.
+		/// la BD (pentagramme marqué « H », machine d'extraction) non reproduites. v1.0.148 :
+		/// PLONGEOIR de pierre en saillie hors du parapet, à l'opposé du portail (derrière le
+		/// laboratoire ; exploit secret, LORE_BD §16.74). Effet de bord : w.scatter,
+		/// w.pointLights, occupation de w.
 		void BuildMagisterPalace(World& w, const PoiDef& p, Vec2 c, Vec2 u, double topR, LandmarkRng& rng)
 		{
 			const Vec2 v{ -u.z, u.x };
@@ -557,8 +559,27 @@ namespace tools::world_gen
 			{
 				const double a = (k + 0.5) * 2.0 * kPi / nRim;
 				if (std::fabs(std::remainder(a - au, 2.0 * kPi)) * rimR < 7.0) continue;
+				// v1.0.148 : ouverture du plongeoir (derrière le laboratoire, côté lac).
+				if (std::fabs(std::remainder(a - TowerBoardRad(au), 2.0 * kPi)) * rimR < kTowerBoardGapHalfM + 1.0) continue;
 				const Vec2 dir{ std::cos(a), std::sin(a) };
 				Piece(w, "Bridge_Stone_Parapet_1", c + dir * rimR, 0.0, YawAlong(Vec2{ -dir.z, dir.x }), 1.0, true);
+			}
+			// v1.0.148 — PLONGEOIR (décision du propriétaire du 06/12/2026, exploit « Six Cents
+			// Mètres de Foi ») : dalle de pierre en saillie de kTowerBoardLengthM hors du parapet,
+			// à l'opposé du portail ; deux braseros à sa racine (on la voit du lac, de nuit). Sans
+			// garde-fou : on s'y élance en courant. Le shard reconnaît un saut parti d'ici et fini
+			// dans le lac (world/<monde>/jump_challenges.json, Settlements.cpp).
+			{
+				const Vec2 bd{ std::cos(TowerBoardRad(au)), std::sin(TowerBoardRad(au)) };
+				const Vec2 bs{ -bd.z, bd.x };
+				for (double r = rimR + 1.0; r <= rimR + kTowerBoardLengthM - 1.0 + 1e-6; r += 2.0)
+					Piece(w, "Bridge_Stone_Deck_1", c + bd * r, -0.01, YawAlong(bs), 1.0, true);
+				for (int sg = -1; sg <= 1; sg += 2)
+				{
+					const Vec2 b = c + bd * (rimR - 1.2) + bs * (sg * 2.6);
+					Piece(w, "Brazier_Column_1", b, 0.0, 0.0, 1.0, true);
+					light("plongeoir_" + std::to_string(sg > 0 ? 1 : 0), b, 2.4, 10.0, 1.6);
+				}
 			}
 			// Tours rondes aux angles (« des tours dans les angles », p.20).
 			for (int k = 0; k < 4; ++k)
@@ -893,7 +914,7 @@ namespace tools::world_gen
 
 	void BuildLandmarks(World& w)
 	{
-		for (PoiDef& p : w.pois) // non constant : l'arche de la Tour Carrée pose son arrivée (v1.0.148)
+		for (PoiDef& p : w.pois) // non constant : l'arche de la Tour Carrée pose son arrivée (v1.0.149)
 		{
 			if (p.kind != "tour" && p.kind != "chateau" && p.kind != "phare" && p.kind != "cascade" && p.kind != "pont" && p.kind != "palais"
 				&& p.kind != "arene" && p.kind != "cathedrale") continue;
@@ -926,7 +947,7 @@ namespace tools::world_gen
 				const int levels = carree ? 24 : 3 + static_cast<int>(rng.Next() * 3.0);
 				BuildTower(w, p.center, (carree ? 5.0 : 3.0) * p.scale, levels, !carree, toward, ruin, rng);
 				w.Occupy(p.center, (carree ? 8.0 : 5.0) * p.scale);
-				// v1.0.148 — Tour Carrée : arche vers la Lune au cœur du rez-de-chaussée (portail
+				// v1.0.149 — Tour Carrée : arche vers la Lune au cœur du rez-de-chaussée (portail
 				// relié du master), face à la porte (même direction que BuildTower).
 				if (!p.link.empty() && !ruin)
 					BuildTowerArchPortal(w, p, toward);
@@ -1042,7 +1063,7 @@ namespace tools::world_gen
 			}
 			++w.report.landmarks;
 		}
-		// v1.0.148 — lieux bâtis et petits lieux de la Lune (Lune.cpp ; sans effet ailleurs).
+		// v1.0.149 — lieux bâtis et petits lieux de la Lune (Lune.cpp ; sans effet ailleurs).
 		BuildLunarLandmarks(w);
 	}
 
@@ -1212,7 +1233,7 @@ namespace tools::world_gen
 
 	void BuildMicroLandmarks(World& w)
 	{
-		// Enfers, Intérieurs : rien (cartes nues, explicite) ; Lune (v1.0.148) : ses petits lieux
+		// Enfers, Intérieurs : rien (cartes nues, explicite) ; Lune (v1.0.149) : ses petits lieux
 		// propres sont posés par BuildLunarLandmarks (Lune.cpp).
 		if (IsInfernalMap(w.master) || IsInteriorMap(w.master) || IsLunarMap(w.master)) return;
 		const double step = 1100.0;

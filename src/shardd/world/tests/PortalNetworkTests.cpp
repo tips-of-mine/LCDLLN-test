@@ -106,7 +106,7 @@ int main()
 		&& !net.Update(gm, CellMap::Royaumes, 0.0, 130020.0, true, 5200).has_value() && gm.armed,
 		"teleport : rearme 5 s apres la sortie du rayon");
 
-	// v1.0.148 — arche de la Tour Carrée ↔ arche de la Lune : la Lune Noire passe toujours,
+	// v1.0.149 — arche de la Tour Carrée ↔ arche de la Lune : la Lune Noire passe toujours,
 	// les autres seulement avec la quête d'incursion ; arrivée explicite dans la Tour.
 	{
 		PortalNetwork lune;

@@ -276,7 +276,7 @@ namespace engine
 			return engine::client::NameplateCategory::Other;
 		const engine::client::CreatureAppearance* appearance = m_creatureCatalog.Find(remote.archetypeId);
 		// Seconde carte (Les Enfers) — PNJ d'ambiance hostile à la race du joueur : ennemi ;
-		// v1.0.148 : ou à sa faction (garde lunaire, hostile à tout non-membre de la Lune Noire).
+		// v1.0.149 : ou à sa faction (garde lunaire, hostile à tout non-membre de la Lune Noire).
 		if (appearance != nullptr && appearance->ambient)
 			return appearance->IsHostileTo(m_localRaceId, m_localFactionId)
 				? engine::client::NameplateCategory::HostileMob
@@ -1554,7 +1554,7 @@ namespace engine
 			iblSky.moonIllumination = dn.moonIllumination;
 			// Lot 2 (2026-07-18) — même modèle de ciel que sky.frag.
 			iblSky.skyModel = m_cfg.GetBool("client.sky.analytic", true) ? 1.0f : 0.0f;
-			// v1.0.148 — Lune : dégradé (sans diffusion atmosphérique) aux couleurs du ciel
+			// v1.0.149 — Lune : dégradé (sans diffusion atmosphérique) aux couleurs du ciel
 			// lunaire de sky.frag, pour un éclairage ambiant bleu nuit cohérent.
 			if (IsLunarMapActive())
 			{

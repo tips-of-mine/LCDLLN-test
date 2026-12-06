@@ -1,5 +1,5 @@
-// tools/world_gen — LA LUNE (lore v1.0.148, décisions du propriétaire du 06/12/2026 ;
-// docs/world/PORTAILS.md, LORE_BD §16.74) : base principale de la Lune Noire, carte de
+// tools/world_gen — LA LUNE (lore v1.0.149, décisions du propriétaire du 06/12/2026 ;
+// docs/world/PORTAILS.md, LORE_BD §16.75) : base principale de la Lune Noire, carte de
 // 9 cellules reliée aux Royaumes par l'arche de la Tour Carrée.
 //
 // Ce module pose, à partir des POI du master de la Lune (game/data/world/lune/world_master.json) :

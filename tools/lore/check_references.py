@@ -18,7 +18,7 @@
 # (`skill_trees[].skills[].id`) ; plus les noms des collections elles-mêmes (une règle
 # transverse peut s'appliquer à « factions »). Une case de la carte des Enfers s'écrit
 # « enfers:<case> » (zones_chasse, v1.0.71) : elle est valide si <case> a la forme d'une case.
-# S'y ajoutent (v1.0.115) les villes et lieux du master des Enfers (v1.0.148 : et de la Lune, cases « lune:<case> »)
+# S'y ajoutent (v1.0.115) les villes et lieux du master des Enfers (v1.0.149 : et de la Lune, cases « lune:<case> »)
 # (game/data/world/enfers/world_master.json, `cities[].id` et `pois[].id` : départ de la Légion
 # infernale, `citadelle_legion`) et le mot-clé « monde_entier » (règle qui s'applique au monde
 # entier).
@@ -45,7 +45,7 @@ import sys
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LORE = os.path.join(REPO, "legacy", "world-builder-html", "lune-noire-data.json")
 MASTER_ENFERS = os.path.join(REPO, "game", "data", "world", "enfers", "world_master.json")
-# v1.0.148 : la carte de la Lune (départ de la Lune Noire, lieux lune:<case>).
+# v1.0.149 : la carte de la Lune (départ de la Lune Noire, lieux lune:<case>).
 MASTER_LUNE = os.path.join(REPO, "game", "data", "world", "lune", "world_master.json")
 # Préfixes de case des cartes autres que le continent (« <carte>:<case> »).
 PREFIXES_CARTES = ("enfers:", "lune:")
@@ -186,7 +186,7 @@ def ids_enfers():
 
 
 def ids_master(chemin_master):
-    """Identifiants des villes et lieux d'un world_master (Enfers, Lune : v1.0.148).
+    """Identifiants des villes et lieux d'un world_master (Enfers, Lune : v1.0.149).
 
     \\param chemin_master chemin du fichier. \\return set de chaînes, vide si le fichier est
     absent (checkout partiel). Lecture seule."""

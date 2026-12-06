@@ -77,7 +77,7 @@ Tout ce qui fait foi est inscrit dans le JSON (`regles_transverses`, catégorie 
 | L'Atmosphère | S001_W003 | [DÉDUCTION] = entrée de la Passe des Dragons (paroi en visage, p.27) ; POI `poi_atmosphere`. |
 | Palais du Maître des Dragons | S003_W004 | = « Palais abandonné de la Passe » (`zone_palais_abandonne_passe`, POI existant). |
 | Feyhin Lokcthat ↔ Magistrya | — | Route 000117 ajoutée (panneau p.19) ; une écurie de plus dans chaque ville. |
-| Magistrya | N003_W003 | Ville **tout en hauteur** : prévoir de très nombreux escaliers [GD] ; l'arène est à Feyhin, pas à Magistrya. v1.0.143 : ville-tour au milieu du lac, aiguille de 600 m, bâtiments empilés et cages d'escalier (§16.69). |
+| Magistrya | N003_W003 | Ville **tout en hauteur** : prévoir de très nombreux escaliers [GD] ; l'arène est à Feyhin, pas à Magistrya. v1.0.143 : ville-tour au milieu du lac, aiguille de 600 m, bâtiments empilés et cages d'escalier (§16.69). v1.0.148 : lac de 320 m, commerces dans les étages, plongeoir (§16.74). |
 | Passe → Oracle | — | Positions conservées ; l'indication « à l'ouest » de Desdémone est notée non fiable. |
 
 ### 3.3 Autres corrections
@@ -575,7 +575,7 @@ cellules `[INFÉRÉ]`. Script reproductible : `lore_v1061.py` (appliqué au fich
 | Nains (`faction_dwarves`) | `naine` | hameau Durnhalde (`hameau_durnhalde`), près de Ghrunke Dash | S007_E017 | Montagne du royaume des nains de l'Est (S007_E016 à l'ouest), hors des cases volcaniques ; cellule déjà générée. |
 | Hauts Elfes (`faction_hauts_elfes`) | `elfe` | hameau Syllaërin (`hameau_silverglade`), près de Northind | N007_W006 | Forêt de la région de Northind à l'ouest (N007_W005), hors des cases à rivière et de la case d'Orkh. |
 | Légions Impériales (`faction_legions_imperiales`) | `legions_imperiales` (réservé) | hameau Haeldorf (`hameau_eaglewatch`), près de Lhynn | N002_W010 | Pâturages des Terres de l'Empereur au nord de Lhynn (N001_W010) ; cellule déjà générée, voisine de Marn. |
-| La Lune Noire (`faction_black_moon`) | `lune_noire` | DANS le palais de la Lune Noire, sur la Lune (`lieu_palais_lune_noire_lunaire`) | Lune N000_E000 (v1.0.148) | Lieu existant ; pas de hameau. Carte « lune » depuis la v1.0.148 (16.74). |
+| La Lune Noire (`faction_black_moon`) | `lune_noire` | DANS le palais de la Lune Noire, sur la Lune (`lieu_palais_lune_noire_lunaire`) | Lune N000_E000 (v1.0.149) | Lieu existant ; pas de hameau. Carte « lune » depuis la v1.0.149 (16.75). |
 | Les Archimages (`les_archimages`) | aucune | DANS la pyramide de Methraton (`lieu_plan_methraton`, `zone_flying_pyramid`) | hors carte | Lieu existant ; pas de hameau. |
 | La Légion infernale (`faction_legion_infernale`, **nouvelle**) | `legion` | Citadelle de la Légion (`citadelle_legion`), carte des Enfers | Enfers N000_E000 | Lieu central de la croix des 5 cellules des Enfers (9 cellules depuis la v1.0.71, §15.8) ; un démon sort et rentre par n'importe laquelle des 5 portes ([`ENFERS.md`](ENFERS.md) §2-3). |
 | Maison du Serpent (`maison_du_serpent`) | `serpent` | **à définir** `[À VÉRIFIER]` | — | Aucun départ créé. |
@@ -593,7 +593,7 @@ cellules `[INFÉRÉ]`. Script reproductible : `lore_v1061.py` (appliqué au fich
   `["legion"]`. Cellules générées : + 47 (chaque hameau et ses voisines hors mer), soit 104 listées et
   180 avec les corridors (`connect_start_cities`, 117 avant la v1.0.61). `world_master.json` n'a pas de routes : `tools/world_gen` relie les
   villes lui-même (Kruskal + A*) ; les routes 000121 à 000127 ne sont que dans le lore.
-- **Départs hors carte** (Lune Noire jusqu'à la v1.0.148, qui lui donne la carte « lune » (16.74) ; Archimages) : `start_for` ne vit que sur les villes du master et
+- **Départs hors carte** (Lune Noire jusqu'à la v1.0.149, qui lui donne la carte « lune » (16.75) ; Archimages) : `start_for` ne vit que sur les villes du master et
   ces lieux n'ont pas de cellule ; le départ est porté par `game_design.depart` (type `lieu`) dans le
   lore, sans entrée dans le master. En jeu, tant que leur carte n'existe pas, ces personnages suivent le
   repli par race. Ces décisions remplacent, pour ces factions, le « non accessible au joueur » de v1.0.56.
@@ -1082,8 +1082,10 @@ scripts : [`OUTILS_LORE.md`](OUTILS_LORE.md) ; index : [`README.md`](README.md).
 | [16.70](#1670-feyhin-lokcthat-daprès-le-tome-2-v10144) | v1.0.144 | Feyhin Lokcthat d'après le Tome 2 | Éperon de 3 gradins (+90 m) dans la boucle de la rivière, ville basse au pied de la falaise, long pont de pierre sur la rivière élargie, arène et geôles creusées, cathédrale au sommet, Porte 2 au pied de la falaise ; 7 objets (n° 242 à 248). |
 | [16.71](#1671-lhynn-et-loracle-daprès-les-planches-rendu-lointain-v10145) | v1.0.145 | Lhynn et l'Oracle d'après les planches, rendu lointain | Salle du trône de Lhynn en longue nef (porte sculptée, statues, estrade pyramidale), plateforme de 70 m, haute baie de la façade ; Oracle en forme BD stricte (bloc arrondi, 2 portes, menhirs épars) ; silhouettes lointaines du bâti, nuages au-dessus du relief, plantes low-poly retirées. |
 | [16.72](#1672-arbres-oracle-et-cartes-instanciées-v10146) | v1.0.146 | Arbres, Oracle et cartes instanciées | Arbres de même silhouette à toute distance ; Oracle à 8 portes (2 ouvertes), menhirs géants, salle de 200 m avec couloir, grand escalier et bassin de 100 m ; cartes instanciées (un exemplaire par groupe), carte « Intérieurs », salle des Échos instanciée. |
+| [16.73](#1673-accès-sans-condition-de-nombre-v10147) | v1.0.147 | Accès sans condition de nombre | L'accès à une quête ou à un passage dépend de la quête et de ses conditions, jamais du nombre de joueurs ; porte E de l'Oracle ouverte au joueur seul. |
+| [16.74](#1674-magistrya--lac-ponton-commerces-dans-les-étages-et-plongeoir-v10148) | v1.0.148 | Magistrya : lac, ponton, commerces dans les étages et plongeoir | Lac de 320 m, garde-corps solides (franchissables en sautant), une échoppe par service sur un palier (auberge au milieu de la tour), écurie sur la rive, plongeoir au sommet et exploit secret ; dégâts de chute sur la terre, l'eau amortit. |
 | [16.73](#1673-accès-sans-condition-de-nombre-v10147) | v1.0.147 | Accès sans condition de nombre | La porte E de l'Oracle s'ouvre à un joueur seul : l'accès dépend de la quête et de ses conditions, jamais du nombre de joueurs. |
-| [16.74](#1674-portails-et-carte-de-la-lune-v10148) | v1.0.148 | Portails et carte de la Lune | Moyens de déplacement mis au clair (PORTAILS.md) ; carte « lune » de 9 cases, base et départ de la Lune Noire ; arche au cœur de la Tour Carrée (Lune Noire libre, sinon quête d'incursion, Lune hostile) ; vers lunaires ; vortex vert ; fondu entre cartes. |
+| [16.75](#1675-portails-et-carte-de-la-lune-v10149) | v1.0.149 | Portails et carte de la Lune | Moyens de déplacement mis au clair (PORTAILS.md) ; carte « lune » de 9 cases, base et départ de la Lune Noire ; arche au cœur de la Tour Carrée (Lune Noire libre, sinon quête d'incursion, Lune hostile) ; vers lunaires ; vortex vert ; fondu entre cartes. |
 
 ### 16.1 Corrections v1.0.72
 
@@ -5858,7 +5860,58 @@ la porte E ; texte de la quête et dialogue de la prêtresse mis à jour.
 
 **Lore** : v1.0.146 → v1.0.147 ; note `lieu_oracle` ; 1 entrée au registre des décisions.
 
-### 16.74 Portails et carte de la Lune (v1.0.148)
+### 16.74 Magistrya : lac, ponton, commerces dans les étages et plongeoir (v1.0.148)
+
+**Demande du propriétaire** (06/12/2026, capture en jeu depuis le ponton) : le lac autour de la tour est beaucoup
+trop grand ; les rambardes du ponton ne bloquent pas les joueurs, on tombe facilement à l'eau ; des commerces ont
+été posés autour de Magistrya sur l'île alors que tous les commerces doivent être dans Magistrya, à différents
+étages ; créer un exploit pour les joueurs qui osent sauter de tout en haut et arrivent dans l'eau.
+
+**Arbitrages** :
+
+| Q | Décision |
+|---|---|
+| Q1 b | Lac ramené de 650 à **320 m** de rayon : ponton d'environ 170 m (500 m auparavant). |
+| Q2 | **Auberge au milieu de la tour** (vers 300 m) ; la décision prime sur la BD (« au pied », T2). |
+| Q3 a | **Écurie sur la rive**, à la tête du ponton (les chevaux ne montent pas dans l'aiguille). |
+| Q4 a | Garde-corps du ponton **solides** (on ne tombe plus en marchant) mais **franchissables en sautant**. |
+| Q5 a | **Plongeoir** de pierre en saillie au sommet, derrière le laboratoire, côté lac. |
+| Q6 a | Exploit **caché** jusqu'au déblocage. |
+| Q7 b | Nom de l'exploit : **« Six Cents Mètres de Foi »** (`exploit_six_cents_metres_de_foi`). |
+| Q8 b | **Dégâts de chute** seulement quand le joueur touche la terre : l'eau amortit toutes les chutes. |
+| Q9 a | Trois bandes de commerces : bas (marché, herboriste), milieu (armes, armures, forge, infirmerie, auberge), haut sous le palais (banque, guilde, temple, école de magie). |
+
+**Mise en œuvre** :
+
+- **Lac** : `lake_radius_m` 650 → 320 du relief `pic_magistrya` (master) ; le ponton suit la rive.
+- **Garde-corps** : `Prop_WoodenFence_Single` posés en pièce solide (boîte de 0,82 m du catalogue
+  `building_pieces.json`) tous les 2 m des deux côtés. Un joueur qui marche bute (marche franchissable 0,3 m) ;
+  un saut (0,6 m) plus la montée de marche admise en l'air (0,3 m) passe par-dessus (test
+  `character_controller_stepup_tests`).
+- **Commerces** : plus d'auberge ni d'étal au socle. Chaque service du lore (hors prison, cimetière, écurie) a
+  une **échoppe** sur un palier côté lac dont le flanc porte une porte de logis : enseigne à pictogramme,
+  marchandise devant la porte (râtelier d'armes, présentoir d'armure, enclume, étagère de fioles…), torche et
+  lumière visibles du ponton, marchand en poste à l'altitude réelle du palier. Une cage par échoppe autant que
+  possible : on explore la tour en montant. L'aubergiste et le point de réapparition de l'auberge sont sur le
+  palier du milieu de la tour. Prison (geôles du socle) et cimetière (rive) inchangés.
+- **Plongeoir** : ouverture du parapet du palais et dalles de pierre en saillie de 8 m à l'opposé du portail,
+  deux braseros à sa racine. Un saut en courant (13 m/s) passe devant les façades de l'aiguille et finit dans
+  le lac ; en marchant, on s'écrase sur les toits.
+- **Exploit** : `world/royaumes/jump_challenges.json` (généré, réservé au serveur) donne au shard le bout du
+  plongeoir, le sommet, le lac et le socle. Le shard (`src/shardd/world/FallTracker.h`) suit les chutes par
+  l'état d'animation rapporté par le client (saut, chute, nage) : une chute partie du plongeoir et finie à la
+  nage dans le lac débloque l'exploit (migration `0122`, caché jusqu'au déblocage).
+- **Dégâts de chute** : sur la terre, au-delà de 10 m, 6 % de la vie maximale par mètre (mortel vers 27 m) ;
+  aucun dans l'eau ; MJ invincible, en vol ou à bord d'un bateau : aucun. Vitesse limite de chute du client
+  fixée à 55 m/s (sous la chute bornée du shard, 60 m/s).
+
+**Limite connue** : le shard ne connaît pas l'eau ; un client modifié peut annoncer « nage » pour éviter des
+dégâts de chute (même limite que la remontée à la nage).
+
+**Lore** : v1.0.147 → v1.0.148 ; notes `sauken_glude_of_magistrya`, exploit `exploit_six_cents_metres_de_foi`,
+règle `game_design.special_movement.chutes` ; 5 entrées au registre des décisions.
+
+### 16.75 Portails et carte de la Lune (v1.0.149)
 
 **Atelier du propriétaire** (06/12/2026, décisions 1c à 14a). Les moyens de changer de lieu sont mis au clair dans
 [`PORTAILS.md`](PORTAILS.md) (portails entre cartes, passages d'une même carte, portes d'instance, téléport MJ), et la
@@ -5899,7 +5952,7 @@ Terre, Serre abandonnée ; petits lieux lunaires tous les ≈ 300 m. Signatures 
 des cratères), 182 (ver-mère), 260 à 262 (serviteur, garde lunaire hostile aux non-membres, marchand) ; portail
 conditionnel côté shard (`PortalNetwork::UpdateWithConditions`) ; `kProtocolVersion` 22 → 23.
 
-**Lore** : v1.0.147 → v1.0.148 ; règle `regle_portails_cartes`, région `region_lune`, 13 lieux de la Lune (3 secrets),
+**Lore** : v1.0.148 → v1.0.149 ; règle `regle_portails_cartes`, région `region_lune`, 13 lieux de la Lune (3 secrets),
 3 créatures, 4 quêtes, départ de `faction_black_moon` sur la carte « lune » ; notes `lieu_palais_lune_noire_lunaire`
 et `lieu_black_moon_square_tower` ; 6 entrées au registre des décisions.
 
@@ -5920,11 +5973,11 @@ et `lieu_black_moon_square_tower` ; 6 entrées au registre des décisions.
 - Harrodh (`horker`, v1.0.94) : faction du master `empire_hynn`, sans doute reprise de Horkher comme l'ancienne description, à confirmer (16.23).
 - Placement manuel (v1.0.95) : export de l'éditeur corrigé en v1.0.96 (16.25) ; routes qui suivent une ville déplacée et tracé à la souris en v1.0.97 (16.26) ; usage des routes du lore par le générateur tranché en v1.0.105 (16.34 : le générateur suit les routes du lore) ; sauvegarde complète vérifiée en v1.0.98 (16.27) : ~~références orphelines laissées par les suppressions~~ (0 en v1.0.115, 16.42) et noms vides de 159 fiches à traiter.
 - Fiches complètes (v1.0.100) : niveaux par faction à définir (`niveau_par_faction` vide), niveaux des 8 régions et 33 raids sans repère, étapes situées des 71 quêtes non pré-remplies (16.29).
-- Magistrya (v1.0.143) : rôle du Magister dans les quêtes (donneur de quêtes ou adversaire, Q8) ; intérieurs des bâtiments de la tour non construits (Q3 a : portes décoratives) ; ponts entre bâtiments (p.20) non posés : les cages d'escalier assurent la montée ; salles du palais autres que la salle du trône et le laboratoire non construites ; geôles bâties sur le socle (pas de souterrain) ; vue lointaine de la p.27 (la tour vue de la plaine) à vérifier en jeu (chargement des cellules, HLOD) (16.69).
+- Magistrya (v1.0.143) : rôle du Magister dans les quêtes (donneur de quêtes ou adversaire, Q8) ; intérieurs des bâtiments de la tour non construits (Q3 a : portes décoratives) ; ponts entre bâtiments (p.20) non posés : les cages d'escalier assurent la montée ; salles du palais autres que la salle du trône et le laboratoire non construites ; geôles bâties sur le socle (pas de souterrain) ; vue lointaine de la p.27 (la tour vue de la plaine) à vérifier en jeu (chargement des cellules, HLOD) (16.69) ; v1.0.148 : PNJ de service nommés du lore pas encore posés en jeu (marchands génériques aux échoppes), boutiques non visitables (comptoir sur le palier) (16.74).
 - Palais impérial de Lhynn (v1.0.140, v1.0.145) : intérieur limité à la salle du trône (nef couverte depuis v1.0.145) ; salles du conseil, appartements, atelier de Shamballeau et salle cachée sous le trône (T11 p.12-13) non construits ; monument signature, portes rendues plus fidèlement (Q5 b) pour présentation à Mediatoon (16.66, 16.71).
-- Lune (v1.0.148) : modèles des vers (créatures 180 à 182 sur un modèle provisoire), piliers d'ocre en pièces de grès
+- Lune (v1.0.149) : modèles des vers (créatures 180 à 182 sur un modèle provisoire), piliers d'ocre en pièces de grès
   (pas d'asset dédié), toit du donjon non praticable (le belvédère est sur un rebord de cratère), noms [GD] des
-  quartiers et des PNJ (Vaeltharn, Morgwen, Orveth) à valider, Archimages toujours sans départ (16.74).
+  quartiers et des PNJ (Vaeltharn, Morgwen, Orveth) à valider, Archimages toujours sans départ (16.75).
 - Feyhin Lokcthat (v1.0.144) : intérieurs de la cathédrale non construits ; rue marchande en balcon, galeries et escaliers de bois des façades (p.8) non posés (les modèles de maisons sont paramétriques) ; tranchée de la route d'arrivée au-delà de la plaine basse ; noms [GD] de l'arène et de la cathédrale à valider (16.70).
 
 - ~~Départ des Démons~~ : traité par la seconde carte des Enfers (voir [`ENFERS.md`](ENFERS.md)).

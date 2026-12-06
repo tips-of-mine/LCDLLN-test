@@ -431,7 +431,7 @@ jobs:
           test -s "$HELL/start_locations.json" || { echo "[FAIL] $HELL/start_locations.json absent"; exit 1; }
           grep -q '"legion"' "$HELL/start_locations.json" || { echo "[FAIL] depart de la Legion infernale absent de $HELL/start_locations.json"; exit 1; }
           grep -q '"demons"' "$HELL/start_locations.json" || { echo "[FAIL] repli des demons absent de $HELL/start_locations.json"; exit 1; }
-          # v1.0.148 : 6 portails aux Royaumes (5 Portes des enfers + arche de la Tour Carrée).
+          # v1.0.149 : 6 portails aux Royaumes (5 Portes des enfers + arche de la Tour Carrée).
           for WN in royaumes:6 enfers:5; do
             W="${WN%%:*}"; N="${WN##*:}"
             P="$GITHUB_WORKSPACE/game/data/world/$W/portals.json"
@@ -452,7 +452,7 @@ jobs:
           grep -q '"to_instance": "salle_echos"' "$GITHUB_WORKSPACE/game/data/world/royaumes/passages.json" \
             || { echo "[FAIL] porte E de l'Oracle sans exemplaire (world/royaumes/passages.json)"; exit 1; }
           echo "[OK] carte des Interieurs et salle des Echos instanciee"
-          # v1.0.148 : carte de la Lune (base de la Lune Noire, docs/world/PORTAILS.md) : départ de
+          # v1.0.149 : carte de la Lune (base de la Lune Noire, docs/world/PORTAILS.md) : départ de
           # la faction lune_noire, arche reliée à la Tour Carrée, aucun lieu secret sur l'affiche.
           "$GEN" --content "$GITHUB_WORKSPACE/game/data" --world lune --portal-out "$GITHUB_WORKSPACE/build/portal-maps/lune"
           MOON="$GITHUB_WORKSPACE/game/data/world/lune"

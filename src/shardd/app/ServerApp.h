@@ -52,6 +52,7 @@
 #include "src/shardd/world/DoorPassages.h"
 #include "src/shardd/world/InstanceDirectory.h"
 #include "src/shardd/world/LavaHazard.h"
+#include "src/shardd/world/FallTracker.h"
 #include "src/shardd/world/SeaLines.h"
 #include "src/shardd/world/MobActivity.h"
 #include "src/shardd/world/LoadShedding.h"
@@ -288,6 +289,15 @@ namespace engine::server
 		/// (chargés au Hello, nouveautés écrites à chaque sauvegarde). Non chargé (base
 		/// absente, migration 0086 manquante) : suivi désactivé pour la session.
 		CharacterDiscoveryProgress discovery;
+		/// v1.0.148 — codes des exploits déjà débloqués par le personnage (lus au Hello avec
+		/// l'exploration ; vide si la base est absente) : un exploit de défi n'est annoncé
+		/// qu'une fois.
+		std::vector<std::string> unlockedExploits;
+		/// v1.0.148 — exploits de défi débloqués pendant la session : écrits (INSERT IGNORE
+		/// dans character_exploit_unlocks) à chaque sauvegarde de la session.
+		std::vector<std::string> sessionExploitGrants;
+		/// v1.0.148 — suivi de chute (dégâts sur la terre, défis de saut), FallTracker.
+		FallState fall;
 		/// Seconde carte (Les Enfers) — état de passage des portails entre cartes
 		/// (réarmement 5 s après la sortie du rayon). Désarmé à la connexion.
 		PortalTravelState portalTravel;
@@ -821,6 +831,8 @@ namespace engine::server
 			std::vector<std::string> visitedGraveyards;
 			std::vector<std::string> discoveredSecretPlaces;
 			bool pilgrimExploitUnlocked = false;
+			/// v1.0.148 — codes de tous les exploits débloqués (exploits de défi annoncés une fois).
+			std::vector<std::string> unlockedExploitCodes;
 		};
 
 		/// Lore v1.0.114 — lit les cimetières visités, les lieux secrets découverts et
@@ -1206,6 +1218,18 @@ namespace engine::server
 		/// invincible) qui reste 3 s dans la lave meurt (événement de combat sans
 		/// attaquant, message système). Décision du 15/11/2026, LORE_BD §16.49.
 		void TickLava();
+
+		/// v1.0.148 — chutes des joueurs, à chaque tick (décision du propriétaire du
+		/// 06/12/2026, LORE_BD §16.74) : une chute de plus de 10 m qui finit sur la terre
+		/// inflige des dégâts (mortelle vers 27 m), l'eau amortit toute chute ; une chute
+		/// partie du plongeoir de Magistrya et finie dans le lac débloque l'exploit secret
+		/// du défi (jump_challenges.json). MJ en vol, à bord d'un bateau ou mort : ignoré.
+		void TickFalls();
+
+		/// v1.0.148 — débloque l'exploit de défi \p code (titre \p title) pour \p client :
+		/// annonce (DiscoveryEvent ExploitUnlocked), ajout à la session, sauvegarde. Sans
+		/// effet si déjà débloqué ou si la progression n'est pas suivie (base absente).
+		void GrantChallengeExploit(ConnectedClient& client, const std::string& code, const std::string& title);
 
 		/// Seconde carte (Les Enfers) — transfère le joueur sur la carte \p map au point
 		/// GLOBAL (x, z) de cette carte : retrait de la grille d'intérêt de l'ancienne
@@ -2172,6 +2196,8 @@ namespace engine::server
 		LavaHazard m_lavaHazard;
 		/// v1.0.124 — lignes maritimes (world/<monde>/sea_lines.json : pontons, quais, trajets).
 		SeaLines m_seaLines;
+		/// v1.0.148 — défis de saut (world/<monde>/jump_challenges.json : plongeoir de Magistrya).
+		JumpChallenges m_jumpChallenges;
 		/// v1.0.125 — bateaux : horaire, entités répliquées, poses du tick courant.
 		BoatFleet m_boatFleet;
 		std::vector<EntityId> m_boatEntityIds;

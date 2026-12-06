@@ -94,7 +94,7 @@ namespace engine::server
 	/// kOpcodeShardTransferNotification (220) pour envoyer le joueur sur le shard
 	/// d'instances : un client v21 resterait bloqué devant la porte.
 	/// Lock-step master + shardd + client.
-	/// Lore v1.0.148 — bump 22 → 23 : les zone ids de la carte de la Lune (4 000 000+,
+	/// Lore v1.0.149 — bump 22 → 23 : les zone ids de la carte de la Lune (4 000 000+,
 	/// WorldCells.h) circulent dans ZoneChange (arche de la Tour Carrée, départ de la Lune
 	/// Noire) : un client v22 ne connaît pas cette carte et resterait sur le continent.
 	/// Lock-step master + shardd + client.

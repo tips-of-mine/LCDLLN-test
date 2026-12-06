@@ -1,6 +1,6 @@
 # Portails et passages — comment un joueur change de lieu
 
-Lore v1.0.148 (atelier du propriétaire du 06/12/2026, LORE_BD §16.74). Ce document décrit **tous** les moyens de
+Lore v1.0.149 (atelier du propriétaire du 06/12/2026, LORE_BD §16.75). Ce document décrit **tous** les moyens de
 déplacer un joueur d'un point à un autre en dehors de la marche : il fait foi pour le code, les données et la carte.
 
 ## 1. Les cartes du monde
@@ -46,7 +46,7 @@ joueur remplit les conditions, il est terne sinon.
 
 ## 3. Les portails entre cartes (M1)
 
-Un POI du master porte un `link` `"<monde>:<id>"` vers son portail apparié. Champs facultatifs depuis la v1.0.148 :
+Un POI du master porte un `link` `"<monde>:<id>"` vers son portail apparié. Champs facultatifs depuis la v1.0.149 :
 
 | Champ du master | Rôle | Défaut |
 |---|---|---|
@@ -74,7 +74,7 @@ Ouvertes à **toutes les races, dans les deux sens** ; un démon sort et rentre 
 Rayon 6 m, arrivée 8 m au sud. Le Seuil des Plans (Enfers `N000_W001`) n'est **pas** un portail : les plans
 infernaux restent à créer (instances).
 
-### 3.2 Royaumes ↔ Lune : l'arche de la Tour Carrée (v1.0.148)
+### 3.2 Royaumes ↔ Lune : l'arche de la Tour Carrée (v1.0.149)
 
 | Extrémité | POI | Cellule | Rayon | Conditions | Arrivée |
 |---|---|---|---|---|---|

@@ -232,6 +232,15 @@ namespace engine::server
 			ok = grant != nullptr && grant->Bind(0, state.characterKey)
 				&& grant->Bind(1, kPilgrimExploitCode) && grant->Execute();
 		}
+		// v1.0.148 — exploits de défi (plongeoir de Magistrya) débloqués pendant la session.
+		for (size_t i = 0; ok && i < state.grantExploits.size(); ++i)
+		{
+			auto* grant = cache->Acquire(mysql,
+				"INSERT IGNORE INTO character_exploit_unlocks (character_id, exploit_id, source_detail) "
+				"SELECT ?, id, 'jump_challenge' FROM exploits WHERE code = ? AND is_active = 1");
+			ok = grant != nullptr && grant->Bind(0, state.characterKey)
+				&& grant->Bind(1, std::string_view(state.grantExploits[i])) && grant->Execute();
+		}
 		// 1. Wallet : upsert des 4 devises (ids alignés sur PlayerWalletService :
 		// 1=gold, 2=honor, 3=badges, 4=premium). Les 4 lignes sont TOUJOURS écrites
 		// (même à 0) : elles servent de sentinelle d'existence à LoadCharacterFromDb.
@@ -329,6 +338,7 @@ namespace engine::server
 		// écrit : un shard qui ne serait plus propriétaire n'abîme rien).
 		if (blocks == 0u && state.mailboxClaimedIds.empty() && state.mapDiscoveryCells.empty()
 			&& state.graveyardVisits.empty() && state.secretDiscoveries.empty() && !state.grantPilgrimExploit
+			&& state.grantExploits.empty()
 			&& m_characterDbPool != nullptr && state.characterKey != 0u)
 		{
 			m_saveBlocksSkipped.fetch_add(CountSaveBlocks(kSaveBlocksAll), std::memory_order_relaxed);
@@ -858,6 +868,19 @@ namespace engine::server
 				while (sel->FetchRow()) {}
 			}
 		}
+		{
+			// v1.0.148 — tous les exploits débloqués (un exploit de défi n'est annoncé qu'une fois).
+			auto* sel = cache->Acquire(mysql,
+				"SELECT e.code FROM character_exploit_unlocks u JOIN exploits e ON e.id = u.exploit_id "
+				"WHERE u.character_id = ?");
+			if (sel == nullptr || !sel->Bind(0, characterKey) || !sel->Execute())
+			{
+				LOG_WARN(Net, "[ServerApp] Exploration : exploits debloques illisibles (character_key={})", characterKey);
+				return false;
+			}
+			while (sel->FetchRow())
+				data.unlockedExploitCodes.push_back(sel->GetString(0));
+		}
 		return true;
 #else
 		(void)characterKey; (void)data;
@@ -1371,6 +1394,8 @@ namespace engine::server
 		{
 			const bool catchUp = acceptedClient.discovery.Load(m_discoveryCatalog, loaded.visitedGraveyards,
 				loaded.discoveredSecretPlaces, loaded.pilgrimExploitUnlocked);
+			acceptedClient.unlockedExploits = loaded.unlockedExploitCodes; // v1.0.148 — exploits de défi
+			acceptedClient.sessionExploitGrants.clear();
 			SendDiscoveryState(acceptedClient);
 			if (catchUp)
 			{

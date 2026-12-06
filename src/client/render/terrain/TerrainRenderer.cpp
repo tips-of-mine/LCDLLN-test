@@ -93,7 +93,7 @@ namespace engine::render::terrain
         m_lavaLayer = config.GetBool("render.terrain.lava_layer", false);
         // v1.0.141 — rocher de l'Oracle : canal A rendu en cristal bleu sous la roche peinte.
         m_crystalLayer = !m_lavaLayer && config.GetBool("render.terrain.crystal_layer", false);
-        // v1.0.148 — Lune : canal A du splat = régolithe (poussière lunaire claire, terrain.frag).
+        // v1.0.149 — Lune : canal A du splat = régolithe (poussière lunaire claire, terrain.frag).
         m_lunarLayer = !m_lavaLayer && !m_crystalLayer && config.GetBool("render.terrain.lunar_layer", false);
 
         LOG_INFO(Render,

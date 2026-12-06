@@ -46,7 +46,7 @@ namespace engine::server
 			if (!std::isfinite(p.x) || !std::isfinite(p.z)) continue;
 			p.linkMap = *linkMap;
 			p.linkId = link.substr(colon + 1);
-			// v1.0.148 — conditions et arrivée explicite (facultatives).
+			// v1.0.149 — conditions et arrivée explicite (facultatives).
 			auto readList = [&](const std::string& key, std::vector<std::string>& out) {
 				for (int k = 0; k < 64; ++k)
 				{
@@ -148,7 +148,7 @@ namespace engine::server
 		d.y = to->y;
 		if (to->hasArrival)
 		{
-			// v1.0.148 — point d'arrivée posé par le générateur (Tour Carrée : entre l'arche et
+			// v1.0.149 — point d'arrivée posé par le générateur (Tour Carrée : entre l'arche et
 			// la porte, hors du rayon de l'arche).
 			d.x = to->arrivalX;
 			d.z = to->arrivalZ;

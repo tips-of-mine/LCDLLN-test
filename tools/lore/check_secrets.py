@@ -17,7 +17,7 @@
 # Correspondance lore ↔ master : celle de sync_positions.py (même id de ville ; lieu
 # `lieu_x` = POI `poi_x`, sinon même nom dans la même case, sinon table explicite).
 # Une fiche secrète sans entrée au master est normale (rien à cacher) : signalée seulement.
-# v1.0.148 : la carte de la Lune est contrôlée aussi (lieu du lore `carte: lune` ↔ POI du
+# v1.0.149 : la carte de la Lune est contrôlée aussi (lieu du lore `carte: lune` ↔ POI du
 # master de la Lune de même nom et de même case).
 #
 # Lancement : python3 tools/lore/check_secrets.py   (Python standard, aucune écriture)
@@ -29,7 +29,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sync_positions import LORE, MASTER, correspondances  # noqa: E402
 
-# v1.0.148 : master de la carte de la Lune (lieux secrets de la base de la Lune Noire).
+# v1.0.149 : master de la carte de la Lune (lieux secrets de la base de la Lune Noire).
 MASTER_LUNE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
                            "game", "data", "world", "lune", "world_master.json")
 
@@ -67,7 +67,7 @@ def main():
             if bout in secrets:
                 erreurs.append("route %s : extrémité secrète %s" % (r.get("id"), bout))
 
-    # v1.0.148 — carte de la Lune (game/data/world/lune/world_master.json) : lieu du lore de
+    # v1.0.149 — carte de la Lune (game/data/world/lune/world_master.json) : lieu du lore de
     # `carte` « lune » ↔ POI du master de même nom dans la case `carte_cell`.
     lune_ids = set()
     if os.path.isfile(MASTER_LUNE):

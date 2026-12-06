@@ -120,7 +120,7 @@ namespace engine::server
 				LOG_WARN(Net, "[GmCommand] ADM.1 annuaire des lieux : {} ({} départ(s) seulement)", error, app.m_gmPlaces.Size());
 			else
 				LOG_INFO(Net, "[GmCommand] ADM.1 annuaire des lieux chargé ({} lieux)", app.m_gmPlaces.Size());
-			// Autres cartes : les lieux des Enfers et, depuis la v1.0.148, de la Lune s'ajoutent
+			// Autres cartes : les lieux des Enfers et, depuis la v1.0.149, de la Lune s'ajoutent
 			// (téléport inter-carte). Les Intérieurs (exemplaires par groupe) n'en ont pas.
 			if (app.m_cellWorld)
 			{

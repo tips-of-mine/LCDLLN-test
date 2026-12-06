@@ -402,7 +402,7 @@
       "model": {"mesh": "nains", "scale": 1.1}
     },
     {
-      "_comment": "Lore v1.0.148 — monture des seigneurs de la Lune Noire (BD-T6 p.34-35) : se pose sur la Terrasse des Vers ; ambiance, ni attaquable ni hostile. Modele provisoire (orcs agrandi) en attendant un modele de ver.",
+      "_comment": "Lore v1.0.149 — monture des seigneurs de la Lune Noire (BD-T6 p.34-35) : se pose sur la Terrasse des Vers ; ambiance, ni attaquable ni hostile. Modele provisoire (orcs agrandi) en attendant un modele de ver.",
       "id": 180,
       "name": "Grand ver lunaire",
       "category": "animal",
@@ -426,7 +426,7 @@
       }
     },
     {
-      "_comment": "Lore v1.0.148 — faune de la Lune (region de depart de la Lune Noire, niveaux 1 a 10) : jeune ver fouisseur des crateres. Modele provisoire.",
+      "_comment": "Lore v1.0.149 — faune de la Lune (region de depart de la Lune Noire, niveaux 1 a 10) : jeune ver fouisseur des crateres. Modele provisoire.",
       "id": 181,
       "name": "Ver des crateres",
       "category": "animal",
@@ -444,7 +444,7 @@
       "model": {"mesh": "orcs", "scale": 0.7}
     },
     {
-      "_comment": "Lore v1.0.148 — rencontre forte de la Lune (Nid de la Ver-mere, quete lune_mere) : prevue pour un joueur de niveau 10 bien equipe ou deux joueurs. Modele provisoire.",
+      "_comment": "Lore v1.0.149 — rencontre forte de la Lune (Nid de la Ver-mere, quete lune_mere) : prevue pour un joueur de niveau 10 bien equipe ou deux joueurs. Modele provisoire.",
       "id": 182,
       "name": "Ver-mere des crateres",
       "level": 12,
@@ -941,7 +941,7 @@
       }
     },
     {
-      "_comment": "Lore v1.0.148 — habitant du Palais de la Lune Noire (Lune). Ni attaquable ni hostile.",
+      "_comment": "Lore v1.0.149 — habitant du Palais de la Lune Noire (Lune). Ni attaquable ni hostile.",
       "id": 260,
       "name": "Serviteur de la Lune Noire",
       "level": 8,
@@ -965,7 +965,7 @@
       }
     },
     {
-      "_comment": "Lore v1.0.148 (decision 11b du 06/12/2026) — garde de la Lune Noire : attaque a vue tout joueur qui n'est pas de la Lune Noire (hostileExceptFactions) ; les incurses peuvent le frapper.",
+      "_comment": "Lore v1.0.149 (decision 11b du 06/12/2026) — garde de la Lune Noire : attaque a vue tout joueur qui n'est pas de la Lune Noire (hostileExceptFactions) ; les incurses peuvent le frapper.",
       "id": 261,
       "name": "Garde lunaire",
       "level": 14,
@@ -991,7 +991,7 @@
       }
     },
     {
-      "_comment": "Lore v1.0.148 — marchand et aubergiste du Palais de la Lune Noire. Ni attaquable ni hostile.",
+      "_comment": "Lore v1.0.149 — marchand et aubergiste du Palais de la Lune Noire. Ni attaquable ni hostile.",
       "id": 262,
       "name": "Marchand lunaire",
       "level": 8,

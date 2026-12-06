@@ -1,5 +1,5 @@
 {
-    "_comment": "Lune (lore v1.0.148) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 260-262). Meme format que villageois.json. Textes sans accents (convention des dialogues).",
+    "_comment": "Lune (lore v1.0.149) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 260-262). Meme format que villageois.json. Textes sans accents (convention des dialogues).",
     "start": "intro",
     "nodes": {
         "count": 3,

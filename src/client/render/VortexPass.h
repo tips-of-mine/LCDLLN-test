@@ -4,7 +4,7 @@
 // entrée de quête ou de raid ; le même objet marque, à l'intérieur, la sortie d'une quête non
 // terminée. Disque vertical qui tourne devant la porte (spirale, cœur lumineux, étincelles,
 // scène derrière aspirée en tourbillon) et lueur au sol. Couleur selon le type (bleu quête,
-// violet raid, vert voyage entre cartes depuis la v1.0.148) ; terne et lent quand le joueur ne remplit pas les conditions, vif sinon.
+// violet raid, vert voyage entre cartes depuis la v1.0.149) ; terne et lent quand le joueur ne remplit pas les conditions, vif sinon.
 // Dessiné dans la passe « Water » (cible SceneColor_HDR_PostWater, source SceneColor_HDR +
 // profondeur), après l'eau et les décors transmissifs. Données : world.vortices du zone.json
 // de chaque cellule (tools/world_gen, VortexDef). Shaders : game/data/shaders/vortex.vert/.frag.
@@ -109,6 +109,6 @@ namespace engine::render
 	};
 
 	/// Couleur d'un type de vortex (0 = quête : bleu, 1 = raid : violet, 2 = voyage entre cartes :
-	/// vert des flammes de l'arche, v1.0.148), rgb linéaire [0, 1].
+	/// vert des flammes de l'arche, v1.0.149), rgb linéaire [0, 1].
 	void VortexKindColor(uint8_t kind, float outRgb[3]);
 }

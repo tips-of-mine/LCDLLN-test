@@ -205,7 +205,12 @@ namespace engine::gameplay
 		else
 		{
 			if (!m_isGrounded)
+			{
 				m_velocity.y += m_cfg.gravity * dt;
+				// v1.0.148 — vitesse limite de chute (frottement de l'air, chute bornée du shard).
+				if (m_cfg.maxFallSpeed > 0.0f && m_velocity.y < -m_cfg.maxFallSpeed)
+					m_velocity.y = -m_cfg.maxFallSpeed;
+			}
 			else if (m_velocity.y < 0.0f)
 				m_velocity.y = 0.0f;
 		}

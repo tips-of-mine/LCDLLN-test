@@ -67,7 +67,7 @@ if [[ -d "$ROOT/game/data" ]]; then
   # Go au total) restent dans le seul paquet client : exclues DÈS la copie (pas de
   # copie puis suppression, qui doublerait l'espace disque du runner).
   # Seconde carte « enfers » (zones/enfers_*, instances/zone_enfers_*) et carte des
-  # Intérieurs (v1.0.146, zones/interieurs_*, instances/zone_interieurs_*) et Lune (v1.0.148,
+  # Intérieurs (v1.0.146, zones/interieurs_*, instances/zone_interieurs_*) et Lune (v1.0.149,
   # zones/lune_*, instances/zone_lune_*) : même règle.
   (cd "$ROOT/game/data" && tar -cf - \
     --exclude='./zones/cell_*/*.r16h' --exclude='./zones/cell_*/*.slap' --exclude='./zones/cell_*/*.grms' \

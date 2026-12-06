@@ -79,7 +79,7 @@ namespace tools::world_gen
 			case 'V': return { 190.0, 60.0, 240.0, 0 };  // volcanique
 			case '%': return { 42.5, 2.5, 0.0, 0 };      // marais
 			case '&': return { 42.0, 2.0, 0.0, 0 };      // marais + rivière
-			// v1.0.148 — Lune (codes propres à sa carte) : plaines de cratères, mers de poussière
+			// v1.0.149 — Lune (codes propres à sa carte) : plaines de cratères, mers de poussière
 			// presque plates, hauts plateaux de la couronne (non générés : murs de bord).
 			case 'C': return { 170.0, 36.0, 0.0, 0 };    // champ de cratères
 			case 'D': return { 140.0, 10.0, 0.0, 0 };    // mer de poussière
@@ -1034,7 +1034,7 @@ namespace tools::world_gen
 	double MacroHeight(const WorldMaster& m, double x, double z)
 	{
 		const uint64_t seed = m.seed;
-		// v1.0.148 : la Lune suit le relief historique (profils sans grandes collines ni cols
+		// v1.0.149 : la Lune suit le relief historique (profils sans grandes collines ni cols
 		// des Royaumes), ses cratères s'ajoutent à la fin.
 		const bool infernal = IsInfernalMap(m) || IsLunarMap(m);
 		// Domain warp (~±0,3 case) : côtes et reliefs organiques.
@@ -1129,7 +1129,7 @@ namespace tools::world_gen
 		// Reliefs locaux posés à la main (v1.0.72) : colline de Vaerdhun, crevasse de Vharholdt ;
 		// massifs de l'Île de la Trêve (v1.0.77).
 		if (!m.reliefs.empty()) h += ReliefOffset(m, x, z, h);
-		// v1.0.148 — Lune : cratères (cuvettes à rebord) et cuvette de la cité.
+		// v1.0.149 — Lune : cratères (cuvettes à rebord) et cuvette de la cité.
 		if (IsLunarMap(m)) h += LunarCraterOffset(m, x, z);
 		// v1.0.130 — abords calmes : le plafond historique (height_scale_m 1 200 m) y est
 		// rétabli, sans quoi les anciens massifs y dresseraient des parois infranchissables
@@ -1943,7 +1943,7 @@ namespace tools::world_gen
 		// Aucun ruisseau aux Enfers : l'eau n'y coule pas, seuls les fleuves de lave du
 		// master y serpentent (palette v1.0.83 : pas de bleu ni de vert sur la carte).
 		// Ni aux Intérieurs (v1.0.146) : la roche autour des salles est pleine.
-		// v1.0.148 : ni sur la Lune (aucune eau).
+		// v1.0.149 : ni sur la Lune (aucune eau).
 		if (!IsInfernalMap(g.master) && !IsInteriorMap(g.master) && !IsLunarMap(g.master))
 		{
 			const int nx = filled.width, nz = filled.height;
@@ -2268,7 +2268,7 @@ namespace tools::world_gen
 			if (OnTowerSummit(w.master, p.center, 0.0)) continue;
 			// v1.0.132 : un château (enceinte, douves) demande un plateau plus large.
 			// v1.0.144 : une arène (gradins, descente des geôles) aussi.
-			// v1.0.148 : donjon de la Lune (enceinte de 70 × 64 m) et terrasse de l'arche lunaire
+			// v1.0.149 : donjon de la Lune (enceinte de 70 × 64 m) et terrasse de l'arche lunaire
 			// (anneau de piliers et aire de pose des vers) demandent aussi un plateau plus large.
 			const double R = p.kind == "chateau" ? 40.0 * p.scale + 8.0 : (p.kind == "arene" ? ArenaFootprintM(p)
 				: (p.kind == "palais_lunaire" ? 58.0 : ((p.kind == "portail" && IsLunarMap(w.master)) ? 54.0 : 40.0)));

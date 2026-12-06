@@ -146,7 +146,7 @@ namespace engine::server
 			std::chrono::steady_clock::now().time_since_epoch()).count());
 		// Un joueur mort ne passe pas : son armement est conservé, seul le passage est bloqué.
 		const bool alive = client.stats.currentHealth > 0u && (client.stateFlags & kEntityStateDead) == 0u;
-		// v1.0.148 — conditions d'un portail (arche de la Tour Carrée) : faction libre, sinon
+		// v1.0.149 — conditions d'un portail (arche de la Tour Carrée) : faction libre, sinon
 		// quêtes acceptées, prêtes à rendre ou terminées (même règle que les passages).
 		auto questSatisfied = [&client](std::string_view questId) {
 			for (const QuestState& q : client.questStates)
@@ -330,6 +330,84 @@ namespace engine::server
 		}
 	}
 
+	void ServerApp::TickFalls()
+	{
+		for (ConnectedClient& client : m_clients)
+		{
+			const bool alive = client.stats.currentHealth > 0u && (client.stateFlags & kEntityStateDead) == 0u;
+			// Suivi seulement d'un joueur vivant, à terre (pas à bord d'un bateau : repère du
+			// pont), hors vol de MJ (/fly : hauteur libre).
+			const bool active = alive && client.hasReplicatedState && client.boatIndex < 0
+				&& !client.gm.flying && !client.movement.verticalFree;
+			const FallResult fall = UpdateFall(client.fall, active, client.animationState,
+				client.positionMetersX, client.positionMetersY, client.positionMetersZ, client.moveEpoch);
+			if (fall.outcome == FallOutcome::LandedWater)
+			{
+				// L'eau amortit la chute ; défi du plongeoir (Magistrya) éventuellement réussi.
+				if (const JumpChallengeSite* site = m_jumpChallenges.Match(fall, client.positionMetersX, client.positionMetersZ))
+				{
+					LOG_INFO(Net, "[ServerApp] Defi de saut '{}' reussi (character_key={}, chute={:.0f} m)",
+						site->id, client.persistenceCharacterKey, fall.heightMeters);
+					GrantChallengeExploit(client, site->exploitCode, site->exploitTitle);
+				}
+				continue;
+			}
+			if (fall.outcome != FallOutcome::LandedGround || client.gm.invincible)
+				continue;
+			const uint32_t damage = std::min(FallDamage(fall.heightMeters, client.stats.maxHealth), client.stats.currentHealth);
+			if (damage == 0u)
+				continue;
+			client.stats.currentHealth -= damage;
+			const bool died = client.stats.currentHealth == 0u;
+			if (died)
+			{
+				client.stateFlags |= kEntityStateDead;
+				PurgeThreatForEntity(client.entityId);
+				if (!client.auras.empty())
+				{
+					client.auras.clear();
+					BroadcastAuraUpdate(client.entityId, client.auras);
+				}
+			}
+			LOG_INFO(Net, "[ServerApp] Chute de {:.1f} m sur la terre (entity_id={}, degats={}, mort={})",
+				fall.heightMeters, client.entityId, damage, died);
+			// Événement de combat sans attaquant (0), comme la lave : barre de vie et mort.
+			CombatEventMessage event{};
+			event.attackerEntityId = 0;
+			event.targetEntityId = client.entityId;
+			event.damage = damage;
+			event.targetCurrentHealth = client.stats.currentHealth;
+			event.targetMaxHealth = client.stats.maxHealth;
+			event.targetStateFlags = client.stateFlags;
+			BroadcastCombatEvent(event);
+			if (died)
+			{
+				SaveConnectedClient(client, "fall_death");
+				SendChatSystemNotice(client, "Vous vous êtes écrasé au sol.");
+			}
+		}
+	}
+
+	void ServerApp::GrantChallengeExploit(ConnectedClient& client, const std::string& code, const std::string& title)
+	{
+		// Progression non suivie (base absente, migrations manquantes) : rien à écrire.
+		if (!client.discovery.Loaded() || code.empty())
+			return;
+		if (std::find(client.unlockedExploits.begin(), client.unlockedExploits.end(), code) != client.unlockedExploits.end())
+			return;
+		client.unlockedExploits.push_back(code);
+		client.sessionExploitGrants.push_back(code);
+		DiscoveryEventMessage message{};
+		message.kind = DiscoveryEventKind::ExploitUnlocked;
+		message.graveyardsVisited = static_cast<uint16_t>(std::min<uint32_t>(client.discovery.VisitedCount(), 0xFFFFu));
+		message.graveyardsTotal = static_cast<uint16_t>(std::min<size_t>(m_discoveryCatalog.GraveyardCount(), 0xFFFFu));
+		message.id = code;
+		message.title = title;
+		(void)SendDatagram(client.endpoint, EncodeDiscoveryEvent(message));
+		SaveConnectedClient(client, "exploit_defi");
+		LOG_INFO(Net, "[ServerApp] Exploit {} debloque (character_key={})", code, client.persistenceCharacterKey);
+	}
+
 	bool ServerApp::TransferToMap(ConnectedClient& client, engine::world::cells::CellMap map, float x, float y, float z,
 		const char* reason)
 	{
@@ -464,6 +542,14 @@ namespace engine::server
 			}
 			LOG_INFO(Net, "[ServerApp] Lignes maritimes : {} ligne(s) chargee(s)", m_seaLines.Count());
 			InitBoats(); // v1.0.125 — bateaux visibles qui suivent les lignes
+		}
+		// v1.0.148 — défis de saut (plongeoir de Magistrya) : absents ou invalides = aucun
+		// défi (non bloquant : seul l'exploit secret en dépend).
+		{
+			std::string jumpError;
+			if (!m_jumpChallenges.LoadForCellWorld(m_config, jumpError))
+				LOG_WARN(Net, "[ServerApp] Defis de saut ignores : {}", jumpError);
+			LOG_INFO(Net, "[ServerApp] Defis de saut : {} defi(s) charge(s)", m_jumpChallenges.Count());
 		}
 		// Portails entre cartes : absents = aucun passage (non bloquant) ; invalides = refus.
 		std::string portalError;

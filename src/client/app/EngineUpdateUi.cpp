@@ -1096,6 +1096,9 @@ namespace engine
 				// maxHealth vaut 0 → on affiche la feuille de stats (pleine).
 				RenderPlayerGaugesImGui(dw, dh, fg, uiModel);
 
+				// --- Boîte à outils : suivi des objectifs d'une carte instanciée, haut-centre.
+				RenderInstanceTrackerImGui(dw, uiModel);
+
 				// --- Bourse : pièces or / argent / bronze du joueur, coin bas-droit.
 				// Alimentée par WalletUpdate (UIModel.wallet.gold), réinterprétée comme
 				// un total en BRONZE (unité de base : 100 bronze = 1 argent, 100 argent
@@ -1638,6 +1641,44 @@ namespace engine
 	}
 
 	// Sous-étape extraite de RenderInGameImGuiFrame — voir la documentation dans Engine.h.
+	void Engine::RenderInstanceTrackerImGui(float dw, const engine::client::UIModel& uiModel)
+	{
+		const engine::server::InstanceProgressMessage& progress = uiModel.instanceProgress;
+		if (!progress.active || progress.objectives.empty())
+			return;
+		const float panelW = 320.0f;
+		ImGui::SetNextWindowPos(ImVec2((dw - panelW) * 0.5f, 64.0f), ImGuiCond_Always);
+		ImGui::SetNextWindowSize(ImVec2(panelW, 0.0f), ImGuiCond_Always);
+		ImGui::SetNextWindowBgAlpha(0.72f);
+		if (ImGui::Begin("##ln_instance_tracker", nullptr,
+			ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove
+			| ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav
+			| ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_AlwaysAutoResize))
+		{
+			if (!progress.title.empty())
+			{
+				ImGui::TextUnformatted(progress.title.c_str());
+				ImGui::Separator();
+			}
+			for (const engine::server::InstanceObjectiveWire& o : progress.objectives)
+			{
+				const bool done = o.required != 0u && o.current >= o.required;
+				// Objectif atteint : vert ; en cours : parchemin clair.
+				const ImVec4 color = done ? ImVec4(0.55f, 0.85f, 0.50f, 1.0f) : ImVec4(0.96f, 0.92f, 0.82f, 1.0f);
+				ImGui::TextColored(color, "%s", o.label.c_str());
+				char count[32];
+				std::snprintf(count, sizeof(count), "%u / %u", static_cast<unsigned>(o.current), static_cast<unsigned>(o.required));
+				ImGui::SameLine(panelW - ImGui::CalcTextSize(count).x - 16.0f);
+				ImGui::TextColored(color, "%s", count);
+			}
+			if (progress.outcome == 1u)
+				ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.50f, 1.0f), "%s", "Épreuve réussie");
+			else if (progress.outcome == 2u)
+				ImGui::TextColored(ImVec4(0.90f, 0.45f, 0.40f, 1.0f), "%s", "Épreuve manquée");
+		}
+		ImGui::End();
+	}
+
 	void Engine::RenderMainMenuBarImGui()
 	{
 		if (ImGui::BeginMainMenuBar())

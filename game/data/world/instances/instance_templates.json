@@ -1,5 +1,5 @@
 {
-  "_comment": "Modeles de cartes instanciees (lore v1.0.146, decisions du 02/12/2026) — lu par le shard seul (src/shardd/world/InstanceDirectory.h). Un exemplaire par groupe (joueur seul : le sien), demarre au premier joueur ; succes (success_event) ou echec (fail) : renvoi devant la porte 15 s plus tard ; vide : detruit au bout de 10 min. L'arrivee de chaque modele est GENEREE par tools/world_gen dans world/<world>/instance_entries.json (cle entry facultative ici). Evenements : kill:<archetype> (mort d'un mob de l'exemplaire). Conditions d'echec : timer (seconds), rival_success (template : contre-quete), boss_event (event : action interdite reussie par le boss, signalee par le shard).",
+  "_comment": "Modeles de cartes instanciees (lore v1.0.146, decisions du 02/12/2026) — lu par le shard seul (src/shardd/world/InstanceDirectory.h). Un exemplaire par groupe (joueur seul : le sien), demarre au premier joueur ; succes (success_event) ou echec (fail) : renvoi devant la porte 15 s plus tard ; vide : detruit au bout de 10 min. L'arrivee de chaque modele est GENEREE par tools/world_gen dans world/<world>/instance_entries.json (cle entry facultative ici). Evenements : kill:<archetype> (mort d'un mob de l'exemplaire). Conditions d'echec : timer (seconds), rival_success (template : contre-quete), boss_event (event : action interdite reussie par le boss, signalee par le shard). Objectifs comptes (boite a outils, 06/12/2026, facultatifs) : objectives [{ event, count, label }] (8 au plus), affiches aux joueurs de l'exemplaire ; objectives_required (defaut false : le succes reste fixe par success_event ; true : tous les objectifs sont exiges, plus success_event s'il existe) ; exploit { code, title } : exploit debloque aux joueurs presents quand l'exemplaire reussit avec tous ses objectifs atteints (le code doit exister dans la table exploits).",
   "schema_version": 1,
   "templates": [
     {
@@ -8,6 +8,10 @@
       "world": "interieurs",
       "capacity": 10,
       "success_event": "kill:170",
+      "objectives": [
+        { "event": "kill:171", "count": 4, "label": "Échos de cristal" },
+        { "event": "kill:170", "count": 1, "label": "Gardien des Échos" }
+      ],
       "fail": [
         { "type": "timer", "seconds": 1800 },
         { "type": "boss_event", "event": "gardien_echos:chant_acheve" }

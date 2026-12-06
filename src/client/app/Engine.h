@@ -416,6 +416,13 @@ namespace engine
 		void RenderCraftingWindowImGui(float& dw, const engine::client::UIModel& uiModel);
 		/// Jauges du joueur (PV et ressource), bas-centre de l'écran. Main thread, frame ImGui ouverte.
 		void RenderPlayerGaugesImGui(float& dw, float& dh, ImDrawList* fg, const engine::client::UIModel& uiModel);
+		/// Boîte à outils (06/12/2026) — suivi des objectifs de la carte instanciée (quête ou
+		/// raid) où se trouve le joueur : titre, une ligne « libellé  n / total » par objectif,
+		/// issue. Fenêtre ImGui sans interaction, centrée en haut de l'écran ; rien n'est
+		/// dessiné hors carte instanciée ou sans objectif.
+		/// \param dw largeur de l'affichage (pixels).
+		/// Main thread, dans une frame ImGui ouverte.
+		void RenderInstanceTrackerImGui(float dw, const engine::client::UIModel& uiModel);
 		/// Menu pause en jeu (Échap) : Reprendre, Options, Déconnecter, Quitter. Main thread, frame ImGui ouverte.
 		void RenderPauseMenuImGui(float& dw, float& dh);
 		// --- fin : Sous-étapes de RenderInGameImGuiFrame() (définies dans EngineUpdateUi.cpp) ---

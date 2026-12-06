@@ -45,6 +45,16 @@ namespace engine::server
 		std::string event;         ///< BossEvent : identifiant d'événement (ex. "gardien_echos:cri")
 	};
 
+	/// Objectif compté d'un modèle (boîte à outils, 06/12/2026) : « tuer 12 spectres ». Chaque
+	/// occurrence de \ref event dans un exemplaire en cours avance le compteur, jusqu'à
+	/// \ref count. Clé `objectives` du modèle : [{ "event", "count", "label" }].
+	struct InstanceObjective
+	{
+		std::string event;   ///< événement de jeu compté (ex. "kill:171")
+		uint32_t count = 1;  ///< occurrences demandées (1..9999)
+		std::string label;   ///< libellé affiché au joueur (ex. "Spectres des Échos")
+	};
+
 	/// Modèle d'instance (une entrée de world/instances/instance_templates.json).
 	struct InstanceTemplate
 	{
@@ -59,6 +69,16 @@ namespace engine::server
 		bool hasEntry = false;
 		std::string successEvent; ///< événement de jeu qui vaut succès (ex. "kill:gardien_echos")
 		std::vector<InstanceFailTrigger> failTriggers;
+		/// Objectifs comptés, affichés aux joueurs (au plus 8). Vide : aucun décompte.
+		std::vector<InstanceObjective> objectives;
+		/// Clé `objectives_required`. Faux (défaut) : les objectifs sont un défi facultatif,
+		/// le succès reste fixé par \ref successEvent. Vrai : le succès exige TOUS les objectifs
+		/// atteints, plus \ref successEvent s'il est renseigné (dans n'importe quel ordre).
+		bool objectivesRequired = false;
+		/// Exploit débloqué pour les joueurs présents quand l'exemplaire réussit avec tous
+		/// ses objectifs atteints (clés `exploit.code` et `exploit.title`). Vide : aucun.
+		std::string exploitCode;
+		std::string exploitTitle;
 	};
 
 	/// Issue d'un exemplaire.
@@ -81,6 +101,9 @@ namespace engine::server
 		uint64_t closeAtMs = 0;    ///< succès ou échec : renvoi et destruction à cette heure
 		std::optional<uint64_t> emptySinceMs; ///< plus aucun joueur depuis
 		std::unordered_set<uint64_t> players; ///< personnages présents (character_id)
+		/// Avancement de chaque objectif du modèle (même ordre, borné par son \c count).
+		std::vector<uint32_t> objectiveProgress;
+		bool successEventSeen = false; ///< successEvent du modèle déjà survenu (objectifs exigés)
 	};
 
 	/// Résultat d'une demande d'entrée.
@@ -117,10 +140,15 @@ namespace engine::server
 			uint32_t instanceId = 0;
 			InstanceOutcome outcome = InstanceOutcome::Running;
 			std::string reason;
+			/// Succès avec tous les objectifs du modèle atteints (au moins un objectif) :
+			/// l'exploit du modèle est à débloquer pour les joueurs présents.
+			bool objectivesComplete = false;
 		};
 		std::vector<Decided> decided;
 		std::vector<Eject> ejects;
 		std::vector<uint32_t> destroyed; ///< exemplaires détruits (zones à libérer)
+		/// Exemplaires dont un objectif vient d'avancer (décompte à renvoyer aux joueurs présents).
+		std::vector<uint32_t> progressed;
 	};
 
 	class InstanceDirectory final
@@ -175,8 +203,10 @@ namespace engine::server
 		/// Un joueur sort (porte de sortie, déconnexion, renvoi) : l'exemplaire vide commence
 		/// son compte à rebours de kEmptyLifetimeMs. Sans effet si le joueur n'y est pas.
 		void Leave(uint32_t instanceId, uint64_t characterId, uint64_t nowMs);
-		/// Événement de jeu dans un exemplaire en cours : succès s'il vaut successEvent du
-		/// modèle, échec s'il vaut l'événement d'un déclencheur BossEvent. Sinon sans effet.
+		/// Événement de jeu dans un exemplaire en cours : avance les objectifs qui le comptent
+		/// (exemplaire cité dans InstanceTickResult::progressed au prochain Tick), vaut succès
+		/// s'il est le successEvent du modèle (ou s'il complète des objectifs exigés), échec
+		/// s'il vaut l'événement d'un déclencheur BossEvent. Sinon sans effet.
 		void ReportEvent(uint32_t instanceId, std::string_view event, uint64_t nowMs);
 
 		/// Fait avancer le temps : minuteries, succès des rivaux, renvois 15 s après l'issue,
@@ -184,6 +214,8 @@ namespace engine::server
 		InstanceTickResult Tick(uint64_t nowMs);
 
 		const InstanceInfo* Find(uint32_t instanceId) const;
+		/// Vrai si le modèle a au moins un objectif et que \p inst les a tous atteints.
+		static bool ObjectivesComplete(const InstanceTemplate& tpl, const InstanceInfo& inst);
 		/// Exemplaire où se trouve \p characterId, ou 0.
 		uint32_t InstanceOfPlayer(uint64_t characterId) const;
 		size_t LiveCount() const { return m_live.size(); }
@@ -197,6 +229,7 @@ namespace engine::server
 		std::unordered_map<uint32_t, InstanceInfo> m_live;
 		std::unordered_map<uint64_t, uint32_t> m_playerInstance; ///< character_id -> exemplaire
 		std::vector<InstanceTickResult::Decided> m_pendingDecided; ///< issues fixées hors Tick
+		std::vector<uint32_t> m_pendingProgress; ///< exemplaires dont un objectif a avancé hors Tick
 		uint32_t m_nextId = 1;
 	};
 }

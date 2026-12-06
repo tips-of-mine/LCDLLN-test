@@ -314,7 +314,30 @@ namespace engine::server
 		client.movement.trustNextHeight = true;
 		UpdateClientInterest(client);
 		ApplyQuestEvent(client, QuestStepType::Enter, "instance:" + tpl.id, 1, "instance_enter");
+		SendInstanceProgress(client); // décompte des objectifs (boîte à outils)
 		return true;
+	}
+
+	void ServerApp::SendInstanceProgress(ConnectedClient& client)
+	{
+		const InstanceInfo* inst = client.instanceId != 0 ? m_instances.Find(client.instanceId) : nullptr;
+		const InstanceTemplate* tpl = inst != nullptr ? m_instances.FindTemplate(inst->templateId) : nullptr;
+		if (tpl == nullptr || tpl->objectives.empty())
+			return;
+		InstanceProgressMessage message{};
+		message.active = true;
+		message.outcome = static_cast<uint8_t>(inst->outcome);
+		message.title = tpl->name;
+		for (size_t k = 0; k < tpl->objectives.size() && k < kMaxInstanceObjectivesWire; ++k)
+		{
+			InstanceObjectiveWire o{};
+			o.label = tpl->objectives[k].label;
+			o.required = static_cast<uint16_t>(std::min<uint32_t>(tpl->objectives[k].count, 0xFFFFu));
+			const uint32_t current = k < inst->objectiveProgress.size() ? inst->objectiveProgress[k] : 0u;
+			o.current = static_cast<uint16_t>(std::min<uint32_t>(current, o.required));
+			message.objectives.push_back(std::move(o));
+		}
+		(void)SendDatagram(client.endpoint, EncodeInstanceProgress(message));
 	}
 
 	void ServerApp::ReturnFromInstance(ConnectedClient& client, const char* reason)
@@ -352,6 +375,8 @@ namespace engine::server
 		if (client.instanceId == 0)
 			return;
 		m_instances.Leave(client.instanceId, client.persistenceCharacterKey, NowMonotonicMs());
+		// Le joueur quitte l'exemplaire : le client masque le suivi des objectifs.
+		(void)SendDatagram(client.endpoint, EncodeInstanceProgress(InstanceProgressMessage{}));
 		client.instanceId = 0;
 		client.instanceTemplateZoneId = 0;
 	}
@@ -646,6 +671,16 @@ namespace engine::server
 					return &c;
 			return nullptr;
 		};
+		// Boîte à outils — un objectif a avancé : décompte renvoyé aux joueurs présents.
+		for (const uint32_t instanceId : result.progressed)
+		{
+			const InstanceInfo* inst = m_instances.Find(instanceId);
+			if (inst == nullptr)
+				continue;
+			for (const uint64_t key : inst->players)
+				if (ConnectedClient* c = clientOf(key); c != nullptr && c->instanceId == instanceId)
+					SendInstanceProgress(*c);
+		}
 		for (const InstanceTickResult::Decided& d : result.decided)
 		{
 			const InstanceInfo* inst = m_instances.Find(d.instanceId);
@@ -655,9 +690,17 @@ namespace engine::server
 			const std::string notice = d.outcome == InstanceOutcome::Succeeded
 				? "Épreuve réussie ! Retour devant la porte dans 15 secondes."
 				: "Épreuve manquée… Retour devant la porte dans 15 secondes.";
+			// Défi réussi (tous les objectifs atteints) : exploit du modèle aux joueurs présents.
+			const InstanceTemplate* tpl = m_instances.FindTemplate(inst->templateId);
+			const bool grant = d.objectivesComplete && tpl != nullptr && !tpl->exploitCode.empty();
 			for (const uint64_t key : inst->players)
 				if (ConnectedClient* c = clientOf(key); c != nullptr)
+				{
 					SendChatSystemNotice(*c, notice);
+					SendInstanceProgress(*c); // issue affichée dans le suivi
+					if (grant)
+						GrantChallengeExploit(*c, tpl->exploitCode, tpl->exploitTitle);
+				}
 			// Exemplaire terminé : plus de retour possible à la reconnexion.
 			for (auto it = m_instanceRejoin.begin(); it != m_instanceRejoin.end();)
 				it = it->second.instanceId == d.instanceId ? m_instanceRejoin.erase(it) : std::next(it);

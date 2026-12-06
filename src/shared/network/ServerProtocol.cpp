@@ -1202,6 +1202,62 @@ namespace engine::server
 		return offset == payload.size();
 	}
 
+	std::vector<std::byte> EncodeInstanceProgress(const InstanceProgressMessage& message)
+	{
+		std::vector<std::byte> packet = BeginPacket(MessageKind::InstanceProgress, 64u);
+		const size_t count = std::min(message.objectives.size(), kMaxInstanceObjectivesWire);
+		WriteU8(packet, message.active ? 1u : 0u);
+		WriteU8(packet, message.outcome);
+		WriteSizedString(packet, TruncateUtf8(message.title, 96u));
+		WriteU8(packet, static_cast<uint8_t>(count));
+		for (size_t i = 0; i < count; ++i)
+		{
+			const InstanceObjectiveWire& o = message.objectives[i];
+			WriteSizedString(packet, TruncateUtf8(o.label, 96u));
+			WriteU16(packet, o.current);
+			WriteU16(packet, o.required);
+		}
+		return packet;
+	}
+
+	bool DecodeInstanceProgress(std::span<const std::byte> packet, InstanceProgressMessage& outMessage)
+	{
+		std::span<const std::byte> payload;
+		if (!DecodeHeader(packet, MessageKind::InstanceProgress, payload) || payload.size() < 5u)
+			return false;
+		const uint8_t active = ReadU8(payload, 0);
+		const uint8_t outcome = ReadU8(payload, 1);
+		if (active > 1u || outcome > 2u)
+			return false;
+		InstanceProgressMessage message{};
+		message.active = active == 1u;
+		message.outcome = outcome;
+		size_t offset = 2u;
+		if (!ReadSizedString(payload, offset, message.title) || offset + 1u > payload.size())
+			return false;
+		const uint8_t count = ReadU8(payload, offset);
+		offset += 1u;
+		if (count > kMaxInstanceObjectivesWire)
+			return false;
+		message.objectives.reserve(count);
+		for (uint8_t i = 0; i < count; ++i)
+		{
+			InstanceObjectiveWire o{};
+			if (!ReadSizedString(payload, offset, o.label) || offset + 4u > payload.size())
+				return false;
+			o.current = ReadU16(payload, offset);
+			o.required = ReadU16(payload, offset + 2u);
+			offset += 4u;
+			if (o.current > o.required)
+				return false;
+			message.objectives.push_back(std::move(o));
+		}
+		if (offset != payload.size())
+			return false;
+		outMessage = std::move(message);
+		return true;
+	}
+
 	std::vector<std::byte> EncodeMoveCorrection(const MoveCorrectionMessage& message)
 	{
 		// ETAPE3.3 — payload fixe : clientId (4) + moveEpoch (2) + inputSequence (4)

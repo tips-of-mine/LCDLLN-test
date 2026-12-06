@@ -4503,6 +4503,8 @@ namespace engine
 			{
 				// ADM.1 — nouvelle session de jeu : le shard ne garde aucun pouvoir de MJ.
 				m_uiModelBinding.ClearGmState();
+				// Boîte à outils — le shard renvoie le décompte d'exemplaire après son Welcome.
+				m_uiModelBinding.ClearInstanceProgress();
 				continue;
 			}
 			// ETAPE5.1 — chat de proximité (Dire, Crier) relayé par le shard : affiché

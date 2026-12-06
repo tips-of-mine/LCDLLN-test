@@ -198,7 +198,42 @@ Clé additive, lue par le client seul ; absente = aucun bloqueur.
 Le client en fait une boîte de collision orientée, barrière latérale pure, dans le
 collisionneur de la cellule (`Engine::AppendCellBlockers`, `src/client/app/EngineCells.cpp`).
 
-## 6. Faire évoluer la boîte
+## 6. Décompte de donjon (objectifs d'une carte instanciée)
+
+Le décompte est déclaré dans les données, pas dans le générateur : clé `objectives` du
+modèle, dans `game/data/world/instances/instance_templates.json` (lu par le shard seul).
+
+```json
+{
+  "id": "salle_echos", "world": "interieurs", "capacity": 10,
+  "success_event": "kill:170",
+  "objectives": [
+    { "event": "kill:171", "count": 4, "label": "Échos de cristal" },
+    { "event": "kill:170", "count": 1, "label": "Gardien des Échos" }
+  ],
+  "objectives_required": false,
+  "exploit": { "code": "exploit_…", "title": "…" }
+}
+```
+
+| Clé | Sens |
+|---|---|
+| `objectives[]` | 8 objectifs au plus. `event` : événement compté (`kill:<archétype>`, mort d'une créature de l'exemplaire) ; `count` : nombre demandé (1 à 9999) ; `label` : texte montré au joueur. |
+| `objectives_required` | `false` (défaut) : les objectifs sont un défi facultatif, le succès reste fixé par `success_event`. `true` : tous les objectifs sont exigés, plus `success_event` s'il existe, dans n'importe quel ordre. |
+| `exploit` | Exploit débloqué aux joueurs présents quand l'exemplaire réussit avec tous ses objectifs atteints. Le code doit exister dans la table `exploits` (migration SQL) et dans la collection `exploits` du lore. |
+
+Fonctionnement :
+
+- le shard compte les événements par exemplaire (`InstanceDirectory::ReportEvent`) et envoie
+  le décompte aux joueurs présents à l'entrée, à chaque avancement et à l'issue
+  (message `InstanceProgress`, 110) ;
+- le client affiche un suivi en haut de l'écran (`Engine::RenderInstanceTrackerImGui`) :
+  nom de la salle, une ligne par objectif, issue ; il disparaît à la sortie ;
+- le compteur est commun au groupe : un joueur qui rejoint l'exemplaire reçoit l'état en cours.
+
+Première salle équipée : la salle des Échos (objectifs facultatifs, sans exploit).
+
+## 7. Faire évoluer la boîte
 
 **Ajouter un objet au catalogue**
 
@@ -226,10 +261,10 @@ paramètres avec unités, effet de bord), construite sur les primitives ; un cas
 `WorldGenContext.h`, écriture dans `Output.cpp` (clé additive, commentée), lecture côté
 client ou shard, test, puis §1 et §5 de ce document.
 
-## 7. Suite prévue
+## 8. Suite prévue
 
 | Lot | Contenu |
 |---|---|
-| Interactions | s'asseoir et se coucher, décompte de donjon et stèle, mécanismes (levier, plaque, herse), coffre de récompense, bloqueurs vérifiés par le shard, retrait des anciens systèmes inutilisés |
+| Interactions (suite) | s'asseoir et se coucher, stèle du décompte, mécanismes (levier, plaque, herse), coffre de récompense, bloqueurs vérifiés par le shard, retrait des anciens systèmes inutilisés |
 | Assets | cristaux génériques, puits, fontaines, mobilier de donjon, escaliers de donjon, reprise des meubles jugés insuffisants |
 | Mise en place | pose des nouveaux objets dans les lieux existants |

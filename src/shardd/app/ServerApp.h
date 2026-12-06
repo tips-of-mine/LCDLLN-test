@@ -1138,6 +1138,10 @@ namespace engine::server
 		/// Bilan de sortie d'un exemplaire (appelé par TransferToMap et la déconnexion) :
 		/// l'annuaire retire le joueur, les champs instance* sont remis à zéro.
 		void DetachFromInstance(ConnectedClient& client);
+		/// Boîte à outils (06/12/2026) — envoie à \p client le décompte des objectifs de
+		/// l'exemplaire où il se trouve (InstanceProgress 110 : libellés, avancement, issue).
+		/// Sans effet si le joueur n'est dans aucun exemplaire ou si le modèle n'a pas d'objectif.
+		void SendInstanceProgress(ConnectedClient& client);
 		/// Déconnexion dans un exemplaire : mémorise l'exemplaire et la position (retour
 		/// à la reconnexion si l'exemplaire vit encore, décision I3 a), puis DetachFromInstance.
 		void OnInstanceClientDisconnect(ConnectedClient& client);

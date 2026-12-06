@@ -753,6 +753,8 @@ namespace engine::server
 				UdpTransport::EndpointToString(endpoint),
 				helloNonce);
 			(void)SendWelcome(*existingClient);
+			// Le client oublie le décompte d'exemplaire à chaque Welcome : il lui est renvoyé.
+			SendInstanceProgress(*existingClient);
 			SendDynamicEventBootstrap(*existingClient);
 			SendQuestStateBootstrap(*existingClient);
 			(void)SendWalletUpdate(*existingClient);
@@ -1876,6 +1878,8 @@ namespace engine::server
 			ConnectedClient* existing = FindClient(endpoint);
 			if (existing != nullptr && existing->persistenceCharacterKey == characterId)
 				(void)SendWelcome(*existing);
+				// Le client oublie le décompte d'exemplaire à chaque Welcome : il lui est renvoyé.
+				SendInstanceProgress(*existing);
 			else if (existing == nullptr)
 				HandleHello(endpoint, characterId, true);
 			return;

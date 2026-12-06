@@ -68,6 +68,10 @@ namespace engine::server
 		/// Lore v1.0.114 — exploit des 666 cimetières atteint : INSERT IGNORE dans
 		/// character_exploit_unlocks. Jamais écrit dans le fichier .ini.
 		bool grantPilgrimExploit = false;
+		/// v1.0.148 — exploits de défi débloqués pendant la session (codes du catalogue
+		/// `exploits`, ex. plongeoir de Magistrya) : INSERT IGNORE dans
+		/// character_exploit_unlocks. Jamais écrits dans le fichier .ini.
+		std::vector<std::string> grantExploits;
 		/// ETAPE2.6 — instantané restauré au chargement (character_snapshots.id, 0 =
 		/// aucun). La sauvegarde suivante marque la demande de restauration appliquée,
 		/// dans sa transaction. Jamais écrit dans le fichier .ini.

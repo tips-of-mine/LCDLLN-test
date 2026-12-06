@@ -4448,6 +4448,125 @@ namespace
 	/// centré et île hors de l'eau, ponton jusqu'à la rive, routes arrêtées sur la rive, geôles
 	/// (prison), palais du Magister posé à plat au sommet, graphe des PNJ en 3D et routines à
 	/// altitude réelle.
+	/// v1.0.148 — Magistrya, décisions du propriétaire du 06/12/2026 (LORE_BD §16.74), sur la
+	/// cellule déjà générée par TestVilleTourMagistryaV1143 (bâti, palais, population) : lac de
+	/// 320 m (Q1 b) ; garde-corps du ponton solides et continus (Q4 a, franchissables en sautant :
+	/// character_controller_stepup_tests) ; aucun commerce sur l'île ni au socle, une échoppe par
+	/// service sur un palier de la tour en trois bandes (Q9 a), auberge au milieu de la tour
+	/// (Q2), marchands et aubergiste à l'altitude réelle de leur palier, écurie sur la rive
+	/// (Q3 a) ; plongeoir au sommet derrière le laboratoire (Q5 a) et défi de saut pour l'exploit
+	/// secret (Q6 a, Q7 b) ; dégâts de chute : fall_tracker_tests (Q8 b).
+	void TestMagistryaLacCommercesPlongeoirV1148(const tools::world_gen::World& w, const tools::world_gen::TowerShape& t,
+		double socleY, const tools::world_gen::Lake& lake)
+	{
+		using namespace tools::world_gen;
+		const Vec2 o = t.center;
+		const double R = t.SocleR(), summitY = socleY + t.heightM;
+		auto rOf = [&](Vec2 p) { return std::hypot(p.x - o.x, p.z - o.z); };
+		auto yOf = [&](const ScatterDef& sc) { return w.HeightAt(sc.position) + sc.yOffset; };
+		Check(std::fabs(t.lakeRadiusM - 320.0) < 1e-9 && std::fabs(lake.radiusM - 320.0) < 1e-9,
+			"magistrya v1.0.148 : lac de 320 m de rayon (Q1 b)");
+		// Garde-corps du ponton : solides (pièce du catalogue), des deux côtés, tous les 2 m.
+		int fences = 0, solidFences = 0;
+		for (const ScatterDef& sc : w.scatter)
+		{
+			if (sc.mesh != "meshes/props/Prop_WoodenFence_Single.gltf" || rOf(sc.position) < R - 2.0 || rOf(sc.position) > lake.radiusM * 1.3) continue;
+			++fences;
+			solidFences += (sc.flags & 3u) == 3u ? 1 : 0;
+		}
+		const int deck = [&] { int n = 0; for (const ScatterDef& sc : w.scatter) n += sc.mesh == "meshes/props/Boardwalk_Deck_1.gltf" ? 1 : 0; return n; }();
+		Check(fences >= 2 * (deck / 3) - 2 && solidFences == fences && fences > 100,
+			"magistrya v1.0.148 : garde-corps du ponton solides et continus des deux cotes (Q4 a)");
+		// Aucun étal ni bâtiment de commerce sur l'île (socle) ni autour sur la rive.
+		int stalls = 0;
+		for (const ScatterDef& sc : w.scatter)
+			if ((sc.mesh.find("/Stall_Empty.gltf") != std::string::npos || sc.mesh.find("/Awning_Striped_1.gltf") != std::string::npos)
+				&& rOf(sc.position) < lake.radiusM + 400.0) ++stalls;
+		Check(stalls == 0, "magistrya v1.0.148 : aucun etal sur l'ile ni autour (commerces dans la tour)");
+		// Enseignes : une par service (hors prison, cimetière) ; écurie sur la rive ; les autres
+		// sur un palier de la tour, dans leur bande de hauteur ; auberge au milieu de la tour.
+		struct Expect { const char* svc; double lo, hi; };
+		const Expect expected[] = {
+			{ "marche", 24.0, 150.0 }, { "potions", 24.0, 150.0 },
+			{ "armes", 150.0, 350.0 }, { "armures", 150.0, 350.0 }, { "forgeron", 150.0, 350.0 }, { "infirmerie", 150.0, 350.0 },
+			{ "auberge", 250.0, 350.0 },
+			{ "banque", 350.0, 600.0 }, { "guilde", 350.0, 600.0 }, { "temple", 350.0, 600.0 }, { "ecole_magie", 350.0, 600.0 } };
+		bool signsOk = true;
+		for (const Expect& e : expected)
+		{
+			int n = 0;
+			for (const ScatterDef& sc : w.scatter)
+			{
+				if (sc.mesh != std::string("meshes/props/Sign_Service_") + e.svc + ".gltf") continue;
+				++n;
+				const double h = yOf(sc) - socleY;
+				signsOk = signsOk && h >= e.lo - 1e-6 && h < e.hi && rOf(sc.position) < t.baseRadiusM;
+			}
+			if (n != 1) { std::printf("  enseigne %s : %d\n", e.svc, n); signsOk = false; }
+		}
+		Check(signsOk, "magistrya v1.0.148 : une echoppe par service sur un palier, dans sa bande (bas, milieu, haut), auberge au milieu");
+		int stable = 0;
+		for (const ScatterDef& sc : w.scatter)
+			if (sc.mesh == "meshes/props/Sign_Service_ecurie.gltf" && rOf(sc.position) > lake.radiusM && !w.IsWater(sc.position)) ++stable;
+		Check(stable == 1, "magistrya v1.0.148 : ecurie sur la rive (Q3 a)");
+		// Marchands et aubergiste à l'altitude réelle de leur palier (poste à un point).
+		int floorMerchants = 0;
+		bool innOk = false, postsOk = true;
+		for (const SpawnerDef& sp : w.spawners)
+		{
+			const bool merchant = sp.id.find("amb_sauken_glude_of_magistrya_marchand_") == 0;
+			const bool inn = sp.id == "amb_sauken_glude_of_magistrya_aubergiste";
+			if (!merchant && !inn) continue;
+			if (sp.realHeight)
+			{
+				postsOk = postsOk && sp.routineKind == "post" && sp.path.size() == 1 && sp.pathY.size() == 1
+					&& std::fabs(sp.pathY[0] - sp.y) < 1e-9 && sp.y > socleY + 20.0 && sp.agendaProfession.empty();
+				floorMerchants += merchant ? 1 : 0;
+			}
+			if (inn) innOk = sp.realHeight && sp.y - socleY > 250.0 && sp.y - socleY < 350.0;
+		}
+		Check(floorMerchants == 10 && postsOk, "magistrya v1.0.148 : marchands des echoppes a l'altitude reelle de leur palier");
+		Check(innOk, "magistrya v1.0.148 : aubergiste au milieu de la tour");
+		bool respawnOk = false;
+		for (const RespawnDef& r : w.respawns)
+			if (r.type == "inn" && rOf(r.position) < t.baseRadiusM) respawnOk = r.y - socleY > 250.0 && r.y - socleY < 351.0;
+		Check(respawnOk, "magistrya v1.0.148 : reapparition a l'auberge sur son palier");
+		// Plongeoir : dalles hors du parapet du palais, à l'opposé du portail, au niveau du sommet.
+		const Vec2 bd{ std::cos(TowerBoardRad(t.entryRad)), std::sin(TowerBoardRad(t.entryRad)) };
+		int boardTiles = 0;
+		for (const ScatterDef& sc : w.scatter)
+		{
+			if (sc.mesh != "meshes/props/Bridge_Stone_Deck_1.gltf") continue;
+			const Vec2 d = sc.position - o;
+			const double along = d.x * bd.x + d.z * bd.z, side = std::fabs(d.x * -bd.z + d.z * bd.x);
+			if (along > t.topRadiusM + 1.0 && side < 1.0 && std::fabs(yOf(sc) - summitY) < 0.1) ++boardTiles;
+		}
+		Check(boardTiles >= 3, "magistrya v1.0.148 : plongeoir de pierre en saillie au sommet, derriere le laboratoire (Q5 a)");
+		// Défi de saut : bout du plongeoir, sommet, lac et exploit.
+		Check(w.jumpChallenges.size() == 1, "magistrya v1.0.148 : un defi de saut dans la cellule");
+		if (w.jumpChallenges.size() == 1)
+		{
+			const World::JumpChallenge& jc = w.jumpChallenges.front();
+			Check(jc.exploitCode == std::string("exploit_six_cents_metres_de_foi") && std::fabs(jc.summitY - summitY) < 1e-6
+					&& std::fabs(jc.waterY - lake.waterY) < 1e-6 && std::fabs(jc.socleRadiusM - R) < 1e-6 && std::fabs(jc.lakeRadiusM - lake.radiusM) < 1e-6
+					&& std::fabs(rOf(jc.boardTip) - (t.topRadiusM - 0.5 + kTowerBoardLengthM)) < 1e-6,
+				"magistrya v1.0.148 : defi du plongeoir (exploit, sommet, lac, socle, bout de la planche)");
+			// Trajectoire d'un joueur qui s'élance en courant (13 m/s, gravité 20 m/s², vitesse
+			// limite 55 m/s) : elle passe devant les façades de l'aiguille et finit dans le lac.
+			bool clear = true;
+			double r = 0.0, fallen = 0.0, vy = 0.0;
+			for (double tt = 0.0; fallen < t.heightM + 1.6; tt += 0.01)
+			{
+				vy = std::min(55.0, vy + 20.0 * 0.01);
+				fallen += vy * 0.01;
+				r = rOf(jc.boardTip) + 13.0 * tt;
+				const double h = t.heightM - fallen;
+				if (h > 0.0 && r < t.EnvelopeR(h) + 1.0) clear = false;
+			}
+			Check(clear && r > R + 10.0 && r < lake.radiusM - 20.0, "magistrya v1.0.148 : un saut en courant du plongeoir finit dans le lac");
+		}
+	}
+
 	void TestVilleTourMagistryaV1143()
 	{
 		using namespace tools::world_gen;
@@ -4604,9 +4723,11 @@ namespace
 		int houses = 0, inns = 0;
 		for (const BuildingPlacementDef& b : w->buildings)
 			if (b.cityId == c->id) { ++houses; inns += b.isInn ? 1 : 0; }
-		Check(inns == 1, "ville-tour v1.0.143 : auberge au socle");
-		Check(count("Boardwalk_Deck_1") >= 600 && count("Gallows_1") == 2 && count("Signpost_1") >= 1,
-			"ville-tour v1.0.143 : long ponton de bois, gibets et poteau indicateur");
+		// v1.0.148 : plus d'auberge au socle (auberge sur un palier, au milieu de la tour) ; lac de
+		// 320 m : ponton d'environ 170 m (trois dalles de front tous les 2 m).
+		Check(inns == 0 && houses == 0, "ville-tour v1.0.148 : aucun batiment au socle (auberge dans la tour)");
+		Check(count("Boardwalk_Deck_1") >= 200 && count("Boardwalk_Deck_1") <= 400 && count("Gallows_1") == 2 && count("Signpost_1") >= 1,
+			"ville-tour v1.0.148 : ponton de bois d'environ 170 m, gibets et poteau indicateur");
 		Check(count("Dungeon_Vault_1") == 5 && count("Dungeon_Grate_1") == 15 && count("Dungeon_Pillar_1") == 8 && count("Sign_Service_prison") == 1,
 			"ville-tour v1.0.143 : geoles voutees au socle (prison)");
 		Check(count("Column_Twisted_Giant_1") == 8 && count("Throne_Wood_1") == 1 && count("Table_Stone_1") == 1 && count("Portal_Gothic_1") == 1,
@@ -4668,6 +4789,7 @@ namespace
 			for (double y : s.pathY) if (y > socleY + 50.0) { ++high; break; }
 		}
 		Check(real >= 5 && pathsOk && high >= 1, "ville-tour v1.0.143 : habitants a altitude reelle (chemins 3D, sans agenda)");
+		TestMagistryaLacCommercesPlongeoirV1148(*w, t, socleY, *lake);
 		std::ifstream cat(std::string(LCDLLN_CONTENT_DIR) + "/collision/building_pieces.json");
 		const std::string txt((std::istreambuf_iterator<char>(cat)), std::istreambuf_iterator<char>());
 		Check(txt.find("\"column_twisted_giant_1\"") != std::string::npos && txt.find("\"stair_interior_rails\"") != std::string::npos
@@ -5165,6 +5287,29 @@ namespace
 		// dehors.
 		// + grand escalier intérieur (8 rangs de 4 pièces) et porte du couloir.
 		Check(stairs == 8 * 30 + 32 && doors == 9, "oracle v1.0.146 : 8 escaliers de 6 m, 8 grandes portes, grand escalier et porte du couloir");
+		// 06/12/2026 — aucune grande porte enterrée : le relief (≈ 4,9 m par point) lissait le fond
+		// des entailles sur ≈ 7 m et couvrait jusqu'à 26 m de roche les portes hors de l'axe des
+		// mailles. Sol sous toute l'empreinte de chaque porte au plus 0,5 m au-dessus de sa base ;
+		// parois sculptées : 8 fonds d'entaille + 2 flancs et le fond du couloir.
+		{
+			int buried = 0, doorsSeen = 0, backWalls = 0;
+			for (const ScatterDef& s : w->scatter)
+			{
+				const double d = dist(s.position);
+				if (s.mesh.find("Oracle_Hall_Wall") != std::string::npos && d > 104.0 && d < 240.0) ++backWalls;
+				if (s.mesh.find("Oracle_Door_Grand") == std::string::npos || d > 240.0) continue;
+				++doorsSeen;
+				const double base = w->HeightAt(s.position) + s.yOffset;
+				const Vec2 n{ (s.position.x - o.x) / d, (s.position.z - o.z) / d }, t{ -n.z, n.x };
+				double worst = -1e9;
+				for (double u = -5.0 * s.scale; u <= 5.0 * s.scale + 1e-9; u += 0.5)
+					for (double v = -0.8; v <= 0.8 + 1e-9; v += 0.4)
+						worst = std::max(worst, w->HeightAt(Vec2{ s.position.x + t.x * u + n.x * v, s.position.z + t.z * u + n.z * v }) - base);
+				if (worst > 0.5) ++buried;
+			}
+			Check(doorsSeen == 9 && buried == 0, "oracle 06/12/2026 : aucune grande porte enterree dans le relief (8 portes du rocher, porte du couloir)");
+			Check(backWalls == 11, "oracle 06/12/2026 : parois sculptees au fond des 8 entailles, aux flancs et au fond du couloir");
+		}
 		Check(stairsNoCollision == 0, "oracle 06/12/2026 : marches des escaliers solides (on ne s'y enfonce plus)");
 		Check(stones >= 18 && stones <= 22 && giantStones == stones && blueStones >= 9,
 			"oracle v1.0.146 : une vingtaine de menhirs geants (40 m) meles aux tentes");
@@ -5246,7 +5391,9 @@ namespace
 		for (const ScatterDef& s : w->scatter)
 		{
 			const double d = dist(s.position);
-			walls += s.mesh.find("Oracle_Hall_Wall") != std::string::npos ? 1 : 0;
+			// Parois de la salle seules (rayon ≈ 96 m) : les parois du fond des entailles et du couloir
+			// (06/12/2026) sont comptées à part.
+			walls += (s.mesh.find("Oracle_Hall_Wall") != std::string::npos && d < 100.0) ? 1 : 0;
 			vaults += s.mesh.find("Oracle_Vault") != std::string::npos ? 1 : 0;
 			dais += (s.mesh.find("Oracle_Hall_Dais") != std::string::npos && d < 1.0) ? 1 : 0;
 			pillar += (s.mesh.find("Oracle_Light_Pillar") != std::string::npos && d < 1.0) ? 1 : 0;

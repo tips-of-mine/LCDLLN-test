@@ -280,6 +280,7 @@ namespace engine::server
 		state.graveyardVisits = client.discovery.SessionGraveyardVisits();
 		state.secretDiscoveries = client.discovery.SessionSecretDiscoveries();
 		state.grantPilgrimExploit = client.discovery.ExploitGrantPending();
+		state.grantExploits = client.sessionExploitGrants; // v1.0.148 — exploits de défi
 		state.restoreSnapshotId = client.restoreSnapshotId; // ETAPE2.6
 		return state;
 	}

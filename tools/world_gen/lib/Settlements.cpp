@@ -1133,8 +1133,10 @@ namespace tools::world_gen
 	// d'ardoise à chaque retrait, tourelles d'angle) jusqu'au palais du sommet ; entre deux
 	// colonnes de bâtiments, une CAGE D'ESCALIER praticable (volées en zigzag, paliers,
 	// parapets, portes décoratives, torches) monte du socle au palais (TowerShape,
-	// Terrain.cpp). Socle au ras de l'eau : place, auberge, étals, geôles voûtées (p.22) ;
-	// long ponton de bois vers la rive (gibets et poteau indicateur, p.19). Le graphe des PNJ
+	// Terrain.cpp). Socle au ras de l'eau : place, geôles voûtées (p.22) ; long ponton de bois
+	// vers la rive (gibets et poteau indicateur, p.19). v1.0.148 (LORE_BD §16.74) : commerces
+	// dans les étages (échoppes des paliers, auberge au milieu de la tour), écurie sur la rive,
+	// garde-corps du ponton solides, plongeoir au sommet (Landmarks.cpp). Le graphe des PNJ
 	// est en 3D (altitude de chaque nœud : paliers, volées, plateforme). Le palais du
 	// Magister est bâti par BuildLandmarks (POI de genre « palais »).
 	// ---------------------------------------------------------------------------------
@@ -1435,6 +1437,18 @@ namespace tools::world_gen
 		//     paliers de dalles, parapets côté vide, portes décoratives et torches sur les
 		//     paliers côté lac, plafond des cages arrêtées sous la coupure ; graphe 3D.
 		const double ss = TowerStairScale(t);
+		// v1.0.148 — paliers côté lac où une porte de logis est posée : emplacements possibles
+		// des échoppes (commerces répartis dans les étages, section 7).
+		struct TowerShopSlot
+		{
+			int shaft = 0;        ///< cage
+			int level = 0;        ///< niveau de palier
+			double a = 0.0;       ///< angle de l'axe de la cage (rad)
+			double rMid = 0.0;    ///< milieu radial du palier (m)
+			int side = 1;         ///< flanc de la porte (+1 / -1, repère tangent)
+			double y = 0.0;       ///< altitude absolue du palier (m)
+		};
+		std::vector<TowerShopSlot> shopSlots;
 		std::vector<int> shaftFoot(static_cast<size_t>(t.shaftsLow), -1);   // nœud du pied de chaque cage
 		std::vector<int> shaftTopNode(static_cast<size_t>(t.shaftsLow), -1); // nœud du dernier palier (cages du sommet)
 		int flights = 0, landingTiles = 0, lights = 0;
@@ -1529,6 +1543,7 @@ namespace tools::world_gen
 					{
 						TowerProp(w, "Door_1_Round", at(rMid - 0.53, sg * (halfG - 0.07)), YawAlong(out), 1.0, 0, 1, y);
 						++doors;
+						shopSlots.push_back({ j, L0.level, a, rMid, sg, y });
 					}
 					L.homeDoors.push_back(at(rMid, sg * (halfG - 0.7)));
 					L.homeDoorY.push_back(y);
@@ -1638,6 +1653,10 @@ namespace tools::world_gen
 		//     d'entrée (face à la cage 0) ; tablier de 6 m au niveau du socle (pieux jusqu'à
 		//     l'eau), garde-corps, poteaux à torche ; levée de terre sur la rive ; gibets et
 		//     poteau indicateur à la tête du ponton ; chemin pavé jusqu'à l'ancre des routes.
+		//     v1.0.148 (décision du propriétaire du 06/12/2026) : garde-corps SOLIDES et continus
+		//     (un panneau de 2,06 m tous les 2 m, boîte de collision de 0,82 m du catalogue de
+		//     pièces) : on ne tombe plus à l'eau en marchant, mais un saut les franchit (montée de
+		//     marche admise en l'air : 0,6 m de saut + 0,3 m de marche > 0,82 m).
 		double shoreR = (lake ? LakeRadiusAt(*lake, t.entryRad) : t.lakeRadiusM) + 2.0;
 		while (shoreR < t.lakeRadiusM * 1.3 && w.HeightAt(o + entry * shoreR) < waterY + 0.25) shoreR += 2.0;
 		const double deckEnd = shoreR + 6.0;
@@ -1660,7 +1679,7 @@ namespace tools::world_gen
 				++deckTiles;
 			}
 			for (int sd = -1; sd <= 1; sd += 2)
-				TowerProp(w, "Prop_WoodenFence_Single", o + entry * r + entrySide * (sd * 3.1), YawAlong(entry), 1.0, 0, 1, socleY);
+				TowerProp(w, "Prop_WoodenFence_Single", o + entry * r + entrySide * (sd * 3.1), YawAlong(entry), 1.0, kPieceFlags, 1, socleY);
 			w.Occupy(o + entry * r, 3.6);
 		}
 		for (double r = R + 30.0; r < shoreR - 10.0; r += 40.0)
@@ -1704,8 +1723,39 @@ namespace tools::world_gen
 		}
 
 
+		// v1.0.148 — écurie sur la rive (décision du propriétaire du 06/12/2026 : les chevaux ne
+		//     montent pas dans l'aiguille) : enseigne, abreuvoir et meules de foin à côté de la
+		//     tête du ponton, du côté opposé au poteau indicateur ; palefrenier devant.
+		if (std::find(c.services.begin(), c.services.end(), "ecurie") != c.services.end())
+		{
+			const Vec2 head = o + entry * (deckEnd + 8.0);
+			Vec2 st = head + entry * 18.0 - entrySide * 14.0;
+			bool found = false;
+			for (int attempt = 0; attempt < 12 && !found; ++attempt)
+			{
+				const Vec2 q = head + entry * (18.0 + 4.0 * attempt) - entrySide * (14.0 + 2.0 * (attempt % 3));
+				if (!w.IsWater(q) && !w.IsOccupied(q, 4.5) && TowerRoadGap(w, q) > 3.0 && w.SlopeDegAt(q) < 20.0) { st = q; found = true; }
+			}
+			if (found)
+			{
+				const Vec2 d{ head.x - st.x, head.z - st.z };
+				const Vec2 toPath = d * (1.0 / std::max(1e-6, std::hypot(d.x, d.z)));
+				const Vec2 side{ -toPath.z, toPath.x };
+				AddProp(w, "Sign_Service_ecurie", st + toPath * 2.2, YawAlong(toPath), 1.0, kSolid, 1, 0.5);
+				AddProp(w, "Trough_Stone_1", st + side * 2.0, YawAlong(toPath), 1.0, kSolid, 1, 0.8);
+				AddProp(w, "Haystack_1", st - side * 2.6 - toPath * 1.0, rng.Range(0.0, 360.0), 1.0, kSolid, 1, 1.4);
+				AddProp(w, "Haystack_1", st - side * 1.2 - toPath * 3.2, rng.Range(0.0, 360.0), 0.8, kSolid, 1, 1.1);
+				w.Occupy(st, 4.5);
+				L.stallFronts.push_back(st + toPath * 1.2);
+				L.stallFrontY.push_back(std::numeric_limits<double>::quiet_NaN());
+				L.stallFacePoints.push_back(head);
+			}
+			else w.Warn("ville-tour " + c.id + " : pas de place sur la rive pour l'ecurie");
+		}
+
 		// --- 7. Socle : anneau de rue au pied des bâtiments (un nœud devant chaque cage, relié
-		//     au pied de la cage) ; auberge, étals du marché ; geôles.
+		//     au pied de la cage) ; geôles. v1.0.148 : ni auberge ni étal au socle, les
+		//     commerces sont dans les étages (échoppes des paliers, ci-dessous).
 		const double stepA = twoPi / t.shaftsLow;
 		const double ringR = socleIn - 1.0; // entre les façades du rez (≤ enveloppe du 1er niveau) et les geôles
 		std::vector<int> ring;
@@ -1718,39 +1768,100 @@ namespace tools::world_gen
 		}
 		if (ring.size() > 2) Link(L, ring.back(), ring.front());
 		Link(L, TowerNearestOf(L, L.plazaRing, o + entry * ringR), ring.front());
-		// Auberge (lore : « au pied », fréquentée par les nains) : sur le socle, porte vers le lac.
+		// v1.0.148 — COMMERCES DANS LES ÉTAGES (décision du propriétaire du 06/12/2026 : « tous
+		//     les commerces sont sur Magistrya, à différents étages », rien autour sur l'île).
+		//     Chaque service du lore (hors prison, cimetière et écurie) reçoit une ÉCHOPPE sur un
+		//     palier côté lac dont le flanc porte une porte de logis : enseigne à pictogramme,
+		//     marchandise devant la porte, torche et lumière (visibles du ponton), marchand en
+		//     poste à l'altitude réelle du palier. Trois bandes de hauteur (Q9 a) : bas (marché,
+		//     herboriste), milieu (armes, armures, forge, infirmerie ; auberge au milieu de la
+		//     tour, Q2), haut sous le palais (banque, guilde, temple, école de magie,
+		//     bibliothèque). Une cage par échoppe autant que possible (on explore la tour).
 		{
-			L.innDoor = plaza;
-			const TemplateRef inn = InnFor(c);
-			for (int attempt = 0; attempt < 16; ++attempt)
+			struct Band { double lo, hi; std::vector<std::string> svcs; };
+			Band bands[3] = { { 24.0, 150.0, {} }, { 150.0, 350.0, {} }, { 350.0, H - 2.0 * Ht, {} } };
+			auto bandOf = [](const std::string& svc) {
+				if (svc == "marche" || svc == "potions") return 0;
+				if (svc == "banque" || svc == "guilde" || svc == "temple" || svc == "ecole_magie" || svc == "bibliotheque") return 2;
+				return 1;
+			};
+			for (const std::string& svc : c.services)
 			{
-				const double a = t.entryRad + stepA * (1.5 + 0.25 * attempt);
-				const Vec2 out = outOf(a);
-				const Vec2 ctr = o + out * (socleIn + inn.halfD + 1.0);
-				if (socleIn + 2.0 * inn.halfD + 2.0 > R) break;
-				const int b = TryPlaceBuilding(w, c, inn, ctr, out, "Auberge");
-				if (b >= 0)
+				if (svc == "prison" || svc == "cimetiere" || svc == "ecurie" || svc == "port" || svc == "arene") continue;
+				Band& b = bands[bandOf(svc)];
+				if (std::find(b.svcs.begin(), b.svcs.end(), svc) == b.svcs.end()) b.svcs.push_back(svc);
+			}
+			auto goodsFor = [](const std::string& svc) -> const char* {
+				if (svc == "marche") return "Crate_Wooden";
+				if (svc == "potions") return "Shelf_Small_Bottles";
+				if (svc == "armes") return "WeaponStand";
+				if (svc == "armures") return "ArmorStand_1";
+				if (svc == "forgeron") return "Anvil";
+				if (svc == "infirmerie") return "Chest_Wood";
+				if (svc == "banque") return "Chest_Wood";
+				if (svc == "guilde") return "Book_Stack_1";
+				if (svc == "temple") return "CandleStick_Stand";
+				if (svc == "ecole_magie") return "BookStand";
+				if (svc == "bibliotheque") return "BookGroup_Medium_1";
+				return "Barrel"; // auberge et autres
+			};
+			std::vector<bool> slotUsed(shopSlots.size(), false);
+			std::vector<int> shaftUses(static_cast<size_t>(t.shaftsLow), 0);
+			int shops = 0;
+			for (const Band& b : bands)
+			{
+				// Hauteurs visées : l'auberge au milieu de la tour, les autres réparties dans la bande.
+				std::vector<std::string> others;
+				for (const std::string& svc : b.svcs) if (svc != "auberge") others.push_back(svc);
+				for (const std::string& svc : b.svcs)
 				{
-					w.buildings[static_cast<size_t>(b)].isInn = true;
-					L.innDoor = w.buildings[static_cast<size_t>(b)].doorPoint;
-					L.buildingIndices.push_back(b);
-					break;
+					double target = 0.5 * H;
+					if (svc != "auberge")
+					{
+						const size_t k = static_cast<size_t>(std::find(others.begin(), others.end(), svc) - others.begin());
+						target = b.lo + (b.hi - b.lo) * (static_cast<double>(k) + 0.5) / static_cast<double>(others.size());
+					}
+					int best = -1;
+					double bestCost = 1e18;
+					for (size_t k = 0; k < shopSlots.size(); ++k)
+					{
+						const TowerShopSlot& q = shopSlots[k];
+						const double h = q.y - socleY;
+						if (slotUsed[k] || h < b.lo - 1e-6 || h >= b.hi) continue;
+						const double cost = std::fabs(h - target) + 60.0 * shaftUses[static_cast<size_t>(q.shaft)];
+						if (cost < bestCost) { bestCost = cost; best = static_cast<int>(k); }
+					}
+					if (best < 0) { w.Warn("ville-tour " + c.id + " : aucun palier libre pour le service " + svc); continue; }
+					slotUsed[static_cast<size_t>(best)] = true;
+					const TowerShopSlot& q = shopSlots[static_cast<size_t>(best)];
+					++shaftUses[static_cast<size_t>(q.shaft)];
+					const Vec2 out = outOf(q.a), tan = tanOf(q.a);
+					auto at = [&](double r, double v) { return o + out * r + tan * v; };
+					const double sg = static_cast<double>(q.side);
+					const Vec2 inward = tan * -sg; // du flanc de la porte vers le milieu de la cage
+					// Enseigne : potence fixée au flanc, au bord du palier côté lac (non bloquante).
+					TowerProp(w, "Sign_Service_" + svc, at(q.rMid + 0.55, sg * (halfG - 0.6)), YawAlong(inward), 1.0, 0, 1, q.y);
+					TowerProp(w, goodsFor(svc), at(q.rMid + 0.05, sg * (halfG - 0.4)), YawFacing(inward), 1.0, 0, 2, q.y);
+					const Vec2 tp = at(q.rMid - 0.05, sg * (halfG - 0.05));
+					TowerProp(w, "Torch_Metal", tp, YawFacing(inward), 1.0, 0, 1, q.y + 2.0);
+					TowerLight(w, c.id + "_echoppe_" + svc, tp, q.y + 2.4, 9.0, 1.5);
+					const Vec2 front = at(q.rMid, sg * (halfG - 0.9));
+					if (svc == "auberge")
+					{
+						L.innDoor = front;
+						L.innDoorY = q.y;
+					}
+					else
+					{
+						L.stallFronts.push_back(front);
+						L.stallFrontY.push_back(q.y);
+						L.stallFacePoints.push_back(at(q.rMid, 0.0));
+					}
+					++shops;
 				}
 			}
-		}
-		// Étals du marché près de la place (herbes et réactifs des marais, lore v1.0.58).
-		{
-			static const char* kGoods[] = { "Shelf_Small_Bottles", "Basket_1", "Crate_Wooden", "Barrel" };
-			for (int k = 0; k < 4; ++k)
-			{
-				const double a = t.entryRad - stepA * (0.5 + 0.3 * k);
-				const Vec2 out = outOf(a), p = o + out * (R - 6.0);
-				if (w.IsOccupied(p, 1.4)) continue;
-				AddProp(w, k % 2 ? "Awning_Striped_1" : "Stall_Empty", p, YawFacing(out), 1.0, kSolid, 0, 1.0);
-				AddProp(w, kGoods[k], p - out * 1.4 + Vec2{ -out.z, out.x } * 0.8, rng.Range(0.0, 360.0), 1.0, 0, 2);
-				w.OccupyRect(p, 1.6, 1.0, YawFacing(out));
-				L.stallFronts.push_back(p - out * 1.6);
-			}
+			if (std::isnan(L.innDoorY)) L.innDoor = plaza; // auberge absente du lore : place du socle
+			(void)shops;
 		}
 
 		// --- 8. Geôles (BD p.22 : voûtes, gros piliers, banquettes, anneaux, soupiraux et rais de
@@ -1831,7 +1942,7 @@ namespace tools::world_gen
 		// --- 10. Graphe des PNJ (suite) : au sommet, du dernier palier de chaque cage (voie
 		//     droite) à la voie gauche, dallée, puis à 22 m de l'axe ; ces nœuds forment un arc
 		//     autour du palais (interrompu derrière, au laboratoire) ; parvis devant le portail
-		//     (cage 0) ; place → ponton → rive ; place → geôles et auberge (sol du socle).
+		//     (cage 0) ; place → ponton → rive ; place → geôles (sol du socle).
 		{
 			const double summitNodeR = 0.6 * t.topRadiusM + 4.0;
 			std::vector<std::pair<double, int>> crown; // (angle, nœud)
@@ -1866,15 +1977,35 @@ namespace tools::world_gen
 			}
 			const int pd = TowerNode(L, prisonDoor, socleY);
 			Link(L, TowerNearestOf(L, ring, prisonDoor), pd);
-			const int id = TowerNode(L, L.innDoor, w.HeightAt(L.innDoor));
-			Link(L, TowerNearestOf(L, ring, L.innDoor), id);
+			// Auberge au socle seulement si le lore n'en a pas (repli sur la place) ; v1.0.148 :
+			// l'auberge d'un palier est déjà au graphe (porte de logis du palier).
+			if (std::isnan(L.innDoorY))
+			{
+				const int id = TowerNode(L, L.innDoor, w.HeightAt(L.innDoor));
+				Link(L, TowerNearestOf(L, ring, L.innDoor), id);
+			}
 		}
 
-		// --- 11. Enseignes de service (la prison a la sienne, à la porte des geôles).
+		// --- 11. Enseignes de service : posées avec les échoppes des étages, l'écurie de la rive
+		//     et la porte des geôles (v1.0.148 : aucun bâtiment du socle ne porte d'enseigne).
+		(void)firstBuilding;
+		// --- 12. Défi du plongeoir (v1.0.148, décision du propriétaire du 06/12/2026) : le
+		//     plongeoir est bâti avec le palais (Landmarks.cpp) ; on note ici ce que le shard
+		//     doit savoir pour l'exploit (bout de la planche, sommet, lac, socle).
 		{
-			CityDef signs = c;
-			signs.services.erase(std::remove(signs.services.begin(), signs.services.end(), "prison"), signs.services.end());
-			PlaceServiceSigns(w, signs, firstBuilding);
+			World::JumpChallenge jc;
+			jc.id = "saut_" + c.id;
+			jc.cityId = c.id;
+			jc.exploitCode = kTowerJumpExploitCode;
+			jc.exploitTitle = kTowerJumpExploitTitle;
+			jc.center = o;
+			jc.summitY = summitY;
+			jc.waterY = waterY;
+			jc.socleRadiusM = R;
+			jc.lakeRadiusM = lake ? lake->radiusM : t.lakeRadiusM;
+			jc.boardTip = o + Dir(TowerBoardRad(t.entryRad)) * (t.topRadiusM - 0.5 + kTowerBoardLengthM);
+			jc.startRadiusM = kTowerBoardLengthM + 4.0;
+			w.jumpChallenges.push_back(std::move(jc));
 		}
 		L.startSpot = plaza - entry * 2.0;
 		L.startYawDeg = YawFacing(entry * -1.0);

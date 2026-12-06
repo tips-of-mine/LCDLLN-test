@@ -158,12 +158,106 @@ namespace
 		// Reste au sol : la sonde ne l'a pas collé au sommet du mur (sinon feetY ~3).
 		REQUIRE(feetY < 0.5f);
 	}
+
+	/// v1.0.148 — garde-corps du ponton de Magistrya (Prop_WoodenFence_Single, boîte de
+	/// collision de 0,82 m du catalogue de pièces, barrière pure) : en COURANT droit dessus, le
+	/// perso reste du bon côté ; en SAUTANT à l'abord, il passe par-dessus et retombe au sol
+	/// de l'autre côté (décision du propriétaire du 06/12/2026 : « s'ils sautent au-dessus, ils
+	/// doivent pouvoir la franchir »). \param jumpAtX abscisse du centre où l'on saute
+	/// (< 0 : jamais). \return position finale du centre de la capsule.
+	Vec3 SimulateRunAtFence(float jumpAtX)
+	{
+		CharacterController::Config cfg{};
+		cfg.gravity = -20.0f;
+		cfg.capsule.height = 1.8f;
+		cfg.capsule.radius = 0.3f;
+		cfg.enableFlying = false;
+		cfg.maxStep = 0.3f;
+		cfg.maxClimb = 3.0f;
+		cfg.maxSlopeDeg = 45.0f;
+
+		CharacterController cc(cfg);
+		const float halfH = cfg.capsule.height * 0.5f;
+		cc.Init(Vec3(0.0f, halfH, 0.0f));
+
+		FlatFloor floor(0.0f);
+		CompositeWorldCollider world(&floor);
+		engine::gameplay::PropBox fence{};
+		fence.cx = 2.0f; fence.cz = 0.0f;
+		fence.halfX = 1.03f; fence.halfZ = 0.06f;     // panneau de 2,06 m, 12 cm d'épaisseur
+		fence.axisX = Vec3(0.0f, 0.0f, 1.0f);           // le long du ponton
+		fence.axisZ = Vec3(1.0f, 0.0f, 0.0f);           // épaisseur vers le lac
+		fence.loY = 0.0f; fence.hiY = 0.82f;             // building_pieces.json prop_woodenfence_single
+		world.AddBox(fence);
+
+		const float dt = 1.0f / 60.0f;
+		MoveInput idle{};
+		for (int i = 0; i < 10; ++i)
+			cc.Update(dt, idle, world);
+		bool jumped = false;
+		for (int i = 0; i < 180; ++i)
+		{
+			MoveInput in{};
+			in.moveDirXZ = Vec3(1.0f, 0.0f, 0.0f);
+			in.run = true;
+			if (!jumped && jumpAtX >= 0.0f && cc.GetPosition().x >= jumpAtX)
+			{
+				in.jumpPressed = true;
+				jumped = true;
+			}
+			cc.Update(dt, in, world);
+		}
+		return cc.GetPosition();
+	}
+
+	void Test_PierRailing_BlocksWalking_JumpCrosses()
+	{
+		const Vec3 walk = SimulateRunAtFence(-1.0f);
+		std::fprintf(stderr, "[INFO] garde-corps, sans saut : x=%.3f feetY=%.3f (attendu x<1.9)\n", walk.x, walk.y - 0.9f);
+		REQUIRE(walk.x < 1.9f);
+		REQUIRE(walk.y - 0.9f < 0.3f);
+		// Saut pris à l'abord (de 0,6 à 1,2 m avant la barrière) : franchie, retombé au sol.
+		int crossed = 0;
+		for (float at = 0.8f; at <= 1.41f; at += 0.1f)
+		{
+			const Vec3 p = SimulateRunAtFence(at);
+			std::fprintf(stderr, "[INFO] garde-corps, saut a x=%.1f : x=%.3f feetY=%.3f\n", at, p.x, p.y - 0.9f);
+			if (p.x > 2.6f && std::fabs(p.y - 0.9f) < 0.1f) ++crossed;
+		}
+		REQUIRE(crossed >= 3);
+	}
+
+	/// v1.0.148 — vitesse limite de chute (55 m/s, sous la chute bornée du shard à 60 m/s) :
+	/// après 10 s de chute libre, le perso ne tombe pas plus vite.
+	void Test_TerminalFallSpeed()
+	{
+		CharacterController::Config cfg{};
+		cfg.gravity = -20.0f;
+		cfg.capsule.height = 1.8f;
+		cfg.capsule.radius = 0.3f;
+		cfg.enableFlying = false;
+		CharacterController cc(cfg);
+		cc.Init(Vec3(0.0f, 1000.0f, 0.0f));
+		FlatFloor floor(-10000.0f);
+		CompositeWorldCollider world(&floor);
+		MoveInput idle{};
+		const float dt = 1.0f / 60.0f;
+		for (int i = 0; i < 600; ++i)
+			cc.Update(dt, idle, world);
+		const float y10 = cc.GetPosition().y;
+		cc.Update(dt, idle, world);
+		const float speed = (y10 - cc.GetPosition().y) / dt;
+		std::fprintf(stderr, "[INFO] chute libre 10 s : vitesse=%.1f m/s (attendu 55)\n", speed);
+		REQUIRE(speed > 54.0f && speed < 56.0f);
+	}
 }
 
 int main()
 {
 	Test_Wall_NotClimbed_ButReached();
 	Test_BuildingWall_NoFloatSnap();
+	Test_PierRailing_BlocksWalking_JumpCrosses();
+	Test_TerminalFallSpeed();
 	if (g_failed == 0) std::fprintf(stderr, "CharacterControllerStepUpTests: OK\n");
 	return g_failed;
 }

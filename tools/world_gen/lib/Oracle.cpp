@@ -80,6 +80,17 @@ namespace tools::world_gen
 		constexpr double kStairRun = 44.0;   ///< longueur de l'escalier (pente 1/2 : 2 m par pièce de 4 m)
 		constexpr double kStairHalfW = 3.0;  ///< demi-largeur de l'escalier (v1.0.141 : 6 m de large, 2 pièces de 3 m, T2-P046)
 		constexpr double kDoorS = -9.4;      ///< plan de la grande porte (s, m ; dos contre le fond de l'entaille)
+		/// 06/12/2026 — dégagement derrière le fond de l'entaille (m). Le relief n'a qu'un point
+		/// tous les ≈ 4,9 m : une paroi verticale y devient une pente lissée sur ≈ 7 m (diagonale
+		/// d'une maille), qui enterrait jusqu'à 26 m de roche sur les portes hors de l'axe des
+		/// mailles (seule la porte E restait visible). Le palier est prolongé à plat de 7,5 m
+		/// derrière le fond ; une paroi sculptée solide (Oracle_Hall_Wall) ferme l'entaille juste
+		/// derrière la porte et cache ce creux.
+		constexpr double kNotchClear = 7.5;
+		constexpr double kBackWallSc = 1.2;  ///< échelle de la paroi du fond (22,6 m de large, 48 m de haut)
+		/// Centre de la paroi du fond (s, m) : face avant contre le dos de la porte (0,8 m d'épaisseur
+		/// de demi-porte, 1,84 m de demi-épaisseur du panneau à l'échelle 1).
+		constexpr double kBackWallS = kDoorS - 0.8 - 1.84 * kBackWallSc + 0.1;
 		constexpr double kPodiumS = -3.0;    ///< centre du socle de brique (s, m ; 12 m de profondeur)
 		constexpr double kPassInS = -6.5;    ///< déclencheur du passage d'entrée, devant la porte (s, m)
 		constexpr double kPassOutS = 0.5;    ///< arrivée du passage de sortie, sur le palier (s, m)
@@ -200,6 +211,9 @@ namespace tools::world_gen
 				const double r = Len(q);
 				const double corrEnd = S.r[kMainFacet] + kLandIn - kCorrWall;
 				if (lat < kCorrHalfW && along >= kHallR - 1.0 && along <= corrEnd) { paint = 3; return kDoorH; }
+				// 06/12/2026 — dégagement caché derrière les parois sculptées des flancs du couloir
+				// (voir kNotchClear) : sans lui, les flancs lissés enterraient la porte intérieure.
+				if (lat < kCorrHalfW + kNotchClear && along >= kHallR - 1.0 && along <= corrEnd) { paint = 1; return kDoorH; }
 				if (r < kHallR)
 				{
 					if (lat < kGrandHalfW && along > kHallR - kGrandRun)
@@ -220,6 +234,8 @@ namespace tools::world_gen
 				if (!IsDoorFacet(k)) continue;
 				const double s = Dot(q, FacetN(k)) - S.r[k], l = std::fabs(Dot(q, FacetT(k)));
 				if (l < kLandHalfW && s >= kLandIn && s <= kLandOut) { paint = 2; return kDoorH; } // palier
+				// Dégagement caché derrière la paroi du fond (voir kNotchClear).
+				if (l < kLandHalfW && s >= kLandIn - kNotchClear && s < kLandIn) { paint = 1; return kDoorH; }
 				if (s > kLandOut && s < kLandOut + kStairRun && l < kStairHalfW + 3.0)
 				{
 					double hr = kDoorH * (1.0 - (s - kLandOut) / kStairRun);
@@ -614,6 +630,10 @@ namespace tools::world_gen
 			// Grande porte (face peinte vers l'extérieur), dos contre la paroi de cristal.
 			const Vec2 door = o + n * (S.r[k] + kDoorS);
 			Prop(w, "Oracle_Door_Grand", door, YawFacing(n), 1.0, kSolid, 0, 4.6, S.plainY + kDoorH + 0.2 - w.HeightAt(door));
+			// Paroi sculptée du fond de l'entaille, contre le dos de la porte (06/12/2026, kNotchClear).
+			const Vec2 back = o + n * (S.r[k] + kBackWallS);
+			Prop(w, "Oracle_Hall_Wall", back, YawFacing(n), kBackWallSc, static_cast<uint8_t>(kSolid | kPiece), 0, 0.0,
+				S.plainY + kDoorH - w.HeightAt(back));
 			// Amas de cristaux de part et d'autre de la porte, lueur bleue du palier.
 			for (int side = -1; side <= 1; side += 2)
 			{
@@ -1164,6 +1184,26 @@ namespace tools::world_gen
 			// Porte intérieure au fond du couloir (sortie vers le palier SO).
 			const Vec2 inDoor = o + nSO * (corrEnd - 0.8);
 			Prop(w, "Oracle_Door_Grand", inDoor, YawFacing(nSO * -1.0), 0.8, kSolid, 0, 3.8, doorY - w.HeightAt(inDoor));
+			// Parois sculptées des flancs du couloir (06/12/2026) : bords nets et solides, devant le
+			// dégagement caché (kNotchClear) ; une seule paroi par flanc, à la longueur du couloir.
+			{
+				const double corrStart = kHallR - 1.0;
+				const double sideSc = std::max(0.6, (corrEnd - corrStart) / 18.8);
+				for (int side = -1; side <= 1; side += 2)
+				{
+					const Vec2 wp = o + nSO * (0.5 * (corrStart + corrEnd)) + tSO * (side * (kCorrHalfW + 1.84 * sideSc));
+					Prop(w, "Oracle_Hall_Wall", wp, YawFacing(tSO * static_cast<double>(-side)), sideSc,
+						static_cast<uint8_t>(kSolid | kPiece), 0, 0.0, doorY - w.HeightAt(wp));
+				}
+			}
+			// Paroi du fond du couloir, contre le dos de la porte intérieure (06/12/2026) : le palier
+			// SO prolongé (kNotchClear) rejoint le couloir ; cette paroi et celle du palier ferment
+			// le passage entre les deux (on ne traverse que par les vortex).
+			{
+				const Vec2 inBack = o + nSO * (corrEnd - 0.8 + 0.8 * 0.8 + 1.84 * 0.8 - 0.05);
+				Prop(w, "Oracle_Hall_Wall", inBack, YawFacing(nSO * -1.0), 0.8, static_cast<uint8_t>(kSolid | kPiece), 0, 0.0,
+					doorY - w.HeightAt(inBack));
+			}
 			Light(w, c.id + "_salle_porte", inDoor - nSO * 4.0, doorY + 6.0, 16.0, 1.8, 0.45, 0.6, 1.0);
 
 			// Ambiance : soleil éteint, lumière froide des cristaux (salle et couloir).

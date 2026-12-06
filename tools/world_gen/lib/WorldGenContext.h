@@ -270,6 +270,16 @@ namespace tools::world_gen
 		/// taille, ou vide : recherche en XZ), pour un graphe 3D où plusieurs paliers se
 		/// superposent à la même position XZ.
 		std::vector<int> homeDoorNode;
+		/// v1.0.148 — altitude réelle de chaque entrée de stallFronts (même taille, ou vide :
+		/// sol de la heightmap ; NaN pour une entrée au sol) : échoppes des paliers de la
+		/// ville-tour (Magistrya : commerces répartis dans les étages).
+		std::vector<double> stallFrontY;
+		/// v1.0.148 — point regardé par le marchand de chaque entrée de stallFronts (même
+		/// taille, ou vide : le centre de la ville) : le palier, pas l'axe de l'aiguille.
+		std::vector<Vec2> stallFacePoints;
+		/// v1.0.148 — altitude réelle de innDoor (NaN : sol de la heightmap). Auberge de la
+		/// ville-tour au milieu de l'aiguille : aubergiste et point de réapparition y sont posés.
+		double innDoorY = std::numeric_limits<double>::quiet_NaN();
 		Vec2 startSpot;                     ///< point de départ joueur (si ville de départ)
 		double startYawDeg = 0.0;
 	};
@@ -467,6 +477,19 @@ namespace tools::world_gen
 	inline constexpr double kTowerStairFrontM = 0.24;
 	inline constexpr double kTowerStairBackM = 4.32;
 	inline constexpr double kTowerStairHalfWidthM = 0.86;
+	/// v1.0.148 — plongeoir du sommet de la ville-tour (décision du propriétaire du
+	/// 06/12/2026) : planche de bois en saillie hors du parapet du palais, à l'opposé du
+	/// portail (derrière le laboratoire, côté lac). Longueur (m) au-delà du parapet, largeur
+	/// (m) et ouverture du parapet (m, de part et d'autre de l'axe).
+	inline constexpr double kTowerBoardLengthM = 8.0;
+	inline constexpr double kTowerBoardWidthM = 2.0;
+	inline constexpr double kTowerBoardGapHalfM = 1.6;
+	/// v1.0.148 — exploit secret du plongeoir (catalogue `exploits`, migration 0122 ; nom choisi
+	/// par le propriétaire le 06/12/2026) : sauter du plongeoir et finir dans l'eau du lac.
+	inline constexpr const char* kTowerJumpExploitCode = "exploit_six_cents_metres_de_foi";
+	inline constexpr const char* kTowerJumpExploitTitle = "Six Cents Mètres de Foi";
+	/// v1.0.148 — direction (radians, atan2(z, x)) du plongeoir : à l'opposé de l'entrée.
+	inline double TowerBoardRad(double entryRad) { return entryRad + 3.14159265358979323846; }
 
 	/// v1.0.143 — une volée d'une cage d'escalier de la ville-tour (repère de la cage : rayon
 	/// depuis l'axe de l'aiguille, décalage tangentiel \p lane).
@@ -658,6 +681,24 @@ namespace tools::world_gen
 			Vec2 openSea;
 		};
 		std::vector<SeaPonton> seaPontons;
+		/// v1.0.148 — défi de saut d'une ville-tour posé dans CETTE cellule (plongeoir du
+		/// sommet → lac), écrit dans world/<monde>/jump_challenges.json (shard seulement) :
+		/// exploit débloqué par un saut du plongeoir terminé dans l'eau du lac.
+		struct JumpChallenge
+		{
+			std::string id;          ///< identifiant stable (saut_<ville>)
+			std::string cityId;      ///< ville-tour
+			std::string exploitCode; ///< code de l'exploit (catalogue `exploits`)
+			std::string exploitTitle;///< titre affiché au déblocage
+			Vec2 center;             ///< axe de l'aiguille (m, global)
+			double summitY = 0.0;    ///< altitude du dallage du sommet (m)
+			double waterY = 0.0;     ///< surface du lac (m)
+			double socleRadiusM = 0.0; ///< bord du socle (m) : en deçà, ce n'est pas le lac
+			double lakeRadiusM = 0.0;  ///< rayon moyen du lac (m)
+			Vec2 boardTip;           ///< bout du plongeoir (m, global)
+			double startRadiusM = 0.0; ///< rayon de départ admis autour du bout du plongeoir (m)
+		};
+		std::vector<JumpChallenge> jumpChallenges;
 		std::vector<StartLocationDef> starts;
 		std::vector<InteractableDef> interactables; ///< résolus (positions absolues)
 		std::vector<PointLightDef> pointLights;     ///< lumières ponctuelles (v1.0.107, données)
@@ -863,13 +904,17 @@ namespace tools::world_gen
 	/// remplace l'agglomération générique. Sculpte l'aiguille dans la heightmap (socle au ras du
 	/// lac, rocher en retrait de l'enveloppe), pose les bâtiments empilés (façades, flancs, toits
 	/// d'ardoise, tourelles), les cages d'escalier (volées, paliers, parapets, portes et torches,
-	/// plafonds), le dallage du sommet, le long ponton de bois (gibets et poteau indicateur à la
-	/// rive), le chemin pavé jusqu'à l'ancre des routes, les geôles voûtées du socle (service
-	/// prison), l'auberge, le marché, le cimetière (sur la rive), le graphe 3D des PNJ (logis des
-	/// paliers : homeDoors, homeDoorY, homeDoorNode) et les enseignes de service. Le palais du
-	/// sommet est bâti par BuildLandmarks (POI de genre « palais »). \param c ville (son rayon
-	/// devient SocleR()). Effet de bord : w.height, w.paint, w.urban, w.roads, w.roadDist,
-	/// w.scatter, w.buildings, w.pointLights, occupation. Settlements.cpp
+	/// plafonds), le dallage du sommet, le ponton de bois (garde-corps solides, gibets et poteau
+	/// indicateur à la rive), le chemin pavé jusqu'à l'ancre des routes, l'écurie de la rive
+	/// (v1.0.148), les geôles voûtées du socle (service prison), les ÉCHOPPES des paliers (une par
+	/// service, en trois bandes de hauteur, auberge au milieu de la tour : stallFronts,
+	/// stallFrontY, stallFacePoints, innDoor, innDoorY ; v1.0.148), le cimetière (sur la rive),
+	/// le graphe 3D des PNJ (logis des paliers : homeDoors, homeDoorY, homeDoorNode) et le défi
+	/// du plongeoir (w.jumpChallenges, v1.0.148). Le palais du sommet et son plongeoir sont bâtis
+	/// par BuildLandmarks (POI de genre « palais »). \param c ville (son rayon devient SocleR()).
+	/// \param firstBuilding inutilisé depuis la v1.0.148 (plus d'enseigne sur un bâtiment).
+	/// Effet de bord : w.height, w.paint, w.urban, w.roads, w.roadDist, w.scatter,
+	/// w.pointLights, w.jumpChallenges, occupation. Settlements.cpp
 	void BuildTowerCity(World& w, CityDef& c, SettlementLayout& L, size_t firstBuilding);
 	/// Arbres, sous-bois, rochers, herbes. Vegetation.cpp
 	/// Aux Enfers (v1.0.83) : seulement arbres morts et rochers (ni herbe, ni fleur,

@@ -67,6 +67,8 @@ SERVER_ONLY = [
     # v1.0.146 — cartes instanciées : règles et arrivées des modèles (shard seul).
     "instance_templates.json",
     "instance_entries.json",
+    # v1.0.148 — défis de saut (plongeoir de Magistrya, exploit secret) : shard seul.
+    "jump_challenges.json",
 ]
 
 #: Fichiers de configuration : les modifications locales du joueur sont conservées.

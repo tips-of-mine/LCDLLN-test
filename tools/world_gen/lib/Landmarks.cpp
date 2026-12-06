@@ -536,8 +536,10 @@ namespace tools::world_gen
 		/// colossales (Column_Twisted_Giant_1, ≈ 16 m), tapis, braseros, trône sur estrade et
 		/// fauteuil sculpté ; LABORATOIRE au fond (porte de bois en plein cintre, charpente, table
 		/// de pierre, étagères d'apothicaire, alambic, chaudron, chaînes à crochet). Signatures de
-		/// la BD (pentagramme marqué « H », machine d'extraction) non reproduites. Effet de bord :
-		/// w.scatter, w.pointLights, occupation de w.
+		/// la BD (pentagramme marqué « H », machine d'extraction) non reproduites. v1.0.148 :
+		/// PLONGEOIR de pierre en saillie hors du parapet, à l'opposé du portail (derrière le
+		/// laboratoire ; exploit secret, LORE_BD §16.74). Effet de bord : w.scatter,
+		/// w.pointLights, occupation de w.
 		void BuildMagisterPalace(World& w, const PoiDef& p, Vec2 c, Vec2 u, double topR, LandmarkRng& rng)
 		{
 			const Vec2 v{ -u.z, u.x };
@@ -557,8 +559,27 @@ namespace tools::world_gen
 			{
 				const double a = (k + 0.5) * 2.0 * kPi / nRim;
 				if (std::fabs(std::remainder(a - au, 2.0 * kPi)) * rimR < 7.0) continue;
+				// v1.0.148 : ouverture du plongeoir (derrière le laboratoire, côté lac).
+				if (std::fabs(std::remainder(a - TowerBoardRad(au), 2.0 * kPi)) * rimR < kTowerBoardGapHalfM + 1.0) continue;
 				const Vec2 dir{ std::cos(a), std::sin(a) };
 				Piece(w, "Bridge_Stone_Parapet_1", c + dir * rimR, 0.0, YawAlong(Vec2{ -dir.z, dir.x }), 1.0, true);
+			}
+			// v1.0.148 — PLONGEOIR (décision du propriétaire du 06/12/2026, exploit « Six Cents
+			// Mètres de Foi ») : dalle de pierre en saillie de kTowerBoardLengthM hors du parapet,
+			// à l'opposé du portail ; deux braseros à sa racine (on la voit du lac, de nuit). Sans
+			// garde-fou : on s'y élance en courant. Le shard reconnaît un saut parti d'ici et fini
+			// dans le lac (world/<monde>/jump_challenges.json, Settlements.cpp).
+			{
+				const Vec2 bd{ std::cos(TowerBoardRad(au)), std::sin(TowerBoardRad(au)) };
+				const Vec2 bs{ -bd.z, bd.x };
+				for (double r = rimR + 1.0; r <= rimR + kTowerBoardLengthM - 1.0 + 1e-6; r += 2.0)
+					Piece(w, "Bridge_Stone_Deck_1", c + bd * r, -0.01, YawAlong(bs), 1.0, true);
+				for (int sg = -1; sg <= 1; sg += 2)
+				{
+					const Vec2 b = c + bd * (rimR - 1.2) + bs * (sg * 2.6);
+					Piece(w, "Brazier_Column_1", b, 0.0, 0.0, 1.0, true);
+					light("plongeoir_" + std::to_string(sg > 0 ? 1 : 0), b, 2.4, 10.0, 1.6);
+				}
 			}
 			// Tours rondes aux angles (« des tours dans les angles », p.20).
 			for (int k = 0; k < 4; ++k)

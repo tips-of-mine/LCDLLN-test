@@ -26,6 +26,7 @@
 //   world/<w>/quest_poi.json           positions des cibles de quêtes (minimap)
 //   world/<w>/portals.json             portails reliés à une autre carte (shard)
 //   world/<w>/sea_lines.json           lignes maritimes : pontons, quais, trajets des bateaux (shard, v1.0.125)
+//   world/<w>/jump_challenges.json     défis de saut (plongeoir de Magistrya → lac, exploit ; shard seul, v1.0.148)
 // Sorties du PORTAIL WEB (PORTAL.1, seulement avec --portal-out <dossier>, HORS de game/data) :
 //   <dossier>/portal_map.png           affiche 4096² de la zone jouable (sans secrets)
 //   <dossier>/portal_map.json          étiquettes : villes importantes, régions (u, v normalisés)
@@ -2226,6 +2227,41 @@ namespace tools::world_gen
 			}
 			j += "  ]\n}\n";
 			if (!WriteFile(g.outputRoot, g.report, dir + "sea_lines.json", j, err)) return false;
+		}
+
+		// ---- jump_challenges.json (v1.0.148) : défis de saut des villes-tours (plongeoir du
+		//      sommet de Magistrya → lac) ; lu par le shard (src/shardd/world/JumpChallenges.h)
+		//      pour l'exploit « Six Cents Mètres de Foi ». RÉSERVÉ AU SERVEUR (exploit secret :
+		//      SERVER_ONLY de tools/release/publish.py, $ServerOnlyFiles du paquet Windows).
+		//      Supprimé s'il n'y a aucun défi (pas de fichier périmé).
+		{
+			std::vector<const World::JumpChallenge*> jumps;
+			for (const World* w : cells)
+				for (const World::JumpChallenge& jc : w->jumpChallenges) jumps.push_back(&jc);
+			if (!jumps.empty())
+			{
+				auto r2 = [&](double v) { return Num(std::round(v * 100.0) / 100.0); };
+				std::string j = "{\n  \"_comment\": \"GENERE par tools/world_gen — defis de saut (plongeoir du sommet d'une ville-tour, lac au pied) : un saut parti a moins de start_radius_m du bout du plongeoir, au-dessus de summit_y - 3 m, et fini A LA NAGE dans le lac (entre socle_radius_m et lake_radius_m de l'axe) debloque l'exploit. Positions GLOBALES, m. RESERVE AU SERVEUR (exploit secret).\",\n";
+				j += "  \"schema_version\": 1,\n  \"world\": " + Q(wid) + ",\n  \"challenges\": [\n";
+				for (size_t k = 0; k < jumps.size(); ++k)
+				{
+					const World::JumpChallenge& jc = *jumps[k];
+					j += "    { \"id\": " + Q(jc.id) + ", \"city\": " + Q(jc.cityId) + ", \"exploit_code\": " + Q(jc.exploitCode)
+						+ ", \"exploit_title\": " + Q(jc.exploitTitle)
+						+ ", \"center_x\": " + r2(jc.center.x) + ", \"center_z\": " + r2(jc.center.z)
+						+ ", \"summit_y\": " + r2(jc.summitY) + ", \"water_y\": " + r2(jc.waterY)
+						+ ", \"socle_radius_m\": " + r2(jc.socleRadiusM) + ", \"lake_radius_m\": " + r2(jc.lakeRadiusM)
+						+ ", \"board_tip_x\": " + r2(jc.boardTip.x) + ", \"board_tip_z\": " + r2(jc.boardTip.z)
+						+ ", \"start_radius_m\": " + r2(jc.startRadiusM) + " }" + (k + 1 < jumps.size() ? ",\n" : "\n");
+				}
+				j += "  ]\n}\n";
+				if (!WriteFile(g.outputRoot, g.report, dir + "jump_challenges.json", j, err)) return false;
+			}
+			else
+			{
+				std::error_code ec;
+				fs::remove(fs::path(g.outputRoot) / (dir + "jump_challenges.json"), ec);
+			}
 		}
 
 		// ---- portals.json : portails reliés à une AUTRE carte (Enfers ↔ Royaumes), lus

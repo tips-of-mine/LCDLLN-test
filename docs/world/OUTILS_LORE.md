@@ -212,6 +212,9 @@ La CI **ne réécrit rien** : un `--check` en échec signifie qu'il fallait lanc
   branche (« île v1.0.74 », « lieux v1.0.81 »… « routes du lore v1.0.105 », « routes v1.0.106 »,
   « gouffre v1.0.107 ») : cases ouvertes terrestres et reliées, lieux au sec, routes passant par
   leurs cases, déterminisme, monde inchangé hors des zones touchées.
+- `world_gen_tests` contrôle aussi la boîte à outils du générateur (« boite a outils ») : catalogue
+  (identifiants uniques, meshes présents, chaque outil documenté dans
+  [`BOITE_A_OUTILS.md`](BOITE_A_OUTILS.md)), volées d'escalier, portails et murs invisibles.
 - Le générateur valide strictement le master (`LoadWorldMaster`) : `position` hors ±4300 m,
   ville de relief déplacée, ville de départ secrète, `lore_roads` incohérent → échec.
 

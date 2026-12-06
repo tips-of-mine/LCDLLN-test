@@ -43,6 +43,7 @@
 #include "stb_image.h"
 
 #include "lib/PngWriter.h"
+#include "lib/Toolbox.h"
 #include "lib/WorldGen.h"
 #include "lib/WorldGenContext.h"
 
@@ -58,6 +59,7 @@
 #include <zone_builder/JsonDocument.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -5430,8 +5432,138 @@ namespace
 			"routes sans doublon v1.0.134 : toutes les routes du lore presentes ; Orhendal - Ysselhaim (000249) emprunte 000136");
 	}
 
+	/// Boîte à outils (06/12/2026, tools/world_gen/lib/Toolbox.h) : catalogue cohérent (ids
+	/// uniques, meshes présents, pièces de bâtiment au catalogue de collision, chaque outil
+	/// documenté), volées d'escalier justes pour tout dénivelé de 1 à 30 m, outils composés
+	/// (entrée de quête ou de raid, sortie d'exemplaire) et bloqueurs invisibles.
+	void TestBoiteAOutils()
+	{
+		namespace tb = tools::world_gen::toolbox;
+		using tools::world_gen::Vec2;
+		using tools::world_gen::VortexDef;
+		const std::filesystem::path content = LCDLLN_CONTENT_DIR;
+
+		// --- Catalogue ---
+		const std::string doc = ReadText(content / ".." / ".." / "docs" / "world" / "BOITE_A_OUTILS.md");
+		const std::string pieces = ReadText(content / "collision" / "building_pieces.json");
+		std::set<std::string> ids;
+		bool unique = true, meshes = true, documented = true, piecesOk = true, usage = true;
+		for (const tb::ToolDef& t : tb::Catalog())
+		{
+			if (!ids.insert(t.id).second) { unique = false; std::fprintf(stderr, "  id en double : %s\n", t.id); }
+			if (!std::filesystem::exists(content / "meshes" / "props" / (std::string(t.mesh) + ".gltf")))
+			{ meshes = false; std::fprintf(stderr, "  mesh absent : %s (%s)\n", t.mesh, t.id); }
+			if (doc.find("`" + std::string(t.id) + "`") == std::string::npos)
+			{ documented = false; std::fprintf(stderr, "  outil non documente : %s\n", t.id); }
+			if (t.flags & tb::kPiece)
+			{
+				std::string key = t.mesh;
+				std::transform(key.begin(), key.end(), key.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+				if (pieces.find("\"" + key + "\"") == std::string::npos)
+				{ piecesOk = false; std::fprintf(stderr, "  piece sans collision au catalogue : %s\n", t.mesh); }
+			}
+			if (std::strlen(t.usage) < 10) usage = false;
+		}
+		Check(!ids.empty() && unique, "boite a outils : identifiants du catalogue uniques");
+		Check(meshes, "boite a outils : chaque outil a son mesh dans meshes/props");
+		Check(documented, "boite a outils : chaque outil figure dans docs/world/BOITE_A_OUTILS.md");
+		Check(piecesOk, "boite a outils : chaque piece de batiment a sa collision (building_pieces.json)");
+		Check(usage, "boite a outils : chaque outil a sa regle d'usage");
+		Check(tb::FindTool("chaise") != nullptr && tb::FindTool("inconnu") == nullptr, "boite a outils : recherche par identifiant");
+
+		// --- Volées d'escalier : tout dénivelé de 1 à 30 m ---
+		bool planOk = true;
+		for (double rise = 1.0; rise <= 30.0; rise += 0.25)
+		{
+			tb::StairSpec sp;
+			sp.footY = 12.0; sp.topY = 12.0 + rise; sp.widthM = 4.0; sp.ascent = { 3.0, 4.0 };
+			const tb::StairFlight f = tb::PlanStairFlight(sp);
+			const bool ok = f.ok && f.modules >= 1 && f.columns >= 1
+				&& std::fabs(f.modules * 5 * f.riserM - rise) < 1e-9
+				&& f.riserM > 0.12 && f.riserM < 0.26
+				&& (rise < 3.0 || (f.scale > 0.83 && f.scale < 1.17))
+				&& std::fabs(std::hypot(f.top.x, f.top.z) - f.runM) < 1e-9;
+			if (!ok) { planOk = false; std::fprintf(stderr, "  volee fausse pour %.2f m (contremarche %.3f, echelle %.3f)\n", rise, f.riserM, f.scale); }
+		}
+		Check(planOk, "boite a outils : volees de 1 a 30 m, contremarche de 12 a 26 cm, arrivee exacte");
+		{
+			tb::StairSpec flat; flat.footY = 5.0; flat.topY = 5.2;
+			tb::StairSpec down; down.footY = 5.0; down.topY = 3.0;
+			Check(!tb::PlanStairFlight(flat).ok && !tb::PlanStairFlight(down).ok, "boite a outils : pas de volee pour un denivele trop faible ou negatif");
+		}
+		{
+			tools::world_gen::World w;
+			w.contentRoot = content.string();
+			tb::StairSpec sp;
+			sp.foot = { 100.0, 200.0 }; sp.footY = 0.0; sp.topY = 7.3; sp.ascent = { 1.0, 0.0 };
+			sp.widthM = 5.4; sp.sideBlockers = true; sp.id = "essai";
+			const tb::StairFlight f = tb::PlaceStairFlight(w, sp);
+			Check(f.ok && w.scatter.size() == static_cast<size_t>(f.modules * f.columns) && f.columns == 3,
+				"boite a outils : volee posee, modules x colonnes");
+			bool flags = true;
+			double topTread = -1.0e9;
+			for (const tools::world_gen::ScatterDef& s : w.scatter)
+			{
+				if (s.flags != (tb::kSolid | tb::kPiece) || s.mesh != "meshes/props/Stairs_Exterior_Straight.gltf") flags = false;
+				// Sol plat à 0 : yOffset = altitude du bas du module ; un module monte de 5 contremarches.
+				topTread = std::max(topTread, s.yOffset + 5.0 * f.riserM);
+			}
+			Check(flags, "boite a outils : modules solides, pieces de batiment");
+			Check(std::fabs(topTread - sp.topY) < 2e-3, "boite a outils : derniere marche a l'altitude du palier");
+			Check(w.blockers.size() == static_cast<size_t>(2 * f.modules), "boite a outils : un garde-corps par module et par cote");
+			bool rails = !w.blockers.empty();
+			for (const tools::world_gen::BlockerDef& b : w.blockers)
+				if (std::fabs(std::hypot(b.along.x, b.along.z) - 1.0) > 1e-9 || std::fabs(std::fabs(b.center.z - 200.0) - (f.widthM * 0.5 + 0.1)) > 1e-9
+					|| b.heightM <= 1.1 || b.center.x < 100.0 || b.center.x > f.top.x)
+					rails = false;
+			Check(rails, "boite a outils : garde-corps le long de la volee, de chaque cote");
+		}
+
+		// --- Outils composés et bloqueurs ---
+		{
+			tools::world_gen::World w;
+			w.contentRoot = content.string();
+			tb::EntranceSpec e;
+			e.id = "essai_entree"; e.name = "Essai"; e.door = { 10.0, 20.0 }; e.doorY = 3.0; e.outward = { 0.0, 1.0 };
+			e.requiredQuests = { "q1", "q2" }; e.deniedMessage = "non"; e.toInstance = "salle_echos";
+			e.arrival = { 10.0, 24.0 }; e.arrivalY = 3.0;
+			tb::PlaceRaidEntrance(w, e);
+			e.id = "essai_quete"; e.toInstance.clear(); e.requiredQuests = { "q1" };
+			tb::PlaceQuestEntrance(w, e);
+			tb::PlaceInstanceExit(w, "essai_sortie", "Sortie", { 50.0, 60.0 }, 1.0, { 1.0, 0.0 }, VortexDef::Kind::Raid);
+			tb::PlaceInstanceArrival(w, "salle_echos", { 55.0, 60.0 }, 1.0, { 1.0, 0.0 });
+			bool ok = w.passages.size() == 3 && w.vortices.size() == 3 && w.instanceEntries.size() == 1;
+			if (ok)
+			{
+				ok = w.passages[0].toInstance == "salle_echos" && w.passages[0].requiredQuests == w.vortices[0].requiredQuests
+					&& w.vortices[0].kind == VortexDef::Kind::Raid && w.vortices[1].kind == VortexDef::Kind::Quest
+					&& w.passages[0].minGroup == 0 && w.passages[1].minGroup == 0
+					&& w.passages[0].position.x == w.vortices[0].position.x && w.passages[0].radiusM == w.vortices[0].radiusM
+					&& std::fabs(w.passages[0].destY - 3.05) < 1e-9
+					&& w.passages[2].instanceExit && w.vortices[2].requiredQuests.empty() && w.vortices[2].kind == VortexDef::Kind::Raid;
+			}
+			Check(ok, "boite a outils : entree de quete, entree de raid et sortie d'exemplaire (passage + vortex accordes, jamais de taille de groupe)");
+
+			tb::PlaceBlockerSegment(w, "essai_mur", { 0.0, 0.0 }, { 6.0, 8.0 }, 2.0, 3.0);
+			tb::PlaceBlockerSegment(w, "essai_nul", { 1.0, 1.0 }, { 1.0, 1.0 }, 2.0, 3.0);
+			const bool wall = w.blockers.size() == 1 && std::fabs(w.blockers[0].halfAlongM - 5.0) < 1e-9
+				&& std::fabs(w.blockers[0].along.x - 0.6) < 1e-9 && std::fabs(w.blockers[0].along.z - 0.8) < 1e-9
+				&& std::fabs(w.blockers[0].center.x - 3.0) < 1e-9 && std::fabs(w.blockers[0].halfThickM - 0.15) < 1e-9;
+			Check(wall, "boite a outils : mur invisible entre deux points (segment nul ignore)");
+
+			const size_t before = w.scatter.size();
+			const size_t lights = w.pointLights.size();
+			const size_t idx = tb::Place(w, "brasero_colonne", { 5.0, 5.0 }, 0.0, 1.0, "essai_brasero");
+			const size_t none = tb::Place(w, "inconnu", { 5.0, 5.0 }, 0.0);
+			Check(idx == before && w.scatter.size() == before + 1 && none == std::numeric_limits<size_t>::max()
+				&& w.pointLights.size() == lights + 1 && w.pointLights.back().autoNight && w.pointLights.back().y > 0.5,
+				"boite a outils : pose d'un outil du catalogue avec sa lumiere, identifiant inconnu refuse");
+		}
+	}
+
 int main()
 {
+	TestBoiteAOutils();
 	TestScatterRoundTrip();
 	TestPng();
 	TestMaster();

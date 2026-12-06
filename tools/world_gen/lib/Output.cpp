@@ -1334,6 +1334,27 @@ namespace tools::world_gen
 					vx.objectValue[std::to_string(k)] = e;
 				}
 			}
+			if (!w.blockers.empty())
+			{
+				JsonValue& bk = Child(world, "blockers");
+				bk.objectValue["_comment"] = JStr("Boite a outils (06/12/2026) — bloqueurs invisibles : boites de collision sans mesh. Rectangle au sol centre en (x, z) GLOBAUX, axe long unitaire (axis_x, axis_z), demi-dimensions half_along et half_thick (m), borne en altitude par [y, y + height]. Barriere laterale pure. Lu par le client seul (collisionneur de la cellule) ; absent = aucun bloqueur.");
+				bk.objectValue["count"] = JNum(static_cast<double>(w.blockers.size()));
+				for (size_t k = 0; k < w.blockers.size(); ++k)
+				{
+					const BlockerDef& d = w.blockers[k];
+					JsonValue e = JObj();
+					e.objectValue["id"] = JStr(d.id);
+					e.objectValue["x"] = JNum(d.center.x);
+					e.objectValue["z"] = JNum(d.center.z);
+					e.objectValue["axis_x"] = JNum(d.along.x);
+					e.objectValue["axis_z"] = JNum(d.along.z);
+					e.objectValue["half_along"] = JNum(d.halfAlongM);
+					e.objectValue["half_thick"] = JNum(d.halfThickM);
+					e.objectValue["y"] = JNum(d.baseY);
+					e.objectValue["height"] = JNum(d.heightM);
+					bk.objectValue[std::to_string(k)] = e;
+				}
+			}
 			std::string text;
 			DumpJson(root, text, 0);
 			text += "\n";

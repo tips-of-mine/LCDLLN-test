@@ -1,0 +1,230 @@
+# Boîte à outils de construction de carte
+
+Bibliothèque commune d'objets et de fonctions de pose du générateur de monde
+(`tools/world_gen`). Elle sert à construire ou ajuster un lieu (ville, camp, donjon,
+salle instanciée) sans réécrire à chaque fois les mêmes aides.
+
+- Code : `tools/world_gen/lib/Toolbox.h` (API documentée) et `Toolbox.cpp` (catalogue).
+- Tests : `TestBoiteAOutils` dans `tools/world_gen/tests/WorldGenTests.cpp`.
+- Origine : demande du propriétaire du 06/12/2026 (lot A « socle »).
+
+## 1. Principe
+
+Un lieu est écrit en C++ dans le générateur (`Oracle.cpp`, `Settlements.cpp`,
+`Landmarks.cpp`…). Il remplit le `World` de sa cellule ; `Output.cpp` écrit ensuite les
+fichiers lus par le client et le shard. La boîte à outils est la seule porte d'entrée
+recommandée pour remplir ce `World` :
+
+| Étage | Fonctions | Écrit dans | Lu par |
+|---|---|---|---|
+| Primitives | `PlaceProp` | `w.scatter` → `scatter.bin` | client |
+| | `PlaceLight` | `w.pointLights` → `zone.json` `world.point_lights` | client |
+| | `PlaceVortex` | `w.vortices` → `zone.json` `world.vortices` | client |
+| | `PlacePassage` | `w.passages` → `passages.json` | shard |
+| | `PlaceBlockerSegment`, `PlaceBlockerBox` | `w.blockers` → `zone.json` `world.blockers` | client |
+| Outils composés | `PlaceQuestEntrance`, `PlaceRaidEntrance`, `PlaceInstanceExit`, `PlaceInstanceArrival` | passages + vortex + arrivées | client et shard |
+| | `PlaceStairFlight` (`PlanStairFlight` pour calculer sans poser) | modules d'escalier + garde-corps | client |
+| Catalogue | `Place(w, "identifiant", …)` | décor + lumière attachée | client |
+
+Tout est en coordonnées GLOBALES (mètres). Les altitudes des décors sont relatives au
+sol (`yOffset`) ; celles des lumières, passages, vortex et bloqueurs sont absolues.
+
+## 2. Mode d'emploi
+
+```cpp
+#include "Toolbox.h"
+namespace tb = tools::world_gen::toolbox;
+
+// Un objet du catalogue, posé au sol, tourné vers la place.
+tb::Place(w, "fontaine", centre, tb::YawFacing(versLaPlace));
+
+// Un brasero avec sa lumière (allumée la nuit) : donner un identifiant de lumière unique.
+tb::Place(w, "brasero_colonne", seuil, 0.0, 1.0, c.id + "_brasero_seuil");
+
+// Une entrée de raid : déclencheur, vortex violet et retour devant la porte.
+tb::EntranceSpec e;
+e.id = c.id + "_porte_crypte";  e.name = "Porte de la crypte";
+e.door = porte;  e.doorY = solPorte;  e.outward = versLExterieur;
+e.requiredQuests = { "crypte_appel" };
+e.deniedMessage = "La porte reste close.";
+e.toInstance = "crypte";               // modèle de world/instances/instance_templates.json
+e.arrival = devantLaPorte;  e.arrivalY = solPorte;  e.arrivalFacing = versLExterieur;
+tb::PlaceRaidEntrance(w, e);
+
+// Dans la carte instanciée : l'arrivée du groupe et la sortie.
+tb::PlaceInstanceArrival(w, "crypte", arrivee, sol, versLaSalle);
+tb::PlaceInstanceExit(w, c.id + "_crypte_sortie", "Sortie de la crypte", sortie, sol, versLaSalle,
+    VortexDef::Kind::Raid);
+
+// Un escalier de 4 m de large entre deux étages, avec garde-corps invisibles.
+tb::StairSpec st;
+st.foot = pied;  st.footY = 12.0;  st.topY = 18.5;  st.ascent = versLeHaut;
+st.widthM = 4.0;  st.sideBlockers = true;  st.id = c.id + "_escalier_nord";
+const tb::StairFlight vol = tb::PlaceStairFlight(w, st);   // vol.top = bord du palier
+
+// Un mur invisible derrière une rambarde (1,1 m : franchissable en sautant).
+tb::PlaceBlockerSegment(w, c.id + "_rambarde_quai", a, b, solQuai, 1.1);
+```
+
+## 3. Règles d'usage
+
+1. **Portails** : toute entrée de quête ou de raid passe par `PlaceQuestEntrance` /
+   `PlaceRaidEntrance` (vortex bleu ou violet posé sur le déclencheur). Toute carte
+   instanciée a une sortie posée par `PlaceInstanceExit`. L'accès dépend des quêtes,
+   jamais du nombre de joueurs (règle du 05/12/2026).
+2. **Murs invisibles** : un bloqueur double toujours un obstacle visible (rambarde,
+   grille, éboulis, végétation dense). Jamais de mur invisible en terrain ouvert. Hauteur
+   1,1 m pour un garde-corps franchissable en sautant, 3 m ou plus pour un vrai mur.
+   Les bloqueurs sont vérifiés par le client seul ; la vérification par le shard est
+   prévue au lot « interactions ».
+3. **Escaliers** : ne pas aligner les modules à la main. `PlaceStairFlight` ajuste
+   l'échelle pour que la dernière marche arrive exactement au palier ; la contremarche
+   reste entre 12 et 26 cm (praticable du nain au démon ailé). Le relief sous la volée
+   n'a pas besoin de suivre la pente : les marches portent le joueur.
+4. **Lumières** : au plus 64 lumières proches sont rendues ; baliser, ne pas tapisser.
+   Un identifiant de lumière est unique dans la cellule.
+5. **Identifiants** : stables, préfixés par l'identifiant du lieu (`c.id + "_…"`).
+6. **Secrets** : un lieu secret reste absent de la carte et des fichiers livrés au
+   client ; la boîte à outils ne change rien à cette règle.
+7. **Interaction prévue** : la colonne indique les objets qui recevront un comportement
+   au lot « interactions » (s'asseoir, se coucher, ouvrir). Aujourd'hui ce sont des
+   décors : le joueur ne peut pas encore s'y asseoir.
+
+## 4. Catalogue
+
+Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut.
+« Collision : oui (pièce) » = boîtes fines de `game/data/collision/building_pieces.json`.
+
+### Mobilier
+
+| Identifiant | Mesh | Collision | Lumière | Interaction prévue | Règle d'usage |
+|---|---|---|---|---|---|
+| `chaise` | `Chair_1` | oui | — | siège | Assise simple : auberges, maisons, salles communes. |
+| `chaise_gothique` | `Chair_Gothic_1` | oui | — | siège | Assise haute : temples, salles de conseil, palais. |
+| `fauteuil` | `Armchair_Carved_1` | oui | — | siège | Assise de notable : bureaux, bibliotheques. |
+| `tabouret` | `Stool` | oui | — | siège | Assise basse : ateliers, comptoirs, postes de garde. |
+| `banc` | `Bench` | oui | — | siège | Assise a plusieurs : places, tables longues, salles d'attente. |
+| `trone_bois` | `Throne_Wood_1` | oui | — | siège | Siege de chef : un seul par lieu, face a l'entree. |
+| `table` | `Table_Large` | oui | — | — | Table commune ; poser les assises a 0,9 m de son bord. |
+| `table_nappe` | `Table_Large_Cloth` | oui | — | — | Table dressee : auberges, banquets. |
+| `table_longue` | `Table_Carved_Long_1` | oui | — | — | Table de banquet ou de conseil. |
+| `table_pierre` | `Table_Stone_1` | oui | — | — | Table d'exterieur, d'autel ou de donjon. |
+| `lit` | `Bed_Twin1` | oui | — | lit | Lit simple : chambres d'auberge, maisons. |
+| `lit_paillasse` | `Bed_Pallet_1` | oui | — | lit | Couchage pauvre : casernes, geoles, camps. |
+| `lit_baldaquin` | `Bed_Canopy_1` | oui | — | lit | Lit de notable : palais, chambres de maitre. |
+| `armoire` | `Wardrobe_Painted_1` | oui | — | — | Rangement haut, dos au mur. |
+| `bibliotheque` | `Bookcase_Tall_1` | oui | — | — | Rayonnage de livres, dos au mur. |
+| `coffre` | `Chest_Wood` | oui | — | coffre | Coffre : recompense de curiosite, jamais en plein passage. |
+| `tonneau` | `Barrel` | oui | — | — | Remplissage de caves, quais, arriere-cours. |
+| `caisse` | `Crate_Wooden` | oui | — | — | Remplissage d'entrepots et de quais ; empilable. |
+
+### Eau
+
+| Identifiant | Mesh | Collision | Lumière | Interaction prévue | Règle d'usage |
+|---|---|---|---|---|---|
+| `fontaine` | `Fountain_Basin_1` | oui | — | — | Repere de place : une par place, au centre ou sur un axe. |
+| `abreuvoir` | `Trough_Stone_1` | oui | — | — | Pres des ecuries et des entrees de ville. |
+
+### Lumière
+
+| Identifiant | Mesh | Collision | Lumière | Interaction prévue | Règle d'usage |
+|---|---|---|---|---|---|
+| `brasero_colonne` | `Brazier_Column_1` | oui | 10 m | — | Marque une entree ou un seuil important ; par paires. |
+| `brasero_perche` | `Brazier_Pole_1` | oui | 9 m | — | Balise un chemin de nuit, tous les 15 a 25 m. |
+| `torche_perche` | `Torch_Pole_1` | oui | 7 m | — | Balise legere : camps, sentiers, abords de donjon. |
+| `lanterne` | `Lantern_Globe_1` | non | 6 m | — | Lumiere d'interieur ou de porche. |
+| `feu_de_camp` | `Bonfire_Stack_1` | oui | 12 m | — | Point de repit : camps, salles de repos avant un boss. |
+
+### Roches
+
+| Identifiant | Mesh | Collision | Lumière | Interaction prévue | Règle d'usage |
+|---|---|---|---|---|---|
+| `rocher_1` | `Rock_Medium_1` | oui | — | — | Rocher moyen ; varier lacet et echelle (0,7 a 1,6). |
+| `rocher_2` | `Rock_Medium_2` | oui | — | — | Rocher moyen ; varier lacet et echelle (0,7 a 1,6). |
+| `rocher_3` | `Rock_Medium_3` | oui | — | — | Rocher moyen ; varier lacet et echelle (0,7 a 1,6). |
+| `rocher_mousse_1` | `Rock_Mossy_1` | oui | — | — | Rocher de foret ou de berge. |
+| `rocher_mousse_2` | `Rock_Mossy_2` | oui | — | — | Rocher de foret ou de berge. |
+| `aiguille_roche` | `Rock_Spire_1` | oui | — | — | Repere visible de loin ; annonce un lieu. |
+| `arche_roche` | `Rock_Arch_1` | oui | — | — | Porte naturelle : cadre une vue ou une entree. |
+| `menhir` | `Standing_Stone_1` | oui | — | — | Pierre dressee : balise d'un lieu ancien. |
+
+### Cristaux
+
+| Identifiant | Mesh | Collision | Lumière | Interaction prévue | Règle d'usage |
+|---|---|---|---|---|---|
+| `cristal_amas_1` | `Oracle_Crystal_Cluster_1` | oui | — | — | Amas de cristal translucide ; collision automatique. |
+| `cristal_amas_2` | `Oracle_Crystal_Cluster_2` | oui | — | — | Grand amas de cristal translucide ; collision automatique. |
+| `cristal_dalle` | `Oracle_Crystal_Slab_1` | oui | — | — | Lame de cristal dressee, visible de loin. |
+
+### Donjon
+
+| Identifiant | Mesh | Collision | Lumière | Interaction prévue | Règle d'usage |
+|---|---|---|---|---|---|
+| `pilier_donjon` | `Dungeon_Pillar_1` | oui | — | — | Rythme une salle ; sert de couvert en combat. |
+| `grille_donjon` | `Dungeon_Grate_1` | oui | — | — | Ferme une cellule ou un passage condamne. |
+| `herse` | `Portcullis_1` | oui | — | — | Ferme un passage principal. |
+| `cage` | `Cage_Large` | oui | — | — | Recit par le decor : prisonniers, betes. |
+| `ossements` | `Bones_Scatter_1` | non | — | — | Recit par le decor : annonce un danger. Sans collision. |
+| `chaine_crochet` | `Chain_Hook_1` | non | — | — | Detail de geole ou de boucherie. Sans collision. |
+
+### Escaliers
+
+| Identifiant | Mesh | Collision | Lumière | Interaction prévue | Règle d'usage |
+|---|---|---|---|---|---|
+| `escalier_module` | `Stairs_Exterior_Straight` | oui (pièce) | — | — | Module de volee : passer par PlaceStairFlight, pas a la main. |
+| `escalier_colimacon` | `Stair_Spiral_1` | oui | — | — | Decor de tour (non gravissable aujourd'hui). |
+| `echelle` | `Ladder_Wood_1` | non | — | — | Decor (non gravissable aujourd'hui). Sans collision. |
+
+### Clôtures
+
+| Identifiant | Mesh | Collision | Lumière | Interaction prévue | Règle d'usage |
+|---|---|---|---|---|---|
+| `cloture_bois` | `Prop_WoodenFence_Single` | oui (pièce) | — | — | Cloture basse de 2 m : champs, enclos ; boite fine du catalogue de pieces. |
+| `grille_fer` | `Fence_Iron_Spear_1` | oui | — | — | Cloture de cimetiere, de jardin clos. |
+| `pieu_palissade` | `Palisade_Stake_1` | oui | — | — | Palissade de camp ; poser serre. |
+## 5. Format `world.blockers` (zone.json)
+
+Clé additive, lue par le client seul ; absente = aucun bloqueur.
+
+| Champ | Sens |
+|---|---|
+| `count` | nombre de bloqueurs ; entrées `0`, `1`, … |
+| `id` | identifiant (journaux) |
+| `x`, `z` | centre du rectangle au sol, coordonnées globales (m) |
+| `axis_x`, `axis_z` | axe long, unitaire |
+| `half_along`, `half_thick` | demi-longueur et demi-épaisseur (m) |
+| `y`, `height` | altitude du bas et hauteur (m) |
+
+Le client en fait une boîte de collision orientée, barrière latérale pure, dans le
+collisionneur de la cellule (`Engine::AppendCellBlockers`, `src/client/app/EngineCells.cpp`).
+
+## 6. Faire évoluer la boîte
+
+**Ajouter un objet au catalogue**
+
+1. Le mesh existe dans `game/data/meshes/props/` avec ses LOD (registre
+   `tools/asset_pipeline/decor/decor_specs.json`, contrôle `validate_decor.py`).
+2. Ajouter une ligne à `kCatalog` (`Toolbox.cpp`), en fin de sa famille. L'identifiant
+   est en français, minuscules, sans accent, et ne change plus jamais.
+3. Ajouter la ligne correspondante au tableau du §4 (identifiant entre accents graves).
+4. Si l'objet est une pièce de bâtiment (`kPiece`), décrire sa collision dans
+   `building_pieces.json`.
+
+Les tests refusent un identifiant en double, un mesh absent, une pièce sans collision
+ou un outil absent de ce document.
+
+**Ajouter un outil composé** : une fonction dans `Toolbox.h` (commentaire `///` : rôle,
+paramètres avec unités, effet de bord), construite sur les primitives ; un cas dans
+`TestBoiteAOutils` ; un exemple au §2.
+
+**Ajouter une primitive qui écrit un nouveau champ** : définition dans
+`WorldGenContext.h`, écriture dans `Output.cpp` (clé additive, commentée), lecture côté
+client ou shard, test, puis §1 et §5 de ce document.
+
+## 7. Suite prévue
+
+| Lot | Contenu |
+|---|---|
+| Interactions | s'asseoir et se coucher, décompte de donjon et stèle, mécanismes (levier, plaque, herse), coffre de récompense, bloqueurs vérifiés par le shard, retrait des anciens systèmes inutilisés |
+| Assets | cristaux génériques, puits, fontaines, mobilier de donjon, escaliers de donjon, reprise des meubles jugés insuffisants |
+| Mise en place | pose des nouveaux objets dans les lieux existants |

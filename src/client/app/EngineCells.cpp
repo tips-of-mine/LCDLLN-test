@@ -190,6 +190,7 @@ namespace engine
 		m_respawnMarkers.clear();
 		m_dynamicLights.ClearZoneLights();
 		m_ambianceZones.clear();
+		m_portalVortices.clear();
 		m_ambianceDarkness = 0.0f;
 		m_cellsWithStaticContent.clear();
 		m_failedCells.clear();
@@ -571,6 +572,7 @@ namespace engine
 			const size_t before = m_interactables.size();
 			AppendInteractables(zcfg, m_renderFrame.OriginX(), m_renderFrame.OriginZ());
 			AppendCellLightsAndAmbiance(zcfg, id);
+			AppendCellVortices(zcfg, id);
 			const std::string markersText = engine::platform::FileSystem::ReadAllTextContent(
 				m_cfg, "zones/" + dir + "/respawn_points.txt");
 			std::istringstream input(markersText);
@@ -938,6 +940,12 @@ namespace engine
 			az.x += dx;
 			az.z += dz;
 		}
+		// 06/12/2026 — vortex de portail.
+		for (PortalVortex& v : m_portalVortices)
+		{
+			v.x += dx;
+			v.z += dz;
+		}
 
 		// Eau (scène reconstruite depuis les positions globales), terrains et collisions.
 		// Le buffer d'eau est réécrit : la frame précédente ne doit plus le lire
@@ -1002,6 +1010,93 @@ namespace engine
 		}
 		if (!lights.empty() || zoneCount > 0)
 			LOG_INFO(Render, "[Cells] zone {} : {} lumiere(s), {} zone(s) d'ambiance", zoneId, lights.size(), zoneCount);
+	}
+
+	void Engine::AppendCellVortices(const engine::core::Config& cfg, uint32_t zoneId)
+	{
+		// Générateur 06/12/2026 : world.vortices.<i>.{x, y, z, yaw_deg, radius_m, kind,
+		// requires.{count, <j>}}, positions GLOBALES.
+		const int count = static_cast<int>(cfg.GetInt("world.vortices.count", 0));
+		int added = 0;
+		for (int i = 0; i < count; ++i)
+		{
+			const std::string b = "world.vortices." + std::to_string(i) + ".";
+			if (!cfg.Has(b + "x"))
+				break;
+			PortalVortex v{};
+			v.zoneId = zoneId;
+			v.x = m_renderFrame.ToRenderX(cfg.GetDouble(b + "x", 0.0));
+			v.groundY = static_cast<float>(cfg.GetDouble(b + "y", 0.0));
+			v.z = m_renderFrame.ToRenderZ(cfg.GetDouble(b + "z", 0.0));
+			v.yawRad = static_cast<float>(cfg.GetDouble(b + "yaw_deg", 0.0) * 3.14159265358979 / 180.0);
+			v.radius = static_cast<float>(std::clamp(cfg.GetDouble(b + "radius_m", 2.5), 0.5, 20.0));
+			v.kind = cfg.GetString(b + "kind", "quest") == "raid" ? uint8_t{ 1 } : uint8_t{ 0 };
+			const int rq = static_cast<int>(cfg.GetInt(b + "requires.count", 0));
+			for (int j = 0; j < rq; ++j)
+			{
+				std::string q = cfg.GetString(b + "requires." + std::to_string(j), "");
+				if (!q.empty())
+					v.requiredQuests.push_back(std::move(q));
+			}
+			m_portalVortices.push_back(std::move(v));
+			++added;
+		}
+		if (added > 0)
+			LOG_INFO(Render, "[Cells] zone {} : {} vortex de portail", zoneId, added);
+	}
+
+	void Engine::UpdatePortalVortices(float dtSeconds, RenderState& out,
+		std::vector<engine::render::ActivePointLight>& lights)
+	{
+		out.vortices.clear();
+		if (m_portalVortices.empty())
+			return;
+		// Quêtes du joueur : acceptée (2), prête à rendre (3) ou terminée (4) — même règle que
+		// DoorPassages::ConditionsMet côté shard (src/shardd/world/DoorPassages.cpp).
+		const std::vector<engine::client::UIQuestEntry>& quests = m_uiModelBinding.GetModel().quests;
+		auto questOk = [&quests](const std::string& id) {
+			for (const engine::client::UIQuestEntry& q : quests)
+				if (q.questId == id)
+					return q.status >= 2u && q.status <= 4u;
+			return false;
+		};
+		constexpr float kDrawRangeM = 200.0f;
+		constexpr float kFadePerSecond = 1.2f; // ≈ 0,8 s pour passer de terne à vif
+		const float camX = out.camera.position.x, camY = out.camera.position.y, camZ = out.camera.position.z;
+		for (PortalVortex& v : m_portalVortices)
+		{
+			bool lit = true;
+			for (const std::string& q : v.requiredQuests)
+				lit = lit && questOk(q);
+			const float target = lit ? 1.0f : 0.0f;
+			if (v.glow < 0.0f)
+				v.glow = target; // première évaluation : pas de fondu au chargement
+			else
+				v.glow = target > v.glow ? std::min(target, v.glow + kFadePerSecond * dtSeconds)
+					: std::max(target, v.glow - kFadePerSecond * dtSeconds);
+
+			const float cy = v.groundY + v.radius + 0.15f;
+			const float dx = v.x - camX, dy = cy - camY, dz = v.z - camZ;
+			if (dx * dx + dy * dy + dz * dz > kDrawRangeM * kDrawRangeM)
+				continue;
+			engine::render::VortexDraw d{};
+			d.center[0] = v.x; d.center[1] = cy; d.center[2] = v.z;
+			d.radius = v.radius;
+			// Axe X local tourné de yaw (convention Mat4::RotateY) : le disque fait face à ±Z local.
+			d.right[0] = std::cos(v.yawRad); d.right[1] = 0.0f; d.right[2] = -std::sin(v.yawRad);
+			d.groundY = v.groundY;
+			engine::render::VortexKindColor(v.kind, d.color);
+			d.glow = v.glow;
+			out.vortices.push_back(d);
+
+			// Lumière du vortex : éclaire le sol, la porte et les joueurs qui approchent.
+			engine::render::ActivePointLight l{};
+			l.position[0] = v.x; l.position[1] = cy; l.position[2] = v.z;
+			l.radius = v.radius * 5.0f;
+			l.color[0] = d.color[0]; l.color[1] = d.color[1]; l.color[2] = d.color[2];
+			l.intensity = 0.5f + 3.5f * v.glow;
+			lights.push_back(l);
+		}
 	}
 
 	float Engine::AmbianceDarknessAt(float x, float y, float z) const

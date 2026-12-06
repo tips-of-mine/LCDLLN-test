@@ -91,6 +91,7 @@
 #include "src/client/render/WaterMeshGpu.h"
 #include "src/client/render/WaterPass.h"
 #include "src/client/render/TransmissivePass.h"
+#include "src/client/render/VortexPass.h"
 #include "src/client/render/DayNightCycle.h"
 #include "src/client/render/SkyPass.h"
 #include "src/client/render/gi/DdgiVolume.h"
@@ -220,6 +221,9 @@ namespace engine
 		/// v1.0.118 — assombrissement des zones d'ambiance locales [0, 1] (copie de
 		/// Engine::m_ambianceDarkness), appliqué au soleil et à l'ambiant de la passe Lighting.
 		float ambianceDarkness = 0.0f;
+		/// 06/12/2026 — vortex de portail proches de la caméra (copie de Engine::m_portalVortices,
+		/// repère de rendu, éclat lissé), dessinés par la passe Water (VortexPass).
+		std::vector<engine::render::VortexDraw> vortices;
 		float objectModelMatrix[16] = {
 			1.0f, 0.0f, 0.0f, 0.0f,
 			0.0f, 1.0f, 0.0f, 0.0f,
@@ -813,6 +817,9 @@ namespace engine
 		float m_transSunDir[3] = { 0.0f, 1.0f, 0.0f };
 		float m_transSunColor[3] = { 1.0f, 1.0f, 1.0f };
 		float m_transAmbient = 0.2f;
+		/// 06/12/2026 — vortex de portail (entrées de quête et de raid, sorties) : dessinés dans
+		/// la passe Water, après les décors transmissifs, depuis RenderState::vortices.
+		engine::render::VortexPass m_vortexPass;
 		/// Buffer GPU des meshes d'eau (lakes + rivers). Reconstruit à la demande
 		/// lorsque la WaterScene devient dirty (mode éditeur ou client).
 		engine::render::WaterMeshGpu m_waterMeshGpu;
@@ -1838,6 +1845,17 @@ namespace engine
 		/// GLOBALES converties dans le repère de rendu courant. \param zoneId cellule d'origine.
 		/// Effet de bord : m_dynamicLights et m_ambianceZones grandissent. Main thread.
 		void AppendCellLightsAndAmbiance(const engine::core::Config& cfg, uint32_t zoneId);
+		/// 06/12/2026 — ajoute les vortex de portail (`world.vortices`) du zone.json \p cfg d'une
+		/// cellule, positions GLOBALES converties dans le repère de rendu courant.
+		/// \param zoneId cellule d'origine. Effet de bord : m_portalVortices grandit. Main thread.
+		void AppendCellVortices(const engine::core::Config& cfg, uint32_t zoneId);
+		/// 06/12/2026 — vortex de la frame : éclat cible (vif si chaque quête exigée est acceptée,
+		/// prête à rendre ou terminée — même règle que les passages du shard —, terne sinon),
+		/// lissé sur ≈ 1 s ; copie dans \p out des vortex à moins de 200 m de la caméra et
+		/// lumière ponctuelle de chacun (ajoutée à \p lights avant le tri des 64 plus proches).
+		/// \param dtSeconds pas de temps de la frame (s). Main thread.
+		void UpdatePortalVortices(float dtSeconds, RenderState& out,
+			std::vector<engine::render::ActivePointLight>& lights);
 		/// v1.0.118 — assombrissement cible des zones d'ambiance au point (x, y, z) du repère
 		/// de rendu (bord adouci sur le dernier quart du rayon et sur 4 m en hauteur) ; le
 		/// maximum des zones qui contiennent le point, 0 hors zone. Fonction pure de m_ambianceZones.
@@ -2538,6 +2556,18 @@ namespace engine
 		/// Assombrissement courant [0, 1] (lissé dans le temps), lu par la passe Lighting via
 		/// le RenderState et par l'auto-exposition. Main thread.
 		float m_ambianceDarkness = 0.0f;
+		/// 06/12/2026 — vortex de portail chargés (cellules résidentes de la carte active).
+		struct PortalVortex
+		{
+			uint32_t zoneId = 0;                     ///< cellule d'origine
+			float x = 0.0f, groundY = 0.0f, z = 0.0f; ///< pied du vortex (repère de rendu, m)
+			float yawRad = 0.0f;                     ///< orientation du disque (rad)
+			float radius = 2.5f;                     ///< rayon du disque (m)
+			uint8_t kind = 0;                        ///< 0 quête (bleu), 1 raid (violet)
+			std::vector<std::string> requiredQuests; ///< quêtes exigées (vide = toujours vif)
+			float glow = -1.0f;                      ///< éclat lissé [0, 1] ; < 0 = pas encore évalué
+		};
+		std::vector<PortalVortex> m_portalVortices;
 
 		/// Charge les marqueurs de réapparition depuis le fichier data partagé.
 		/// Tolérant : fichier absent/ligne invalide = marqueurs vides + WARN

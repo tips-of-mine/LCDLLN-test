@@ -1820,7 +1820,7 @@ namespace engine
 									// puis on restaure pour que (2) trouve les bons layouts.
 									// 05/12/2026 — la passe porte aussi les décors transmissifs : elle est
 									// enregistrée dès que l'un des deux dessins est possible.
-									if ((m_waterPass.IsValid() && m_waterMeshGpu.IsValid()) || m_transmissivePass.IsValid())
+									if ((m_waterPass.IsValid() && m_waterMeshGpu.IsValid()) || m_transmissivePass.IsValid() || m_vortexPass.IsValid())
 									{
 										m_frameGraph.addPass("Water",
 											[this](engine::render::PassBuilder& b) {
@@ -2330,6 +2330,15 @@ namespace engine
 					LOG_WARN(Render, "[Boot] WaterPass::Init failed — Water_Passthrough fallback");
 				}
 			}
+			else
+			{
+				LOG_WARN(Render,
+					"[Boot] WaterPass : prerequisites missing (vert={} frag={} normalMap={} skybox={}) — Water_Passthrough fallback",
+					!waterVert.empty(),
+					!waterFrag.empty(),
+					m_waterNormalMapView != VK_NULL_HANDLE,
+					m_waterSkyboxView != VK_NULL_HANDLE);
+			}
 			// 05/12/2026 — décors transmissifs (cristaux…) : même cible que l'eau. Sans cette
 			// passe, les matériaux transmissifs restent opaques dans le GBuffer.
 			if (m_pipeline)
@@ -2344,14 +2353,16 @@ namespace engine
 				else
 					LOG_WARN(Render, "[Boot] TransmissivePass indisponible : décors transmissifs rendus opaques");
 			}
-			else
+			// 06/12/2026 — vortex de portail (entrées de quête et de raid, sorties) : même cible.
 			{
-				LOG_WARN(Render,
-					"[Boot] WaterPass : prerequisites missing (vert={} frag={} normalMap={} skybox={}) — Water_Passthrough fallback",
-					!waterVert.empty(),
-					!waterFrag.empty(),
-					m_waterNormalMapView != VK_NULL_HANDLE,
-					m_waterSkyboxView != VK_NULL_HANDLE);
+				std::vector<uint32_t> vVert = loadSpirv("shaders/vortex.vert.spv");
+				std::vector<uint32_t> vFrag = loadSpirv("shaders/vortex.frag.spv");
+				if (!vVert.empty() && !vFrag.empty()
+					&& m_vortexPass.Init(m_vkDeviceContext.GetDevice(), VK_FORMAT_R16G16B16A16_SFLOAT,
+						vVert.data(), vVert.size(), vFrag.data(), vFrag.size(), 2u))
+					LOG_INFO(Render, "[Boot] VortexPass init OK");
+				else
+					LOG_WARN(Render, "[Boot] VortexPass indisponible : vortex de portail non dessines");
 			}
 		}
 	}
@@ -3826,6 +3837,14 @@ namespace engine
 				m_transmissiveBatches.data(), static_cast<uint32_t>(m_transmissiveBatches.size()),
 				m_transmissiveInstBuffer, frameIdx);
 		}
+
+		// (4) 06/12/2026 — vortex de portail : lueur au sol et disque tournant, par-dessus le
+		//     reste (la scène derrière le disque est vue aspirée), cachés par la scène opaque.
+		if (m_vortexPass.IsValid() && !rs.vortices.empty())
+			m_vortexPass.Record(m_vkDeviceContext.GetDevice(), cmd, reg, m_vkSwapchain.GetExtent(),
+				m_fgSceneColorHDRId, m_fgDepthId, m_fgSceneColorHDRPostWaterId,
+				rs.viewProjMatrix.m, WaterTimeSeconds(),
+				rs.vortices.data(), static_cast<uint32_t>(rs.vortices.size()), frameIdx);
 	}
 	// Ancien corps de lambda du constructeur — voir la documentation dans Engine.h.
 	void Engine::RecordLightingFramePass(VkCommandBuffer cmd, engine::render::Registry& reg)

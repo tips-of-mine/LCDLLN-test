@@ -987,6 +987,7 @@ namespace engine
 			// lisible côté boot ↔ shutdown).
 			m_waterPass.Destroy(m_vkDeviceContext.GetDevice());
 			m_transmissivePass.Destroy(m_vkDeviceContext.GetDevice());
+			m_vortexPass.Destroy(m_vkDeviceContext.GetDevice());
 			// Textures muettes WaterPass (normalMap + skybox cube).
 			{
 				VkDevice dev = m_vkDeviceContext.GetDevice();
@@ -1393,6 +1394,7 @@ namespace engine
 				// stale. Invalidation au même endroit que terrain/pipeline.
 				m_waterPass.InvalidateFramebufferCache(m_vkDeviceContext.GetDevice());
 				m_transmissivePass.InvalidateFramebufferCache(m_vkDeviceContext.GetDevice());
+				m_vortexPass.InvalidateFramebufferCache(m_vkDeviceContext.GetDevice());
 				// Audit 2026-06-10 (Lot B2) — UnderwaterPass cache désormais son
 				// framebuffer (pattern WaterPass) ; pas membre de DeferredPipeline,
 				// donc invalidation ici comme m_waterPass.
@@ -2019,8 +2021,23 @@ namespace engine
 		// et ne touche jamais m_dynamicLights. Tick() déjà appelé plus tôt (Update).
 		// v1.0.118 — l'UBO n'a que 64 places : avec les torches des cellules, on garde les
 		// 64 lumières les plus proches de la caméra.
-		out.pointLights = engine::render::DynamicLightSystem::SelectNearest(m_dynamicLights.GetActiveLights(),
-			out.camera.position.x, out.camera.position.y, out.camera.position.z, 64);
+		// 06/12/2026 — vortex de portail : copie pour la passe Water et une lumière par vortex
+		// proche, mise en concurrence avec les torches pour les 64 places de l'UBO.
+		{
+			std::vector<engine::render::ActivePointLight> vortexLights;
+			UpdatePortalVortices(static_cast<float>(dt), out, vortexLights);
+			if (vortexLights.empty())
+				out.pointLights = engine::render::DynamicLightSystem::SelectNearest(m_dynamicLights.GetActiveLights(),
+					out.camera.position.x, out.camera.position.y, out.camera.position.z, 64);
+			else
+			{
+				std::vector<engine::render::ActivePointLight> all(m_dynamicLights.GetActiveLights().begin(),
+					m_dynamicLights.GetActiveLights().end());
+				all.insert(all.end(), vortexLights.begin(), vortexLights.end());
+				out.pointLights = engine::render::DynamicLightSystem::SelectNearest(all,
+					out.camera.position.x, out.camera.position.y, out.camera.position.z, 64);
+			}
+		}
 		out.ambianceDarkness = m_ambianceDarkness;
 
 		for (int i = 0; i < 256; ++i)

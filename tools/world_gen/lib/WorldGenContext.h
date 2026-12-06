@@ -207,6 +207,22 @@ namespace tools::world_gen
 		bool instanceExit = false;
 	};
 
+	/// 06/12/2026 — vortex de portail (repère visuel d'une entrée de quête ou de raid, et de
+	/// la sortie d'une quête non terminée) : écrit dans le zone.json de la cellule
+	/// (world.vortices), lu par le client seul (src/client/render/VortexPass.h). Le vortex
+	/// tourne devant la porte, sur le déclencheur du passage ; il est vif quand le joueur
+	/// remplit les conditions (requiredQuests), terne sinon. Aucune collision.
+	struct VortexDef
+	{
+		enum class Kind : uint8_t { Quest = 0, Raid = 1 };
+		Vec2   position;                       ///< centre au sol (GLOBAL, m)
+		double groundY = 0.0;                  ///< altitude du sol sous le vortex (m)
+		double yawDeg = 0.0;                   ///< orientation : le disque fait face à +Z local tourné de yaw
+		double radiusM = 2.5;                  ///< rayon du disque (m)
+		Kind   kind = Kind::Quest;             ///< couleur : bleu (quête), violet (raid)
+		std::vector<std::string> requiredQuests; ///< mêmes quêtes que le passage (vide = toujours vif)
+	};
+
 	/// v1.0.146 — arrivée d'un modèle de carte instanciée (écrite dans instance_entries.json,
 	/// lue par le shard avec world/instances/instance_templates.json).
 	struct InstanceEntryDef
@@ -647,6 +663,7 @@ namespace tools::world_gen
 		std::vector<PointLightDef> pointLights;     ///< lumières ponctuelles (v1.0.107, données)
 		std::vector<AmbianceZoneDef> ambianceZones; ///< zones d'ambiance locales (v1.0.107, données)
 		std::vector<PassageDef> passages;           ///< passages conditionnels (v1.0.141, shard)
+		std::vector<VortexDef> vortices;            ///< vortex de portail (06/12/2026, client)
 		std::vector<InstanceEntryDef> instanceEntries; ///< arrivées des cartes instanciées (v1.0.146, shard)
 		/// v1.0.141 — le canal A (neige) du splat de la cellule est rendu en cristal bleu
 		/// là où la roche domine aussi (rocher de l'Oracle) : zone.json

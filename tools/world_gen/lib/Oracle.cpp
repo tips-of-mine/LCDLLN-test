@@ -240,6 +240,20 @@ namespace tools::world_gen
 			w.scatter.push_back(std::move(s));
 		}
 
+		/// Vortex de portail (06/12/2026) : repère visuel d'une entrée de quête ou de raid, ou de
+		/// la sortie d'une quête non terminée, posé sur le déclencheur du passage (\p p, sol à
+		/// \p groundY), disque face à \p facing. Rayon = celui du déclencheur (on y entre en
+		/// marchant). \p quests : mêmes conditions que le passage (vide = toujours vif).
+		/// Effet de bord : w.vortices.
+		void Vortex(World& w, Vec2 p, double groundY, Vec2 facing, VortexDef::Kind kind,
+			std::vector<std::string> quests, double radiusM = 2.5)
+		{
+			VortexDef v;
+			v.position = p; v.groundY = groundY; v.yawDeg = YawFacing(facing);
+			v.radiusM = radiusM; v.kind = kind; v.requiredQuests = std::move(quests);
+			w.vortices.push_back(std::move(v));
+		}
+
 		/// Boîte locale (Y et Z, m) d'un mesh de meshes/props/, lue dans les accesseurs POSITION
 		/// de son glTF ; mise en cache (protégée : les cellules se génèrent en parallèle).
 		/// Boîte nulle si le fichier est illisible (le contrôle d'existence des meshes le signale).
@@ -1180,6 +1194,12 @@ namespace tools::world_gen
 				o + nE * (S.r[kEchoFacet] + kPassOutS), doorY, nE, { "oracle_appel", "oracle_echos" }, 0,
 				"La porte de l'est reste close : il faut avoir accepté « L'Épreuve des Échos ».",
 				"salle_echos");
+			// Vortex de portail (06/12/2026) sur les déclencheurs : entrée de quête (porte SO, bleu),
+			// sortie de la salle par le couloir (bleu, toujours vif), entrée du raid (porte E,
+			// violet). Devant les grandes portes, le sol est le dessus du socle (+0,2 m).
+			Vortex(w, o + nSO * (S.r[kMainFacet] + kPassInS), doorY + 0.2, nSO, VortexDef::Kind::Quest, { "oracle_appel" });
+			Vortex(w, o + nSO * (corrEnd - 1.6), doorY, nSO * -1.0, VortexDef::Kind::Quest, {});
+			Vortex(w, o + nE * (S.r[kEchoFacet] + kPassInS), doorY + 0.2, nE, VortexDef::Kind::Raid, { "oracle_appel", "oracle_echos" });
 			// PNJ de quête : veilleur au pied de l'escalier SO, prêtresse au bord du bassin.
 			auto Npc = [&](Vec2 p, Vec2 face, const char* label, const char* role, const char* msg, const char* mesh,
 					const char* dialogue, const char* target) {
@@ -1307,6 +1327,8 @@ namespace tools::world_gen
 			x.position = o + east * (kInPassR * kEchoScale); x.y = floorY; x.radiusM = 2.0;
 			x.destination = e.position; x.destY = e.y; x.destYawDeg = e.yawDeg;
 			x.instanceExit = true;
+			// Vortex de sortie (06/12/2026) : même violet que l'entrée du raid, toujours vif.
+			Vortex(w, x.position, floorY, east * -1.0, VortexDef::Kind::Raid, {});
 			w.passages.push_back(std::move(x));
 		}
 		w.crystalLayer = true;

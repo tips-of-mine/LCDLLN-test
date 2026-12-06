@@ -5073,6 +5073,11 @@ namespace
 		Check(w->passages.size() == 1 && exitP && exitP->requiredQuests.empty()
 			&& std::hypot(exitP->position.x - w->instanceEntries[0].position.x, exitP->position.z - w->instanceEntries[0].position.z) > exitP->radiusM + 2.0,
 			"interieurs v1.0.146 : sortie de l'exemplaire pres de la porte, hors de l'arrivee");
+		Check(exitP && w->vortices.size() == 1 && w->vortices[0].kind == VortexDef::Kind::Raid
+			&& w->vortices[0].requiredQuests.empty()
+			&& std::hypot(w->vortices[0].position.x - exitP->position.x, w->vortices[0].position.z - exitP->position.z) < 0.1
+			&& std::fabs(w->vortices[0].groundY - floorY) < 0.6,
+			"interieurs 06/12/2026 : vortex de sortie (violet du raid, toujours vif) sur la sortie de l'exemplaire");
 		int dark = 0;
 		for (const AmbianceZoneDef& z : w->ambianceZones) dark += z.darkness > 0.5 ? 1 : 0;
 		Check(dark == 1 && w->starts.empty(), "interieurs v1.0.146 : salle sombre, aucun point de depart");
@@ -5290,6 +5295,20 @@ namespace
 		Check(eIn && eIn->requiredQuests.size() == 2 && eIn->minGroup == 0 && eIn->toInstance == "salle_echos"
 			&& std::fabs(w->HeightAt(eIn->destination) - doorY) < 0.6,
 			"oracle : porte E -> exemplaire de la salle des Echos (quetes seules, aucune taille de groupe, retour au palier)");
+		// 06/12/2026 — un vortex par passage, posé sur son déclencheur, mêmes quêtes ; violet pour
+		// l'entrée du raid, bleu pour la quête et sa sortie.
+		{
+			auto vortexOn = [&](const PassageDef* p, VortexDef::Kind kind) {
+				if (p == nullptr) return false;
+				for (const VortexDef& v : w->vortices)
+					if (std::hypot(v.position.x - p->position.x, v.position.z - p->position.z) < 0.1
+						&& v.kind == kind && v.requiredQuests == p->requiredQuests && v.radiusM >= p->radiusM)
+						return true;
+				return false;
+			};
+			Check(w->vortices.size() == 3 && vortexOn(soIn, VortexDef::Kind::Quest) && vortexOn(soOut, VortexDef::Kind::Quest)
+				&& vortexOn(eIn, VortexDef::Kind::Raid), "oracle 06/12/2026 : vortex sur les trois passages (quete bleue, raid violet)");
+		}
 		// PNJ de quête, raid, ambiances.
 		int npcs = 0, raid = 0;
 		for (const InteractableDef& d : w->interactables)

@@ -5226,6 +5226,7 @@ function renderRaids(el) {
     if(r.min_teams) card+=badge('🛡️ '+r.min_teams+' \u00e9quipe'+(r.min_teams>1?'s':''),'#708090');
     if(r.min_players_total>1) card+=badge('👥 '+r.min_players_total+' joueurs min.','#7090c0');
     if(niveauTxt(r.niveau_ref)) card+=badge('📶 Niv. '+niveauTxt(r.niveau_ref),'#d0a040'); // v1.0.100
+    card+=envBadgesHTML(r); // v1.0.150
     if(r.description) card+='<div style="font-size:0.82rem;color:var(--text-secondary);margin-top:0.4rem;font-style:italic">'+esc(r.description.substring(0,120))+(r.description.length>120?'\u2026':'')+'</div>';
     var parts=[];
     ((r.required_classes)||[]).forEach(function(cid){var c=(db.classes||[]).find(function(x){return x.id===cid;});if(c)parts.push(badge('★ '+c.name+' requis',classColor(cid)));});
@@ -5251,9 +5252,60 @@ function renderRaids(el) {
 /// (niveau_ref), avec rappel du niveau du boss qui cite le raid.
 /// \param idx index dans db.raids, undefined pour une création.
 /// Effet de bord : DOM de la modale, listes de travail, base du formulaire.
+// v1.0.150 — environnement d'une quête ou d'un raid (règle regle_quetes_donjons_operations) :
+// où le contenu se joue. Vide = non précisé (monde ouvert par défaut).
+var ENVIRONNEMENTS = {
+  monde_ouvert:  {label:'Monde ouvert',  icon:'🌍', color:'#6a9a5a'},
+  lieu_existant: {label:'Lieu existant', icon:'📍', color:'#7090c0'},
+  donjon:        {label:'Donjon',        icon:'🏰', color:'#b07840'},
+  raid:          {label:'Raid',          icon:'⚔️', color:'#9060c0'}
+};
+/// Options HTML du sélecteur d'environnement. \param cur valeur de la fiche (peut être
+/// inconnue de la liste : elle reste alors proposée, pour ne pas la perdre).
+function envOptionsHTML(cur) {
+  var o='<option value="">— Non précisé (monde ouvert par défaut) —</option>';
+  Object.keys(ENVIRONNEMENTS).forEach(function(k){ o+='<option value="'+k+'"'+(cur===k?' selected':'')+'>'+ENVIRONNEMENTS[k].icon+' '+ENVIRONNEMENTS[k].label+'</option>'; });
+  if (cur && !ENVIRONNEMENTS[cur]) o+='<option value="'+esc(cur)+'" selected>'+esc(cur)+'</option>';
+  return o;
+}
+/// Options HTML du sélecteur de lieu hôte : lieux puis villes du lore, triés par nom.
+/// \param cur identifiant de la fiche (lieu_hote_id) ; inconnu : gardé en tête de liste.
+function hoteOptionsHTML(cur) {
+  var o='<option value="">— Aucun lieu hôte —</option>', vu=false;
+  function bloc(titre, coll) {
+    var l=(db[coll]||[]).slice().sort(function(a,b){return String(a.name||a.id).localeCompare(String(b.name||b.id),'fr');});
+    o+='<optgroup label="'+titre+'">';
+    l.forEach(function(x){ if(x.id===cur) vu=true; o+='<option value="'+esc(x.id)+'"'+(x.id===cur?' selected':'')+'>'+esc(x.name||x.id)+(x.cell?' ('+esc(x.cell)+')':'')+'</option>'; });
+    o+='</optgroup>';
+  }
+  bloc('Lieux','lieux'); bloc('Villes','villes');
+  if (cur && !vu) o='<option value="'+esc(cur)+'" selected>'+esc(cur)+' (introuvable)</option>'+o;
+  return o;
+}
+/// Pastilles d'environnement et de lieu hôte d'une fiche de quête ou de raid (cartes).
+/// \param x fiche (champs environnement, lieu_hote_id). \return HTML, vide si non renseigné.
+function envBadgesHTML(x) {
+  var h='', e=ENVIRONNEMENTS[x.environnement];
+  if (e) h+=badge(e.icon+' '+e.label, e.color);
+  else if (x.environnement) h+=badge(String(x.environnement), '#708090');
+  if (x.lieu_hote_id) {
+    var l=(db.lieux||[]).find(function(y){return y.id===x.lieu_hote_id;})||(db.villes||[]).find(function(y){return y.id===x.lieu_hote_id;});
+    h+=badge('🚪 '+(l?(l.name||l.id):x.lieu_hote_id), '#8a7a50');
+  }
+  return h;
+}
+/// Bloc de formulaire « Environnement » + « Lieu hôte ». \param p préfixe des champs
+/// (qt ou rd : champs <p>_env et <p>_hote). \param x fiche en cours d'édition.
+function envBlockHTML(p, x) {
+  return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">'+
+    '<div class="form-group"><label class="form-label">Environnement <span style="font-size:0.68rem;color:var(--text-dim)">(où se joue le contenu)</span></label>'+
+    '<select class="form-select" id="'+p+'_env">'+envOptionsHTML(x.environnement||'')+'</select></div>'+
+    '<div class="form-group"><label class="form-label">Lieu hôte <span style="font-size:0.68rem;color:var(--text-dim)">(donjon, raid ou lieu existant)</span></label>'+
+    '<select class="form-select" id="'+p+'_hote">'+hoteOptionsHTML(x.lieu_hote_id||'')+'</select></div></div>';
+}
 function openRaidForm(idx) {
   var isEdit=idx!==undefined;
-  var r=isEdit?JSON.parse(JSON.stringify(db.raids[idx])):{id:'',name:'',description:'',min_teams:2,min_players_per_team:5,min_players_total:10,required_classes:[],for_factions:[],for_races:[],difficulty:'heroic',location_ville_id:'',unlock_conditions:[],rewards:{title:'',reward:'',power:''},niveau_ref:null,notes:[]};
+  var r=isEdit?JSON.parse(JSON.stringify(db.raids[idx])):{id:'',name:'',description:'',min_teams:2,min_players_per_team:5,min_players_total:10,required_classes:[],for_factions:[],for_races:[],difficulty:'heroic',location_ville_id:'',environnement:'',lieu_hote_id:'',unlock_conditions:[],rewards:{title:'',reward:'',power:''},niveau_ref:null,notes:[]};
   var rdBoss=null; if (r.id) (db.creatures||[]).forEach(function(cr){ if ((cr.difficulty==='boss'||cr.difficulty==='world_boss') && JSON.stringify(cr).indexOf(r.id)>=0 && (!rdBoss || (cr.level_max||0)>(rdBoss.level_max||0))) rdBoss=cr; });
   var rdHint = rdBoss ? 'boss : '+esc(rdBoss.name||rdBoss.id)+' (niv. '+esc(String(rdBoss.level_min||'?'))+'-'+esc(String(rdBoss.level_max||'?'))+')' : 'vide : non renseigné';
   window.rdConditions=JSON.parse(JSON.stringify(r.unlock_conditions||[]));
@@ -5283,6 +5335,7 @@ function openRaidForm(idx) {
     '<div class="form-group"><label class="form-label">Total joueurs min.</label><input class="form-input" id="rd_total" type="number" min="1" value="'+(r.min_players_total||10)+'" placeholder="10"></div></div>'+
     '<div class="form-group"><label class="form-label">Niveau conseillé <span style="font-size:0.68rem;color:var(--text-dim)">(niveau_ref)</span></label>'+niveauInputsHTML('rd', r.niveau_ref, rdHint)+'</div>'+
     '<div class="form-group"><label class="form-label">Ville / Localisation</label><select class="form-select" id="rd_ville">'+vOpts+'</select></div>'+
+    envBlockHTML('rd', r)+
     '<div class="form-group"><label class="form-label">Classe(s) requise(s) <span style="font-size:0.7rem;color:var(--text-dim)">(obligatoires dans l\u0027\u00e9quipe)</span></label>'+
     '<div style="display:flex;gap:0.5rem;margin-bottom:0.4rem"><select class="form-select" id="rdClsSel">'+cOpts+'</select><button class="btn btn-primary btn-sm" onclick="addRaidReqClass()">+</button></div><div id="rdClsList"></div></div>'+
     '<div class="form-group"><label class="form-label">Pour — Factions</label>'+
@@ -5349,6 +5402,7 @@ function saveRaid(idx){
     min_players_per_team:parseInt(document.getElementById('rd_ppt').value||5,10),
     min_players_total:parseInt(document.getElementById('rd_total').value||10,10),
     location_ville_id:document.getElementById('rd_ville').value,
+    environnement:(document.getElementById('rd_env')||{value:''}).value, lieu_hote_id:(document.getElementById('rd_hote')||{value:''}).value, // v1.0.150
     required_classes:window._currentRaidReqClasses.slice(),
     region_id:(document.getElementById('rd_region')||{value:''}).value,
     for_factions:window._currentRaidFactions.slice(), for_races:window._currentRaidRaces.slice(),
@@ -10920,6 +10974,7 @@ function renderQuests(el) {
     card += badge(cat.label, cat.color);
     if (diff) card += badge('★'.repeat(Math.min(diff,5))+' Difficulté '+diff, diffColor);
     if (qt.repeatable) card += badge('↻ Répétable','#708090');
+    card += envBadgesHTML(qt); // v1.0.150
     card += '</div></div>';
     // Description
     if (qt.description) card += '<div style="font-size:0.8rem;color:var(--text-secondary);margin-top:0.3rem;font-style:italic">'+esc(qt.description.substring(0,130))+(qt.description.length>130?'…':'')+'</div>';
@@ -11051,6 +11106,7 @@ function openQuestForm(idx) {
     '<div style="display:flex;align-items:center;gap:0.5rem;padding:0.45rem 0.6rem;background:var(--bg-deep);border:1px solid var(--border);border-radius:3px">'+
     '<label style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;font-size:0.82rem"><input type="checkbox" id="qt_rep"'+(qt.repeatable?' checked':'')+' style="accent-color:#6090d0"> Répétable</label></div></div></div>'+
     '<div class="form-group"><label class="form-label">Région</label><select class="form-select" id="qt_region">'+qtRgOpts+'</select></div>'+
+    envBlockHTML('qt', qt)+ // v1.0.150
     '<div class="form-group"><label class="form-label">Description / Contexte narratif</label><textarea class="form-textarea" style="height:70px" id="qt_desc" placeholder="Contexte, enjeux narratifs…">'+esc(qt.description||'')+'</textarea></div>'+
     '<div class="form-group"><label class="form-label">Tags <span style="font-size:0.68rem;color:var(--text-dim)">(séparés par virgule)</span></label>'+
     '<input class="form-input" id="qt_tags" value="'+esc((qt.tags||[]).join(', '))+'" placeholder="histoire_principale, wismerhill, oracle…"></div>'+
@@ -11111,6 +11167,8 @@ function saveQuestV2(idx) {
     for_classes: window._currentQuestClasses.slice(),
     unlock_conditions: (window.qtConditions||[]).slice(),
     region_id: (document.getElementById('qt_region')||{value:''}).value,
+    environnement: (document.getElementById('qt_env')||{value:''}).value, // v1.0.150
+    lieu_hote_id: (document.getElementById('qt_hote')||{value:''}).value,
     source_lore: window._questSourceLore||[],
     etapes_struct: questEtapesRead(),
     notes: window._currentNotes.slice()

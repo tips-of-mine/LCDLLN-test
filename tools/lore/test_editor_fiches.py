@@ -632,6 +632,41 @@ def suppression(page, original):
     print(f"   suppression : références affichées ({', '.join(lignes)}), Annuler sans effet, deleteRule confirmé")
 
 
+# ── 7. Environnement et lieu hôte (v1.0.150) ──────────────────────────────────
+
+def environnement(page, original):
+    """Champs environnement et lieu_hote_id des formulaires de quête et de raid.
+
+    Vérifie l'affichage des valeurs du fichier, l'enregistrement sans modification
+    (aucune différence), une modification (seuls ces deux champs changent), le retour
+    à l'identique et la pastille des cartes. Règle regle_quetes_donjons_operations."""
+    for coll, rid, ouvrir, pre in (("quests", "quest_oracle_echos", "openQuestForm", "qt"),
+                                   ("raids", "raid_mine_de_la_traverse", "openRaidForm", "rd")):
+        i = idx(original, coll, rid)
+        fiche = original[coll][i]
+        page.evaluate(f"() => {ouvrir}({i})")
+        env, hote = page.input_value(f"#{pre}_env"), page.input_value(f"#{pre}_hote")
+        verifier(env == fiche["environnement"] and hote == fiche["lieu_hote_id"], f"{rid} : affiché {env!r} / {hote!r}")
+        verifier(not tf.enregistrer(page), f"{rid} : enregistrement sans modification refusé")
+        identique(page, original, f"{rid} enregistré sans modification")
+        page.evaluate(f"() => {ouvrir}({i})")
+        page.select_option(f"#{pre}_env", "lieu_existant")
+        page.select_option(f"#{pre}_hote", "lieu_oracle")
+        verifier(not tf.enregistrer(page), f"{rid} : modification refusée")
+        seulement(page, original, [f"{coll}[{i}].environnement", f"{coll}[{i}].lieu_hote_id"], f"environnement de {rid}")
+        pastilles = page.evaluate(f"() => envBadgesHTML(db.{coll}[{i}])")
+        verifier("Lieu existant" in pastilles and "Oracle" in pastilles, f"{rid} : pastilles {pastilles[:80]!r}")
+        page.evaluate(f"() => {ouvrir}({i})")
+        page.select_option(f"#{pre}_env", fiche["environnement"])
+        page.select_option(f"#{pre}_hote", fiche["lieu_hote_id"])
+        tf.enregistrer(page)
+        identique(page, original, f"{rid} remis à l'identique")
+    # Une valeur inconnue de la liste reste proposée (pas de perte à l'enregistrement).
+    opts = page.evaluate("() => { const d = document.createElement('select'); d.innerHTML = envOptionsHTML('zone_de_test'); return Array.from(d.options).map(o => o.value); }")
+    verifier("zone_de_test" in opts, "valeur d'environnement inconnue perdue")
+    print("   environnement et lieu hôte : affichés, enregistrés, pastilles, retour à l'identique (quête et raid)")
+
+
 def main() -> int:
     """Lance le scénario (voir le docstring) ; code de sortie 0 si tout passe."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -659,6 +694,7 @@ def main() -> int:
                         ("étapes de quête (3)", lambda: quetes(page, original, args.captures)),
                         ("mines (4)", lambda: mines(page, original)),
                         ("formulaires (5)", lambda: formulaires(page, original)),
+                        ("environnement (7)", lambda: environnement(page, original)),
                         ("suppression (6)", lambda: suppression(page, original))):
             try:
                 fn()

@@ -143,7 +143,7 @@ Lancement : `python3 tools/lore/check_secrets.py` (Python standard, aucune écri
 | | |
 |---|---|
 | Rôle | Liste les valeurs de champs de référence qui désignent un identifiant **inexistant** (case d'une ville, région d'une case, PNJ d'une étape, butin d'une créature…). |
-| Champs contrôlés | table `REFERENCES` du script (~160 champs) ; exclus : champs libres ou d'énumération (`type`, `category`, `tags`, `faction_control`…), registre des décisions. |
+| Champs contrôlés | table `REFERENCES` du script (~160 champs, dont `lieu_hote_id` des quêtes et des raids depuis la v1.0.150) ; exclus : champs libres ou d'énumération (`type`, `category`, `tags`, `faction_control`…), registre des décisions. |
 | Identifiants connus | `id` des fiches de premier niveau, de `lore`, de `hydrography`, compétences des arbres, noms des collections ; cases des Enfers `enfers:<case>` ; villes et lieux du master des Enfers (`game/data/world/enfers/world_master.json`) ; mot-clé `monde_entier` (v1.0.115). Seules les valeurs de forme identifiant sont contrôlées. |
 | Sortie | une ligne par orpheline (collection, fiche, champ, valeur) avec une suggestion `difflib` à vérifier, puis le total. |
 | Options | `--strict` (code 1 s'il reste une orpheline), `--fichier <json>`. |

@@ -1,8 +1,9 @@
 {
   "meta": {
     "source": "Chroniques de la Lune Noire -- Tomes 0-14 (Ledroit/Pontet/Froideval, Dargaud)",
-    "version": "1.0.149",
+    "version": "1.0.150",
     "notes": [
+      "v1.0.150 : [DÉCISION] Quêtes, donjons, raids et opérations multifactions (document de conception et atelier du propriétaire du 07/12/2026, Q1 à Q13) : règle regle_quetes_donjons_operations (le besoin d'un donjon dépend du lieu et du scénario, pas de la catégorie ; opérations à plusieurs factions) ; champs environnement et lieu_hote_id sur les 208 quêtes et les 39 raids (49 quêtes et 31 raids renseignés ; vide : non précisé, monde ouvert par défaut) ; salle des Échos promise à un vrai donjon de salles et de couloirs, minuterie à partir de l'arène ; raids à plusieurs équipes en carte instanciée ; raid du palais de Lhynn ; batailles antérieures à l'époque du jeu rejouées comme échos de l'Oracle ; minimum de trois joueurs retiré de l'Épreuve des Échos. Données seules : aucun changement en jeu. LORE_BD §16.76.",
       "v1.0.149 : [DÉCISION] Portails et carte de la Lune (atelier du propriétaire du 06/12/2026, décisions 1c à 14a) : les moyens de changer de lieu sont mis au clair (docs/world/PORTAILS.md : portails entre cartes, passages d'une même carte, portes d'instance, téléport MJ) ; quatrième carte « lune » (9 cases, base principale de la Lune Noire, départ de sa faction), reliée aux Royaumes par l'arche au cœur de la Tour Carrée (24 étages en jeu) ; la Lune Noire passe librement, les autres avec la quête « L'incursion de la Lune » ; la Lune leur est hostile (garde lunaire) ; capitale complète nommée « Palais de la Lune Noire » (pas de nom de ville), quartiers en français ; trois créatures nouvelles (grand ver, ver des cratères, ver-mère) ; vortex vert pour l'arche seule ; fondu de transition entre cartes ; la Lune est jouée par le shard du monde. LORE_BD §16.75.",
       "v1.0.148 : [DÉCISION] Magistrya, lac, ponton, commerces et plongeoir (atelier du propriétaire du 06/12/2026, capture en jeu) : lac ramené de 650 à 320 m de rayon (ponton d'environ 170 m) ; garde-corps du ponton solides (on ne tombe plus à l'eau en marchant, un saut les franchit) ; aucun commerce sur l'île ni au socle : chaque service a son échoppe sur un palier de la tour, en trois bandes (bas : marché, herboriste ; milieu : armes, armures, forge, infirmerie et auberge au milieu de la tour ; haut : banque, guilde, temple, école de magie), écurie sur la rive ; plongeoir de pierre au sommet, derrière le laboratoire, et exploit secret « Six Cents Mètres de Foi » (sauter du plongeoir et finir dans le lac) ; dégâts de chute sur la terre au-delà de 10 m (mortels vers 27 m), l'eau amortit toutes les chutes. LORE_BD §16.74.",
       "v1.0.147 : [DÉCISION] Accès aux quêtes et passages (règle du propriétaire du 05/12/2026) : l'accès dépend d'avoir la quête et d'en remplir les conditions (quêtes préalables, objets), jamais du nombre de joueurs du groupe ; la porte E de l'Oracle (salle des Échos) s'ouvre donc à un joueur seul qui a « L'Appel de l'Oracle » et « L'Épreuve des Échos ». LORE_BD §16.73.",
@@ -30794,7 +30795,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_mort_du_pere",
@@ -30867,7 +30870,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_signe_tenebres",
@@ -31028,7 +31033,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_trahison_fratus",
@@ -31098,7 +31105,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_plan_parsifal",
@@ -31152,7 +31161,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_pacte_dzorak",
@@ -31222,7 +31233,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_village_fantome",
@@ -31276,7 +31289,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "donjon",
+      "lieu_hote_id": "ville_village_fantome"
     },
     {
       "id": "quest_pyramide_volante",
@@ -31345,7 +31360,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_carte_marches",
@@ -31415,7 +31432,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_epee_wismerhill",
@@ -31488,7 +31507,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_anneau_regeneration",
@@ -31558,7 +31579,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_apprentissage_hizin",
@@ -31630,7 +31653,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_teleporation_demoniaque",
@@ -31700,7 +31725,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_deux_epees",
@@ -31775,7 +31802,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_feidreiva_brumes",
@@ -31846,7 +31875,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "donjon",
+      "lieu_hote_id": "ville_village_fantome"
     },
     {
       "id": "quest_loyaute_ghorghor",
@@ -31915,7 +31946,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_iaun_reith",
@@ -31986,7 +32019,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_consultation_oracle_t3",
@@ -32054,7 +32089,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
     },
     {
       "id": "quest_bataille_oracle_camp_t3",
@@ -32133,7 +32170,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_ghrunke_dash_forge_t3",
@@ -32221,7 +32260,9 @@
         "per_run": true,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_hommage_haazheel_lhynn_t3",
@@ -32309,7 +32350,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_foret_lutins_t3",
@@ -32396,7 +32439,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_village_fantome_feidreiva_t3",
@@ -32482,7 +32527,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "donjon",
+      "lieu_hote_id": "ville_village_fantome"
     },
     {
       "id": "quest_danse_des_epees_t4",
@@ -32578,7 +32625,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_double_agent_altenberg_t4",
@@ -32674,7 +32723,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_route_moork_t5",
@@ -32783,7 +32834,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_serment_moork_t5",
@@ -32885,7 +32938,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_bataille_tsaroth_t5",
@@ -32995,7 +33050,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_prise_moork_t5",
@@ -33095,7 +33152,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_palais_roulant_t5",
@@ -33186,7 +33245,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_gouverner_moork_t6",
@@ -33281,7 +33342,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_piege_comte_horkher_t6",
@@ -33374,7 +33437,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_prise_horkher_t6",
@@ -33469,7 +33534,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_ambassade_empire_t6",
@@ -33553,7 +33620,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_automne_chateau_garundel_t3",
@@ -33641,7 +33710,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_traversee_armee_haazheel_t3",
@@ -33719,7 +33790,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_conspiration_chevaliers_dragons_t3",
@@ -33807,7 +33880,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_rencontre_urmarcht_t3",
@@ -33885,7 +33960,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_visite_haazheel_chateau_t4",
@@ -33983,7 +34060,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_campagne_6mois_t4",
@@ -34092,7 +34171,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_commande_juggernauth_t9",
@@ -34180,7 +34261,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_neuf_femmes_avant_transformation_t9",
@@ -34274,7 +34357,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_rituel_seigneur_negation_t9",
@@ -34405,7 +34490,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_grande_coalition_t9",
@@ -34505,7 +34592,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_apprendre_a_chasser_t1",
@@ -34598,7 +34687,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_formation_hivernale_kendrhir_t1",
@@ -34712,7 +34803,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t2_arene_feyhin",
@@ -34784,7 +34877,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t2_liberation_goum",
@@ -34865,7 +34960,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_arene_feyhin_lokcthat"
     },
     {
       "id": "quest_t2_initiation_mont_pics",
@@ -34950,7 +35047,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t2_audience_magister",
@@ -35036,7 +35135,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_palais_magister_magistrya"
     },
     {
       "id": "quest_t2_passe_dragons",
@@ -35125,7 +35226,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t2_atteindre_oracle",
@@ -35199,7 +35302,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_couronnement_moork_t6",
@@ -35283,7 +35388,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_esmeralda_succube_t6",
@@ -35362,7 +35469,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_voyage_empire_jade_t7",
@@ -35436,7 +35545,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_invocation_methraton_t7",
@@ -35541,7 +35652,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_politique_jade_t7",
@@ -35636,7 +35749,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_revelations_vents_t7",
@@ -35705,7 +35820,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_rituel_soleil_noir_t7",
@@ -35780,7 +35897,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_alliance_finale_jade_t7",
@@ -35872,7 +35991,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_der_hem_shelbem_t8",
@@ -35926,7 +36047,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_der_hem_shelbem"
     },
     {
       "id": "quest_prince_hors_vivant_t8",
@@ -35984,7 +36107,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_der_hem_shelbem"
     },
     {
       "id": "quest_rituel_puissance_t8",
@@ -36045,7 +36170,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_der_hem_shelbem"
     },
     {
       "id": "quest_tresor_necropole_t8",
@@ -36096,7 +36223,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_der_hem_shelbem"
     },
     {
       "id": "quest_conseil_guerre_imperial_t8",
@@ -36151,7 +36280,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_prise_altenberg_t8",
@@ -36208,7 +36339,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_priere_archange_t8",
@@ -36259,7 +36392,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_northind_en_flammes_t8",
@@ -36311,7 +36446,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_cles_northind_t8",
@@ -36373,7 +36510,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_fratus_vassal_t8",
@@ -36434,7 +36573,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_entrainement_magie_t8",
@@ -36483,7 +36624,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_recrutement_chevaliers_dragons_t9",
@@ -36561,7 +36704,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t00_jeu_cruel_intro",
@@ -36625,7 +36770,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t00_naissance",
@@ -36694,7 +36841,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t00_annees_cendres",
@@ -36748,7 +36897,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t00_premiere_chasse",
@@ -36822,7 +36973,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t00_etalon_blanc",
@@ -36900,7 +37053,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t00_fin_enfance",
@@ -36959,7 +37114,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_prophetie_archer_t10",
@@ -37009,7 +37166,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_directive_ange_parsifal_t10",
@@ -37064,7 +37223,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_audience_parsifal_emperor_t10",
@@ -37117,7 +37278,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_dragons_princes_reponse_t10",
@@ -37169,7 +37332,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_flotte_tharque_siege_t10",
@@ -37219,7 +37384,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_rituel_gemme_negation_t10",
@@ -37271,7 +37438,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_preparation_grande_bataille_t10",
@@ -37327,7 +37496,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_repli_reste_empire_t10",
@@ -37378,7 +37549,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_destruction_altenberg_t11",
@@ -37452,7 +37625,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_bris_tables_loi_t11",
@@ -37531,7 +37706,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_palais_imperial_lhynn"
     },
     {
       "id": "quest_resurrection_filles_ghorghor_t11",
@@ -37632,7 +37809,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_couronnement_wismerhill_t11",
@@ -37693,7 +37872,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_cadeaux_compagnons_t11",
@@ -37763,7 +37944,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_dejouer_complot_tharque_t11",
@@ -37836,7 +38019,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t12_01_le_pere_retrouve",
@@ -37883,7 +38068,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t12_02_vengeance_urmacht",
@@ -37930,7 +38117,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t12_03_pretre_indesirable",
@@ -37977,7 +38166,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t12_04_oracle_assiege",
@@ -38024,7 +38215,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t12_05_fermer_la_porte",
@@ -38070,7 +38263,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t12_06_pyramide_archimages",
@@ -38116,7 +38311,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t12_07_conseil_imperial",
@@ -38163,7 +38360,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t13_01_victoire_etrange",
@@ -38209,7 +38408,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t13_02_mobilisation_haazheel",
@@ -38255,7 +38456,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t13_03_anneaux_negation",
@@ -38309,7 +38512,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t13_04_consultation_oracle",
@@ -38360,7 +38565,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t13_05_invocation_methraton",
@@ -38412,7 +38619,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t13_06_seigneurs_negation_reunion",
@@ -38464,7 +38673,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t13_07_derniere_nuit",
@@ -38516,7 +38727,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_resurrection_masse_t14",
@@ -38558,7 +38771,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_secret_divinite_t14",
@@ -38606,7 +38821,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_liberer_oracle_t14",
@@ -38653,7 +38870,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_exode_preparer_t14",
@@ -38698,7 +38917,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_exode_dernier_passage_t14",
@@ -38746,7 +38967,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_exode_dragons_t14",
@@ -38793,7 +39016,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_exode_vents_t14",
@@ -38835,7 +39060,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_mission_espionne_empire",
@@ -38904,7 +39131,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_sept_epees_empereur",
@@ -38952,7 +39181,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_audience_oracle_hs",
@@ -39015,7 +39246,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
     },
     {
       "id": "quest_t00_gd_vents_murmures",
@@ -39081,7 +39314,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_ruines_wismerhill"
     },
     {
       "id": "quest_t00_gd_tombe_princesse",
@@ -39140,7 +39375,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_ruines_wismerhill"
     },
     {
       "id": "quest_t00_gd_traque_origines",
@@ -39221,7 +39458,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t00_gd_etouffer_origines",
@@ -39304,7 +39543,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t00_gd_pillage_village",
@@ -39372,7 +39613,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t00_gd_defense_survivants",
@@ -39441,7 +39684,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t00_gd_butin_maigre",
@@ -39510,7 +39755,9 @@
         "per_run": true,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type. Repetable: duree par run; temps cumule potentiellement bien superieur."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t00_gd_apprendre_chasse",
@@ -39581,7 +39828,9 @@
         "per_run": true,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type. Repetable: duree par run; temps cumule potentiellement bien superieur."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t00_gd_joute_errante",
@@ -39652,7 +39901,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t00_gd_echo_invocation",
@@ -39725,7 +39976,9 @@
         "per_run": true,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type. Repetable: duree par run; temps cumule potentiellement bien superieur."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t00_gd_ecoute_vents",
@@ -39785,7 +40038,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t01_gd_escorte_horde",
@@ -39864,7 +40119,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t01_gd_defendre_cite_marches",
@@ -39946,7 +40203,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t01_gd_eclaireur_marches",
@@ -40015,7 +40274,9 @@
         "per_run": true,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type. Repetable: duree par run; temps cumule potentiellement bien superieur."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t01_gd_tenir_les_rangs",
@@ -40095,7 +40356,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t01_gd_assaut_sacre",
@@ -40178,7 +40441,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t01_gd_observer_le_signe",
@@ -40242,7 +40507,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t01_gd_voie_psychique",
@@ -40314,7 +40581,9 @@
         "per_run": true,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type. Repetable: duree par run; temps cumule potentiellement bien superieur."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t01_gd_deux_lames",
@@ -40385,7 +40654,9 @@
         "per_run": true,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type. Repetable: duree par run; temps cumule potentiellement bien superieur."
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_t01_gd_consulter_oracle",
@@ -40451,7 +40722,9 @@
         "per_run": false,
         "basis": "derived_from_game_design.xp_progression + categorie/difficulte/type",
         "note": "Estimation [GD] basee sur categorie+difficulte+type."
-      }
+      },
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
     },
     {
       "id": "quest_abysses_1_equiton",
@@ -40501,7 +40774,9 @@
       "notes": [
         "Ville : Ekvhitorn (ville_equiton).",
         "Les PNJ de la baie parlent de plus en plus des profondeurs à mesure que les quêtes de la chaîne sont terminées."
-      ]
+      ],
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_abysses_2_brookend",
@@ -40551,7 +40826,9 @@
       "notes": [
         "Ville : Brokhendt (town_0137).",
         "Les PNJ de la baie parlent de plus en plus des profondeurs à mesure que les quêtes de la chaîne sont terminées."
-      ]
+      ],
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_abysses_3_hishtarland",
@@ -40601,7 +40878,9 @@
       "notes": [
         "Ville : Hishtarland (hishtarland).",
         "Les PNJ de la baie parlent de plus en plus des profondeurs à mesure que les quêtes de la chaîne sont terminées."
-      ]
+      ],
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_abysses_4_saltfen",
@@ -40651,7 +40930,9 @@
       "notes": [
         "Ville : Zaltheim (hamlet_0172).",
         "Les PNJ de la baie parlent de plus en plus des profondeurs à mesure que les quêtes de la chaîne sont terminées."
-      ]
+      ],
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_abysses_5_harrowbrook",
@@ -40701,7 +40982,9 @@
       "notes": [
         "Ville : Harndrecht (hamlet_0174).",
         "Les PNJ de la baie parlent de plus en plus des profondeurs à mesure que les quêtes de la chaîne sont terminées."
-      ]
+      ],
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_abysses_6_millford",
@@ -40751,7 +41034,9 @@
       "notes": [
         "Ville : Melvhord (hamlet_0218).",
         "Les PNJ de la baie parlent de plus en plus des profondeurs à mesure que les quêtes de la chaîne sont terminées."
-      ]
+      ],
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_volcan_1_ville_der_hem_shelsem",
@@ -40791,7 +41076,9 @@
         "Ville : Der Hem Shelbem (ville_der_hem_shelsem).",
         "Les PNJ parlent de plus en plus du volcan à mesure que la chaîne avance.",
         "[INFÉRÉ] (v1.0.103) Ancrée à ville_der_hem_shelsem (S010_E010) : « Der Hem Shelbem » est le seul lieu situé cité par le nom, la description ou les étapes (règle v1.0.85 / v1.0.100) (lot 28 ; LORE_BD §16.32)."
-      ]
+      ],
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_volcan_2_ville_moork",
@@ -40840,7 +41127,9 @@
       "notes": [
         "Ville : Moork (ville_moork).",
         "Les PNJ parlent de plus en plus du volcan à mesure que la chaîne avance."
-      ]
+      ],
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_volcan_3_shadowfen",
@@ -40889,7 +41178,9 @@
       "notes": [
         "Ville : Shaddrek (shadowfen).",
         "Les PNJ parlent de plus en plus du volcan à mesure que la chaîne avance."
-      ]
+      ],
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_volcan_4_hamlet_0193",
@@ -40938,7 +41229,9 @@
       "notes": [
         "Ville : Frhozhol (hamlet_0193).",
         "Les PNJ parlent de plus en plus du volcan à mesure que la chaîne avance."
-      ]
+      ],
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_ile_gd_treve_des_brumes",
@@ -41008,7 +41301,9 @@
         "[DÉCISION] (v1.0.77) Quête rattachée aux temples de l'île (demande du propriétaire du 10/11/2026) : Assister au serment devant la Pierre de la Trêve (Thrival) ; LORE_BD §16.6."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_ile_gd_bois_de_marine",
@@ -41082,7 +41377,9 @@
         "[DÉCISION] (v1.0.77) Quête rattachée aux temples de l'île (demande du propriétaire du 10/11/2026) : Obtenir au Temple des Cimes le droit de couper les chênes de marine autour de Lhantarn ; LORE_BD §16.6."
       ],
       "quest_kind": "group",
-      "has_counter_quest": true
+      "has_counter_quest": true,
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_ile_gd_coupes_noires",
@@ -41158,7 +41455,9 @@
         "[DÉCISION] (v1.0.77) Quête rattachée aux temples de l'île (demande du propriétaire du 10/11/2026) : Repérer les chênes marqués par l'Empire et les dénoncer aux prêtres du Temple des Cimes ; LORE_BD §16.6."
       ],
       "quest_kind": "group",
-      "has_counter_quest": true
+      "has_counter_quest": true,
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_ile_gd_ambre_des_geants",
@@ -41229,7 +41528,9 @@
         "[DÉCISION] (v1.0.77) Quête rattachée aux temples de l'île (demande du propriétaire du 10/11/2026) : Prospecter l'ambre au pied de la falaise nord ; LORE_BD §16.6."
       ],
       "quest_kind": "group",
-      "has_counter_quest": true
+      "has_counter_quest": true,
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_ile_gd_ambre_elfique",
@@ -41298,7 +41599,9 @@
         "[DÉCISION] (v1.0.77) Quête rattachée aux temples de l'île (demande du propriétaire du 10/11/2026) : Écouter les arbres de la falaise nord ; LORE_BD §16.6."
       ],
       "quest_kind": "group",
-      "has_counter_quest": true
+      "has_counter_quest": true,
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_ile_gd_ames_des_noyes",
@@ -41369,7 +41672,9 @@
         "[DÉCISION] (v1.0.77) Quête rattachée aux temples de l'île (demande du propriétaire du 10/11/2026) : Forcer la Porte des Noyés du Temple des Ancêtres Noyés ; LORE_BD §16.6."
       ],
       "quest_kind": "group",
-      "has_counter_quest": true
+      "has_counter_quest": true,
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_tertre_des_rois_noyes"
     },
     {
       "id": "quest_ile_gd_repos_des_noyes",
@@ -41441,7 +41746,9 @@
         "[DÉCISION] (v1.0.77) Quête rattachée aux temples de l'île (demande du propriétaire du 10/11/2026) : Bénir les trois cryptes du tertre ; LORE_BD §16.6."
       ],
       "quest_kind": "group",
-      "has_counter_quest": true
+      "has_counter_quest": true,
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_tertre_des_rois_noyes"
     },
     {
       "id": "quest_ile_gd_chant_du_devoreur",
@@ -41505,7 +41812,9 @@
         "[DÉCISION] (v1.0.77) Quête rattachée aux temples de l'île (demande du propriétaire du 10/11/2026) : Ouvrir la Porte du Gouffre au Temple de la Brume (raid_devoreur_des_brumes) ; LORE_BD §16.6."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_ile_gd_coureur_des_cretes",
@@ -41573,7 +41882,9 @@
         "[GD] (v1.0.77) Introduction aux Hwakhari et à leurs temples ; réputation auprès de faction_huacani."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_ile_gd_terrasses_affamees",
@@ -41637,7 +41948,9 @@
         "[GD] (v1.0.77) Coopération de toutes les factions ; prépare le raid raid_grottes_des_naufrageurs."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_grottes_des_naufrageurs"
     },
     {
       "id": "quest_ile_gd_fil_des_ancetres",
@@ -41688,7 +42001,9 @@
         "[INFÉRÉ] (v1.0.103) Ancrée à lieu_tertre_des_rois_noyes (N019_W013) : « Tertre des Rois Noyés » est le seul lieu situé cité par le nom, la description ou les étapes (règle v1.0.85 / v1.0.100) (lot 28 ; LORE_BD §16.32)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_tertre_des_rois_noyes"
     },
     {
       "id": "quest_ile_gd_renegat_de_la_brume",
@@ -41751,7 +42066,9 @@
         "[GD] (v1.0.77) Précède quest_ile_gd_chant_du_devoreur ; Amaru (char_ile_gd_amaru) est un PNJ ennemi."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_moork_gd_clans_insoumis",
@@ -41825,7 +42142,9 @@
         "[GD] (v1.0.86) Niveau 18 et plus ; cases : N001_E011, N002_E011, N000_E011, S001_E011, S003_E011, S002_E011. Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_moork_gd_piste_du_sel",
@@ -41898,7 +42217,9 @@
         "[GD] (v1.0.86) Niveau 22 et plus ; cases : S002_E015, S002_E013, S002_E012, S002_E011. Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_moork_gd_fosses_aux_vers",
@@ -41960,7 +42281,9 @@
         "[GD] (v1.0.86) Niveau 20 et plus ; cases : S002_E015, S002_E014. Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_moork_gd_fortin_des_pilleurs",
@@ -42026,7 +42349,9 @@
         "[GD] (v1.0.86) Niveau 28 et plus ; cases : S003_E015, S003_E016. Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_fortin_imperial_ruine"
     },
     {
       "id": "quest_moork_gd_acier_de_ghrunke_dash",
@@ -42092,7 +42417,9 @@
         "[GD] (v1.0.86) Niveau 26 et plus ; cases : S002_E015, S004_E016, S005_E016, S003_E015. Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_tsaroth_gd_fuyards",
@@ -42166,7 +42493,9 @@
         "[GD] (v1.0.86) Aucun donneur ni service à Tsaroth (lieu sans service) ; aucun camp de faction recréé à Tsaroth."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_tsaroth_gd_soufre",
@@ -42241,7 +42570,9 @@
         "[GD] (v1.0.86) Aucun donneur ni service à Tsaroth (lieu sans service) ; aucun camp de faction recréé à Tsaroth."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_mine_de_soufre_abandonnee"
     },
     {
       "id": "quest_tsaroth_gd_voie_antique",
@@ -42308,7 +42639,9 @@
         "[GD] (v1.0.86) Aucun donneur ni service à Tsaroth (lieu sans service) ; aucun camp de faction recréé à Tsaroth."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_tsaroth_gd_cendres",
@@ -42384,7 +42717,9 @@
         "[GD] (v1.0.86) Aucun donneur ni service à Tsaroth (lieu sans service) ; aucun camp de faction recréé à Tsaroth."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_tsaroth_gd_galerie_des_coulees",
@@ -42451,7 +42786,9 @@
         "[GD] (v1.0.86) Aucun donneur ni service à Tsaroth (lieu sans service) ; aucun camp de faction recréé à Tsaroth."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_galerie_naine_abandonnee"
     },
     {
       "id": "quest_oracle_gd_faux_devins",
@@ -42516,7 +42853,9 @@
         "[GD] (v1.0.86) Niveau 10 et plus ; cases : N000_E000, N001_W001, N002_W003. Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_oracle_gd_caravane",
@@ -42583,7 +42922,9 @@
         "[GD] (v1.0.86) Niveau 12 et plus ; cases : N002_W002, N001_W002, N000_E001. Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_oracle_gd_menhirs",
@@ -42648,7 +42989,9 @@
         "[GD] (v1.0.86) Niveau 14 et plus ; cases : N003_W003, N003_W004, N000_W001. Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_oracle_gd_puits_des_pelerins",
@@ -42721,7 +43064,9 @@
         "[GD] (v1.0.86) Niveau 10 et plus ; cases : S001_E004, S001_E002, S001_E003, N000_E002. Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_gigantomorphes_gd_bois_de_la_reconstruction",
@@ -42789,7 +43134,9 @@
         "[GD] (v1.0.87) Niveau 28 et plus ; cases : N010_E005, N010_E007, N010_E008. Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_gigantomorphes_gd_pierre_des_geants",
@@ -42857,7 +43204,9 @@
         "[GD] (v1.0.87) Niveau 30 et plus ; cases : N010_E005, N011_E007, N011_E009. Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_gigantomorphes_gd_taniere_des_trolls",
@@ -42925,7 +43274,9 @@
         "[GD] (v1.0.87) Niveau 32 et plus ; cases : N014_E008, N012_E007, N012_E009. Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_taniere_des_trolls"
     },
     {
       "id": "quest_gigantomorphes_gd_au_dela_des_bornes",
@@ -42991,7 +43342,9 @@
         "[GD] (v1.0.87) Niveau 28 et plus ; cases : N011_E008, N012_E008, N012_E007, N011_E007. Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_via_magna_gd_courrier_imperial",
@@ -43058,7 +43411,9 @@
         "[GD] (v1.0.87) Niveau 18 et plus ; cases : N004_E009, N004_E010, N003_E011. Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_via_magna_gd_detrousseurs",
@@ -43124,7 +43479,9 @@
         "[GD] (v1.0.87) Niveau 14 et plus ; cases : N003_W003, N004_W003, N004_W004. Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_via_magna_gd_legion_en_marche",
@@ -43192,7 +43549,9 @@
         "[GD] (v1.0.87) Niveau 16 et plus ; cases : S001_E004, S002_E003, S002_E004. Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_marche_est_gd_grain_de_la_marche",
@@ -43258,7 +43617,9 @@
         "[DÉCISION] (v1.0.88) Désormais jouable : toutes ses villes et lieux sont dans des cellules générées (ouverture de la Marche de l'Est, LORE_BD §16.17) ; la note « lore seulement » de la v1.0.87 ne s'applique plus."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_marche_est_gd_laine_d_horkher",
@@ -43326,7 +43687,9 @@
         "[GD] (v1.0.117) Contre-quête Lune Noire : quest_marche_est_gd_droit_de_laine (le bloc Lune Noire reçoit la contre-quête ; LORE_BD §16.44)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": true
+      "has_counter_quest": true,
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_marche_est_gd_registre_du_fortin",
@@ -43393,7 +43756,9 @@
         "[GD] (v1.0.117) Contre-quête Lune Noire : quest_marche_est_gd_terres_des_capitaines (le bloc Lune Noire reçoit la contre-quête ; LORE_BD §16.44)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": true
+      "has_counter_quest": true,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_ruines_fortin_des_marches"
     },
     {
       "id": "quest_marche_est_gd_peage_de_la_via_magna",
@@ -43464,7 +43829,9 @@
         "[GD] (v1.0.117) Contre-quête Lune Noire : quest_marche_est_gd_silence_du_peage (le bloc Lune Noire reçoit la contre-quête ; LORE_BD §16.44)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": true
+      "has_counter_quest": true,
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_marche_est_gd_trolls_de_la_foret",
@@ -43539,7 +43906,9 @@
         "[GD] (v1.0.88) Niveau 26 et plus ; cases : N004_E018, N004_E016, N005_E016, N005_E018 (toutes générées). Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_nains_est_gd_premiere_descente",
@@ -43607,7 +43976,9 @@
         "[GD] (v1.0.89) Niveau 1 et plus ; cases : S007_E017, S006_E017 (toutes générées, région de départ de Durnhalde). Pensée pour le départ des Nains (faction_dwarves, 1-10) ; ouverte aux autres factions (niveau relatif à la faction ; à valider)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_puits_des_apprentis"
     },
     {
       "id": "quest_nains_est_gd_premier_outil",
@@ -43673,7 +44044,9 @@
         "[GD] (v1.0.89) Niveau 2 et plus ; cases : S007_E017, S006_E016 (toutes générées, région de départ de Durnhalde). Pensée pour le départ des Nains (faction_dwarves, 1-10) ; ouverte aux autres factions (niveau relatif à la faction ; à valider)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_nains_est_gd_convoi_de_kohlbrand",
@@ -43741,7 +44114,9 @@
         "[GD] (v1.0.89) Niveau 3 et plus ; cases : S008_E017, S008_E016, S007_E016 (toutes générées, région de départ de Durnhalde). Pensée pour le départ des Nains (faction_dwarves, 1-10) ; ouverte aux autres factions (niveau relatif à la faction ; à valider)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_nains_est_gd_vieille_veine",
@@ -43809,7 +44184,9 @@
         "[GD] (v1.0.89) Niveau 5 et plus ; cases : S008_E018, S006_E018 (toutes générées, région de départ de Durnhalde). Pensée pour le départ des Nains (faction_dwarves, 1-10) ; ouverte aux autres factions (niveau relatif à la faction ; à valider)."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_galeries_effondrees_vieille_veine"
     },
     {
       "id": "quest_nains_est_gd_filon_des_prospecteurs",
@@ -43878,7 +44255,9 @@
         "[GD] (v1.0.89) Niveau 7 et plus ; cases : S007_E017, S007_E018, S007_E016 (toutes générées, région de départ de Durnhalde). Pensée pour le départ des Nains (faction_dwarves, 1-10) ; ouverte aux autres factions (niveau relatif à la faction ; à valider)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_nains_est_gd_route_de_voidmark",
@@ -43951,7 +44330,9 @@
         "[GD] (v1.0.91) Niveau 10 et plus ; cases : S008_E018, S008_E019, S009_E019, S009_E020 (toutes générées). Suite du départ des Nains (faction_dwarves) après les quêtes 1-10 de Durnhalde ; ouverte aux autres factions (niveau relatif à la faction ; à valider)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_nains_est_gd_carriers_de_voidmark",
@@ -44018,7 +44399,9 @@
         "[GD] (v1.0.91) Niveau 15 et plus ; cases : S008_E018, S010_E019, S009_E021 (toutes générées). Suite du départ des Nains (faction_dwarves) après les quêtes 1-10 de Durnhalde ; ouverte aux autres factions (niveau relatif à la faction ; à valider)."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_rivage_gd_cargaison_du_levant",
@@ -44091,7 +44474,9 @@
         "[GD] (v1.0.91) Niveau 24 et plus ; cases : N005_E020, N006_E021, N006_E023, N006_E022, N007_E024 (toutes générées). Ouverte à toutes les factions (niveau relatif à la faction ; contre-quêtes à définir)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_nains_est_gd_col_des_contrebandiers",
@@ -44160,7 +44545,9 @@
         "[GD] (v1.0.104) Niveau 18 et plus ; cases : S011_E018, S011_E017, S009_E017, S008_E018 (toutes générées). Ouverte à toutes les factions (niveau relatif à la faction, voir niveau_par_faction de la région ; contre-quêtes à définir)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_nains_est_gd_sel_de_ghrondak",
@@ -44234,7 +44621,9 @@
         "[GD] (v1.0.104) Niveau 18 et plus ; cases : S008_E024, S009_E024, S010_E023, S010_E022, S011_E020 (toutes générées). Ouverte à toutes les factions (niveau relatif à la faction, voir niveau_par_faction de la région ; contre-quêtes à définir)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_orcs_gd_convoi_de_khurden",
@@ -44311,7 +44700,9 @@
         "[GD] (v1.0.117) Contre-quête Lune Noire : quest_orcs_gd_le_convoi_doit_passer (le bloc Lune Noire reçoit la contre-quête ; LORE_BD §16.44)."
       ],
       "quest_kind": "group",
-      "has_counter_quest": true
+      "has_counter_quest": true,
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_gd_les_revenus",
@@ -44380,7 +44771,9 @@
         "[GD] (v1.0.107) Quête de découverte : se déclenche au premier réveil au cimetière de Thurvhal (niveau 30 conseillé, celui du canyon)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_gd_la_remontee",
@@ -44449,7 +44842,9 @@
         "[GD] (v1.0.107) Après cette quête, le joueur connaît l'entrée par le haut (accès sans mourir)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_gd_ce_que_garde_le_gouffre",
@@ -44520,7 +44915,9 @@
         "[GD] (v1.0.107) Spectres du canyon 40-52 : quête de groupe conseillée."
       ],
       "quest_kind": "group",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_deathtrap_canyon"
     },
     {
       "id": "quest_marche_est_gd_terres_des_capitaines",
@@ -44589,7 +44986,9 @@
         "[GD] (v1.0.117) Contre-quête Lune Noire de quest_marche_est_gd_registre_du_fortin (décision du propriétaire du 13/11/2026 : contre-quêtes Lune Noire pour les quêtes ouvertes à tous dans les zones de la Lune Noire ; LORE_BD §16.44)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": true
+      "has_counter_quest": true,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_ruines_fortin_des_marches"
     },
     {
       "id": "quest_marche_est_gd_droit_de_laine",
@@ -44659,7 +45058,9 @@
         "[GD] (v1.0.117) Contre-quête Lune Noire de quest_marche_est_gd_laine_d_horkher (décision du propriétaire du 13/11/2026 : contre-quêtes Lune Noire pour les quêtes ouvertes à tous dans les zones de la Lune Noire ; LORE_BD §16.44)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": true
+      "has_counter_quest": true,
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_marche_est_gd_silence_du_peage",
@@ -44730,7 +45131,9 @@
         "[GD] (v1.0.117) Contre-quête Lune Noire de quest_marche_est_gd_peage_de_la_via_magna (décision du propriétaire du 13/11/2026 : contre-quêtes Lune Noire pour les quêtes ouvertes à tous dans les zones de la Lune Noire ; LORE_BD §16.44)."
       ],
       "quest_kind": "solo",
-      "has_counter_quest": true
+      "has_counter_quest": true,
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_orcs_gd_le_convoi_doit_passer",
@@ -44801,7 +45204,9 @@
         "[GD] (v1.0.117) Contre-quête Lune Noire de quest_orcs_gd_convoi_de_khurden (décision du propriétaire du 13/11/2026 : contre-quêtes Lune Noire pour les quêtes ouvertes à tous dans les zones de la Lune Noire ; LORE_BD §16.44)."
       ],
       "quest_kind": "group",
-      "has_counter_quest": true
+      "has_counter_quest": true,
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_oracle_appel",
@@ -44853,12 +45258,14 @@
         "[DÉCISION] (v1.0.141) Accès à la salle de l'Oracle par la porte SO (passage conditionnel du shard). Jeu : quest_definitions.json, id oracle_appel."
       ],
       "quest_kind": "",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
     },
     {
       "id": "quest_oracle_echos",
       "name": "L'Épreuve des Échos",
-      "description": "Derrière la porte de l'est, la salle des Échos garde ce que l'Oracle tait : un groupe d'au moins trois compagnons y affronte le Gardien des Échos.",
+      "description": "Derrière la porte de l'est, la salle des Échos garde ce que l'Oracle tait : on y descend, seul ou en groupe (trois à cinq compagnons conseillés), jusqu'au Gardien des Échos.",
       "category": "exploration",
       "tags": [
         "[GD]",
@@ -44870,7 +45277,7 @@
       "type": "[GD] Quête du Camp de l'Oracle (v1.0.141)",
       "steps": [
         "Recevoir l'épreuve de la prêtresse du dais.",
-        "Réunir un groupe d'au moins trois compagnons et se présenter ensemble à la porte de l'est.",
+        "Se présenter à la porte de l'est (trois à cinq compagnons conseillés ; la porte s'ouvre aussi à un joueur seul).",
         "Abattre le Gardien des Échos.",
         "Revenir auprès de la prêtresse du dais."
       ],
@@ -44880,7 +45287,7 @@
           "ville_id": "ville_oracle_camp"
         },
         {
-          "texte": "Réunir un groupe d'au moins trois compagnons et se présenter ensemble à la porte de l'est.",
+          "texte": "Se présenter à la porte de l'est (trois à cinq compagnons conseillés ; la porte s'ouvre aussi à un joueur seul).",
           "ville_id": "ville_oracle_camp"
         },
         {
@@ -44896,7 +45303,7 @@
         "ville_oracle_camp"
       ],
       "rewards": {},
-      "min_players": 3,
+      "min_players": 1,
       "required_classes": [],
       "for_factions": [],
       "for_races": [],
@@ -44909,10 +45316,13 @@
       "counter_quest_factions": [],
       "counter_quest_races": [],
       "notes": [
-        "[DÉCISION] (v1.0.141) Raid de la salle des Échos, renouvelable chaque semaine, crédit partagé dans le groupe. Jeu : quest_definitions.json, id oracle_echos ; créatures 170 et 171."
+        "[DÉCISION] (v1.0.141) Raid de la salle des Échos, renouvelable chaque semaine, crédit partagé dans le groupe. Jeu : quest_definitions.json, id oracle_echos ; créatures 170 et 171.",
+        "[DÉCISION] (v1.0.150) Le minimum de trois joueurs est retiré du texte (règle du 05/12/2026, v1.0.147 : l'accès ne dépend jamais du nombre de joueurs) ; trois à cinq compagnons restent conseillés. LORE_BD §16.76."
       ],
       "quest_kind": "",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_salle_des_echos"
     },
     {
       "id": "quest_lune_accueil",
@@ -44960,7 +45370,9 @@
         "[DÉCISION] (v1.0.149) Jeu : lune_accueil."
       ],
       "quest_kind": "",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_lune_vers",
@@ -45010,7 +45422,9 @@
         "[DÉCISION] (v1.0.149) Jeu : lune_vers (mob 181)."
       ],
       "quest_kind": "",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "quest_lune_mere",
@@ -45065,7 +45479,9 @@
         "[DÉCISION] (v1.0.149) Jeu : lune_mere (mob 182), rencontre forte, crédit partagé."
       ],
       "quest_kind": "",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_lune_nid_de_la_ver_mere"
     },
     {
       "id": "quest_lune_incursion",
@@ -45121,7 +45537,9 @@
         "[DÉCISION] (v1.0.149) Jeu : lune_incursion (mob 261) ; ouvre l'arche aux autres factions que la Lune Noire (Q4 c), la Lune leur est hostile (Q11 b)."
       ],
       "quest_kind": "",
-      "has_counter_quest": false
+      "has_counter_quest": false,
+      "environnement": "",
+      "lieu_hote_id": ""
     }
   ],
   "mounts": [
@@ -45473,7 +45891,9 @@
       "niveau_ref": {
         "min": 17,
         "max": 22
-      }
+      },
+      "environnement": "donjon",
+      "lieu_hote_id": "ville_village_fantome"
     },
     {
       "id": "raid_demons_village_fantome",
@@ -45500,7 +45920,9 @@
       "niveau_ref": {
         "min": 17,
         "max": 22
-      }
+      },
+      "environnement": "donjon",
+      "lieu_hote_id": "ville_village_fantome"
     },
     {
       "id": "raid_bataille_oracle",
@@ -45528,7 +45950,9 @@
       "niveau_ref": {
         "min": 15,
         "max": 20
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_garundel",
@@ -45555,7 +45979,9 @@
       "niveau_ref": {
         "min": 10,
         "max": 15
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_bataille_dis_t4",
@@ -45591,7 +46017,9 @@
       "niveau_ref": {
         "min": 11,
         "max": 16
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_bataille_tsaroth_t5",
@@ -45628,7 +46056,9 @@
       "niveau_ref": {
         "min": 45,
         "max": 50
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_assaut_horkher_t6",
@@ -45670,7 +46100,9 @@
       "niveau_ref": {
         "min": 33,
         "max": 38
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_pillage_marches_t1",
@@ -45697,12 +46129,15 @@
         "[BD-T1] Montre la vie quotidienne dans la horde : chasse, marchands, combat, humour.",
         "[BD-T1] 'Et la faille se remplit du sang des vaincus...' — texte narratif de la contre-embuscade de la Faille de Kashogs (p.27 BD).",
         "[INFÉRÉ] (v1.0.103) Case de départ : N018_E010 (Tbarak, première ville citée) ; location_ville_id garde la région des Marches (lot 28 ; LORE_BD §16.32).",
-        "[GD] (v1.0.103) Niveau conseillé 1-6 proposé : zone Territoires des Marches 1-15, difficulté 2, 1 équipe(s) (lot 28 ; LORE_BD §16.32)."
+        "[GD] (v1.0.103) Niveau conseillé 1-6 proposé : zone Territoires des Marches 1-15, difficulté 2, 1 équipe(s) (lot 28 ; LORE_BD §16.32).",
+        "[DÉCISION] (v1.0.150) Bataille antérieure à l'époque du jeu : elle sera rejouée comme un « écho » montré par l'Oracle, en carte instanciée (Q8 a du propriétaire, 07/12/2026) ; carte à créer. LORE_BD §16.76."
       ],
       "niveau_ref": {
         "min": 1,
         "max": 6
-      }
+      },
+      "environnement": "raid",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_sac_kendrhir_t1",
@@ -45728,12 +46163,15 @@
         "[BD-T1] Pages 21-23 (pp.29-33 BD).",
         "[BD-T1] Kendrhir = 'Cité des Grands Mages' — cité de bois aux toits très pentus, perchée sur un éperon rocheux.",
         "[BD-T1] Menace du Grand Mage, rapportée par le messager de Ghorghor changé en batracien : « ...il vous transformera en grosse limace baveuse et vous jettera à ses corbeaux ! ». Ghorghor : « Rasez-moi tout ça !!! ».",
-        "[GD] (v1.0.103) Niveau conseillé 38-43 proposé : zone Terres des Gigantomorphes 30-56, difficulté 3, 1 équipe(s) (lot 28 ; LORE_BD §16.32)."
+        "[GD] (v1.0.103) Niveau conseillé 38-43 proposé : zone Terres des Gigantomorphes 30-56, difficulté 3, 1 équipe(s) (lot 28 ; LORE_BD §16.32).",
+        "[DÉCISION] (v1.0.150) Bataille antérieure à l'époque du jeu : elle sera rejouée comme un « écho » montré par l'Oracle, en carte instanciée (Q8 a du propriétaire, 07/12/2026) ; carte à créer. LORE_BD §16.76."
       ],
       "niveau_ref": {
         "min": 38,
         "max": 43
-      }
+      },
+      "environnement": "raid",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_grande_bataille_kendrhir_t1",
@@ -45759,12 +46197,15 @@
         "[BD-T1] Pages 31-43 (pp.41-49 BD).",
         "[BD-T1] 'L'aube des ténèbres...' — texte narratif en ouverture de la scène.",
         "[BD-T1] Frater Sinister (T1) : blond, yeux bleus, marque en croix sur la joue — aspect différent du Menthat rasé des tomes 3-4 (voir char_fratus_sinister).",
-        "[GD] (v1.0.103) Niveau conseillé 51-56 proposé : zone Terres des Gigantomorphes 30-56, difficulté 5, 2 équipe(s) (lot 28 ; LORE_BD §16.32)."
+        "[GD] (v1.0.103) Niveau conseillé 51-56 proposé : zone Terres des Gigantomorphes 30-56, difficulté 5, 2 équipe(s) (lot 28 ; LORE_BD §16.32).",
+        "[DÉCISION] (v1.0.150) Bataille antérieure à l'époque du jeu : elle sera rejouée comme un « écho » montré par l'Oracle, en carte instanciée (Q8 a du propriétaire, 07/12/2026) ; carte à créer. LORE_BD §16.76."
       ],
       "niveau_ref": {
         "min": 51,
         "max": 56
-      }
+      },
+      "environnement": "raid",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_grande_marche_lune_noire_t9",
@@ -45804,7 +46245,9 @@
       "niveau_ref": {
         "min": 45,
         "max": 50
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_plaine_altenberg_t4",
@@ -45843,7 +46286,9 @@
       "niveau_ref": {
         "min": 11,
         "max": 16
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_campagne_vassaux_t4",
@@ -45878,7 +46323,9 @@
       "niveau_ref": {
         "min": 10,
         "max": 15
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_invocation_methraton_t7",
@@ -45910,7 +46357,9 @@
         "[GD] (v1.0.103) Contenu d'extension (Empire du Jade, hors du monde jouable) : niveau_ref laissé à null (LORE_BD §16.32).",
         "[GD] (v1.0.116) Empire du Jade laissé hors carte : contenu d'extension, non placé (Décision du propriétaire (14/11/2026) ; LORE_BD §16.43)."
       ],
-      "niveau_ref": null
+      "niveau_ref": null,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_bataille_necropolis_jade_t7",
@@ -45942,7 +46391,9 @@
         "[GD] (v1.0.103) Contenu d'extension (Empire du Jade, hors du monde jouable) : niveau_ref laissé à null (LORE_BD §16.32).",
         "[GD] (v1.0.116) Empire du Jade laissé hors carte : contenu d'extension, non placé (Décision du propriétaire (14/11/2026) ; LORE_BD §16.43)."
       ],
-      "niveau_ref": null
+      "niveau_ref": null,
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_bataille_der_hem_shelbem_t8",
@@ -45976,7 +46427,9 @@
       "niveau_ref": {
         "min": 50,
         "max": 55
-      }
+      },
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_der_hem_shelbem"
     },
     {
       "id": "raid_siege_northind_t8",
@@ -46009,7 +46462,9 @@
       "niveau_ref": {
         "min": 45,
         "max": 50
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_t00_armee_ghorghor",
@@ -46034,12 +46489,15 @@
       "notes": [
         "Ghorghor Bey n'attaque pas le château — décide de passer après avoir brûlé le village.",
         "[INFÉRÉ] (v1.0.85) Rattachement à une case (lot 13 ; LORE_BD §16.14) : Whispers Hill (ville_whispers_hill, N011_E008) : « le village en contrebas du château » massacré et brûlé par l'armée de Ghorghor Bey [BD-T00 p.32] est celui de Whispers Hill, au pied des Ruines de Wismerhill.",
-        "[GD] (v1.0.103) Niveau conseillé 3-8 proposé : zone Terres du Nord — Château en Ruine 1-15, difficulté '', 2 équipe(s) (lot 28 ; LORE_BD §16.32)."
+        "[GD] (v1.0.103) Niveau conseillé 3-8 proposé : zone Terres du Nord — Château en Ruine 1-15, difficulté '', 2 équipe(s) (lot 28 ; LORE_BD §16.32).",
+        "[DÉCISION] (v1.0.150) Bataille antérieure à l'époque du jeu : elle sera rejouée comme un « écho » montré par l'Oracle, en carte instanciée (Q8 a du propriétaire, 07/12/2026) ; carte à créer. LORE_BD §16.76."
       ],
       "niveau_ref": {
         "min": 3,
         "max": 8
-      }
+      },
+      "environnement": "raid",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_grande_bataille_plaine_t10",
@@ -46067,7 +46525,9 @@
       "niveau_ref": {
         "min": 55,
         "max": 60
-      }
+      },
+      "environnement": "monde_ouvert",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_assaut_palais_lhynn_t10",
@@ -46090,12 +46550,15 @@
       "notes": [
         "[INFÉRÉ] (v1.0.103) Rattaché à ville_lhynn : palais impérial de Lhynn cité dans la description (N001_W010) (lot 28 ; LORE_BD §16.32).",
         "[GD] (v1.0.103) Niveau conseillé 50-55 proposé : zone Terres de l'empereur 10-30, difficulté 'Légendaire', 2 équipe(s) ; plancher 50 des raids « Légendaire » (contenu fort balisé, décision v1.0.78) (lot 28 ; LORE_BD §16.32).",
-        "[DÉCISION] (v1.0.140) Lieu en jeu : palais impérial de Lhynn (lieu_palais_imperial_lhynn, POI poi_palais_imperial_lhynn), au sommet de la ville en gradins ; la ville (location_ville_id) est inchangée (arbitrage Q4 a ; LORE_BD §16.66)."
+        "[DÉCISION] (v1.0.140) Lieu en jeu : palais impérial de Lhynn (lieu_palais_imperial_lhynn, POI poi_palais_imperial_lhynn), au sommet de la ville en gradins ; la ville (location_ville_id) est inchangée (arbitrage Q4 a ; LORE_BD §16.66).",
+        "[DÉCISION] (v1.0.150) Le palais de Lhynn accueillera un raid ; les événements de ce raid sont postérieurs à l'époque du jeu : un scénario d'époque reste à écrire (Q7 a du propriétaire, 07/12/2026). LORE_BD §16.76."
       ],
       "niveau_ref": {
         "min": 50,
         "max": 55
-      }
+      },
+      "environnement": "raid",
+      "lieu_hote_id": "lieu_palais_imperial_lhynn"
     },
     {
       "id": "raid_bataille_finale_lhynn_t11",
@@ -46129,12 +46592,15 @@
         "[BD-T11] Haghendorf se vide de son sang — Wismerhill Hellwelkin fatal.",
         "[BD-T11] 'AINSI PÉRIT HAGHENDORF, 1ER EMPEREUR DE LHYNN, PUISSANT MAÎTRE DE L'EMPIRE, APRÈS UN LONG RÈGNE DE PRÈS DE QUARANTE ANS.'",
         "[INFÉRÉ] (v1.0.103) Rattaché à ville_lhynn : palais de Lhynn cité dans la description (N001_W010) (lot 28 ; LORE_BD §16.32).",
-        "[GD] (v1.0.103) Niveau conseillé 50-55 proposé : zone Terres de l'empereur 10-30, difficulté 'Légendaire', 2 équipe(s) ; plancher 50 des raids « Légendaire » (contenu fort balisé, décision v1.0.78) (lot 28 ; LORE_BD §16.32)."
+        "[GD] (v1.0.103) Niveau conseillé 50-55 proposé : zone Terres de l'empereur 10-30, difficulté 'Légendaire', 2 équipe(s) ; plancher 50 des raids « Légendaire » (contenu fort balisé, décision v1.0.78) (lot 28 ; LORE_BD §16.32).",
+        "[DÉCISION] (v1.0.150) Le palais de Lhynn accueillera un raid ; les événements de ce raid sont postérieurs à l'époque du jeu : un scénario d'époque reste à écrire (Q7 a du propriétaire, 07/12/2026). LORE_BD §16.76."
       ],
       "niveau_ref": {
         "min": 50,
         "max": 55
-      }
+      },
+      "environnement": "raid",
+      "lieu_hote_id": "lieu_palais_imperial_lhynn"
     },
     {
       "id": "raid_dzoraks_marais_maudits_t11",
@@ -46184,7 +46650,9 @@
       "niveau_ref": {
         "min": 50,
         "max": 55
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_t12_01_porte_des_enfers",
@@ -46214,7 +46682,9 @@
       "niveau_ref": {
         "min": 65,
         "max": 70
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_t13_bataille_finale_moork",
@@ -46244,12 +46714,15 @@
         "[BD-T13] Victoire narrative : 'C etait une victoire etrange, sans jubilation.' -- fin de l Opus I.",
         "[DÉDUCTION] (v1.0.54) La bataille a lieu dans la salle du trône du palais de Lhynn (voir zone_moork_salle_trone_t13) : nom corrigé, identifiant inchangé.",
         "[INFÉRÉ] (v1.0.103) Rattaché à ville_lhynn : nom du raid (« Bataille Finale de Lhynn ») et salle du trône de Lhynn dans la description, malgré l'identifiant (N001_W010) (lot 28 ; LORE_BD §16.32).",
-        "[GD] (v1.0.103) Niveau conseillé 60-65 proposé : zone Terres de l'empereur 10-30, difficulté 'Apocalyptique', 2 équipe(s) ; plancher 60 des raids « Apocalyptique » (contenu fort balisé, décision v1.0.78) (lot 28 ; LORE_BD §16.32)."
+        "[GD] (v1.0.103) Niveau conseillé 60-65 proposé : zone Terres de l'empereur 10-30, difficulté 'Apocalyptique', 2 équipe(s) ; plancher 60 des raids « Apocalyptique » (contenu fort balisé, décision v1.0.78) (lot 28 ; LORE_BD §16.32).",
+        "[DÉCISION] (v1.0.150) Le palais de Lhynn accueillera un raid ; les événements de ce raid sont postérieurs à l'époque du jeu : un scénario d'époque reste à écrire (Q7 a du propriétaire, 07/12/2026). LORE_BD §16.76."
       ],
       "niveau_ref": {
         "min": 60,
         "max": 65
-      }
+      },
+      "environnement": "raid",
+      "lieu_hote_id": "lieu_palais_imperial_lhynn"
     },
     {
       "id": "raid_mordrek_t14",
@@ -46279,7 +46752,9 @@
       "niveau_ref": {
         "min": 50,
         "max": 55
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_marches_est_t14",
@@ -46311,7 +46786,9 @@
       "niveau_ref": {
         "min": 17,
         "max": 22
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_orques_greldinard_t14",
@@ -46342,7 +46819,9 @@
       "niveau_ref": {
         "min": 27,
         "max": 32
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_t01_gd_defense_kendrhir",
@@ -46368,12 +46847,15 @@
       "notes": [
         "[GD]",
         "[GD] Perspective adverse de raid_sac_kendrhir_t1 (horde). Même évènement, camp opposé.",
-        "[GD] (v1.0.103) Niveau conseillé 38-43 proposé : zone Terres des Gigantomorphes 30-56, difficulté 3, 1 équipe(s) (lot 28 ; LORE_BD §16.32)."
+        "[GD] (v1.0.103) Niveau conseillé 38-43 proposé : zone Terres des Gigantomorphes 30-56, difficulté 3, 1 équipe(s) (lot 28 ; LORE_BD §16.32).",
+        "[DÉCISION] (v1.0.150) Bataille antérieure à l'époque du jeu : elle sera rejouée comme un « écho » montré par l'Oracle, en carte instanciée (Q8 a du propriétaire, 07/12/2026) ; carte à créer. LORE_BD §16.76."
       ],
       "niveau_ref": {
         "min": 38,
         "max": 43
-      }
+      },
+      "environnement": "raid",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_t01_gd_contre_grande_bataille",
@@ -46398,12 +46880,15 @@
       "notes": [
         "[GD]",
         "[GD] CONTRE-RAID de raid_grande_bataille_kendrhir_t1 — xp_weight contre_raid. Premier contre-raid de la base.",
-        "[GD] (v1.0.103) Niveau conseillé 51-56 proposé : zone Terres des Gigantomorphes 30-56, difficulté 5, 2 équipe(s) (lot 28 ; LORE_BD §16.32)."
+        "[GD] (v1.0.103) Niveau conseillé 51-56 proposé : zone Terres des Gigantomorphes 30-56, difficulté 5, 2 équipe(s) (lot 28 ; LORE_BD §16.32).",
+        "[DÉCISION] (v1.0.150) Bataille antérieure à l'époque du jeu : elle sera rejouée comme un « écho » montré par l'Oracle, en carte instanciée (Q8 a du propriétaire, 07/12/2026) ; carte à créer. LORE_BD §16.76."
       ],
       "niveau_ref": {
         "min": 51,
         "max": 56
-      }
+      },
+      "environnement": "raid",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_ile_hishtarland",
@@ -46421,7 +46906,8 @@
       },
       "notes": [
         "Prérequis : toutes les quêtes de la chaîne « Les Abysses de la baie » (quest_abysses_1_equiton, quest_abysses_2_brookend, quest_abysses_3_hishtarland, quest_abysses_4_saltfen, quest_abysses_5_harrowbrook, quest_abysses_6_millford).",
-        "[GD] (v1.0.103) Niveau conseillé 28-33 proposé : zone Royaume d'Hishtarland 25-40, difficulté 3, 1 équipe(s) (lot 28 ; LORE_BD §16.32)."
+        "[GD] (v1.0.103) Niveau conseillé 28-33 proposé : zone Royaume d'Hishtarland 25-40, difficulté 3, 1 équipe(s) (lot 28 ; LORE_BD §16.32).",
+        "[GD] (v1.0.150) Environnement non précisé : le lieu exact du raid sur l'île (grotte, temple, ruine) reste à arbitrer. LORE_BD §16.76."
       ],
       "required_classes": [],
       "for_factions": [],
@@ -46429,7 +46915,9 @@
       "niveau_ref": {
         "min": 28,
         "max": 33
-      }
+      },
+      "environnement": "",
+      "lieu_hote_id": ""
     },
     {
       "id": "raid_abysses_temple_englouti",
@@ -46450,7 +46938,8 @@
         "Accès : voir règle rule_abysses_baie_acces.",
         "[INFÉRÉ] (v1.0.85) Rattachement à une case (lot 13 ; LORE_BD §16.14) : S008_W005, lieu_abysses_baie (lieu sous-marin, accès par la ligne maritime du sud).",
         "[INFÉRÉ] (v1.0.103) Rattaché à lieu_abysses_baie : rattachement v1.0.85 à S008_W005 inscrit seulement en note : le lieu est maintenant le lieu du raid (lot 28 ; LORE_BD §16.32).",
-        "[GD] (v1.0.103) Niveau conseillé 40-45 proposé : zone Royaume d'Hishtarland 25-40, difficulté 5, 3 équipe(s) (lot 28 ; LORE_BD §16.32)."
+        "[GD] (v1.0.103) Niveau conseillé 40-45 proposé : zone Royaume d'Hishtarland 25-40, difficulté 5, 3 équipe(s) (lot 28 ; LORE_BD §16.32).",
+        "[DÉCISION] (v1.0.150) Raid à plusieurs équipes joué en carte instanciée à grande capacité (Q6 a du propriétaire, 07/12/2026). LORE_BD §16.76."
       ],
       "required_classes": [],
       "for_factions": [],
@@ -46458,7 +46947,9 @@
       "niveau_ref": {
         "min": 40,
         "max": 45
-      }
+      },
+      "environnement": "raid",
+      "lieu_hote_id": "lieu_abysses_baie"
     },
     {
       "id": "raid_abysses_antre",
@@ -46479,7 +46970,8 @@
         "Accès : voir règle rule_abysses_baie_acces.",
         "[INFÉRÉ] (v1.0.85) Rattachement à une case (lot 13 ; LORE_BD §16.14) : S008_W005, lieu_abysses_baie (lieu sous-marin, accès par la ligne maritime du sud).",
         "[INFÉRÉ] (v1.0.103) Rattaché à lieu_abysses_baie : rattachement v1.0.85 à S008_W005 inscrit seulement en note : le lieu est maintenant le lieu du raid (lot 28 ; LORE_BD §16.32).",
-        "[GD] (v1.0.103) Niveau conseillé 35-40 proposé : zone Royaume d'Hishtarland 25-40, difficulté 5, 2 équipe(s) (lot 28 ; LORE_BD §16.32)."
+        "[GD] (v1.0.103) Niveau conseillé 35-40 proposé : zone Royaume d'Hishtarland 25-40, difficulté 5, 2 équipe(s) (lot 28 ; LORE_BD §16.32).",
+        "[DÉCISION] (v1.0.150) Raid à plusieurs équipes joué en carte instanciée à grande capacité (Q6 a du propriétaire, 07/12/2026). LORE_BD §16.76."
       ],
       "required_classes": [],
       "for_factions": [],
@@ -46487,7 +46979,9 @@
       "niveau_ref": {
         "min": 35,
         "max": 40
-      }
+      },
+      "environnement": "raid",
+      "lieu_hote_id": "lieu_abysses_baie"
     },
     {
       "id": "raid_coeur_du_volcan",
@@ -46510,12 +47004,15 @@
         "Entrée par le cratère (S008_E014).",
         "Accès : voir règle rule_volcan_acces.",
         "[INFÉRÉ] (v1.0.85) Rattachement à une case (lot 13 ; LORE_BD §16.14) : S008_E014, lieu_volcan_cratere (entrée par le cratère, rule_volcan_acces).",
-        "[GD] (v1.0.103) Niveau conseillé 61-66 proposé : boss creature_lave_volcan (raid_id ou boss qui cite le raid) niveau 66 (lot 28 ; LORE_BD §16.32)."
+        "[GD] (v1.0.103) Niveau conseillé 61-66 proposé : boss creature_lave_volcan (raid_id ou boss qui cite le raid) niveau 66 (lot 28 ; LORE_BD §16.32).",
+        "[DÉCISION] (v1.0.150) Raid à plusieurs équipes joué en carte instanciée à grande capacité (Q6 a du propriétaire, 07/12/2026). LORE_BD §16.76."
       ],
       "niveau_ref": {
         "min": 61,
         "max": 66
-      }
+      },
+      "environnement": "raid",
+      "lieu_hote_id": "lieu_volcan_cratere"
     },
     {
       "id": "raid_mine_de_la_traverse",
@@ -46542,7 +47039,9 @@
       "niveau_ref": {
         "min": 10,
         "max": 15
-      }
+      },
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_mine_de_la_traverse"
     },
     {
       "id": "raid_tertre_des_rois_noyes",
@@ -46569,7 +47068,9 @@
       "niveau_ref": {
         "min": 45,
         "max": 50
-      }
+      },
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_tertre_des_rois_noyes"
     },
     {
       "id": "raid_grottes_des_naufrageurs",
@@ -46596,7 +47097,9 @@
       "niveau_ref": {
         "min": 50,
         "max": 55
-      }
+      },
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_grottes_des_naufrageurs"
     },
     {
       "id": "raid_taniere_du_jarl",
@@ -46623,7 +47126,9 @@
       "niveau_ref": {
         "min": 55,
         "max": 60
-      }
+      },
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_taniere_du_jarl"
     },
     {
       "id": "raid_devoreur_des_brumes",
@@ -46646,20 +47151,23 @@
         "[DÉCISION] (v1.0.74) Raid multi-équipe de l'Île de la Trêve, objectif du propriétaire du 10/11/2026 (3 raids simples, 1 raid multi-équipe) (LORE_BD §16.3).",
         "[GD] (v1.0.74) Lieu lieu_gouffre_de_la_baie ; boss creature_devoreur_des_brumes ; niveau conseillé 60 (Île de la Trêve, 45 à 60, regle_bestiaire_echelles). Nom, récompenses et titre à valider.",
         "[GD] (v1.0.74) Factions mêlées : ouvert à toutes les factions (for_factions vide) ; les équipes doivent venir d'au moins deux blocs (Empire, Lune Noire, indépendants : game_design.faction_relations) [GD, règle de formation à implémenter]. Quête d'accès quest_ile_gd_chant_du_devoreur.",
-        "[DÉCISION] (v1.0.77) Raid rattaché au Temple de la Brume (lieu_ile_gd_temple_de_la_brume), temple de style inca habité par les Hwakhari (demande du propriétaire du 10/11/2026 : les raids et quêtes de la v1.0.74 se rattachent aux temples) ; ville de départ inchangée (town_truceholm) ; LORE_BD §16.6."
+        "[DÉCISION] (v1.0.77) Raid rattaché au Temple de la Brume (lieu_ile_gd_temple_de_la_brume), temple de style inca habité par les Hwakhari (demande du propriétaire du 10/11/2026 : les raids et quêtes de la v1.0.74 se rattachent aux temples) ; ville de départ inchangée (town_truceholm) ; LORE_BD §16.6.",
+        "[DÉCISION] (v1.0.150) Raid à plusieurs équipes joué en carte instanciée à grande capacité (Q6 a du propriétaire, 07/12/2026). LORE_BD §16.76."
       ],
       "niveau_ref": {
         "min": 60,
         "max": 60
-      }
+      },
+      "environnement": "raid",
+      "lieu_hote_id": "lieu_gouffre_de_la_baie"
     },
     {
       "id": "raid_salle_des_echos",
       "name": "La Salle des Échos",
-      "description": "Derrière la porte de l'est du rocher de l'Oracle, la salle des Échos : un gardien de cristal et quatre échos veillent sur ce que l'Oracle tait. On y entre en groupe d'au moins trois, engagé dans « L'Épreuve des Échos » ; chaque groupe affronte le gardien dans sa propre salle.",
+      "description": "Derrière la porte de l'est du rocher de l'Oracle, la salle des Échos : un gardien de cristal et ses échos veillent sur ce que l'Oracle tait. On y entre engagé dans « L'Épreuve des Échos », seul ou en groupe (trois à cinq compagnons conseillés) ; chaque groupe y joue son propre exemplaire.",
       "min_teams": 1,
-      "min_players_per_team": 3,
-      "min_players_total": 3,
+      "min_players_per_team": 1,
+      "min_players_total": 1,
       "required_classes": [],
       "for_factions": [],
       "for_races": [],
@@ -46672,12 +47180,15 @@
       },
       "notes": [
         "[DÉCISION] (v1.0.141) Demande du propriétaire (25/11/2026) : la porte E du rocher de l'Oracle donne accès à une quête et à un raid. Gardien des Échos (niveau 20) et quatre échos de cristal (niveau 18), salle sombre éclairée par les cristaux. LORE_BD §16.67.",
-        "[DÉCISION] (v1.0.146) Première carte instanciée (décisions I1 à I6 du propriétaire, 02/12/2026) : la porte E envoie le groupe dans SON exemplaire de la salle des Échos (carte « Intérieurs », modèle salle_echos) ; 10 joueurs au plus ; succès : le Gardien des Échos vaincu ; échec : 30 minutes écoulées (une action interdite du gardien est prévue, sans effet pour l'instant) ; pas de contre-raid. Succès ou échec : retour devant la porte 15 secondes plus tard. Aucun verrou : le groupe peut recommencer aussitôt."
+        "[DÉCISION] (v1.0.146) Première carte instanciée (décisions I1 à I6 du propriétaire, 02/12/2026) : la porte E envoie le groupe dans SON exemplaire de la salle des Échos (carte « Intérieurs », modèle salle_echos) ; 10 joueurs au plus ; succès : le Gardien des Échos vaincu ; échec : 30 minutes écoulées (une action interdite du gardien est prévue, sans effet pour l'instant) ; pas de contre-raid. Succès ou échec : retour devant la porte 15 secondes plus tard. Aucun verrou : le groupe peut recommencer aussitôt.",
+        "[DÉCISION] (v1.0.150) Atelier du propriétaire du 07/12/2026 : la salle des Échos devient un vrai donjon de plusieurs minutes, fait de salles et de couloirs (Q1 a, Q5), la salle actuelle en devenant l'arène finale ; la minuterie d'échec ne part plus qu'à l'entrée de l'arène (Q3 b) ; toujours pas de contre-donjon (Q9 a) ; le Gardien reçoit un modèle de golem de cristal (Q10 a). Mise en jeu au lot 2 (après la boîte à outils, Q2 a). Minimum de trois joueurs retiré (règle v1.0.147). LORE_BD §16.76."
       ],
       "niveau_ref": {
         "min": 18,
         "max": 25
-      }
+      },
+      "environnement": "donjon",
+      "lieu_hote_id": "lieu_salle_des_echos"
     }
   ],
   "timeline": [
@@ -245002,7 +245513,7 @@
       "id": "regle_canon_registre_decisions",
       "name": "Registre des décisions du propriétaire",
       "category": "canon",
-      "description": "Index de toutes les décisions du propriétaire (champ registre, trié par version, collection, identifiant) : 198 décisions, dont 173 notes [DÉCISION] des fiches, 16 fiches dictées par le propriétaire (source « Hubert, … »), 7 décisions de docs/world/LORE_BD.md inscrites en v1.0.57 (collection LORE_BD ; la note [DÉCISION] est ajoutée sur la fiche concernée) et 2 décisions de corpus et de priorité des sources (v1.0.57). Par thème : époque du jeu et présence des PNJ et des lieux 58, identités, ascendances et races 44, graphies et noms 16, Methraton, Erypt et plans hors carte 21, lieux, régions et carte 41, règles de jeu dictées par le propriétaire 16, corpus et priorité des sources 2. Par version : v1.0.29 4, v1.0.31 1, v1.0.32 2, v1.0.33 1, v1.0.34 1, v1.0.38 2, v1.0.39 2, v1.0.41 3, v1.0.54 19, v1.0.55 17, v1.0.56 144, v1.0.57 2. Les notes d'origine restent en place : le registre n'est qu'un index. Ajout v1.0.59 : 9 entrées (placement demandé des lieux hors série, cellules [INFÉRÉ], docs/world/LORE_BD.md §12). Ajout v1.0.60 : 2 entrées (tracé de la Via Magna, région et route, docs/world/LORE_BD.md §13). Ajout v1.0.61 : 26 entrées (départs par faction, 7 hameaux de départ, faction démon jouable, départs hors carte, docs/world/LORE_BD.md §14). Ajout v1.0.62 : 1 entrée (régions de départ de 3×3 cases, docs/world/LORE_BD.md §15). Ajout v1.0.81 : 13 entrées (Enfers et dragons de Xygga d'après les tomes 15-22, docs/world/LORE_BD.md §16.10). Ajout v1.0.82 : 12 entrées (peuples lointains et Ophidiens d'après les tomes 15-22, docs/world/LORE_BD.md §16.11). Ajout v1.0.83 : 1 entrée (palette des Enfers d'après les tomes 15-22, docs/world/LORE_BD.md §16.12). Ajout v1.0.85 : 5 entrées (balisage des zones dangereuses, poche des Terres du Nord, Abysses, raids et quêtes ancrés, docs/world/LORE_BD.md §16.14). Ajout v1.0.86 : 3 entrées (lieux et quêtes de la Baronnie de Moork, des Terres désolées de Tsaroth et du Désert de l'Oracle, docs/world/LORE_BD.md §16.15). Ajout v1.0.87 : 3 entrées (lieux et quêtes des Terres des Gigantomorphes, de la Via Magna et de la Marche de l'Est, docs/world/LORE_BD.md §16.16). Ajout v1.0.88 : 1 entrée (ouverture de la Marche de l'Est, docs/world/LORE_BD.md §16.17). Ajout v1.0.89 : 1 entrée (quêtes et gradient du Royaume des nains de l'est, docs/world/LORE_BD.md §16.18). Ajout v1.0.90 : 4 entrées (régions Forêt des Lutins, Val de Suthvarn, Désert des Sels et Confins du Midi, docs/world/LORE_BD.md §16.19). Ajout v1.0.91 : 2 entrées (ouverture de la route Ysenkhal - Vozmarkh et des routes de la Marche de l'Est, docs/world/LORE_BD.md §16.20). Ajout v1.0.104 : 1 entrée (ouverture des routes de Vozmarkh et de Rhivkhar, docs/world/LORE_BD.md §16.33). Ajout v1.0.106 : 4 entrées (routes manquantes, route de la Passe des Dragons, balises replacées, passages ouverts ; docs/world/LORE_BD.md §16.35). Ajout v1.0.114 : 1 entrée (affichage de l'exploit des 666 cimetières et des lieux secrets découverts, docs/world/LORE_BD.md §16.41). Ajout v1.0.137 : 11 entrées (atelier décors : décors des BD, signatures retirées, étalon nain, portes, saison unique, cultures, essences, statues, enseignes, tombes anciennes, arbitrages ; docs/world/LORE_BD.md §16.63). Ajout v1.0.138 : 2 entrées (atelier décors, tomes 6 à 14 ; docs/world/LORE_BD.md §16.64). Ajout v1.0.139 : 2 entrées (Camp de l'Oracle, rendu lointain ; docs/world/LORE_BD.md §16.65). Ajout v1.0.140 : 4 entrées (Lhynn en gradins, palais impérial, capitale dense et faubourgs, port et champs ; docs/world/LORE_BD.md §16.66). Ajout v1.0.141 : 4 entrées (Camp de l'Oracle : salle de l'Oracle, salle des Échos, rocher de cristal et portes, camp extérieur ; docs/world/LORE_BD.md §16.67). Ajout v1.0.142 : 3 entrées (Kendrhir d'après le tome 1 : enceinte, donjon, bâti et restes du siège ; références du tome 1 réalignées sur le PDF ; neige renvoyée au cycle des saisons ; docs/world/LORE_BD.md §16.68). Ajout v1.0.143 : 3 entrées (ponton unique, geôles et prison, Magister vivant ; docs/world/LORE_BD.md §16.69). Ajout v1.0.143 (suite) : 1 entrée (Magistrya, aiguille de 600 m et cages d'escalier ; docs/world/LORE_BD.md §16.69). Ajout v1.0.143 (suite) : 1 entrée (Magistrya orangée et claire). Ajout v1.0.144 : 5 entrées (Feyhin Lokcthat ville perchée, long pont d'arrivée, arène et geôles, cathédrale, Porte 2 des enfers ; docs/world/LORE_BD.md §16.70). Ajout v1.0.145 : 4 entrées (salle du trône de Lhynn en longue nef et plateforme élargie, portes plus fidèles, Oracle en forme BD stricte, plantes low-poly retirées ; docs/world/LORE_BD.md §16.71). Ajout v1.0.146 : 5 entrées (silhouette des arbres constante, Oracle à 8 portes dont 2 ouvertes et menhirs géants, salle de l'Oracle de 200 m, cartes instanciées, salle des Échos instanciée ; docs/world/LORE_BD.md §16.72). Ajout v1.0.147 : 1 entrée (accès aux quêtes et passages sans condition de nombre de joueurs ; docs/world/LORE_BD.md §16.73).",
+      "description": "Index de toutes les décisions du propriétaire (champ registre, trié par version, collection, identifiant) : 198 décisions, dont 173 notes [DÉCISION] des fiches, 16 fiches dictées par le propriétaire (source « Hubert, … »), 7 décisions de docs/world/LORE_BD.md inscrites en v1.0.57 (collection LORE_BD ; la note [DÉCISION] est ajoutée sur la fiche concernée) et 2 décisions de corpus et de priorité des sources (v1.0.57). Par thème : époque du jeu et présence des PNJ et des lieux 58, identités, ascendances et races 44, graphies et noms 16, Methraton, Erypt et plans hors carte 21, lieux, régions et carte 41, règles de jeu dictées par le propriétaire 16, corpus et priorité des sources 2. Par version : v1.0.29 4, v1.0.31 1, v1.0.32 2, v1.0.33 1, v1.0.34 1, v1.0.38 2, v1.0.39 2, v1.0.41 3, v1.0.54 19, v1.0.55 17, v1.0.56 144, v1.0.57 2. Les notes d'origine restent en place : le registre n'est qu'un index. Ajout v1.0.59 : 9 entrées (placement demandé des lieux hors série, cellules [INFÉRÉ], docs/world/LORE_BD.md §12). Ajout v1.0.60 : 2 entrées (tracé de la Via Magna, région et route, docs/world/LORE_BD.md §13). Ajout v1.0.61 : 26 entrées (départs par faction, 7 hameaux de départ, faction démon jouable, départs hors carte, docs/world/LORE_BD.md §14). Ajout v1.0.62 : 1 entrée (régions de départ de 3×3 cases, docs/world/LORE_BD.md §15). Ajout v1.0.81 : 13 entrées (Enfers et dragons de Xygga d'après les tomes 15-22, docs/world/LORE_BD.md §16.10). Ajout v1.0.82 : 12 entrées (peuples lointains et Ophidiens d'après les tomes 15-22, docs/world/LORE_BD.md §16.11). Ajout v1.0.83 : 1 entrée (palette des Enfers d'après les tomes 15-22, docs/world/LORE_BD.md §16.12). Ajout v1.0.85 : 5 entrées (balisage des zones dangereuses, poche des Terres du Nord, Abysses, raids et quêtes ancrés, docs/world/LORE_BD.md §16.14). Ajout v1.0.86 : 3 entrées (lieux et quêtes de la Baronnie de Moork, des Terres désolées de Tsaroth et du Désert de l'Oracle, docs/world/LORE_BD.md §16.15). Ajout v1.0.87 : 3 entrées (lieux et quêtes des Terres des Gigantomorphes, de la Via Magna et de la Marche de l'Est, docs/world/LORE_BD.md §16.16). Ajout v1.0.88 : 1 entrée (ouverture de la Marche de l'Est, docs/world/LORE_BD.md §16.17). Ajout v1.0.89 : 1 entrée (quêtes et gradient du Royaume des nains de l'est, docs/world/LORE_BD.md §16.18). Ajout v1.0.90 : 4 entrées (régions Forêt des Lutins, Val de Suthvarn, Désert des Sels et Confins du Midi, docs/world/LORE_BD.md §16.19). Ajout v1.0.91 : 2 entrées (ouverture de la route Ysenkhal - Vozmarkh et des routes de la Marche de l'Est, docs/world/LORE_BD.md §16.20). Ajout v1.0.104 : 1 entrée (ouverture des routes de Vozmarkh et de Rhivkhar, docs/world/LORE_BD.md §16.33). Ajout v1.0.106 : 4 entrées (routes manquantes, route de la Passe des Dragons, balises replacées, passages ouverts ; docs/world/LORE_BD.md §16.35). Ajout v1.0.114 : 1 entrée (affichage de l'exploit des 666 cimetières et des lieux secrets découverts, docs/world/LORE_BD.md §16.41). Ajout v1.0.137 : 11 entrées (atelier décors : décors des BD, signatures retirées, étalon nain, portes, saison unique, cultures, essences, statues, enseignes, tombes anciennes, arbitrages ; docs/world/LORE_BD.md §16.63). Ajout v1.0.138 : 2 entrées (atelier décors, tomes 6 à 14 ; docs/world/LORE_BD.md §16.64). Ajout v1.0.139 : 2 entrées (Camp de l'Oracle, rendu lointain ; docs/world/LORE_BD.md §16.65). Ajout v1.0.140 : 4 entrées (Lhynn en gradins, palais impérial, capitale dense et faubourgs, port et champs ; docs/world/LORE_BD.md §16.66). Ajout v1.0.141 : 4 entrées (Camp de l'Oracle : salle de l'Oracle, salle des Échos, rocher de cristal et portes, camp extérieur ; docs/world/LORE_BD.md §16.67). Ajout v1.0.142 : 3 entrées (Kendrhir d'après le tome 1 : enceinte, donjon, bâti et restes du siège ; références du tome 1 réalignées sur le PDF ; neige renvoyée au cycle des saisons ; docs/world/LORE_BD.md §16.68). Ajout v1.0.143 : 3 entrées (ponton unique, geôles et prison, Magister vivant ; docs/world/LORE_BD.md §16.69). Ajout v1.0.143 (suite) : 1 entrée (Magistrya, aiguille de 600 m et cages d'escalier ; docs/world/LORE_BD.md §16.69). Ajout v1.0.143 (suite) : 1 entrée (Magistrya orangée et claire). Ajout v1.0.144 : 5 entrées (Feyhin Lokcthat ville perchée, long pont d'arrivée, arène et geôles, cathédrale, Porte 2 des enfers ; docs/world/LORE_BD.md §16.70). Ajout v1.0.145 : 4 entrées (salle du trône de Lhynn en longue nef et plateforme élargie, portes plus fidèles, Oracle en forme BD stricte, plantes low-poly retirées ; docs/world/LORE_BD.md §16.71). Ajout v1.0.146 : 5 entrées (silhouette des arbres constante, Oracle à 8 portes dont 2 ouvertes et menhirs géants, salle de l'Oracle de 200 m, cartes instanciées, salle des Échos instanciée ; docs/world/LORE_BD.md §16.72). Ajout v1.0.147 : 1 entrée (accès aux quêtes et passages sans condition de nombre de joueurs ; docs/world/LORE_BD.md §16.73). Ajout v1.0.150 : 7 entrées (quêtes, donjons, raids et opérations multifactions ; environnement des quêtes et des raids ; salle des Échos en vrai donjon ; raids à plusieurs équipes ; palais de Lhynn ; batailles passées en échos ; docs/world/LORE_BD.md §16.76).",
       "applies_to": [
         "regle_canon_priorite_sources"
       ],
@@ -248580,6 +249091,55 @@
           "nom": "Vortex et transition",
           "decision": "Vortex vert (flammes de l'arche, BD-A5 p.12) réservé à l'arche Tour Carrée ↔ Lune (Q7 a) ; fondu de transition à chaque changement de carte (Q8 b) ; la Lune est jouée par le shard du monde (Q9 a). LORE_BD §16.75.",
           "version": "1.0.149"
+        },
+        {
+          "collection": "regles",
+          "id": "regle_quetes_donjons_operations",
+          "nom": "Quêtes, donjons, raids et opérations",
+          "decision": "Document de conception du propriétaire (07/12/2026) : le besoin d'un donjon dépend du lieu et du scénario, pas de la catégorie ; opérations à plusieurs factions, missions évaluées séparément, objet disputé unique, durée maximale, refaire une quête seulement sur invitation d'un groupe. LORE_BD §16.76.",
+          "version": "1.0.150"
+        },
+        {
+          "collection": "regles",
+          "id": "regle_quetes_donjons_operations",
+          "nom": "Environnement des quêtes et des raids",
+          "decision": "Chaque fiche de quête et de raid porte son environnement (monde ouvert, lieu existant, donjon, raid) et son lieu hôte ; un même donjon accueille plusieurs quêtes. LORE_BD §16.76.",
+          "version": "1.0.150"
+        },
+        {
+          "collection": "raids",
+          "id": "raid_salle_des_echos",
+          "nom": "Salle des Échos : vrai donjon",
+          "decision": "Refonte en donjon de plusieurs minutes, fait de salles et de couloirs (Q1 a, Q5) ; minuterie d'échec à partir de l'arène seulement (Q3 b) ; pas de contre-donjon (Q9 a) ; golem de cristal (Q10 a) ; après la boîte à outils (Q2 a). LORE_BD §16.76.",
+          "version": "1.0.150"
+        },
+        {
+          "collection": "raids",
+          "id": "raid_devoreur_des_brumes",
+          "nom": "Raids à plusieurs équipes",
+          "decision": "Dévoreur des Brumes, Abysses (temple englouti, antre) et Cœur du volcan : cartes instanciées à grande capacité (Q6 a). LORE_BD §16.76.",
+          "version": "1.0.150"
+        },
+        {
+          "collection": "raids",
+          "id": "raid_assaut_palais_lhynn_t10",
+          "nom": "Raid du palais de Lhynn",
+          "decision": "Le palais de Lhynn accueillera un raid, avec un scénario d'époque à écrire (Q7 a). LORE_BD §16.76.",
+          "version": "1.0.150"
+        },
+        {
+          "collection": "raids",
+          "id": "raid_sac_kendrhir_t1",
+          "nom": "Batailles passées rejouées en échos",
+          "decision": "Les batailles antérieures à l'époque du jeu (Kendrhir, campagne des Marches, armée de Ghorghor Bey) sont rejouées comme des échos montrés par l'Oracle, en carte instanciée (Q8 a). LORE_BD §16.76.",
+          "version": "1.0.150"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_oracle_echos",
+          "nom": "Épreuve des Échos sans minimum de joueurs",
+          "decision": "Texte aligné sur la règle v1.0.147 : plus de minimum de trois joueurs, trois à cinq compagnons conseillés. LORE_BD §16.76.",
+          "version": "1.0.150"
         }
       ]
     },
@@ -253255,6 +253815,26 @@
       "source": "[BD-A5 p.12] cercle de flammes vertes ; [BD-T6 p.34-35] arche et grand ver ; [GD] v1.0.149",
       "notes": [
         "[DÉCISION] (v1.0.149) Atelier du propriétaire du 06/12/2026 (LORE_BD §16.75)."
+      ]
+    },
+    {
+      "id": "regle_quetes_donjons_operations",
+      "name": "Quêtes, donjons, raids et opérations multifactions",
+      "category": "lore_mecanique",
+      "description": "Le besoin d'un donjon dépend du lieu et du scénario d'une quête, jamais de sa catégorie. Une quête peut se dérouler sans donjon ; un donjon ou un raid est un environnement de jeu qui peut accueillir plusieurs quêtes, plusieurs factions et plusieurs opérations. Catégories de quêtes : principale, secondaire, de groupe, de faction, mondiale, de donjon, de raid, journalière ou hebdomadaire, saisonnière. Objectifs réutilisables d'une catégorie à l'autre : élimination, collecte, récupération, livraison, escorte, sauvetage, exploration, interaction, défense, investigation, artisanat, infiltration, événement, boss, survie, course. Un même donjon se décline en difficultés (normal, héroïque, mythique) sans changer de lieu. Une opération réunit autour d'un même événement les missions de plusieurs factions (contre-quête, contre-donjon, contre-raid, contre-opération) : chaque faction informée accepte ou refuse, le refus n'est pas un échec ; chaque mission a ses propres conditions de réussite et d'échec et plusieurs peuvent réussir ; un objet disputé est unique et suivi par le serveur ; une opération a toujours une durée maximale. Un personnage qui a déjà terminé une quête ou une contre-quête ne la refait que sur invitation d'un groupe, sans seconde récompense de première réussite. Les quêtes narratives personnelles restent protégées des mécanismes antagonistes.",
+      "applies_to": [
+        "quests",
+        "raids",
+        "regle_cartes_instanciees",
+        "raid_salle_des_echos"
+      ],
+      "mechanique_jeu": "Fiches quêtes et raids : champ environnement (monde_ouvert, lieu_existant, donjon, raid ; vide : non précisé, monde ouvert par défaut) et champ lieu_hote_id (lieu ou ville qui accueille la quête). Un donjon est une carte de 1 à 2 équipes, un raid une carte à plusieurs équipes ; les cartes instanciées sont sur la carte « Intérieurs ». Tableau des donjons et mode d'emploi : docs/world/QUETES_DONJONS.md. Mise en jeu par lots (moteur de quêtes, opérations, difficultés).",
+      "apparition_window": "",
+      "incantations_connues": [],
+      "training_minimum": "",
+      "source": "Hubert, document « Système de quêtes, donjons, raids et opérations multifactielles » et atelier du 07/12/2026 (Q1 à Q13)",
+      "notes": [
+        "[DÉCISION] (v1.0.150) Document de conception du propriétaire (07/12/2026) inscrit au lore ; réponses Q1 a, Q2 a, Q3 b, Q4 a, Q5 (vrai donjon de salles et de couloirs), Q6 a, Q7 a, Q8 a, Q9 a, Q10 a, Q11 b, Q12 a, Q13 a. LORE_BD §16.76."
       ]
     }
   ],

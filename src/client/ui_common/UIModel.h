@@ -535,6 +535,9 @@ namespace engine::client
 		UIGmState gmState{};
 		/// Lore v1.0.114 — cimetières visités et lieux secrets découverts.
 		UIDiscoveryState discovery{};
+		/// Boîte à outils (06/12/2026) — décompte des objectifs de la carte instanciée où se
+		/// trouve le joueur (InstanceProgress 110). `active` faux : hors carte instanciée.
+		engine::server::InstanceProgressMessage instanceProgress{};
 		/// ETAPE3.3 — dernière position officielle reçue (MoveCorrection), à appliquer.
 		UIMoveCorrection moveCorrection{};
 		/// Validation v12 — fenêtre de butin automatique (LootNotify cumulés).
@@ -672,6 +675,9 @@ namespace engine::client
 		/// ADM.1 — oublie l'état « maître de jeu » (nouveau Welcome : le shard repart de
 		/// l'état neutre). Thread principal.
 		void ClearGmState() { m_model.gmState = UIGmState{}; }
+		/// Boîte à outils — oublie le décompte de carte instanciée (nouveau Welcome : le shard
+		/// le renvoie si le joueur est encore dans un exemplaire). Thread principal.
+		void ClearInstanceProgress() { m_model.instanceProgress = engine::server::InstanceProgressMessage{}; }
 		/// Lore v1.0.114 — retire et rend les événements d'exploration reçus depuis le
 		/// dernier appel (Engine en fait des lignes de chat). Thread principal.
 		std::vector<engine::server::DiscoveryEventMessage> TakeDiscoveryEvents();
@@ -764,6 +770,9 @@ namespace engine::client
 		/// Lore v1.0.114 — DiscoveryState : compteur et lieux découverts (premier paquet =
 		/// liste remise à zéro).
 		bool ApplyDiscoveryState(std::span<const std::byte> packet);
+		/// Boîte à outils (06/12/2026) — InstanceProgress : remplace le décompte affiché
+		/// (paquet mal formé : état précédent conservé).
+		bool ApplyInstanceProgress(std::span<const std::byte> packet);
 		/// Lore v1.0.114 — DiscoveryEvent : compteur, lieu ajouté à la liste, événement mis
 		/// en file pour TakeDiscoveryEvents (au plus 64 en attente).
 		bool ApplyDiscoveryEvent(std::span<const std::byte> packet);

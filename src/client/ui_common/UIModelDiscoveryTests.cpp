@@ -44,6 +44,42 @@ int main()
 	engine::client::UIModelBinding binding;
 	binding.Init();
 
+	// Boîte à outils — InstanceProgress : décompte reçu, remplacé, masqué ; paquet mal
+	// formé ignoré (état conservé).
+	{
+		InstanceProgressMessage progress{};
+		progress.active = true;
+		progress.title = "la salle des Échos";
+		progress.objectives.push_back({ "Spectres", 2, 12 });
+		Check(binding.ApplyPacket(EncodeInstanceProgress(progress)),
+			"décompte reçu");
+		Check(binding.GetModel().instanceProgress.active && binding.GetModel().instanceProgress.objectives.size() == 1
+			&& binding.GetModel().instanceProgress.objectives[0].current == 2,
+			"décompte : premier objectif lu");
+		progress.objectives[0].current = 3;
+		progress.outcome = 1;
+		Check(binding.ApplyPacket(EncodeInstanceProgress(progress)),
+			"décompte remplacé");
+		Check(binding.GetModel().instanceProgress.objectives[0].current == 3 && binding.GetModel().instanceProgress.outcome == 1,
+			"décompte : avancement et issue lus");
+		auto broken = EncodeInstanceProgress(progress);
+		broken.pop_back();
+		Check(!binding.ApplyPacket(broken),
+			"décompte : paquet mal formé refusé");
+		Check(binding.GetModel().instanceProgress.active,
+			"décompte conservé après un paquet mal formé");
+		Check(binding.ApplyPacket(EncodeInstanceProgress(InstanceProgressMessage{})),
+			"décompte masqué reçu");
+		Check(!binding.GetModel().instanceProgress.active,
+			"décompte masqué");
+		progress.outcome = 0;
+		Check(binding.ApplyPacket(EncodeInstanceProgress(progress)),
+			"décompte reçu de nouveau");
+		binding.ClearInstanceProgress();
+		Check(!binding.GetModel().instanceProgress.active && binding.GetModel().instanceProgress.objectives.empty(),
+			"décompte oublié au Welcome");
+	}
+
 	// État en 2 paquets (4 lieux) : liste complète, compteur.
 	std::vector<DiscoveredPlaceWire> places = { Place("a"), Place("b"), Place("c"), Place("d") };
 	for (const auto& packet : EncodeDiscoveryStatePackets(124u, 666u, places))

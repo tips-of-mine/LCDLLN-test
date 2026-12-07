@@ -33,6 +33,25 @@ namespace engine::server
 			t.entryYawDeg = static_cast<float>(c.GetDouble(b + "entry.yaw_deg", 0.0));
 			t.hasEntry = c.Has(b + "entry.x") && c.Has(b + "entry.z") && std::isfinite(t.entryX) && std::isfinite(t.entryZ);
 			t.successEvent = c.GetString(b + "success_event", "");
+			// Boîte à outils (06/12/2026) — objectifs comptés (au plus 8) et exploit du modèle.
+			for (int o = 0; o < 8; ++o)
+			{
+				const std::string ob = std::format("{}objectives[{}].", b, o);
+				if (!c.Has(ob + "event")) break;
+				InstanceObjective obj;
+				obj.event = c.GetString(ob + "event", "");
+				obj.count = static_cast<uint32_t>(std::clamp<int64_t>(c.GetInt(ob + "count", 1), 0, 9999));
+				obj.label = c.GetString(ob + "label", obj.event);
+				if (obj.event.empty() || obj.count == 0)
+				{
+					outWarning += std::format("instances: modèle '{}' : objectif {} ignoré (événement ou nombre manquant) ; ", t.id, o);
+					continue;
+				}
+				t.objectives.push_back(std::move(obj));
+			}
+			t.objectivesRequired = c.GetBool(b + "objectives_required", false);
+			t.exploitCode = c.GetString(b + "exploit.code", "");
+			t.exploitTitle = c.GetString(b + "exploit.title", t.exploitCode);
 			for (int f = 0; f < 64; ++f)
 			{
 				const std::string fb = std::format("{}fail[{}].", b, f);
@@ -197,6 +216,7 @@ namespace engine::server
 			fresh.templateId = std::string(templateId);
 			fresh.groupKey = groupKey;
 			fresh.startedAtMs = nowMs;
+			fresh.objectiveProgress.assign(t->objectives.size(), 0u);
 			inst = &m_live.emplace(id, std::move(fresh)).first->second;
 			r.created = true;
 		}
@@ -229,7 +249,17 @@ namespace engine::server
 		inst.outcome = outcome;
 		inst.outcomeReason = reason;
 		inst.closeAtMs = nowMs + kCloseDelayMs;
-		m_pendingDecided.push_back({ inst.instanceId, outcome, std::move(reason) });
+		const InstanceTemplate* t = FindTemplate(inst.templateId);
+		const bool complete = outcome == InstanceOutcome::Succeeded && t != nullptr && ObjectivesComplete(*t, inst);
+		m_pendingDecided.push_back({ inst.instanceId, outcome, std::move(reason), complete });
+	}
+
+	bool InstanceDirectory::ObjectivesComplete(const InstanceTemplate& tpl, const InstanceInfo& inst)
+	{
+		if (tpl.objectives.empty() || inst.objectiveProgress.size() < tpl.objectives.size()) return false;
+		for (size_t k = 0; k < tpl.objectives.size(); ++k)
+			if (inst.objectiveProgress[k] < tpl.objectives[k].count) return false;
+		return true;
 	}
 
 	void InstanceDirectory::ReportEvent(uint32_t instanceId, std::string_view event, uint64_t nowMs)
@@ -238,9 +268,30 @@ namespace engine::server
 		if (it == m_live.end() || it->second.outcome != InstanceOutcome::Running || event.empty()) return;
 		const InstanceTemplate* t = FindTemplate(it->second.templateId);
 		if (t == nullptr) return;
-		if (!t->successEvent.empty() && t->successEvent == event)
+		InstanceInfo& inst = it->second;
+		// Objectifs comptés : l'événement avance chaque objectif qui le compte.
+		bool progressed = false;
+		for (size_t k = 0; k < t->objectives.size() && k < inst.objectiveProgress.size(); ++k)
+			if (t->objectives[k].event == event && inst.objectiveProgress[k] < t->objectives[k].count)
+			{
+				++inst.objectiveProgress[k];
+				progressed = true;
+			}
+		if (progressed) m_pendingProgress.push_back(instanceId);
+		const bool isSuccessEvent = !t->successEvent.empty() && t->successEvent == event;
+		if (isSuccessEvent) inst.successEventSeen = true;
+		if (t->objectivesRequired && !t->objectives.empty())
 		{
-			Decide(it->second, InstanceOutcome::Succeeded, "success", nowMs);
+			// Succès exigeant tous les objectifs, plus successEvent s'il existe (ordre libre).
+			if (ObjectivesComplete(*t, inst) && (t->successEvent.empty() || inst.successEventSeen))
+			{
+				Decide(inst, InstanceOutcome::Succeeded, "success", nowMs);
+				return;
+			}
+		}
+		else if (isSuccessEvent)
+		{
+			Decide(inst, InstanceOutcome::Succeeded, "success", nowMs);
 			return;
 		}
 		for (const InstanceFailTrigger& f : t->failTriggers)
@@ -289,6 +340,7 @@ namespace engine::server
 					}
 			}
 		out.decided.swap(m_pendingDecided);
+		out.progressed.swap(m_pendingProgress);
 
 		// 3. Renvois 15 s après l'issue, puis destruction ; exemplaires vides depuis 10 min.
 		std::vector<uint32_t> dead;

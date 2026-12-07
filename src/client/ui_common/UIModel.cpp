@@ -666,6 +666,9 @@ namespace engine::client
 			return ApplyDiscoveryState(packet);
 		case engine::server::MessageKind::DiscoveryEvent:
 			return ApplyDiscoveryEvent(packet);
+		// Boîte à outils — décompte des objectifs d'une carte instanciée.
+		case engine::server::MessageKind::InstanceProgress:
+			return ApplyInstanceProgress(packet);
 		// Validation v12 — butin auto-crédité à la mort d'un mob.
 		case engine::server::MessageKind::LootNotify:
 			return ApplyLootNotify(packet);
@@ -1203,6 +1206,19 @@ namespace engine::client
 		d.places.insert(d.places.end(), message.places.begin(), message.places.end());
 		LOG_INFO(Net, "[UIModelBinding] Exploration : cimetieres {}/{}, {} lieu(x) secret(s) decouvert(s)",
 			d.graveyardsVisited, d.graveyardsTotal, d.places.size());
+		NotifyObservers(UIModelChangeWorld);
+		return true;
+	}
+
+	bool UIModelBinding::ApplyInstanceProgress(std::span<const std::byte> packet)
+	{
+		engine::server::InstanceProgressMessage message{};
+		if (!engine::server::DecodeInstanceProgress(packet, message))
+		{
+			LOG_WARN(Net, "[UIModelBinding] InstanceProgress FAILED: decode error");
+			return false;
+		}
+		m_model.instanceProgress = std::move(message);
 		NotifyObservers(UIModelChangeWorld);
 		return true;
 	}

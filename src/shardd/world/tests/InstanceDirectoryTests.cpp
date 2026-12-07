@@ -26,10 +26,85 @@ namespace
 	  { "id": "quete_b", "world": "interieurs", "capacity": 3, "entry": { "x": 0, "z": 0 }, "success_event": "item:sceau" },
 	  { "id": "sans_carte", "capacity": 3 },
 	  { "id": "salle_echos", "world": "doublon", "capacity": 2 } ] })";
+	/// Boîte à outils (06/12/2026) — objectifs comptés : défi facultatif (« crypte ») et
+	/// objectifs exigés (« fosse », sans événement de succès ; « antre », avec).
+	const char* kObjectiveTemplates = R"({ "schema_version": 1, "templates": [
+	  { "id": "crypte", "world": "interieurs", "capacity": 5, "entry": { "x": 0, "z": 0 }, "success_event": "kill:boss",
+	    "objectives": [ { "event": "kill:spectre", "count": 3, "label": "Spectres" },
+	                    { "event": "kill:boss", "count": 1, "label": "Gardien" },
+	                    { "event": "", "count": 2 }, { "event": "kill:rat", "count": 0 } ],
+	    "exploit": { "code": "exploit_crypte", "title": "Sans laisser d'ombre" } },
+	  { "id": "fosse", "world": "interieurs", "capacity": 5, "entry": { "x": 0, "z": 0 }, "objectives_required": true,
+	    "objectives": [ { "event": "kill:rat", "count": 2 } ] },
+	  { "id": "antre", "world": "interieurs", "capacity": 5, "entry": { "x": 0, "z": 0 }, "objectives_required": true,
+	    "success_event": "kill:boss", "objectives": [ { "event": "kill:garde", "count": 2, "label": "Gardes" } ] } ] })";
+
+	/// Objectifs comptés : lecture, avancement borné, annonce, succès facultatif ou exigé.
+	void TestObjectives()
+	{
+		using namespace engine::server;
+		InstanceDirectory d;
+		std::string err, warn;
+		Check(d.AddTemplatesFromText(kObjectiveTemplates, err, warn), "objectifs : lecture des modeles");
+		const InstanceTemplate* crypte = d.FindTemplate("crypte");
+		Check(crypte && crypte->objectives.size() == 2 && crypte->objectives[0].count == 3
+			&& crypte->objectives[0].label == "Spectres" && !crypte->objectivesRequired
+			&& crypte->exploitCode == "exploit_crypte" && crypte->exploitTitle == "Sans laisser d'ombre",
+			"objectifs : deux objectifs valides, exploit lu, objectifs invalides ignores");
+		Check(warn.find("objectif") != std::string::npos, "objectifs : avertissement pour un objectif invalide");
+		Check(d.FindTemplate("fosse") && d.FindTemplate("fosse")->objectives[0].label == "kill:rat",
+			"objectifs : libelle par defaut = evenement");
+
+		// Défi facultatif : le boss seul suffit au succès, sans exploit.
+		const uint32_t a = d.Enter("crypte", InstanceDirectory::KeyForSolo(1), 1, 1000).instanceId;
+		Check(a != 0 && d.Find(a)->objectiveProgress.size() == 2, "objectifs : compteurs a zero a la creation");
+		d.ReportEvent(a, "kill:spectre", 1100);
+		InstanceTickResult r = d.Tick(1200);
+		Check(r.progressed.size() == 1 && r.progressed[0] == a && d.Find(a)->objectiveProgress[0] == 1 && r.decided.empty(),
+			"objectifs : un spectre compte, exemplaire annonce");
+		d.ReportEvent(a, "kill:loup", 1300);
+		Check(d.Tick(1400).progressed.empty(), "objectifs : evenement non compte ignore");
+		d.ReportEvent(a, "kill:boss", 1500);
+		r = d.Tick(1600);
+		Check(r.decided.size() == 1 && r.decided[0].outcome == InstanceOutcome::Succeeded && !r.decided[0].objectivesComplete
+			&& d.Find(a)->objectiveProgress[1] == 1, "objectifs facultatifs : succes au boss, defi manque");
+		d.ReportEvent(a, "kill:spectre", 1700);
+		Check(d.Find(a)->objectiveProgress[0] == 1, "objectifs : plus de decompte apres l'issue");
+
+		// Défi réussi : tous les objectifs avant le boss, compteur borné.
+		const uint32_t b = d.Enter("crypte", InstanceDirectory::KeyForSolo(2), 2, 2000).instanceId;
+		for (int i = 0; i < 5; ++i) d.ReportEvent(b, "kill:spectre", 2100);
+		Check(d.Find(b)->objectiveProgress[0] == 3 && !InstanceDirectory::ObjectivesComplete(*crypte, *d.Find(b)),
+			"objectifs : compteur borne par le nombre demande");
+		d.ReportEvent(b, "kill:boss", 2200);
+		r = d.Tick(2300);
+		Check(r.decided.size() == 1 && r.decided[0].instanceId == b && r.decided[0].objectivesComplete,
+			"objectifs facultatifs : defi reussi signale avec le succes");
+
+		// Objectifs exigés sans événement de succès : le dernier objectif vaut succès.
+		const uint32_t f = d.Enter("fosse", InstanceDirectory::KeyForSolo(3), 3, 3000).instanceId;
+		d.ReportEvent(f, "kill:rat", 3100);
+		Check(d.Tick(3200).decided.empty(), "objectifs exiges : pas de succes avant le dernier");
+		d.ReportEvent(f, "kill:rat", 3300);
+		r = d.Tick(3400);
+		Check(r.decided.size() == 1 && r.decided[0].outcome == InstanceOutcome::Succeeded && r.decided[0].objectivesComplete,
+			"objectifs exiges : succes au dernier objectif");
+
+		// Objectifs exigés avec événement de succès : boss d'abord, puis les gardes.
+		const uint32_t g = d.Enter("antre", InstanceDirectory::KeyForSolo(4), 4, 4000).instanceId;
+		d.ReportEvent(g, "kill:boss", 4100);
+		Check(d.Tick(4200).decided.empty() && d.Find(g)->successEventSeen, "objectifs exiges : le boss seul ne suffit pas");
+		d.ReportEvent(g, "kill:garde", 4300);
+		d.ReportEvent(g, "kill:garde", 4400);
+		r = d.Tick(4500);
+		Check(r.decided.size() == 1 && r.decided[0].instanceId == g && r.decided[0].outcome == InstanceOutcome::Succeeded,
+			"objectifs exiges : succes quand boss et objectifs sont reunis, ordre libre");
+	}
 }
 
 int main()
 {
+	TestObjectives();
 	using namespace engine::server;
 	InstanceDirectory d;
 	std::string err, warn;

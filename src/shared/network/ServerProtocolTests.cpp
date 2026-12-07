@@ -824,6 +824,44 @@ namespace
 		std::puts("[OK] TestDiscoveryStateRoundTrip");
 	}
 
+	/// Boîte à outils (06/12/2026) — InstanceProgress : aller-retour, troncature à 8
+	/// objectifs, message « inactif », rejets (issue inconnue, avancement > demandé, tronqué).
+	void TestInstanceProgressRoundTrip()
+	{
+		using namespace engine::server;
+		InstanceProgressMessage in{};
+		in.active = true;
+		in.outcome = 1;
+		in.title = "la salle des Échos";
+		in.objectives.push_back({ "Spectres des Échos", 5, 12 });
+		in.objectives.push_back({ "Gardien", 1, 1 });
+		InstanceProgressMessage out{};
+		assert(DecodeInstanceProgress(EncodeInstanceProgress(in), out));
+		assert(out.active && out.outcome == 1 && out.title == in.title && out.objectives.size() == 2);
+		assert(out.objectives[0].label == "Spectres des Échos" && out.objectives[0].current == 5
+			&& out.objectives[0].required == 12 && out.objectives[1].current == 1);
+
+		InstanceProgressMessage hidden{};
+		assert(DecodeInstanceProgress(EncodeInstanceProgress(hidden), out));
+		assert(!out.active && out.title.empty() && out.objectives.empty());
+
+		InstanceProgressMessage many = in;
+		for (int i = 0; i < 12; ++i) many.objectives.push_back({ "x", 0, 1 });
+		assert(DecodeInstanceProgress(EncodeInstanceProgress(many), out));
+		assert(out.objectives.size() == kMaxInstanceObjectivesWire);
+
+		InstanceProgressMessage bad = in;
+		bad.outcome = 3;
+		assert(!DecodeInstanceProgress(EncodeInstanceProgress(bad), out));
+		bad = in;
+		bad.objectives[0].current = 13;
+		assert(!DecodeInstanceProgress(EncodeInstanceProgress(bad), out));
+		auto packet = EncodeInstanceProgress(in);
+		packet.pop_back();
+		assert(!DecodeInstanceProgress(packet, out));
+		std::puts("[OK] TestInstanceProgressRoundTrip");
+	}
+
 	/// Lore v1.0.114 — DiscoveryEvent : les trois genres, rejet d'un genre inconnu.
 	void TestDiscoveryEventRoundTrip()
 	{
@@ -892,6 +930,7 @@ int main()
 	TestEquipmentUpdateRoundTrip();
 	TestDiscoveryStateRoundTrip();
 	TestDiscoveryEventRoundTrip();
+	TestInstanceProgressRoundTrip();
 	std::puts("All ServerProtocol tests passed");
 	return 0;
 }

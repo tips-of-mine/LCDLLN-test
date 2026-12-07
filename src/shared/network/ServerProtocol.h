@@ -382,7 +382,13 @@ namespace engine::server
 		/// bord, ses Input et les MoveCorrection du shard sont dans ce repère. Renvoyé comme un
 		/// ForcePosition (≤ 1 / 500 ms) tant que le client reste dans l'ancienne époque. Un
 		/// ForcePosition ultérieur signifie « débarqué » (position monde).
-		BoatAboard = 109
+		BoatAboard = 109,
+		/// Boîte à outils (06/12/2026) — shard → client : décompte des objectifs de la carte
+		/// instanciée où se trouve le joueur (libellé, avancement, nombre demandé) et issue
+		/// (en cours, réussie, manquée). Envoyé à l'entrée, à chaque avancement, à l'issue,
+		/// puis une fois « inactif » à la sortie (le client masque le suivi). Ajout
+		/// rétro-additif : un vieux client l'ignore (pas de bump de kProtocolVersion).
+		InstanceProgress = 110
 	};
 
 	/// Initial client handshake sent before any other message.
@@ -766,6 +772,29 @@ namespace engine::server
 		DiscoveredPlaceWire place;   ///< renseigné pour PlaceDiscovered seulement
 	};
 
+	/// Un objectif compté d'une carte instanciée (InstanceProgress).
+	struct InstanceObjectiveWire
+	{
+		std::string label;     ///< libellé affiché (UTF-8, ≤ 96 octets)
+		uint16_t current = 0;  ///< avancement (≤ required)
+		uint16_t required = 0; ///< nombre demandé
+	};
+
+	/// Boîte à outils (06/12/2026) — InstanceProgress (110), shard → client. Charge utile :
+	/// active u8 (0/1), outcome u8 (0 en cours, 1 réussie, 2 manquée), title (u16 + UTF-8),
+	/// nombre d'objectifs u8 (≤ kMaxInstanceObjectivesWire), puis par objectif : label
+	/// (u16 + UTF-8), current u16, required u16. `active` = 0 : le joueur n'est plus dans une
+	/// carte instanciée, le client masque le suivi (les autres champs sont vides).
+	struct InstanceProgressMessage
+	{
+		bool active = false;
+		uint8_t outcome = 0;
+		std::string title;     ///< nom de la carte instanciée (≤ 96 octets)
+		std::vector<InstanceObjectiveWire> objectives;
+	};
+	/// Plafond d'objectifs d'un InstanceProgress (aligné sur le shard).
+	inline constexpr size_t kMaxInstanceObjectivesWire = 8;
+
 	/// Client request asking the authoritative server to pick up one loot bag entity.
 	struct PickupRequestMessage
 	{
@@ -1025,6 +1054,12 @@ namespace engine::server
 	/// \return false si le paquet n'est pas un DiscoveryState bien formé (taille, chaînes,
 	///         coordonnées non finies, carte inconnue, plus de lieux que le plafond).
 	bool DecodeDiscoveryState(std::span<const std::byte> packet, DiscoveryStateMessage& outMessage);
+	/// Boîte à outils (06/12/2026) — décompte d'une carte instanciée (shard → client).
+	/// Les objectifs au-delà de kMaxInstanceObjectivesWire sont tronqués à l'encodage.
+	std::vector<std::byte> EncodeInstanceProgress(const InstanceProgressMessage& message);
+	/// \return false si le paquet est mal formé (taille, issue > 2, trop d'objectifs,
+	///         avancement supérieur au nombre demandé).
+	bool DecodeInstanceProgress(std::span<const std::byte> packet, InstanceProgressMessage& outMessage);
 	/// Lore v1.0.114 — un événement d'exploration (shard → client).
 	std::vector<std::byte> EncodeDiscoveryEvent(const DiscoveryEventMessage& message);
 	/// \return false si le paquet est mal formé ou de genre inconnu.

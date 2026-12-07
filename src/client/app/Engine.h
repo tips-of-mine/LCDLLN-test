@@ -1207,9 +1207,26 @@ namespace engine
 			std::string meshPath;
 			float meshScale = 1.0f;    ///< Échelle uniforme appliquée au mesh.
 			float meshYawDeg = 0.0f;   ///< Rotation Y (degrés) du mesh.
+			/// Boîte à outils (07/12/2026) — siège (`world.interactables.<i>.seat`) : la touche
+			/// d'interaction assoit le joueur en \ref position, tourné vers (seatDirX, seatDirZ),
+			/// à sa hauteur debout décalée de seatYOffset mètres.
+			bool  isSeat = false;
+			float seatDirX = 0.0f;
+			float seatDirZ = 1.0f;
+			float seatYOffset = 0.0f;
 			float meshRotXDeg = 0.0f;  ///< Pré-rotation X (degrés) — conversion GLTF Y-up vers monde Z-up (ex. -90 pour les races). Appliquée avant yaw.
 		};
 		std::vector<InteractableEntity> m_interactables;
+		/// Boîte à outils (07/12/2026) — s'asseoir sur un siège (interactible `seat`). Le
+		/// personnage GLISSE vers l'assise à la vitesse de marche (un saut de position serait
+		/// refusé par les règles de mouvement du shard), y est maintenu sans physique avec
+		/// l'emote « Sit », puis glisse vers sa place debout quand le joueur se déplace ou saute.
+		enum class SeatPhase : uint8_t { None, Approaching, Seated, Leaving };
+		SeatPhase          m_seatPhase = SeatPhase::None;
+		engine::math::Vec3 m_seatCenter{};    ///< assise (centre de capsule, repère de rendu)
+		engine::math::Vec3 m_seatReturnPos{}; ///< place debout d'où le joueur s'est assis
+		engine::math::Vec3 m_seatHeld{};      ///< dernière position imposée (détecte un téléport)
+		float              m_seatYaw = 0.0f;  ///< orientation une fois assis (radians)
 		int m_interactableInRange = -1;
 
 		/// Une partie de prop = un sous-ensemble de matériau (un MeshAsset GPU + son

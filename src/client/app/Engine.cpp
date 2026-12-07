@@ -84,13 +84,21 @@ namespace engine
 		static_assert(static_cast<uint8_t>(engine::Engine::AvatarLocomotionState::SwimForward)
 			== static_cast<uint8_t>(engine::server::AvatarAnimState::SwimForward), "AvatarAnimState desync (dernier état)");
 
-		uint8_t ToWireAnimState(engine::Engine::AvatarLocomotionState s)
+		/// \param emoteRole rôle de l'emote en cours (« Sit », « Dance »…), lu seulement dans
+		///        l'état Emote : il part sur le fil pour que les autres joueurs voient la bonne
+		///        emote (boîte à outils, 07/12/2026).
+		uint8_t ToWireAnimState(engine::Engine::AvatarLocomotionState s, std::string_view emoteRole)
 		{
+			if (s == engine::Engine::AvatarLocomotionState::Emote && !emoteRole.empty())
+				return engine::server::EmoteRoleToWire(emoteRole);
 			return static_cast<uint8_t>(s);
 		}
 
 		engine::Engine::AvatarLocomotionState FromWireAnimState(uint8_t v)
 		{
+			// Emote avec son rôle sur le fil (kAvatarAnimEmoteRoleBase + indice).
+			if (!engine::server::EmoteRoleFromWire(v).empty())
+				return engine::Engine::AvatarLocomotionState::Emote;
 			// Borne défensive : une valeur hors enum (paquet corrompu) retombe sur Idle.
 			if (v > static_cast<uint8_t>(engine::server::AvatarAnimState::SwimForward))
 				return engine::Engine::AvatarLocomotionState::Idle;
@@ -3944,8 +3952,11 @@ namespace engine
 			// primaire "Dance" pour TOUTES les emotes distantes — /dance est donc exact, les
 			// autres s'animent visuellement comme Dance (mieux que l'ancien Idle/Walk figé).
 			// Réplication du rôle d'emote exact = travail ultérieur (porter le rôle sur le wire).
+			// Boîte à outils (07/12/2026) — un client à jour envoie le rôle exact : l'avatar
+			// distant s'assoit, s'agenouille… (les rôles du fil sont des littéraux statiques).
+			const std::string_view wireRole = engine::server::EmoteRoleFromWire(re.animationState);
 			const char* desiredClipName = (effState == AvatarLocomotionState::Emote)
-				? "Dance"
+				? (wireRole.empty() ? "Dance" : wireRole.data())
 				: StateToClipName(effState);
 			if (anim.lastClipName != desiredClipName)
 			{
@@ -4786,7 +4797,7 @@ namespace engine
 				move.moveEpoch = m_moveEpoch;
 				(void)m_gameplayUdp.SendInput(clientId, ++m_gameplayInputSeq,
 					wireX, wireY, wireZ, m_avatarYaw,
-					ToWireAnimState(m_avatarLocoState), m_uiModelBinding.LatestSnapshotSeq(), move);
+					ToWireAnimState(m_avatarLocoState, m_currentEmoteRole), m_uiModelBinding.LatestSnapshotSeq(), move);
 				// ETAPE3.3 — position envoyée, pour mesurer l'écart d'une correction.
 				m_moveHistory.RecordCommand(m_gameplayInputSeq, wireX, wireZ);
 			}

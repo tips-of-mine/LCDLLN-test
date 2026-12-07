@@ -263,6 +263,54 @@ namespace tools::world_gen::toolbox
 		PlaceBlockerBox(w, id, (a + b) * 0.5, d, len * 0.5, thicknessM * 0.5, baseY, heightM);
 	}
 
+	void PlaceSeat(World& w, Vec2 p, Vec2 facing, double yOffsetM, double radiusM)
+	{
+		const Vec2 f = Normalized(facing, { 0.0, 1.0 });
+		InteractableDef d;
+		d.x = p.x; d.z = p.z; d.radius = radiusM; d.npc = false;
+		d.label = "Siège";
+		d.seat = true; d.seatDirX = f.x; d.seatDirZ = f.z; d.seatYOffset = yOffsetM;
+		w.interactables.push_back(std::move(d));
+	}
+
+	SeatLayout SeatLayoutOf(const ToolDef& tool)
+	{
+		if (tool.interaction != Interaction::Seat) return {};
+		// Banc de 2,8 m : trois places. Tout autre siège du catalogue : une place.
+		if (std::string_view(tool.mesh) == "Bench") return { 3, 0.85 };
+		return { 1, 0.0 };
+	}
+
+	size_t AppendSeatsFromScatter(World& w)
+	{
+		// Mesh (chemin de scatter.bin) → outil d'assise.
+		std::unordered_map<std::string, const ToolDef*> seatTools;
+		for (const ToolDef& t : kCatalog)
+			if (t.interaction == Interaction::Seat)
+				seatTools.emplace("meshes/props/" + std::string(t.mesh) + ".gltf", &t);
+		size_t added = 0;
+		const size_t count = w.scatter.size(); // w.scatter n'est pas modifié ici
+		for (size_t i = 0; i < count; ++i)
+		{
+			const ScatterDef& s = w.scatter[i];
+			if (s.tiltDeg != 0.0) continue; // meuble renversé : décor, pas un siège
+			const auto it = seatTools.find(s.mesh);
+			if (it == seatTools.end()) continue;
+			const SeatLayout layout = SeatLayoutOf(*it->second);
+			const double yaw = s.yawDeg * kPi / 180.0;
+			// Rotation de lacet du client : +X local → (cos, -sin), +Z local → (sin, cos).
+			const Vec2 axisX{ std::cos(yaw), -std::sin(yaw) };
+			const Vec2 forward{ std::sin(yaw), std::cos(yaw) };
+			for (int k = 0; k < layout.count; ++k)
+			{
+				const double along = (k - (layout.count - 1) * 0.5) * layout.spacingM * s.scale;
+				PlaceSeat(w, s.position + axisX * along, forward);
+				++added;
+			}
+		}
+		return added;
+	}
+
 	void PlaceQuestEntrance(World& w, const EntranceSpec& spec) { PlaceEntrance(w, spec, VortexDef::Kind::Quest); }
 	void PlaceRaidEntrance(World& w, const EntranceSpec& spec) { PlaceEntrance(w, spec, VortexDef::Kind::Raid); }
 

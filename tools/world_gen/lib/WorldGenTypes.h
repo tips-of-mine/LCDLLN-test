@@ -401,6 +401,12 @@ namespace tools::world_gen
 		double scale = 1.0, rotXDeg = 0.0, yawDeg = 0.0;
 		std::string dialogueId, npcTargetId;
 		std::vector<std::string> dialogueLines; ///< repli legacy `dialogue.N`
+		/// Boîte à outils (07/12/2026) — SIÈGE : le joueur qui interagit s'assoit en (x, z),
+		/// tourné vers (seatDirX, seatDirZ) (unitaire), à sa hauteur de sol courante décalée
+		/// de seatYOffset mètres. Sans mesh propre (le meuble est un décor de scatter.bin).
+		bool   seat = false;
+		double seatDirX = 0.0, seatDirZ = 1.0;
+		double seatYOffset = 0.0;
 	};
 
 	/// Lac posé à la main (section `extra_lakes`) : offset depuis le centre de

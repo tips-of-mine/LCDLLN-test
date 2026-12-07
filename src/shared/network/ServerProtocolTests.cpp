@@ -824,6 +824,24 @@ namespace
 		std::puts("[OK] TestDiscoveryStateRoundTrip");
 	}
 
+	/// Boîte à outils (07/12/2026) — rôle d'emote sur l'octet d'état d'animation : aller-retour
+	/// de chaque rôle, plage disjointe des états AvatarAnimState, rôle inconnu = Emote générique.
+	void TestEmoteRoleWire()
+	{
+		using namespace engine::server;
+		static_assert(kAvatarAnimEmoteRoleBase > static_cast<uint8_t>(AvatarAnimState::SwimForward),
+			"les roles d'emote doivent rester au-dessus des etats AvatarAnimState");
+		static_assert(EmoteRoleToWire("Sit") == kAvatarAnimEmoteRoleBase + 1, "ordre fige des roles d'emote");
+		for (const std::string_view role : kAvatarEmoteRoles)
+			assert(EmoteRoleFromWire(EmoteRoleToWire(role)) == role);
+		assert(EmoteRoleToWire("Inconnu") == static_cast<uint8_t>(AvatarAnimState::Emote));
+		assert(EmoteRoleFromWire(static_cast<uint8_t>(AvatarAnimState::Emote)).empty());
+		assert(EmoteRoleFromWire(static_cast<uint8_t>(AvatarAnimState::SwimForward)).empty());
+		assert(EmoteRoleFromWire(static_cast<uint8_t>(kAvatarAnimEmoteRoleBase + kAvatarEmoteRoles.size())).empty());
+		assert(EmoteRoleFromWire(255).empty());
+		std::puts("[OK] TestEmoteRoleWire");
+	}
+
 	/// Boîte à outils (06/12/2026) — InstanceProgress : aller-retour, troncature à 8
 	/// objectifs, message « inactif », rejets (issue inconnue, avancement > demandé, tronqué).
 	void TestInstanceProgressRoundTrip()
@@ -931,6 +949,7 @@ int main()
 	TestDiscoveryStateRoundTrip();
 	TestDiscoveryEventRoundTrip();
 	TestInstanceProgressRoundTrip();
+	TestEmoteRoleWire();
 	std::puts("All ServerProtocol tests passed");
 	return 0;
 }

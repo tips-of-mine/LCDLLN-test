@@ -130,6 +130,19 @@ namespace tools::world_gen::toolbox
 	void PlaceBlockerBox(World& w, const std::string& id, Vec2 center, Vec2 along, double halfAlongM,
 		double halfThickM, double baseY, double heightM);
 
+	/// Pose un SIÈGE (interactible sans mesh) : le joueur qui appuie sur la touche
+	/// d'interaction à moins de \p radiusM s'assoit en \p p, tourné vers \p facing.
+	/// \param yOffsetM décalage vertical du personnage assis par rapport à sa hauteur debout (m)
+	/// Effet de bord : w.interactables (zone.json, client seul).
+	void PlaceSeat(World& w, Vec2 p, Vec2 facing, double yOffsetM = 0.0, double radiusM = 1.2);
+
+	/// Ajoute un siège pour chaque place de chaque meuble d'assise du catalogue présent dans
+	/// w.scatter (chaise, banc, tabouret… : outils d'interaction Seat), posé par n'importe
+	/// quel lieu. Un meuble couché (inclinaison non nulle) est ignoré. À appeler UNE fois,
+	/// quand le décor de la cellule est complet (fait par l'écriture de la cellule).
+	/// \return nombre de sièges ajoutés. Effet de bord : w.interactables.
+	size_t AppendSeatsFromScatter(World& w);
+
 	// ---------------------------------------------------------------------------------
 	// 2. Outils composés
 	// ---------------------------------------------------------------------------------
@@ -211,8 +224,8 @@ namespace tools::world_gen::toolbox
 	// 3. Catalogue
 	// ---------------------------------------------------------------------------------
 
-	/// Interaction PRÉVUE d'un outil. Sans effet en jeu aujourd'hui : sert à repérer les
-	/// objets qui recevront leur comportement au lot « interactions » (siège, lit, coffre).
+	/// Interaction d'un outil. Seat : actif (le joueur s'assoit, cf. AppendSeatsFromScatter).
+	/// Bed et Container : prévus, sans effet en jeu aujourd'hui.
 	enum class Interaction : uint8_t { None = 0, Seat, Bed, Container };
 
 	/// Un outil du catalogue : un décor nommé et ses réglages par défaut.
@@ -224,12 +237,18 @@ namespace tools::world_gen::toolbox
 		uint8_t flags;            ///< kSolid | kPiece | kOccluder
 		uint8_t cull;             ///< kCullFar / kCullMedium / kCullNear
 		double collisionR;        ///< rayon de collision (m), 0 = empreinte automatique
-		Interaction interaction;  ///< interaction prévue (lot « interactions »)
+		Interaction interaction;  ///< interaction (Seat actif ; Bed, Container prévus)
 		/// Lumière attachée : portée (m), 0 = aucune. Posée à 90 % de la hauteur du mesh,
 		/// flamme orangée, allumée la nuit seulement.
 		double lightRadiusM;
 		const char* usage;        ///< règle d'usage en une phrase
 	};
+
+	/// Places assises d'un outil d'interaction Seat : \p count places alignées sur l'axe X
+	/// local du mesh, espacées de \p spacingM (échelle 1) ; le joueur regarde vers +Z local
+	/// (le dossier des chaises du kit est en -Z). Outil sans assise : count = 0.
+	struct SeatLayout { int count = 0; double spacingM = 0.0; };
+	SeatLayout SeatLayoutOf(const ToolDef& tool);
 
 	/// Tous les outils du catalogue (ordre stable).
 	std::span<const ToolDef> Catalog();

@@ -660,6 +660,53 @@ namespace engine
 				m_characterController.PlaceOnPlatform(engine::math::Vec3{ static_cast<float>(wx), by + m_aboardLocal.y, static_cast<float>(wz) });
 				moveInput.jumpPressed = false;
 			}
+			// Boîte à outils (07/12/2026) — siège : approche à la vitesse de marche, maintien
+			// sur l'assise sans physique, puis retour à la place debout au premier déplacement
+			// ou saut. Un déplacement venu d'ailleurs (téléport, correction du shard,
+			// changement de repère) détache simplement le joueur.
+			bool seatedThisFrame = false;
+			if (!aboard && m_seatPhase != SeatPhase::None)
+			{
+				const engine::math::Vec3 held = m_characterController.GetPosition();
+				const float ddx = held.x - m_seatHeld.x, ddy = held.y - m_seatHeld.y, ddz = held.z - m_seatHeld.z;
+				if ((ddx * ddx + ddy * ddy + ddz * ddz) > 0.01f)
+					m_seatPhase = SeatPhase::None;
+				else
+				{
+					const bool wantsUp = moveInput.jumpPressed
+						|| (moveInput.moveDirXZ.x * moveInput.moveDirXZ.x + moveInput.moveDirXZ.z * moveInput.moveDirXZ.z) > 1.0e-6f;
+					if (wantsUp)
+						m_seatPhase = SeatPhase::Leaving;
+					const engine::math::Vec3 target = (m_seatPhase == SeatPhase::Leaving) ? m_seatReturnPos : m_seatCenter;
+					const float tx = target.x - m_seatHeld.x, ty = target.y - m_seatHeld.y, tz = target.z - m_seatHeld.z;
+					const float dist = std::sqrt(tx * tx + ty * ty + tz * tz);
+					const float step = 3.0f * static_cast<float>(dt); // vitesse de marche (m/s)
+					if (dist <= step || dist < 1.0e-4f)
+					{
+						m_seatHeld = target;
+						if (m_seatPhase == SeatPhase::Leaving)
+							m_seatPhase = SeatPhase::None; // debout : la physique reprend à la frame suivante
+						else if (m_seatPhase == SeatPhase::Approaching)
+						{
+							m_seatPhase = SeatPhase::Seated;
+							m_avatarYaw = m_seatYaw;
+							m_pendingEmoteRole = "Sit";
+						}
+					}
+					else
+					{
+						const float k = step / dist;
+						m_seatHeld = engine::math::Vec3{ m_seatHeld.x + tx * k, m_seatHeld.y + ty * k, m_seatHeld.z + tz * k };
+					}
+					m_characterController.PlaceOnPlatform(m_seatHeld);
+					moveInput.jumpPressed = false; // l'appui sert à se lever, pas à sauter
+					seatedThisFrame = true;
+				}
+			}
+			if (aboard || seatedThisFrame)
+			{
+				// Position déjà fixée ci-dessus (pont du bateau ou assise).
+			}
 			else
 			{
 				PROFILE_SCOPE("CharacterController");
@@ -1273,8 +1320,18 @@ namespace engine
 					};
 					if (nearestI != m_interactableInRange)
 					{
+						// Sièges : une seule invite en arrivant près d'une assise, pas une ligne par
+						// chaise en longeant une tablée (le badge « E » flottant reste affiché).
+						const bool wasSeat = m_interactableInRange >= 0
+							&& m_interactableInRange < static_cast<int>(m_interactables.size())
+							&& m_interactables[m_interactableInRange].isSeat;
 						m_interactableInRange = nearestI;
-						if (nearestI >= 0)
+						if (nearestI >= 0 && m_interactables[nearestI].isSeat)
+						{
+							if (!wasSeat && m_seatPhase == SeatPhase::None)
+								pushInteractChat("[Interaction]", "Appuyez sur E pour vous asseoir.");
+						}
+						else if (nearestI >= 0)
 							pushInteractChat("[Interaction]", "Pres de " + m_interactables[nearestI].label + " - appuyez sur E.");
 					}
 					// Refermeture automatique du coffre 2 s apres la derniere ouverture
@@ -1344,7 +1401,34 @@ namespace engine
 					if (interactPressed && nearestI >= 0)
 					{
 						InteractableEntity& e = m_interactables[nearestI];
-						if (m_chestLoaded && e.meshPath.find("Chest_Wood") != std::string::npos)
+						if (e.isSeat)
+						{
+							// Boîte à outils (07/12/2026) — s'asseoir : place libre si aucun autre
+							// joueur ne s'y tient (60 cm), puis emote « Sit » (rôle répliqué).
+							bool taken = false;
+							for (const engine::client::UIRemoteEntity& re : m_uiModelBinding.GetModel().remoteEntities)
+							{
+								if (re.playerClientId == 0u) continue;
+								const float sdx = re.positionX - e.position.x, sdz = re.positionZ - e.position.z;
+								if (sdx * sdx + sdz * sdz < 0.36f) { taken = true; break; }
+							}
+							if (m_seatPhase != SeatPhase::None)
+							{
+								// Déjà assis ou en chemin : E ne fait rien (se lever = se déplacer ou sauter).
+							}
+							else if (taken)
+								pushInteractChat("[Objet]", "Cette place est prise.");
+							else if (m_aboardBoatEntityId == 0u)
+							{
+								m_seatReturnPos = ppos;
+								m_seatHeld = ppos;
+								m_seatCenter = engine::math::Vec3{ e.position.x, ppos.y + e.seatYOffset, e.position.z };
+								m_seatYaw = std::atan2(e.seatDirX, e.seatDirZ);
+								m_seatPhase = SeatPhase::Approaching;
+								pushInteractChat("[Objet]", "Vous vous asseyez. Deplacez-vous pour vous lever.");
+							}
+						}
+						else if (m_chestLoaded && e.meshPath.find("Chest_Wood") != std::string::npos)
 						{
 							// E ouvre le coffre (s'il ne l'est pas deja) puis (re)arme une
 							// refermeture automatique 2 s plus tard (cf. check par frame).

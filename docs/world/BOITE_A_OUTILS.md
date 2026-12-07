@@ -18,6 +18,7 @@ recommandée pour remplir ce `World` :
 | Étage | Fonctions | Écrit dans | Lu par |
 |---|---|---|---|
 | Primitives | `PlaceProp` | `w.scatter` → `scatter.bin` | client |
+| | `PlaceSeat` | `w.interactables` → `zone.json` `world.interactables` | client |
 | | `PlaceLight` | `w.pointLights` → `zone.json` `world.point_lights` | client |
 | | `PlaceVortex` | `w.vortices` → `zone.json` `world.vortices` | client |
 | | `PlacePassage` | `w.passages` → `passages.json` | shard |
@@ -86,9 +87,9 @@ tb::PlaceBlockerSegment(w, c.id + "_rambarde_quai", a, b, solQuai, 1.1);
 5. **Identifiants** : stables, préfixés par l'identifiant du lieu (`c.id + "_…"`).
 6. **Secrets** : un lieu secret reste absent de la carte et des fichiers livrés au
    client ; la boîte à outils ne change rien à cette règle.
-7. **Interaction prévue** : la colonne indique les objets qui recevront un comportement
-   au lot « interactions » (s'asseoir, se coucher, ouvrir). Aujourd'hui ce sont des
-   décors : le joueur ne peut pas encore s'y asseoir.
+7. **Interaction** : la colonne « Interaction » du catalogue indique le comportement de
+   l'objet. « siège » est actif (§7) ; « lit » et « coffre » sont prévus et restent pour
+   l'instant des décors.
 
 ## 4. Catalogue
 
@@ -97,7 +98,7 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 
 ### Mobilier
 
-| Identifiant | Mesh | Collision | Lumière | Interaction prévue | Règle d'usage |
+| Identifiant | Mesh | Collision | Lumière | Interaction | Règle d'usage |
 |---|---|---|---|---|---|
 | `chaise` | `Chair_1` | oui | — | siège | Assise simple : auberges, maisons, salles communes. |
 | `chaise_gothique` | `Chair_Gothic_1` | oui | — | siège | Assise haute : temples, salles de conseil, palais. |
@@ -120,14 +121,14 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 
 ### Eau
 
-| Identifiant | Mesh | Collision | Lumière | Interaction prévue | Règle d'usage |
+| Identifiant | Mesh | Collision | Lumière | Interaction | Règle d'usage |
 |---|---|---|---|---|---|
 | `fontaine` | `Fountain_Basin_1` | oui | — | — | Repere de place : une par place, au centre ou sur un axe. |
 | `abreuvoir` | `Trough_Stone_1` | oui | — | — | Pres des ecuries et des entrees de ville. |
 
 ### Lumière
 
-| Identifiant | Mesh | Collision | Lumière | Interaction prévue | Règle d'usage |
+| Identifiant | Mesh | Collision | Lumière | Interaction | Règle d'usage |
 |---|---|---|---|---|---|
 | `brasero_colonne` | `Brazier_Column_1` | oui | 10 m | — | Marque une entree ou un seuil important ; par paires. |
 | `brasero_perche` | `Brazier_Pole_1` | oui | 9 m | — | Balise un chemin de nuit, tous les 15 a 25 m. |
@@ -137,7 +138,7 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 
 ### Roches
 
-| Identifiant | Mesh | Collision | Lumière | Interaction prévue | Règle d'usage |
+| Identifiant | Mesh | Collision | Lumière | Interaction | Règle d'usage |
 |---|---|---|---|---|---|
 | `rocher_1` | `Rock_Medium_1` | oui | — | — | Rocher moyen ; varier lacet et echelle (0,7 a 1,6). |
 | `rocher_2` | `Rock_Medium_2` | oui | — | — | Rocher moyen ; varier lacet et echelle (0,7 a 1,6). |
@@ -150,7 +151,7 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 
 ### Cristaux
 
-| Identifiant | Mesh | Collision | Lumière | Interaction prévue | Règle d'usage |
+| Identifiant | Mesh | Collision | Lumière | Interaction | Règle d'usage |
 |---|---|---|---|---|---|
 | `cristal_amas_1` | `Oracle_Crystal_Cluster_1` | oui | — | — | Amas de cristal translucide ; collision automatique. |
 | `cristal_amas_2` | `Oracle_Crystal_Cluster_2` | oui | — | — | Grand amas de cristal translucide ; collision automatique. |
@@ -158,7 +159,7 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 
 ### Donjon
 
-| Identifiant | Mesh | Collision | Lumière | Interaction prévue | Règle d'usage |
+| Identifiant | Mesh | Collision | Lumière | Interaction | Règle d'usage |
 |---|---|---|---|---|---|
 | `pilier_donjon` | `Dungeon_Pillar_1` | oui | — | — | Rythme une salle ; sert de couvert en combat. |
 | `grille_donjon` | `Dungeon_Grate_1` | oui | — | — | Ferme une cellule ou un passage condamne. |
@@ -169,7 +170,7 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 
 ### Escaliers
 
-| Identifiant | Mesh | Collision | Lumière | Interaction prévue | Règle d'usage |
+| Identifiant | Mesh | Collision | Lumière | Interaction | Règle d'usage |
 |---|---|---|---|---|---|
 | `escalier_module` | `Stairs_Exterior_Straight` | oui (pièce) | — | — | Module de volee : passer par PlaceStairFlight, pas a la main. |
 | `escalier_colimacon` | `Stair_Spiral_1` | oui | — | — | Decor de tour (non gravissable aujourd'hui). |
@@ -177,7 +178,7 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 
 ### Clôtures
 
-| Identifiant | Mesh | Collision | Lumière | Interaction prévue | Règle d'usage |
+| Identifiant | Mesh | Collision | Lumière | Interaction | Règle d'usage |
 |---|---|---|---|---|---|
 | `cloture_bois` | `Prop_WoodenFence_Single` | oui (pièce) | — | — | Cloture basse de 2 m : champs, enclos ; boite fine du catalogue de pieces. |
 | `grille_fer` | `Fence_Iron_Spear_1` | oui | — | — | Cloture de cimetiere, de jardin clos. |
@@ -233,7 +234,35 @@ Fonctionnement :
 
 Première salle équipée : la salle des Échos (objectifs facultatifs, sans exploit).
 
-## 7. Faire évoluer la boîte
+## 7. Sièges (s'asseoir)
+
+Tout meuble d'assise du catalogue (`chaise`, `chaise_gothique`, `fauteuil`, `tabouret`,
+`banc`, `trone_bois`) posé dans une cellule reçoit automatiquement ses places, quel que
+soit le lieu qui l'a posé et la fonction utilisée : l'écriture de la cellule appelle
+`AppendSeatsFromScatter`, qui parcourt le décor.
+
+- Une place par meuble, trois pour le banc. Le joueur regarde vers +Z local du mesh (le
+  dossier des chaises du kit est en -Z). Un meuble renversé (inclinaison non nulle) n'a
+  pas de place.
+- `PlaceSeat(w, position, direction)` pose une place à la main (rebord, souche, marche).
+- Données : un siège est un interactible de `zone.json` sans mesh
+  (`world.interactables.<i>.seat`, `seat_dir_x`, `seat_dir_z`, `seat_y_offset`), lu par le
+  client seul.
+
+En jeu : près d'une place libre, la touche d'interaction (E) assoit le personnage. Il
+glisse vers l'assise à la vitesse de marche (un saut de position serait refusé par les
+règles de mouvement du shard), y reste sans physique avec l'emote « Sit », et se relève au
+premier déplacement ou saut. Une place occupée par un autre joueur est refusée.
+
+Les autres joueurs voient le personnage assis : le rôle de l'emote part sur l'octet d'état
+d'animation (`kAvatarAnimEmoteRoleBase`, `src/shared/network/ReplicationTypes.h`). Le shard
+relaie cet octet sans l'interpréter ; aucun changement serveur. Cela vaut aussi pour les
+emotes tapées (`/sit`, `/kneel`, `/talk`…), jusque-là montrées aux autres comme une danse.
+
+Ajouter un meuble d'assise : une ligne au catalogue avec l'interaction `Seat` ; s'il a
+plusieurs places, les déclarer dans `SeatLayoutOf` (`Toolbox.cpp`).
+
+## 8. Faire évoluer la boîte
 
 **Ajouter un objet au catalogue**
 
@@ -261,10 +290,10 @@ paramètres avec unités, effet de bord), construite sur les primitives ; un cas
 `WorldGenContext.h`, écriture dans `Output.cpp` (clé additive, commentée), lecture côté
 client ou shard, test, puis §1 et §5 de ce document.
 
-## 8. Suite prévue
+## 9. Suite prévue
 
 | Lot | Contenu |
 |---|---|
-| Interactions (suite) | s'asseoir et se coucher, stèle du décompte, mécanismes (levier, plaque, herse), coffre de récompense, bloqueurs vérifiés par le shard, retrait des anciens systèmes inutilisés |
+| Interactions (suite) | se coucher dans un lit (animation à créer), stèle du décompte, mécanismes (levier, plaque, herse), coffre de récompense, bloqueurs vérifiés par le shard, retrait des anciens systèmes inutilisés |
 | Assets | cristaux génériques, puits, fontaines, mobilier de donjon, escaliers de donjon, reprise des meubles jugés insuffisants |
 | Mise en place | pose des nouveaux objets dans les lieux existants |

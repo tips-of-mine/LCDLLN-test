@@ -1464,6 +1464,11 @@ namespace engine
 			// Talk à l'ouverture du dialogue (\see OpenDialogue) puis comme cible
 			// des QuestAccept/TurnInRequest. Vide = pas de PNJ quête (aucun Talk envoyé).
 			e.npcTargetId = cfg.GetString(base + "npc_target_id", "");
+			// Boîte à outils — siège : direction regardée une fois assis, décalage vertical.
+			e.isSeat = cfg.GetBool(base + "seat", false);
+			e.seatDirX = static_cast<float>(cfg.GetDouble(base + "seat_dir_x", 0.0));
+			e.seatDirZ = static_cast<float>(cfg.GetDouble(base + "seat_dir_z", 1.0));
+			e.seatYOffset = static_cast<float>(cfg.GetDouble(base + "seat_y_offset", 0.0));
 			m_interactables.push_back(e);
 		}
 	}

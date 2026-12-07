@@ -1,6 +1,9 @@
 #pragma once
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
+#include <string_view>
 #include <string>
 
 namespace engine::server
@@ -134,6 +137,33 @@ namespace engine::server
 		SwimIdle,
 		SwimForward
 	};
+
+	/// Boîte à outils (07/12/2026) — RÔLE d'emote sur le fil. L'octet d'état d'animation
+	/// (InputMessage::animationState, SnapshotEntity::animationState) vaut soit une valeur
+	/// d'AvatarAnimState, soit `kAvatarAnimEmoteRoleBase + indice` dans kAvatarEmoteRoles :
+	/// les autres joueurs voient alors la BONNE emote (assis, à genoux…) au lieu de la danse
+	/// jouée pour l'état générique Emote. Le shard relaie l'octet sans l'interpréter ; un
+	/// client plus ancien retombe sur Idle (borne défensive). Ordre FIGÉ : ajouter en fin.
+	inline constexpr uint8_t kAvatarAnimEmoteRoleBase = 32;
+	inline constexpr std::array<std::string_view, 7> kAvatarEmoteRoles = {
+		"Dance", "Sit", "Talk", "Torch", "Kneel", "SitTalk", "Push" };
+
+	/// Octet de fil d'une emote de rôle \p role ; rôle inconnu : état générique Emote.
+	inline constexpr uint8_t EmoteRoleToWire(std::string_view role)
+	{
+		for (size_t i = 0; i < kAvatarEmoteRoles.size(); ++i)
+			if (kAvatarEmoteRoles[i] == role)
+				return static_cast<uint8_t>(kAvatarAnimEmoteRoleBase + i);
+		return static_cast<uint8_t>(AvatarAnimState::Emote);
+	}
+
+	/// Rôle d'emote porté par l'octet \p wire, ou chaîne vide si ce n'est pas un rôle.
+	inline constexpr std::string_view EmoteRoleFromWire(uint8_t wire)
+	{
+		if (wire < kAvatarAnimEmoteRoleBase || wire >= kAvatarAnimEmoteRoleBase + kAvatarEmoteRoles.size())
+			return {};
+		return kAvatarEmoteRoles[wire - kAvatarAnimEmoteRoleBase];
+	}
 
 	/// Snapshot payload for one already-spawned entity state update.
 	/// TD.4 — `playerClientId` ≠ 0 quand l'entité représente un **joueur connecté** ;

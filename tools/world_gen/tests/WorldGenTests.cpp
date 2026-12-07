@@ -5880,6 +5880,36 @@ namespace
 				&& std::fabs(w.blockers[0].center.x - 3.0) < 1e-9 && std::fabs(w.blockers[0].halfThickM - 0.15) < 1e-9;
 			Check(wall, "boite a outils : mur invisible entre deux points (segment nul ignore)");
 
+			// Sièges (07/12/2026) : une place par chaise, trois par banc, direction du lacet,
+			// meuble renversé ignoré, objet sans assise ignoré.
+			{
+				tools::world_gen::World sw;
+				sw.contentRoot = content.string();
+				tb::Place(sw, "chaise", { 10.0, 20.0 }, 0.0);
+				tb::Place(sw, "banc", { 30.0, 40.0 }, 90.0, 2.0);
+				tb::Place(sw, "table", { 50.0, 60.0 }, 0.0);
+				const size_t fallen = tb::Place(sw, "tabouret", { 70.0, 80.0 }, 0.0);
+				sw.scatter[fallen].tiltDeg = 90.0;
+				const size_t added = tb::AppendSeatsFromScatter(sw);
+				bool seats = added == 4 && sw.interactables.size() == 4;
+				if (seats)
+				{
+					const auto& chair = sw.interactables[0];
+					// Lacet 0 : le joueur regarde +Z ; lacet 90° : +Z local → +X monde, +X local → -Z monde.
+					seats = chair.seat && !chair.npc && chair.mesh.empty() && std::fabs(chair.x - 10.0) < 1e-9
+						&& std::fabs(chair.seatDirX) < 1e-9 && std::fabs(chair.seatDirZ - 1.0) < 1e-9;
+					for (int k = 0; k < 3 && seats; ++k)
+					{
+						const auto& b = sw.interactables[1 + k];
+						seats = b.seat && std::fabs(b.x - 30.0) < 1e-9 && std::fabs(b.z - (40.0 - (k - 1) * 1.7)) < 1e-9
+							&& std::fabs(b.seatDirX - 1.0) < 1e-9 && std::fabs(b.seatDirZ) < 1e-9;
+					}
+				}
+				Check(seats, "boite a outils : sieges tires du decor (chaise 1, banc 3, table 0, meuble renverse 0)");
+				Check(tb::SeatLayoutOf(*tb::FindTool("lit")).count == 0 && tb::SeatLayoutOf(*tb::FindTool("trone_bois")).count == 1,
+					"boite a outils : seuls les outils d'assise ont des places");
+			}
+
 			const size_t before = w.scatter.size();
 			const size_t lights = w.pointLights.size();
 			const size_t idx = tb::Place(w, "brasero_colonne", { 5.0, 5.0 }, 0.0, 1.0, "essai_brasero");

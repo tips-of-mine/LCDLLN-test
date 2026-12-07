@@ -34,6 +34,7 @@
 //   <dossier>/places/index.json        PORTAL.2 : index de la galerie (nom, genre, région, description)
 
 #include "WorldGenContext.h"
+#include "Toolbox.h"
 #include "HouseCatalog.h"
 #include "PngWriter.h"
 #include "Parallel.h"
@@ -1324,7 +1325,11 @@ namespace tools::world_gen
 				world.objectValue["default_spawn"] = sp;
 				Child(Child(root, "client"), "world").objectValue["default_spawn"] = sp;
 			}
-			// Interactibles (PNJ statiques, coffres…).
+			// Boîte à outils (07/12/2026) — chaque meuble d'assise du catalogue posé dans la
+			// cellule (chaise, banc, tabouret…) reçoit son ou ses sièges, quel que soit le
+			// lieu qui l'a posé.
+			toolbox::AppendSeatsFromScatter(w);
+			// Interactibles (PNJ statiques, coffres, sièges…).
 			JsonValue& its = Child(world, "interactables");
 			its.objectValue["count"] = JNum(static_cast<double>(w.interactables.size()));
 			for (size_t k = 0; k < w.interactables.size(); ++k)
@@ -1342,6 +1347,13 @@ namespace tools::world_gen
 				e.objectValue["yaw_deg"] = JNum(d.yawDeg);
 				if (!d.dialogueId.empty()) e.objectValue["dialogue_id"] = JStr(d.dialogueId);
 				if (!d.npcTargetId.empty()) e.objectValue["npc_target_id"] = JStr(d.npcTargetId);
+				if (d.seat)
+				{
+					e.objectValue["seat"] = JBool(true);
+					e.objectValue["seat_dir_x"] = JNum(d.seatDirX);
+					e.objectValue["seat_dir_z"] = JNum(d.seatDirZ);
+					if (d.seatYOffset != 0.0) e.objectValue["seat_y_offset"] = JNum(d.seatYOffset);
+				}
 				if (!d.dialogueLines.empty())
 				{
 					JsonValue dl = JObj();

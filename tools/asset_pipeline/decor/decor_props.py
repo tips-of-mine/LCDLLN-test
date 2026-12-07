@@ -5841,16 +5841,35 @@ def _tb_ring(part, c, r, t, sides, axis="y"):
     API["tube"](part, pts, [t] * len(pts), 4)
 
 
+def _tb_part(spec):
+    """Pièce demandée par le registre : (fixe, mobile). Objet entier si `part` est absent.
+    Les objets à deux états (levier, trappe, coffre) existent en trois meshes : l'objet
+    entier (décor fixe), sa partie fixe (`part: base`) et sa partie mobile (`part: mobile`),
+    toutes dans le MÊME repère, pour que le jeu fasse pivoter la partie mobile sur sa
+    charnière (docs/world/BOITE_A_OUTILS.md, « Objets à deux états »)."""
+    part = spec.get("part")
+    return part != "mobile", part != "base"
+
+
 def p_tb_lever_floor(spec, lod):
     """Levier au sol : socle de pierre, joues de fer, bras incliné, poignée de bois.
-    Cote : 0,6 x 0,45 x 1,1 m. Le bras penche vers +Y (position « levé »)."""
+    Cote : 0,6 x 0,45 x 1,1 m. Le bras penche de 24° vers +Y (repos) ; activé, il
+    bascule de 48° autour de l'axe X passant par (0, 0, 0,33) et penche vers -Y."""
     m = M()
     st, fe, wd = m.p("Stone_Carved"), m.p("Iron"), m.p("Wood_Dark")
-    box(st, (-0.30, -0.22, 0.0), (0.30, 0.22, 0.10), 0.6)
-    box(st, (-0.25, -0.18, 0.10), (0.25, 0.18, 0.22), 0.6)
-    for x in (-0.09, 0.07):
-        box(fe, (x, -0.13, 0.22), (x + 0.02, 0.13, 0.40))
-    cyl(fe, (-0.12, 0, 0.33), (0.12, 0, 0.33), 0.03, 0.03, S(lod, 8))
+    fixed, mobile = _tb_part(spec)
+    if fixed:
+        box(st, (-0.30, -0.22, 0.0), (0.30, 0.22, 0.10), 0.6)
+        box(st, (-0.25, -0.18, 0.10), (0.25, 0.18, 0.22), 0.6)
+        for x in (-0.09, 0.07):
+            box(fe, (x, -0.13, 0.22), (x + 0.02, 0.13, 0.40))
+        cyl(fe, (-0.12, 0, 0.33), (0.12, 0, 0.33), 0.03, 0.03, S(lod, 8))
+        if lod < 2:
+            for x in (-0.24, 0.24):
+                for y in (-0.16, 0.16):
+                    box(fe, (x - 0.015, y - 0.015, 0.10), (x + 0.015, y + 0.015, 0.115))
+    if not mobile:
+        return m.out()
     tilt = Matrix.Translation((0, 0, 0.33)) @ Matrix.Rotation(math.radians(-24), 4, "X")
     box(fe, (-0.022, -0.022, 0.0), (0.022, 0.022, 0.58), 1.0, tilt)
     top = tilt @ Vector((0, 0, 0.58))
@@ -5858,9 +5877,6 @@ def p_tb_lever_floor(spec, lod):
     cyl(wd, top, end, 0.036, 0.032, S(lod, 8))
     if lod < 2:
         cyl(fe, end, end + (end - top).normalized() * 0.03, 0.04, 0.03, S(lod, 8))
-        for x in (-0.24, 0.24):
-            for y in (-0.16, 0.16):
-                box(fe, (x - 0.015, y - 0.015, 0.10), (x + 0.015, y + 0.015, 0.115))
     return m.out()
 
 
@@ -5940,12 +5956,20 @@ def p_tb_cheval_de_frise(spec, lod):
 
 def p_tb_trapdoor(spec, lod):
     """Trappe au sol : cadre de pierre, vantail de planches ferré, anneau de levage.
-    Cote : 1,6 x 1,6 x 0,12 m."""
+    Cote : 1,6 x 1,6 x 0,19 m. Charnières le long de X = -0,72 : ouvert, le vantail pivote de
+    105° autour de l'axe Y passant par (-0,72, 0, 0,075) et se rabat vers -X."""
     m = M()
-    st, wd, fe = m.p("Stone_Wall"), m.p("Wood_Plank"), m.p("Iron")
-    for (x0, x1, y0, y1) in ((-0.8, 0.8, -0.8, -0.65), (-0.8, 0.8, 0.65, 0.8),
-                             (-0.8, -0.65, -0.65, 0.65), (0.65, 0.8, -0.65, 0.65)):
-        box(st, (x0, y0, 0.0), (x1, y1, 0.07), 0.8)
+    fixed, mobile = _tb_part(spec)
+    if fixed:
+        st = m.p("Stone_Wall")
+        for (x0, x1, y0, y1) in ((-0.8, 0.8, -0.8, -0.65), (-0.8, 0.8, 0.65, 0.8),
+                                 (-0.8, -0.65, -0.65, 0.65), (0.65, 0.8, -0.65, 0.65)):
+            box(st, (x0, y0, 0.0), (x1, y1, 0.07), 0.8)
+        if spec.get("part") == "base":   # fond sombre du puits, visible trappe ouverte
+            box(m.p("Wood_Charred"), (-0.65, -0.65, 0.0), (0.65, 0.65, 0.01), 0.8)
+    if not mobile:
+        return m.out()
+    wd, fe = m.p("Wood_Plank"), m.p("Iron")
     plank_row(wd, -0.65, 0.65, -0.65, 0.65, 0.0, 0.06, {0: 6, 1: 3, 2: 1}[lod], "x", 0.008)
     if lod < 2:
         for y in (-0.42, 0.42):
@@ -6036,16 +6060,38 @@ def p_tb_pendulum_axe(spec, lod):
 
 def p_tb_chest_locked(spec, lod):
     """Coffre verrouillé : caisse de chêne à couvercle bombé, trois ferrures, cornières,
-    moraillon et cadenas de laiton. Cote : 1,2 x 0,75 x 0,85 m."""
+    moraillon et cadenas de laiton. Cote : 1,2 x 0,75 x 0,77 m. Charnière au dos : ouvert,
+    le couvercle pivote de 100° autour de l'axe X passant par (0, -0,34, 0,5) et bascule
+    vers -Y. Partie fixe : caisse, pieds, cadenas. Partie mobile : couvercle, moraillon."""
     m = M()
-    wd, fe, br = m.p("Wood_Dark"), m.p("Iron"), m.p("Brass")
+    wd, fe = m.p("Wood_Dark"), m.p("Iron")
+    fixed, mobile = _tb_part(spec)
     W, D, H, R = 0.56, 0.34, 0.5, 0.26
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            box(wd, (sx * (W - 0.02) - 0.06, sy * (D - 0.02) - 0.06, 0.0), (sx * (W - 0.02) + 0.06, sy * (D - 0.02) + 0.06, 0.07))
-    box(wd, (-W, -D, 0.05), (W, D, H))
     n = S(lod, 10)
     arc = [(-D * math.cos(math.pi * k / n), H + R * math.sin(math.pi * k / n)) for k in range(n + 1)]
+    if fixed:
+        br = m.p("Brass")
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                box(wd, (sx * (W - 0.02) - 0.06, sy * (D - 0.02) - 0.06, 0.0), (sx * (W - 0.02) + 0.06, sy * (D - 0.02) + 0.06, 0.07))
+        if spec.get("part") == "base":   # caisse creuse : visible couvercle ouvert
+            t = 0.04
+            box(wd, (-W, -D, 0.05), (W, -D + t, H))
+            box(wd, (-W, D - t, 0.05), (W, D, H))
+            box(wd, (-W, -D + t, 0.05), (-W + t, D - t, H))
+            box(wd, (W - t, -D + t, 0.05), (W, D - t, H))
+            box(m.p("Wood_Charred"), (-W + t, -D + t, 0.05), (W - t, D - t, 0.16))
+        else:
+            box(wd, (-W, -D, 0.05), (W, D, H))
+        if lod < 2:
+            for x in (-0.4, 0.0, 0.4):
+                box(fe, (x - 0.035, -D - 0.012, 0.05), (x + 0.035, D + 0.012, H - 0.03))
+            box(fe, (-W - 0.012, -D - 0.012, H - 0.03), (W + 0.012, D + 0.012, H))
+        box(br, (-0.055, D + 0.02, H - 0.3), (0.055, D + 0.07, H - 0.17))
+        if lod < 2:
+            _tb_ring(br, (0.0, D + 0.045, H - 0.15), 0.04, 0.01, S(lod, 8), "y")
+    if not mobile:
+        return m.out()
     for k in range(n):
         (y0, z0), (y1, z1) = arc[k], arc[k + 1]
         _quad(wd, (-W, y1, z1), (W, y1, z1), (W, y0, z0), (-W, y0, z0),
@@ -6059,19 +6105,17 @@ def p_tb_chest_locked(spec, lod):
             wd.f.append((i, i + 1, i + 2))
             wd.uv.append([(0, 0), (0.3, 0.3), (0.3, 0)])
             wd.cn.append(None)
+    if spec.get("part") == "mobile":     # dessous du couvercle, visible ouvert
+        _quad(wd, (-W, D, H), (W, D, H), (W, -D, H), (-W, -D, H), ((0, 0), (1.2, 0), (1.2, 0.7), (0, 0.7)))
     if lod < 2:
         for x in (-0.4, 0.0, 0.4):
-            box(fe, (x - 0.035, -D - 0.012, 0.05), (x + 0.035, D + 0.012, H))
             for k in range(n):
                 (y0, z0), (y1, z1) = arc[k], arc[k + 1]
                 s = 1.03
                 _quad(fe, (x - 0.035, y1 * s, H + (z1 - H) * s), (x + 0.035, y1 * s, H + (z1 - H) * s),
                       (x + 0.035, y0 * s, H + (z0 - H) * s), (x - 0.035, y0 * s, H + (z0 - H) * s))
-        box(fe, (-W - 0.012, -D - 0.012, H - 0.03), (W + 0.012, D + 0.012, H + 0.02))
+        box(fe, (-W - 0.012, -D - 0.012, H), (W + 0.012, D + 0.012, H + 0.02))
     box(fe, (-0.06, D, H - 0.14), (0.06, D + 0.025, H + 0.06))
-    box(br, (-0.055, D + 0.02, H - 0.3), (0.055, D + 0.07, H - 0.17))
-    if lod < 2:
-        _tb_ring(br, (0.0, D + 0.045, H - 0.15), 0.04, 0.01, S(lod, 8), "y")
     return m.out()
 
 

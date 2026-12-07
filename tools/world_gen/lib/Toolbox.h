@@ -213,7 +213,9 @@ namespace tools::world_gen::toolbox
 
 	/// Interaction PRÉVUE d'un outil. Sans effet en jeu aujourd'hui : sert à repérer les
 	/// objets qui recevront leur comportement au lot « interactions » (siège, lit, coffre).
-	enum class Interaction : uint8_t { None = 0, Seat, Bed, Container };
+	/// Lever et Hatch (07/12/2026) : objets à deux états (docs/world/BOITE_A_OUTILS.md,
+	/// « Objets à deux états »). Valeurs ajoutées en fin : l'ordre existant ne change pas.
+	enum class Interaction : uint8_t { None = 0, Seat, Bed, Container, Lever, Hatch };
 
 	/// Un outil du catalogue : un décor nommé et ses réglages par défaut.
 	struct ToolDef

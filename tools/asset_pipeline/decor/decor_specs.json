@@ -11412,6 +11412,132 @@
       "replaces": null,
       "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)",
       "shards": 8
+    },
+    {
+      "id": "Lever_Floor_1_Base",
+      "num": 288,
+      "family": "objets",
+      "builder": "tb_lever_floor",
+      "seed": 25600,
+      "budget": "prop",
+      "exact": true,
+      "part": "base",
+      "width_m": [
+        0.6,
+        0.6
+      ],
+      "height_m": [
+        0.4,
+        0.4
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (objet à deux états : pièce fixe, même repère que l'objet entier)"
+    },
+    {
+      "id": "Lever_Floor_1_Arm",
+      "num": 289,
+      "family": "objets",
+      "builder": "tb_lever_floor",
+      "seed": 25600,
+      "budget": "prop",
+      "exact": true,
+      "part": "mobile",
+      "width_m": [
+        0.08,
+        0.08
+      ],
+      "height_m": [
+        1.08,
+        1.08
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (objet à deux états : pièce mobile, même repère que l'objet entier)"
+    },
+    {
+      "id": "Trapdoor_Floor_1_Base",
+      "num": 290,
+      "family": "objets",
+      "builder": "tb_trapdoor",
+      "seed": 25604,
+      "budget": "prop",
+      "exact": true,
+      "part": "base",
+      "width_m": [
+        1.6,
+        1.6
+      ],
+      "height_m": [
+        0.07,
+        0.07
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (objet à deux états : pièce fixe, même repère que l'objet entier)"
+    },
+    {
+      "id": "Trapdoor_Floor_1_Leaf",
+      "num": 291,
+      "family": "objets",
+      "builder": "tb_trapdoor",
+      "seed": 25604,
+      "budget": "prop",
+      "exact": true,
+      "part": "mobile",
+      "width_m": [
+        1.42,
+        1.42
+      ],
+      "height_m": [
+        0.19,
+        0.19
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (objet à deux états : pièce mobile, même repère que l'objet entier)"
+    },
+    {
+      "id": "Chest_Locked_1_Base",
+      "num": 292,
+      "family": "objets",
+      "builder": "tb_chest_locked",
+      "seed": 25608,
+      "budget": "prop",
+      "exact": true,
+      "part": "base",
+      "width_m": [
+        1.2,
+        1.2
+      ],
+      "height_m": [
+        0.5,
+        0.5
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (objet à deux états : pièce fixe, même repère que l'objet entier)"
+    },
+    {
+      "id": "Chest_Locked_1_Lid",
+      "num": 293,
+      "family": "objets",
+      "builder": "tb_chest_locked",
+      "seed": 25608,
+      "budget": "prop",
+      "exact": true,
+      "part": "mobile",
+      "width_m": [
+        1.14,
+        1.14
+      ],
+      "height_m": [
+        0.77,
+        0.77
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (objet à deux états : pièce mobile, même repère que l'objet entier)"
     }
   ]
 }

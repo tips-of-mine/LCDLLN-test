@@ -222,7 +222,7 @@
   {
    "bufferView": 4,
    "componentType": 5126,
-   "count": 240,
+   "count": 264,
    "max": [
     0.5720000267028809,
     0.767799973487854,
@@ -238,19 +238,19 @@
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 240,
+   "count": 264,
    "type": "VEC3"
   },
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 240,
+   "count": 264,
    "type": "VEC2"
   },
   {
    "bufferView": 7,
    "componentType": 5123,
-   "count": 360,
+   "count": 396,
    "type": "SCALAR"
   },
   {
@@ -315,50 +315,50 @@
   },
   {
    "buffer": 0,
-   "byteLength": 2880,
+   "byteLength": 3168,
    "byteOffset": 7640,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 2880,
-   "byteOffset": 10520,
+   "byteLength": 3168,
+   "byteOffset": 10808,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1920,
-   "byteOffset": 13400,
+   "byteLength": 2112,
+   "byteOffset": 13976,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 720,
-   "byteOffset": 15320,
+   "byteLength": 792,
+   "byteOffset": 16088,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 1824,
-   "byteOffset": 16040,
+   "byteOffset": 16880,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1824,
-   "byteOffset": 17864,
+   "byteOffset": 18704,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1216,
-   "byteOffset": 19688,
+   "byteOffset": 20528,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 456,
-   "byteOffset": 20904,
+   "byteOffset": 21744,
    "target": 34963
   }
  ],
@@ -370,7 +370,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 21360,
+   "byteLength": 22200,
    "uri": "Chest_Locked_1.bin"
   }
  ]

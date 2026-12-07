@@ -476,6 +476,100 @@
       "box_count": 2,
       "box_0": { "cx": -2.2, "cy": 1.0, "cz": 0, "hx": 0.2, "hy": 1.0, "hz": 2.0 },
       "box_1": { "cx": 2.2, "cy": 1.0, "cz": 0, "hx": 0.2, "hy": 1.0, "hz": 2.0 }
+    },
+
+    "_comment_donjon_c1": "07/12/2026 : decors de donjon, lot C1 de la boite a outils. Boites ajustees a la forme, en repere glTF local (Y haut). walkable = dessus marchable (dalle, grille, trappe fermee). Hache oscillante : deux montants, passage libre sous la traverse. Pieces mobiles (bras de levier, couvercle de coffre) : passables. Vantail de trappe : marchable ferme ; l'etat ouvert sera gere par le systeme d'objets a deux etats.",
+    "lever_floor_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.2, "cz": 0, "hx": 0.3, "hy": 0.2, "hz": 0.22 }
+    },
+    "lever_floor_1_base": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.2, "cz": 0, "hx": 0.3, "hy": 0.2, "hz": 0.22 }
+    },
+    "lever_floor_1_arm": { "passable": true },
+    "pressure_plate_1": {
+      "walkable": true,
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.0425, "cz": 0, "hx": 0.75, "hy": 0.0425, "hz": 0.75 }
+    },
+    "trapdoor_floor_1": {
+      "walkable": true,
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.04, "cz": 0, "hx": 0.8, "hy": 0.04, "hz": 0.8 }
+    },
+    "trapdoor_floor_1_base": {
+      "walkable": true,
+      "box_count": 4,
+      "box_0": { "cx": 0, "cy": 0.035, "cz": -0.725, "hx": 0.8, "hy": 0.035, "hz": 0.075 },
+      "box_1": { "cx": 0, "cy": 0.035, "cz": 0.725, "hx": 0.8, "hy": 0.035, "hz": 0.075 },
+      "box_2": { "cx": -0.725, "cy": 0.035, "cz": 0, "hx": 0.075, "hy": 0.035, "hz": 0.65 },
+      "box_3": { "cx": 0.725, "cy": 0.035, "cz": 0, "hx": 0.075, "hy": 0.035, "hz": 0.65 }
+    },
+    "trapdoor_floor_1_leaf": {
+      "walkable": true,
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.03, "cz": 0, "hx": 0.65, "hy": 0.03, "hz": 0.65 }
+    },
+    "floor_grate_1": {
+      "walkable": true,
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.0425, "cz": 0, "hx": 0.75, "hy": 0.0425, "hz": 0.75 }
+    },
+    "cheval_de_frise_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.72, "cz": 0, "hx": 1.4, "hy": 0.72, "hz": 0.55 }
+    },
+    "winch_1": {
+      "box_count": 1,
+      "box_0": { "cx": -0.17, "cy": 0.52, "cz": 0, "hx": 0.77, "hy": 0.52, "hz": 0.5 }
+    },
+    "pendulum_axe_1": {
+      "box_count": 2,
+      "box_0": { "cx": -1.625, "cy": 2.15, "cz": 0, "hx": 0.2, "hy": 2.15, "hz": 0.25 },
+      "box_1": { "cx": 1.275, "cy": 2.15, "cz": 0, "hx": 0.2, "hy": 2.15, "hz": 0.25 }
+    },
+    "chest_locked_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.38, "cz": 0, "hx": 0.6, "hy": 0.38, "hz": 0.38 }
+    },
+    "chest_locked_1_base": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.25, "cz": 0, "hx": 0.6, "hy": 0.25, "hz": 0.38 }
+    },
+    "chest_locked_1_lid": { "passable": true },
+    "door_secret_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.25, "cz": 0, "hx": 0.85, "hy": 1.25, "hz": 0.2 }
+    },
+    "altar_stone_1": {
+      "box_count": 2,
+      "box_0": { "cx": 0, "cy": 0.12, "cz": 0, "hx": 1.2, "hy": 0.12, "hz": 0.65 },
+      "box_1": { "cx": 0, "cy": 0.57, "cz": 0, "hx": 1.08, "hy": 0.57, "hz": 0.56 }
+    },
+    "altar_sacrifice_1": {
+      "box_count": 1,
+      "box_0": { "cx": -0.235, "cy": 0.48, "cz": 0, "hx": 1.2, "hy": 0.48, "hz": 0.62 }
+    },
+    "sarcophagus_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.64, "cz": 0, "hx": 1.25, "hy": 0.64, "hz": 0.57 }
+    },
+    "coffin_wood_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.275, "cz": 0, "hx": 0.4, "hy": 0.275, "hz": 1.02 }
+    },
+    "well_stone_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.43, "cz": 0, "hx": 0.9, "hy": 0.43, "hz": 0.9 }
+    },
+    "tally_stele_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.18, "cz": 0.24, "hx": 0.6, "hy": 1.18, "hz": 0.35 }
+    },
+    "pedestal_stone_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.6, "cz": 0, "hx": 0.45, "hy": 0.6, "hz": 0.45 }
     }
   }
 }

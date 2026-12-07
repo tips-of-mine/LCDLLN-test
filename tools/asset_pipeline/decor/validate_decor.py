@@ -125,6 +125,10 @@ def main():
                 lo, hi = s["width_m"]
                 if not (lo * (1 - TOL) <= w <= hi * (1 + TOL)):
                     errors.append(f"{sid} : largeur {w:.2f} m hors cote {lo}-{hi} m (±10 %)")
+                # Partie mobile d'un objet à deux états (couvercle, vantail, bras) : elle
+                # partage le repère de l'objet entier, donc ni base au sol ni centrage.
+                if s.get("part") == "mobile":
+                    continue
                 if not (-0.4 <= mn[1] <= 0.05):
                     errors.append(f"{sid} : base à y={mn[1]:.2f} m (origine attendue au sol)")
                 cx, cz = (mn[0] + mx[0]) / 2, (mn[2] + mx[2]) / 2

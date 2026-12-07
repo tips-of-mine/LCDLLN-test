@@ -1336,7 +1336,9 @@ def build(spec, do_bb=True):
         normalize_dims(objs, h_target, spec["width_m"])
     elif spec.get("bbox_ref"):
         fit_bbox(objs, spec["bbox_ref"])
-    else:
+    elif not spec.get("part"):
+        # Pièces d'un objet à deux états (`part` : base ou mobile) : repère de l'objet
+        # entier conservé tel quel, la charnière doit tomber au même endroit partout.
         center_xy(objs)
     for lod, ob in enumerate(objs):
         decimate_to(ob, budget[lod])

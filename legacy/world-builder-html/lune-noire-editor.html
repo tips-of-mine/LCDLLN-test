@@ -10974,6 +10974,10 @@ function renderQuests(el) {
     card += badge(cat.label, cat.color);
     if (diff) card += badge('★'.repeat(Math.min(diff,5))+' Difficulté '+diff, diffColor);
     if (qt.repeatable) card += badge('↻ Répétable','#708090');
+    if (qt.has_counter_quest||qt.counter_quest_id) { // v1.0.152
+      var cqCard=(db.quests||[]).find(function(x){return x.id===qt.counter_quest_id;});
+      card += badge('⚔ Contre-quête'+(cqCard?' : '+esc(cqCard.name):''),'#c05060');
+    }
     card += envBadgesHTML(qt); // v1.0.150
     card += '</div></div>';
     // Description
@@ -11093,6 +11097,10 @@ function openQuestForm(idx) {
   var fOpts='<option value="">Faction…</option>'; (db.factions||[]).forEach(function(f){fOpts+='<option value="'+esc(f.id)+'">'+esc(f.name)+'</option>';});
   var rOpts='<option value="">Race…</option>';    (db.races||[]).forEach(function(r){rOpts+='<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>';});
   var cOpts='<option value="">Classe…</option>';  (db.classes||[]).forEach(function(c){cOpts+='<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>';});
+  // v1.0.152 : contre-quête (le champ existait dans l'ancien formulaire, remplacé par celui-ci).
+  var qtHasCounter = !!(qt.has_counter_quest||qt.counter_quest_id);
+  var qtCounterOpts = '<option value="">— Choisir la contre-quête —</option>';
+  (db.quests||[]).forEach(function(qq){ if(qq.id!==qt.id) qtCounterOpts+='<option value="'+esc(qq.id)+'"'+(qt.counter_quest_id===qq.id?' selected':'')+'>'+esc(qq.name)+'</option>'; });
 
   document.getElementById('modalTitle').textContent = isEdit ? 'Modifier la Quête' : 'Nouvelle Quête';
   document.getElementById('modalBody').innerHTML =
@@ -11118,6 +11126,11 @@ function openQuestForm(idx) {
     '<button class="btn btn-ghost btn-sm" id="qtEtapesSyncBtn" onclick="questEtapesFromText()" title="Une étape située par ligne du champ « Étapes » (texte repris, case / ville / lieu / PNJ gardés par rang)">⇣ Reprendre le texte des étapes</button></div>'+
     '<datalist id="qtCellsList">'+(db.cells||[]).map(function(c){ return '<option value="'+esc(c.id)+'">'; }).join('')+'</datalist></div>'+
     '<div class="form-group"><label class="form-label">Joueurs minimum</label><input class="form-input" id="qt_min_players" type="number" min="1" value="'+(qt.min_players||1)+'"></div>'+
+    '<div class="form-group"><label class="form-label" style="display:flex;align-items:center;gap:0.5rem;cursor:pointer">'+ // v1.0.152
+    '<input type="checkbox" id="qt_has_counter"'+(qtHasCounter?' checked':'')+' style="accent-color:var(--accent-gold)" onchange="document.getElementById(\'qt_counter_wrap\').style.display=this.checked?\'block\':\'none\'"> Dispose d\'une contre-quête</label>'+
+    '<div id="qt_counter_wrap" style="margin-top:0.5rem;display:'+(qtHasCounter?'block':'none')+'">'+
+    '<label class="form-label" style="font-size:0.7rem;color:var(--text-dim)">Contre-quête associée</label>'+
+    '<select class="form-select" id="qt_counter_id">'+qtCounterOpts+'</select></div></div>'+
     '<div class="form-group"><label class="form-label">Pour — Factions</label>'+
     '<div style="display:flex;gap:0.5rem;margin-bottom:0.4rem"><select class="form-select" id="qFacSel">'+fOpts+'</select><button class="btn btn-primary btn-sm" onclick="addQuestTarget(\'faction\')">+</button></div><div id="qFacList"></div></div>'+
     '<div class="form-group"><label class="form-label">Pour — Races</label>'+
@@ -11169,6 +11182,9 @@ function saveQuestV2(idx) {
     region_id: (document.getElementById('qt_region')||{value:''}).value,
     environnement: (document.getElementById('qt_env')||{value:''}).value, // v1.0.150
     lieu_hote_id: (document.getElementById('qt_hote')||{value:''}).value,
+    // v1.0.152 : contre-quête. Case décochée = aucune contre-quête (identifiant vidé).
+    has_counter_quest: !!(document.getElementById('qt_has_counter')||{checked:false}).checked,
+    counter_quest_id: (document.getElementById('qt_has_counter')||{checked:false}).checked ? (document.getElementById('qt_counter_id')||{value:''}).value : '',
     source_lore: window._questSourceLore||[],
     etapes_struct: questEtapesRead(),
     notes: window._currentNotes.slice()

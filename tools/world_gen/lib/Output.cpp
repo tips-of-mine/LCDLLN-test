@@ -1356,6 +1356,8 @@ namespace tools::world_gen
 					e.objectValue["seat_dir_z"] = JNum(d.seatDirZ);
 					if (d.seatYOffset != 0.0) e.objectValue["seat_y_offset"] = JNum(d.seatYOffset);
 				}
+				// Lot 3 (08/12/2026) — objet de quête (clé additive, client seul).
+				if (!d.questObject.empty()) e.objectValue["quest_object"] = JStr(d.questObject);
 				if (!d.mechanism.empty())
 				{
 					// Boîte à outils (07/12/2026) — objet à deux états (clés additives, client seul) :
@@ -2510,6 +2512,25 @@ namespace tools::world_gen
 			if (!WriteFile(g.outputRoot, g.report, dir + "mechanisms.json", j, err)) return false;
 		}
 
+		// ---- quest_spots.json (lot 3, 08/12/2026) : points et objets de quête de la carte, lus
+		//      par le shard seul (src/shardd/world/QuestSpots.h). Toujours écrit (liste vide sinon).
+		{
+			std::vector<const QuestSpotGenDef*> spots;
+			for (const World* w : cells)
+				for (const QuestSpotGenDef& s : w->questSpots) spots.push_back(&s);
+			std::string j = "{\n  \"_comment\": \"GENERE par tools/world_gen — points et objets de quete de la carte '" + wid + "' (positions GLOBALES). spot : disque vise par les objectifs explore / survive / defend (cible spot:<id> de quests/quest_definitions.json). object : objet examine ou actionne par le joueur (cible object:<id>, objectifs interact / investigate / rescue) ; radius_m est alors la portee d'interaction.\",\n";
+			j += "  \"schema_version\": 1,\n  \"world\": " + Q(wid) + ",\n  \"spot_count\": " + std::to_string(spots.size()) + ",\n  \"spots\": [\n";
+			for (size_t k = 0; k < spots.size(); ++k)
+			{
+				const QuestSpotGenDef& s = *spots[k];
+				j += "    { \"id\": " + Q(s.id) + ", \"name\": " + Q(s.name) + ", \"kind\": " + Q(s.object ? "object" : "spot") +
+					", \"x\": " + Num(s.position.x) + ", \"y\": " + Num(s.y) + ", \"z\": " + Num(s.position.z) +
+					", \"radius_m\": " + Num(s.radiusM) + " }" + (k + 1 < spots.size() ? ",\n" : "\n");
+			}
+			j += "  ]\n}\n";
+			if (!WriteFile(g.outputRoot, g.report, dir + "quest_spots.json", j, err)) return false;
+		}
+
 		// ---- instance_entries.json (v1.0.146) : arrivée de chaque modèle de carte instanciée
 		//      (carte « interieurs »), lue par le shard avec world/instances/instance_templates.json
 		//      (src/shardd/world/InstanceDirectory.h). Toujours écrit (liste vide sinon).
@@ -2557,6 +2578,11 @@ namespace tools::world_gen
 				for (const InteractableDef& d : w->interactables)
 					if (!d.npcTargetId.empty() && d.npcTargetId.rfind("npc:", 0) == 0 && !pois.count(d.npcTargetId))
 						pois[d.npcTargetId].push_back({ d.x, d.z });
+				// Lot 3 (08/12/2026) — cibles des nouveaux objectifs : points et objets de quête.
+				// Les objets à deux états n'y figurent pas : ce fichier est livré au client et
+				// révélerait les leviers et coffres cachés des donjons.
+				for (const QuestSpotGenDef& s : w->questSpots)
+					pois[(s.object ? "object:" : "spot:") + s.id].push_back(s.position);
 			}
 			std::string j = "{\n";
 			size_t k = 0;

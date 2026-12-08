@@ -95,3 +95,7 @@
 # 9004 — coffre de l'Antichambre (recompense de l'enigme)
 9004 2003 1 owner 100 2 3
 9004 5105 1 owner 100
+
+# 9010 — coffre de la reserve du champ des epreuves (camp de l'Oracle, quete epreuve_reserve) :
+# les trois potions a remettre au veilleur.
+9010 2002 3 owner 100

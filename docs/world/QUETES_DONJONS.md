@@ -136,12 +136,13 @@ Non précisés (8) : `raid_invocation_methraton_t7`, `raid_bataille_necropolis_j
 
 | Besoin du document de conception | Dans le jeu aujourd'hui | Lot |
 |---|---|---|
-| Étapes de quête | tuer, collecter, parler, entrer (`src/shardd/gameplay/quest/QuestRuntime.h`) | 3 : interaction, livraison, exploration, défense, survie, course, puis escorte, sauvetage, enquête, artisanat, infiltration |
+| Étapes de quête | tuer, collecter, parler, entrer, interagir, explorer, remettre, fabriquer, enquêter, sauver, survivre, défendre, course ([`QUETES.md`](QUETES.md) §3) | 3 bis : escorte, infiltration |
 | Quêtes journalières, hebdomadaires, à délai | oui | — |
 | Quêtes exclusives l'une de l'autre | oui | — |
 | Crédit partagé dans le groupe | oui | — |
-| Type de quête, conditions de faction et de niveau | non | 3 |
-| Refaire une quête seulement sur invitation d'un groupe | non | 3 |
+| Type de quête, conditions de faction, de classe et de niveau | oui ([`QUETES.md`](QUETES.md) §2) ; quête grisée avec la raison | — |
+| Échec (délai, mort, défense perdue), abandon, historique de participation | oui ([`QUETES.md`](QUETES.md) §4) ; l'échec d'une quête unique est définitif | — |
+| Aider un groupe sur une quête déjà terminée | oui : 25 % de l'expérience, une fois par jour et par quête, sans seconde récompense de réussite | — |
 | Carte instanciée par groupe, capacité, objectifs comptés, exploit | oui (`src/shardd/world/InstanceDirectory.h`) | — |
 | Échec par minuterie, par succès d'un rival, par action du boss | oui ; la minuterie peut partir d'un événement (`after_event`) ; le chant du Gardien des Échos est la première action de boss | — |
 | Boss à phases, renforts, bouclier, incantation à interrompre, groupe lié | oui, par données (`game/data/encounters/encounters.json`, `src/shardd/gameplay/encounter/EncounterRuntime.h`) | — |
@@ -149,7 +150,7 @@ Non précisés (8) : `raid_invocation_methraton_t7`, `raid_bataille_necropolis_j
 | Difficultés d'un même donjon | non | 5 |
 | Opération, missions par faction, participants, objet unique, zones de livraison | non | 4 |
 | Deux factions dans le même exemplaire (contre-donjon) | non : un exemplaire par groupe | 4 |
-| Lien entre les quêtes du lore et les quêtes jouables | aucun script ; 27 quêtes jouables pour 208 au lore | hors de cette demande |
+| Lien entre les quêtes du lore et les quêtes jouables | `tools/lore/sync_quests.py` recopie le type ; 36 quêtes jouables, dont 15 liées à une fiche, pour 217 au lore | — |
 
 ## 8. Les lots
 
@@ -157,7 +158,8 @@ Non précisés (8) : `raid_invocation_methraton_t7`, `raid_bataille_necropolis_j
 |---|---|---|
 | 1 | Règle au lore, champs `environnement` et `lieu_hote_id`, éditeur, ce document | livré (v1.0.150) |
 | 2 | Salle des Échos en vrai donjon (six sections, deux rencontres pivots, Gardien en trois phases, trois secrets, un raccourci), moteur de rencontre, objets à deux états | livré (v1.0.151) : [`SALLE_DES_ECHOS.md`](SALLE_DES_ECHOS.md) |
-| 3 | Moteur de quêtes : types, conditions de faction, nouveaux objectifs, historique de participation | à venir |
+| 3 | Moteur de quêtes : types, conditions de faction, nouveaux objectifs, historique de participation, chaîne d'essai du Champ des épreuves | livré (v1.0.152) : [`QUETES.md`](QUETES.md) |
+| 3 bis | Escorte (PNJ qui suit un trajet) et infiltration (détection par les gardes) | à venir |
 | 4 | Opérations multifactions : missions, participants, objet unique, exemplaire partagé | à venir |
 | 5 | Difficultés de donjon | à venir |
 
@@ -175,6 +177,7 @@ Non précisés (8) : `raid_invocation_methraton_t7`, `raid_bataille_necropolis_j
 - Anomalies des fiches de raid, non corrigées faute de valeur sûre : difficulté écrite tantôt en chiffre, tantôt en mot
   (« Légendaire », « Mythique »), tantôt vide ; 17 raids à « 2 équipes × 1 joueur » (valeur par défaut de l'éditeur) ;
   4 raids sans lieu ; `raid_t13_bataille_finale_moork` porte le nom « Bataille finale de Lhynn ».
-- Le formulaire de quête de l'éditeur ne permet plus de choisir la contre-quête : le champ existe dans une ancienne
-  version du formulaire, remplacée plus bas dans le fichier. Les paires existantes sont conservées à l'enregistrement.
+- Trois quêtes jouables de la Lune (`lune_accueil`, `lune_vers`, `lune_mere`) sont réservées à la Lune Noire dans leur
+  fiche du lore mais ouvertes à tous en jeu. `sync_quests.py` le signale ; la restriction n'a pas été appliquée, elle
+  changerait le jeu pour les personnages en place.
 - Aucun raid des Enfers à l'époque du jeu, alors que des quêtes et des raids y sont voulus pour les non-démons.

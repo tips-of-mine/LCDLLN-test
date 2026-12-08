@@ -182,6 +182,7 @@
     },
     {
       "id": "oracle_echos",
+      "kind": "dungeon",
       "giver": "npc:oracle_pretresse",
       "turnIn": "npc:oracle_pretresse",
       "prereqs": ["oracle_appel"],
@@ -223,6 +224,104 @@
       "steps": [{"type": "kill", "target": "mob:261", "requiredCount": 3}],
       "rewards": {"xp": 3200, "gold": 220, "items": []},
       "partyShared": true
+    },
+    {
+      "_comment": "Lot 3 (08/12/2026) — chaine du champ des epreuves du camp de l'Oracle (tools/world_gen/lib/OracleTrials.cpp, docs/world/QUETES.md §7). Chaque quete emploie un objectif du moteur de quetes. Cles du lot 3 : kind (secondary|main|group|faction|dungeon|raid|periodic|event), factions, classes, minLevel, maxLevel, timeLimitSeconds (echec au-dela), failOnDeath ; types d'etape interact, explore, deliver (item), craft, investigate, rescue, survive (requiredCount = secondes), defend (waves, waveIntervalSeconds). L'echec d'une quete unique est definitif : les trois quetes a risque (course, fosse, autel) ne sont le prerequis d'aucune autre.",
+      "id": "epreuve_reperage",
+      "giver": "npc:oracle_maitre_epreuves",
+      "turnIn": "npc:oracle_maitre_epreuves",
+      "prereqs": [],
+      "steps": [
+        {"type": "explore", "target": "spot:epreuve_cairn_nord"},
+        {"type": "explore", "target": "spot:epreuve_cairn_est"},
+        {"type": "explore", "target": "spot:epreuve_cairn_sud"}
+      ],
+      "rewards": {"xp": 150, "gold": 5, "items": []}
+    },
+    {
+      "id": "epreuve_indices",
+      "giver": "npc:oracle_maitre_epreuves",
+      "turnIn": "npc:oracle_maitre_epreuves",
+      "prereqs": ["epreuve_reperage"],
+      "steps": [
+        {"type": "investigate", "target": "object:epreuve_indice_a"},
+        {"type": "investigate", "target": "object:epreuve_indice_b"},
+        {"type": "investigate", "target": "object:epreuve_indice_c"},
+        {"type": "rescue", "target": "object:epreuve_cage"}
+      ],
+      "rewards": {"xp": 220, "gold": 8, "items": []}
+    },
+    {
+      "id": "epreuve_reserve",
+      "giver": "npc:oracle_maitre_epreuves",
+      "turnIn": "npc:oracle_maitre_epreuves",
+      "prereqs": ["epreuve_reperage"],
+      "steps": [
+        {"type": "interact", "target": "mechanism:epreuve_levier"},
+        {"type": "deliver", "target": "npc:oracle_veilleur", "item": 2002, "requiredCount": 3}
+      ],
+      "rewards": {"xp": 260, "gold": 10, "items": []}
+    },
+    {
+      "id": "epreuve_maitrise",
+      "giver": "npc:oracle_maitre_epreuves",
+      "turnIn": "npc:oracle_maitre_epreuves",
+      "prereqs": ["epreuve_indices", "epreuve_reserve"],
+      "steps": [{"type": "talk", "target": "npc:oracle_veilleur"}],
+      "rewards": {"xp": 400, "gold": 25, "items": [{"itemId": 2003, "quantity": 2}]}
+    },
+    {
+      "id": "epreuve_course",
+      "giver": "npc:oracle_maitre_epreuves",
+      "turnIn": "npc:oracle_maitre_epreuves",
+      "prereqs": ["epreuve_reperage"],
+      "timeLimitSeconds": 150,
+      "steps": [{"type": "explore", "target": "spot:epreuve_arrivee"}],
+      "rewards": {"xp": 200, "gold": 10, "items": []}
+    },
+    {
+      "id": "epreuve_fosse",
+      "giver": "npc:oracle_maitre_epreuves",
+      "turnIn": "npc:oracle_maitre_epreuves",
+      "prereqs": ["epreuve_reperage"],
+      "failOnDeath": true,
+      "steps": [{"type": "survive", "target": "spot:epreuve_fosse", "requiredCount": 40}],
+      "rewards": {"xp": 320, "gold": 15, "items": [{"itemId": 2003, "quantity": 1}]}
+    },
+    {
+      "id": "epreuve_autel",
+      "kind": "group",
+      "giver": "npc:oracle_maitre_epreuves",
+      "turnIn": "npc:oracle_maitre_epreuves",
+      "prereqs": ["epreuve_reperage"],
+      "minLevel": 8,
+      "partyShared": true,
+      "steps": [
+        {"type": "defend", "target": "spot:epreuve_autel", "waveIntervalSeconds": 30,
+         "waves": [{"archetype": 162, "count": 3}, {"archetype": 165, "count": 3}, {"archetype": 161, "count": 2}]}
+      ],
+      "rewards": {"xp": 550, "gold": 30, "items": [{"itemId": 2003, "quantity": 2}]}
+    },
+    {
+      "id": "epreuve_serment_ombre",
+      "kind": "faction",
+      "giver": "npc:oracle_maitre_epreuves",
+      "turnIn": "npc:oracle_maitre_epreuves",
+      "prereqs": ["epreuve_reperage"],
+      "excludes": ["epreuve_serment_lumiere"],
+      "factions": ["lune_noire", "legion", "serpent", "dzorak"],
+      "steps": [{"type": "talk", "target": "npc:oracle_veilleur"}],
+      "rewards": {"xp": 120, "gold": 5, "items": []}
+    },
+    {
+      "id": "epreuve_serment_lumiere",
+      "kind": "faction",
+      "giver": "npc:oracle_maitre_epreuves",
+      "turnIn": "npc:oracle_maitre_epreuves",
+      "prereqs": ["epreuve_reperage"],
+      "factions": ["lumiere", "justice", "dragons", "empire_hynn", "elfe", "naine"],
+      "steps": [{"type": "talk", "target": "npc:oracle_veilleur"}],
+      "rewards": {"xp": 120, "gold": 5, "items": []}
     }
   ]
 }

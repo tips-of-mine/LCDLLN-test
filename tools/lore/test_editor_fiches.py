@@ -667,6 +667,39 @@ def environnement(page, original):
     print("   environnement et lieu hôte : affichés, enregistrés, pastilles, retour à l'identique (quête et raid)")
 
 
+def contre_quete(page, original):
+    """Champ contre-quête du formulaire de quête (rétabli en v1.0.152).
+
+    Vérifie l'affichage d'une paire existante, l'enregistrement sans modification (aucune
+    différence), l'ajout d'une contre-quête à une quête qui n'en a pas (seuls
+    has_counter_quest et counter_quest_id changent), la pastille de la carte et le retour à
+    l'identique en décochant la case."""
+    paire = next((q for q in original["quests"] if q.get("counter_quest_id")), None)
+    verifier(paire is not None, "aucune quête à contre-quête dans les données")
+    i = idx(original, "quests", paire["id"])
+    page.evaluate(f"() => openQuestForm({i})")
+    verifier(page.is_checked("#qt_has_counter") and page.input_value("#qt_counter_id") == paire["counter_quest_id"],
+             f"{paire['id']} : contre-quête non affichée")
+    verifier(not tf.enregistrer(page), f"{paire['id']} : enregistrement sans modification refusé")
+    identique(page, original, f"{paire['id']} enregistré sans modification")
+
+    j = idx(original, "quests", "quest_oracle_appel")
+    verifier(not original["quests"][j].get("counter_quest_id"), "quest_oracle_appel a déjà une contre-quête")
+    page.evaluate(f"() => openQuestForm({j})")
+    verifier(not page.is_checked("#qt_has_counter"), "case contre-quête cochée à tort")
+    page.check("#qt_has_counter")
+    page.select_option("#qt_counter_id", "quest_oracle_echos")
+    verifier(not tf.enregistrer(page), "ajout d'une contre-quête refusé")
+    seulement(page, original, [f"quests[{j}].has_counter_quest", f"quests[{j}].counter_quest_id"], "contre-quête de quest_oracle_appel")
+    carte = page.evaluate("() => { showSection('quests'); return document.body.innerHTML.indexOf('Contre-quête : ') >= 0; }")
+    verifier(carte, "pastille de contre-quête absente des cartes")
+    page.evaluate(f"() => openQuestForm({j})")
+    page.uncheck("#qt_has_counter")
+    tf.enregistrer(page)
+    identique(page, original, "quest_oracle_appel remise à l'identique")
+    print("   contre-quête : affichée, enregistrée, pastille, retour à l'identique")
+
+
 def main() -> int:
     """Lance le scénario (voir le docstring) ; code de sortie 0 si tout passe."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -695,6 +728,7 @@ def main() -> int:
                         ("mines (4)", lambda: mines(page, original)),
                         ("formulaires (5)", lambda: formulaires(page, original)),
                         ("environnement (7)", lambda: environnement(page, original)),
+                        ("contre-quête (8)", lambda: contre_quete(page, original)),
                         ("suppression (6)", lambda: suppression(page, original))):
             try:
                 fn()

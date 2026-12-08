@@ -30,9 +30,10 @@ namespace engine::render
 	{
 	public:
 		/// Callback émis quand le joueur clique Accepter/Terminer dans le
-		/// panneau donneur. \p questId = id texte de la quête (clé catalogue,
-		/// PAS l'id numérique interne) ; \p role = 0 (offer -> accept) ou
-		/// 1 (turnin -> complete), miroir de \ref engine::client::UIQuestGiverEntry::role.
+		/// panneau donneur, ou Abandonner dans le journal (lot 3). \p questId = id texte de la
+		/// quête (clé catalogue, PAS l'id numérique interne) ; \p role = 0 (offer -> accept),
+		/// 1 (turnin -> complete), miroir de \ref engine::client::UIQuestGiverEntry::role, ou
+		/// engine::client::kQuestActionAbandon (2).
 		/// Câblé par Engine vers \c GameplayUdpClient::SendQuestAcceptRequest /
 		/// \c SendQuestTurnInRequest (le renderer n'a pas accès au client UDP).
 		using GiverActionCallback = std::function<void(const std::string& questId, uint8_t role)>;
@@ -96,6 +97,9 @@ namespace engine::render
 		const engine::core::Config*              m_cfg = nullptr;
 		GiverActionCallback m_giverAction;
 		bool m_giverPanelSuppressed = false;
+		/// Lot 3 (08/12/2026) — quête dont le bouton Abandonner attend sa confirmation (second
+		/// clic) ; vide = aucune. Remis à vide quand la sélection du journal change.
+		std::string m_abandonConfirmQuestId;
 		int m_minimapZoomIndex = 2; ///< Cran de zoom radar (défaut 600 m), poussé par Engine.
 	};
 }

@@ -2,6 +2,7 @@
 
 #include "src/client/dialogue/DialoguePresenter.h"
 #include "src/client/quest/QuestTextCatalog.h"
+#include "src/client/quest/QuestUi.h"
 #include "src/client/ui_common/UIModel.h"
 
 #include <cstdio>
@@ -233,6 +234,18 @@ namespace engine::render
 					{
 						const bool isTurnIn = (entry.role == 1u);
 						const std::string title = m_textCatalog->Title(entry.questId);
+						// Lot 3 (08/12/2026) — conditions non remplies (faction, classe, niveau) :
+						// la quête est montrée grisée, avec la raison, sans bouton.
+						if (!isTurnIn && entry.eligibility != 0u)
+						{
+							ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.55f, 0.52f, 0.48f, 1.0f));
+							ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + wrapW);
+							ImGui::Text("%s (indisponible : %s)", title.c_str(),
+							            engine::client::QuestEligibilityReason(entry.eligibility));
+							ImGui::PopTextWrapPos();
+							ImGui::PopStyleColor();
+							continue;
+						}
 						char qlabel[512];
 						std::snprintf(qlabel, sizeof(qlabel), "%s : %s##giver_%s_%u",
 						              isTurnIn ? "Rendre" : "Accepter",

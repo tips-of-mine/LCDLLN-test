@@ -5808,6 +5808,89 @@ namespace
 		Check(npcs == 2, "oracle v1.0.146 : veilleur dehors, pretresse au bord du bassin");
 		Check(raid == 0, "oracle v1.0.146 : plus de raid dans le rocher (salle des Echos instanciee)");
 		Check(dark == 1, "oracle v1.0.146 : salle sombre (zone d'ambiance)");
+
+		// --- Lot 3 (08/12/2026) — champ des épreuves (OracleTrials.cpp) : terrain de quêtes sur
+		//     la plaine, au-delà des tentes. Chaque cible des quêtes `epreuve_*` existe.
+		{
+			const bool warned = std::any_of(w->report.warnings.begin(), w->report.warnings.end(),
+				[](const std::string& t) { return t.find("champ des epreuves") != std::string::npos; });
+			Check(!warned, "champ des epreuves : un secteur libre a ete trouve");
+			int spots = 0, objects = 0;
+			bool placed = true, apart = true;
+			std::set<std::string> ids;
+			for (size_t i = 0; i < w->questSpots.size(); ++i)
+			{
+				const QuestSpotGenDef& q = w->questSpots[i];
+				if (q.id.rfind("epreuve_", 0) != 0) continue;
+				(q.object ? objects : spots) += 1;
+				// Le camp est un lieu neutre : la fosse et l'autel, où l'on se bat, sont au-delà de 700 m.
+				const bool fight = q.id == "epreuve_fosse" || q.id == "epreuve_autel";
+				placed = placed && ids.insert((q.object ? "object:" : "spot:") + q.id).second
+					&& std::fabs(w->HeightAt(q.position) - q.y) < 0.3 && !w->IsWater(q.position)
+					&& (fight ? dist(q.position) > 715.0 && dist(q.position) < 800.0
+						: dist(q.position) > 440.0 && dist(q.position) < 580.0);
+				// Deux points ne se recouvrent pas (un joueur n'est jamais dans deux à la fois).
+				for (size_t j = i + 1; j < w->questSpots.size(); ++j)
+				{
+					const QuestSpotGenDef& r = w->questSpots[j];
+					if (q.object || r.object) continue;
+					apart = apart && std::hypot(q.position.x - r.position.x, q.position.z - r.position.z) > q.radiusM + r.radiusM + 4.0;
+				}
+			}
+			Check(spots == 6 && objects == 4 && placed, "champ des epreuves : 6 points et 4 objets de quete, hors des tentes ; fosse et autel hors du lieu neutre");
+			Check(apart, "champ des epreuves : les points de quete ne se recouvrent pas");
+			const MechanismGenDef* lever = nullptr; const MechanismGenDef* chest = nullptr;
+			for (const MechanismGenDef& m : w->mechanisms)
+			{
+				if (m.id == "epreuve_levier") lever = &m;
+				if (m.id == "epreuve_coffre") chest = &m;
+			}
+			Check(lever && chest && lever->kind == "lever" && lever->opens == std::vector<std::string>{ "epreuve_coffre" }
+				&& chest->kind == "chest" && chest->lootSource == 9010u && lever->resetSeconds == 60u && chest->resetSeconds == 60u,
+				"champ des epreuves : le levier ouvre le coffre de la reserve, et les deux se referment seuls");
+			if (lever) ids.insert("mechanism:" + lever->id);
+			int master = 0, objectProps = 0;
+			for (const InteractableDef& d : w->interactables)
+			{
+				master += (d.npcTargetId == "npc:oracle_maitre_epreuves" && d.npc && d.dialogueId == "oracle_maitre_epreuves"
+					&& dist({ d.x, d.z }) > 440.0) ? 1 : 0;
+				if (!d.npcTargetId.empty()) ids.insert(d.npcTargetId);
+				objectProps += (!d.questObject.empty() && !d.npc && !d.message.empty() && !d.mesh.empty()
+					&& std::filesystem::exists(std::filesystem::path(LCDLLN_CONTENT_DIR) / d.mesh)) ? 1 : 0;
+			}
+			Check(master == 1 && std::filesystem::exists(std::filesystem::path(LCDLLN_CONTENT_DIR) / "dialogues" / "oracle_maitre_epreuves.json"),
+				"champ des epreuves : Maitre des epreuves pose, avec son dialogue");
+			Check(objectProps == 4, "champ des epreuves : chaque objet de quete a son mesh et son texte");
+			const QuestSpotGenDef* pit = nullptr;
+			for (const QuestSpotGenDef& q : w->questSpots) if (!q.object && q.id == "epreuve_fosse") pit = &q;
+			int scorpions = 0;
+			for (const SpawnerDef& sp : w->spawners)
+				if (pit && sp.id == "epreuve_scorpions" && std::hypot(sp.position.x - pit->position.x, sp.position.z - pit->position.z) < pit->radiusM)
+					scorpions += sp.count;
+			Check(scorpions == 4, "champ des epreuves : quatre scorpions dans la fosse");
+
+			// Chaque cible citée par une quête `epreuve_*` existe dans la cellule.
+			std::ifstream defs(std::filesystem::path(LCDLLN_CONTENT_DIR) / "quests" / "quest_definitions.json", std::ios::binary);
+			std::stringstream text; text << defs.rdbuf();
+			const std::string json = text.str();
+			int targets = 0, missing = 0;
+			size_t block = json.find("\"id\": \"epreuve_");
+			while (block != std::string::npos)
+			{
+				const size_t next = json.find("\"id\": \"", block + 8);
+				const std::string quest = json.substr(block, next == std::string::npos ? std::string::npos : next - block);
+				size_t at = 0;
+				while ((at = quest.find("\"target\": \"", at)) != std::string::npos)
+				{
+					at += 11;
+					const std::string target = quest.substr(at, quest.find('"', at) - at);
+					++targets;
+					if (!ids.count(target)) { ++missing; std::fprintf(stderr, "  cible de quete absente du monde : %s\n", target.c_str()); }
+				}
+				block = json.find("\"id\": \"epreuve_", block + 8);
+			}
+			Check(targets >= 15 && missing == 0, "champ des epreuves : chaque cible des quetes epreuve_* existe dans la cellule");
+		}
 	}
 
 	/// v1.0.134 — routes soudées, plus de doublon (LORE_BD §16.60). Sur le réseau macro des
@@ -6085,6 +6168,32 @@ namespace
 				tb::PlacePassage(w, guarded);
 				Check(w.passages.back().requiresMechanism == "essai_trappe",
 					"boite a outils : un passage peut exiger un mecanisme ouvert");
+			}
+
+			// Quêtes (lot 3, 08/12/2026) : point (shard seul) et objet (shard + interactible du client).
+			{
+				const size_t q0 = w.questSpots.size(), i0 = w.interactables.size();
+				tb::PlaceQuestSpot(w, "essai_point", "Point d'essai", { 60.0, 20.0 }, 1.5, 7.0);
+				tb::PlaceQuestObject(w, "essai_objet", "Objet d'essai", "Vous examinez l'objet.", { 64.0, 20.0 }, 1.5, 90.0,
+					"meshes/props/Bag.gltf", 2.0);
+				tb::PlaceQuestObject(w, "essai_objet_nu", "", "Rien a voir.", { 68.0, 20.0 }, 1.5);
+				bool quest = w.questSpots.size() == q0 + 3 && w.interactables.size() == i0 + 2;
+				if (quest)
+				{
+					const auto& spot = w.questSpots[q0];
+					const auto& object = w.questSpots[q0 + 1];
+					const auto& bare = w.questSpots[q0 + 2];
+					const auto& shown = w.interactables[i0];
+					quest = !spot.object && spot.id == "essai_point" && spot.name == "Point d'essai" && std::fabs(spot.radiusM - 7.0) < 1e-9
+						&& std::fabs(spot.y - 1.5) < 1e-9
+						&& object.object && object.id == "essai_objet" && std::fabs(object.radiusM - 2.0) < 1e-9
+						&& bare.object && bare.name == "essai_objet_nu" && std::fabs(bare.radiusM - 2.5) < 1e-9
+						&& shown.questObject == "essai_objet" && !shown.npc && shown.label == "Objet d'essai"
+						&& shown.message == "Vous examinez l'objet." && shown.mesh == "meshes/props/Bag.gltf"
+						&& std::fabs(shown.radius - 2.0) < 1e-9 && std::fabs(shown.yawDeg - 90.0) < 1e-9
+						&& w.interactables[i0 + 1].questObject == "essai_objet_nu" && w.interactables[i0 + 1].mesh.empty();
+				}
+				Check(quest, "boite a outils : point de quete (shard) et objet de quete (shard et interactible du client)");
 			}
 
 			// Sièges (07/12/2026) : une place par chaise, trois par banc, direction du lacet,

@@ -72,6 +72,8 @@ SERVER_ONLY = [
     # Boîte à outils (07/12/2026) — objets à deux états et rencontres (shard seul).
     "mechanisms.json",
     "encounters.json",
+    # Lot 3 (08/12/2026) — points et objets de quête (shard seul).
+    "quest_spots.json",
 ]
 
 #: Fichiers de configuration : les modifications locales du joueur sont conservées.

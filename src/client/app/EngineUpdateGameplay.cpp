@@ -1485,6 +1485,11 @@ namespace engine
 						}
 						else
 						{
+							// Lot 3 (08/12/2026) — objet de quête : le shard crédite l'objectif
+							// (portée revérifiée) ; le texte de l'objet s'affiche dans tous les cas.
+							if (!e.questObjectId.empty() && m_gameplayNetInitialized)
+								(void)m_gameplayUdp.SendTalkRequest(m_gameplayUdp.ServerClientId(),
+									std::string(engine::server::kQuestObjectTalkPrefix) + e.questObjectId);
 							pushInteractChat(e.isNpc ? "[PNJ]" : "[Objet]", e.message);
 						}
 					}

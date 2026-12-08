@@ -11,13 +11,28 @@
 namespace engine::server
 {
 	/// Supported quest step event types loaded from the JSON definitions.
+	/// L'ordre est significatif (transmis au client) : ajouter en fin seulement.
+	/// Lot 3 du 08/12/2026 (docs/world/QUETES.md) : types 5 à 12.
 	enum class QuestStepType : uint8_t
 	{
-		Kill = 1,
-		Collect = 2,
-		Talk = 3,
-		Enter = 4
+		Kill = 1,         ///< tuer `mob:<archétype>`
+		Collect = 2,      ///< ramasser `item:<id>`
+		Talk = 3,         ///< parler à `npc:<id>`
+		Enter = 4,        ///< entrer dans `zone:<id>` ou `instance:<modèle>`
+		Interact = 5,     ///< actionner `mechanism:<id>` (objet à deux états) ou `object:<id>` (objet de quête)
+		Explore = 6,      ///< atteindre `spot:<id>` (point de quête)
+		Deliver = 7,      ///< remettre `itemId` × requiredCount à `npc:<id>` (l'objet est retiré du sac)
+		Craft = 8,        ///< fabriquer `item:<id>`
+		Investigate = 9,  ///< enquête : examiner des indices — crédité par les événements Interact
+		Rescue = 10,      ///< sauvetage : libérer un prisonnier — crédité par les événements Interact
+		Survive = 11,     ///< rester en vie requiredCount secondes dans `spot:<id>`
+		Defend = 12       ///< tenir `spot:<id>` pendant les vagues de l'étape (`waves`)
 	};
+
+	/// Vrai si une étape de type \p stepType est créditée par un événement de type
+	/// \p eventType : même type, ou étape d'enquête / de sauvetage et événement Interact
+	/// (ce sont deux habillages de l'interaction). Pur.
+	bool QuestStepAcceptsEvent(QuestStepType stepType, QuestStepType eventType);
 
 	/// Runtime status stored for one quest on one player. L'ordre est
 	/// significatif (persisté et transmis wire) : ne pas réordonner sans migration.
@@ -28,6 +43,50 @@ namespace engine::server
 		Active        = 2,   ///< acceptée, en cours
 		ReadyToTurnIn = 3,   ///< étapes remplies, à rendre (pas encore récompensée)
 		Completed     = 4,   ///< rendue + récompensée (terminal)
+		/// Lot 3 — échouée (délai dépassé, mort, défense perdue). Terminal pour une quête
+		/// unique (décision du propriétaire du 08/12/2026 : « échec définitif ») ; une quête
+		/// périodique redevient disponible à sa remise à zéro (ApplyRepeatResets).
+		Failed        = 5,
+	};
+
+	/// Lot 3 — type d'une quête (classification du document de conception). Affiché dans le
+	/// journal ; n'a aucun effet sur les règles. L'ordre est transmis au client : ajouter en fin.
+	enum class QuestKind : uint8_t
+	{
+		Secondary = 0,   ///< défaut (rétro-compatible)
+		Main      = 1,
+		Group     = 2,
+		Faction   = 3,
+		Dungeon   = 4,
+		Raid      = 5,
+		Periodic  = 6,
+		Event     = 7,
+	};
+
+	/// Lot 3 — pourquoi un personnage ne peut pas accepter une quête. Transmis au client
+	/// (quête grisée chez le PNJ, avec la raison) : ajouter en fin seulement.
+	enum class QuestEligibility : uint8_t
+	{
+		Ok            = 0,
+		WrongFaction  = 1,
+		WrongClass    = 2,
+		LevelTooLow   = 3,
+		LevelTooHigh  = 4,
+	};
+
+	/// Lot 3 — ce que les conditions d'accès regardent chez un personnage.
+	struct QuestPlayerProfile
+	{
+		std::string_view factionId;   ///< identifiant de faction (characters.faction) ; vide = inconnu
+		std::string_view classId;     ///< identifiant de classe (characters.class) ; vide = inconnu
+		uint32_t level = 1;
+	};
+
+	/// Lot 3 — une vague d'une étape de défense.
+	struct QuestDefenseWave
+	{
+		uint32_t archetypeId = 0;
+		uint32_t count = 1;
 	};
 
 	/// One typed step loaded from the quest definitions JSON.
@@ -36,6 +95,12 @@ namespace engine::server
 		QuestStepType type = QuestStepType::Kill;
 		std::string targetId;
 		uint32_t requiredCount = 1;
+		/// Lot 3 — Deliver : objet à remettre (requiredCount exemplaires). 0 sinon.
+		uint32_t itemId = 0;
+		/// Lot 3 — Defend : vagues, dans l'ordre. La suivante part quand la précédente est
+		/// abattue ou après `waveIntervalSeconds`.
+		std::vector<QuestDefenseWave> waves;
+		uint32_t waveIntervalSeconds = 25;
 	};
 
 	/// One reward bundle granted when a quest is completed.
@@ -84,6 +149,19 @@ namespace engine::server
 		/// l'acteur à portée (fan-out réalisé côté ServerApp). Défaut false =
 		/// quête solo, rétro-compatible.
 		bool partyShared = false;
+		/// Lot 3 — type affiché (clé JSON `kind`).
+		QuestKind kind = QuestKind::Secondary;
+		/// Lot 3 — conditions d'accès. Listes vides et bornes à 0 = aucune condition.
+		std::vector<std::string> factions;   ///< clé `factions` : identifiants de faction admis
+		std::vector<std::string> classes;    ///< clé `classes` : identifiants de classe admis
+		uint32_t minLevel = 0;               ///< clé `minLevel`
+		uint32_t maxLevel = 0;               ///< clé `maxLevel`
+		/// Lot 3 — délai (secondes) à partir de l'acceptation ; dépassé, la quête échoue.
+		/// 0 = sans délai. Clé `timeLimitSeconds` (objectif « course »).
+		uint32_t timeLimitSeconds = 0;
+		/// Lot 3 — la mort du personnage fait échouer la quête en cours. Clé `failOnDeath`
+		/// (objectif « survie »).
+		bool failOnDeath = false;
 	};
 
 	/// Per-player stored quest state required by the server runtime.
@@ -95,6 +173,27 @@ namespace engine::server
 		/// EXT-2 — ms UTC de la dernière complétion (0 = jamais complétée).
 		/// Sert de borne au reset des quêtes répétables/quotidiennes/cooldown.
 		uint64_t completedAtEpochMs = 0;
+		/// Lot 3 — ms UTC de l'acceptation en cours (0 = jamais acceptée). Origine du délai.
+		uint64_t acceptedAtEpochMs = 0;
+		/// Lot 3 — ms UTC du dernier échec (0 = jamais). Borne de la remise à zéro d'une
+		/// quête périodique échouée.
+		uint64_t failedAtEpochMs = 0;
+		/// Lot 3 — historique de participation (document de conception §10.3).
+		uint32_t completionCount = 0;   ///< réussites (> 0 : première récompense déjà touchée)
+		uint32_t failCount = 0;         ///< échecs
+		uint32_t abandonCount = 0;      ///< abandons
+		uint32_t helpCount = 0;         ///< aides apportées à un groupe après avoir terminé la quête
+		/// Lot 3 — jour UTC (UtcDayIndex) de la dernière récompense d'aide ; 0 = jamais.
+		uint64_t lastHelpRewardDay = 0;
+	};
+
+	/// Lot 3 — une remise d'objet possible à un PNJ (étape Deliver encore incomplète).
+	struct QuestDeliveryNeed
+	{
+		std::string questId;
+		size_t stepIndex = 0;
+		uint32_t itemId = 0;
+		uint32_t missingCount = 0;   ///< exemplaires encore à remettre
 	};
 
 	/// One quest state change emitted after sync or progress evaluation.
@@ -127,6 +226,13 @@ namespace engine::server
 	/// \param nowMs ms UTC courantes (injectées par le caller).
 	bool ShouldRepeatReset(QuestRepeatMode mode, uint32_t cooldownHours,
 		uint64_t completedAtMs, uint64_t nowMs);
+
+	/// Lot 3 — conditions d'accès de \p def pour \p profile. Pur. L'ordre des contrôles
+	/// (faction, classe, niveau) fixe la raison affichée quand plusieurs échouent.
+	QuestEligibility CheckQuestEligibility(const QuestDefinition& def, const QuestPlayerProfile& profile);
+
+	/// Lot 3 — nom lisible d'un type de quête (journaux, clé JSON `kind`).
+	const char* GetQuestKindName(QuestKind kind);
 
 	/// Return a readable name for one quest step type.
 	const char* GetQuestStepTypeName(QuestStepType type);
@@ -180,6 +286,60 @@ namespace engine::server
 		/// et \p npcTargetId == def.turnInId. Pur, sans effet de bord.
 		bool CanTurnIn(const QuestState& state, const QuestDefinition& def, std::string_view npcTargetId) const;
 
+		/// Lot 3 — passe \p state à Active pour \p def : compteurs à zéro, heure d'acceptation.
+		/// L'appelant a déjà vérifié CanAccept, les exclusions et CheckQuestEligibility.
+		void MarkAccepted(QuestState& state, const QuestDefinition& def, uint64_t nowMs) const;
+
+		/// Lot 3 — passe \p state à Completed : heure et compteur de réussite. \return vrai si
+		/// c'est la PREMIÈRE réussite du personnage (récompense de première réalisation).
+		bool MarkCompleted(QuestState& state, uint64_t nowMs) const;
+
+		/// Lot 3 — fait échouer la quête \p questId si elle est en cours (Active ou
+		/// ReadyToTurnIn). Ajoute son delta à \p outDeltas. \return vrai si elle a échoué.
+		bool FailQuest(std::vector<QuestState>& states, std::string_view questId, uint64_t nowMs,
+			std::vector<QuestProgressDelta>& outDeltas) const;
+
+		/// Lot 3 — abandon par le joueur : la quête en cours revient « proposée », progression
+		/// perdue, abandon compté. Une quête terminée ou échouée ne s'abandonne pas.
+		/// \return vrai si elle a été abandonnée.
+		bool AbandonQuest(std::vector<QuestState>& states, std::string_view questId,
+			std::vector<QuestProgressDelta>& outDeltas) const;
+
+		/// Lot 3 — fait échouer les quêtes Active dont le délai (`timeLimitSeconds`) est dépassé
+		/// à \p nowMs. \return vrai si au moins une a échoué.
+		bool ApplyTimeouts(std::vector<QuestState>& states, uint64_t nowMs,
+			std::vector<QuestProgressDelta>& outDeltas) const;
+
+		/// Lot 3 — mort du personnage : fait échouer ses quêtes Active marquées `failOnDeath`.
+		bool ApplyDeath(std::vector<QuestState>& states, uint64_t nowMs,
+			std::vector<QuestProgressDelta>& outDeltas) const;
+
+		/// Lot 3 — secondes restantes avant l'échec par délai ; 0 si la quête n'a pas de délai,
+		/// n'est pas Active, ou si le délai est écoulé.
+		uint32_t RemainingSeconds(const QuestDefinition& def, const QuestState& state, uint64_t nowMs) const;
+
+		/// Lot 3 — remises d'objet possibles au PNJ \p npcTargetId (étapes Deliver incomplètes
+		/// des quêtes Active). L'appelant retire les objets du sac puis appelle ApplyStepCredit.
+		std::vector<QuestDeliveryNeed> CollectDeliveries(const std::vector<QuestState>& states,
+			std::string_view npcTargetId) const;
+
+		/// Lot 3 — crédite \p amount à l'étape \p stepIndex de la quête Active \p questId, sans
+		/// passer par un événement (remise d'objet). Même suite que ApplyEvent (quête prête à
+		/// rendre ou terminée, déblocages). \return vrai si quelque chose a changé.
+		bool ApplyStepCredit(std::vector<QuestState>& states, std::string_view questId, size_t stepIndex,
+			uint32_t amount, std::vector<QuestProgressDelta>& outDeltas) const;
+
+		/// Lot 3 — vrai si le personnage a une quête Active avec une étape incomplète de type
+		/// \p stepType visant \p targetId (ex. savoir s'il participe à une défense).
+		bool HasOpenStep(const std::vector<QuestState>& states, QuestStepType stepType,
+			std::string_view targetId) const;
+
+		/// Lot 3 — aide après réussite (document de conception §10.4, décision du 08/12/2026 :
+		/// 25 % de l'expérience, une fois par jour et par quête). Si \p state est Completed et
+		/// que la récompense d'aide n'a pas été touchée le jour UTC de \p nowMs : compte l'aide,
+		/// note le jour, \return vrai (l'appelant verse la part d'expérience).
+		bool TryConsumeHelpReward(QuestState& state, uint64_t nowMs) const;
+
 		/// Retourne le bundle de récompense à verser au turn-in (jamais nul).
 		const QuestReward* TakeRewardOnTurnIn(const QuestDefinition& def) const;
 
@@ -206,9 +366,15 @@ namespace engine::server
 		bool LoadDefinitions();
 
 		/// EXT-1 — Vrai si le joueur a un état pour \p questId dont le statut est
-		/// « engagé » (∈ {Active, ReadyToTurnIn, Completed}). Offered et Locked ne
-		/// comptent pas : voir une quête proposée n'engage pas encore.
+		/// « engagé » (∈ {Active, ReadyToTurnIn, Completed, Failed}). Offered et Locked ne
+		/// comptent pas : voir une quête proposée n'engage pas encore. Une quête échouée
+		/// reste un choix fait (lot 3).
 		bool IsQuestEngaged(const std::vector<QuestState>& states, const std::string& questId) const;
+
+		/// Lot 3 — suite commune à ApplyEvent et ApplyStepCredit quand la quête \p state a
+		/// progressé : delta, puis ReadyToTurnIn ou Completed (autoComplete) si tout est rempli.
+		void EmitProgress(const QuestDefinition& definition, QuestState& state,
+			std::vector<QuestProgressDelta>& outDeltas) const;
 
 		engine::core::Config m_config;
 		std::string m_questDefinitionsRelativePath;

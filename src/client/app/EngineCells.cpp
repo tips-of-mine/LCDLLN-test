@@ -1571,6 +1571,8 @@ namespace engine
 			e.seatDirX = static_cast<float>(cfg.GetDouble(base + "seat_dir_x", 0.0));
 			e.seatDirZ = static_cast<float>(cfg.GetDouble(base + "seat_dir_z", 1.0));
 			e.seatYOffset = static_cast<float>(cfg.GetDouble(base + "seat_y_offset", 0.0));
+			// Lot 3 (08/12/2026) — objet de quête (indice, cage…).
+			e.questObjectId = cfg.GetString(base + "quest_object", "");
 			// Boîte à outils (07/12/2026) — objet à deux états (levier, herse, trappe, coffre).
 			e.mechanismId = cfg.GetString(base + "mechanism", "");
 			if (!e.mechanismId.empty())

@@ -4346,6 +4346,8 @@ namespace engine
 				const std::string& npcTargetId = m_uiModelBinding.GetModel().giverList.npcTargetId;
 				if (role == 0)
 					(void)m_gameplayUdp.SendQuestAcceptRequest(gameplayClientId, questId, npcTargetId);
+				else if (role == engine::client::kQuestActionAbandon)
+					(void)m_gameplayUdp.SendQuestAbandonRequest(gameplayClientId, questId); // lot 3 : journal
 				else
 					(void)m_gameplayUdp.SendQuestTurnInRequest(gameplayClientId, questId, npcTargetId);
 			};

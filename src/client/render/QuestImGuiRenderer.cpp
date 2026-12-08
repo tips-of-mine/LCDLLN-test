@@ -8,8 +8,10 @@
 #include "src/client/render/LnTheme.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 
 #if defined(_WIN32)
 #	include "imgui.h"
@@ -131,6 +133,31 @@ namespace engine::render
 				ImGui::TextWrapped("%s", title.c_str());
 				ImGui::PopStyleColor();
 
+				// Lot 3 (08/12/2026) — type de la quête et temps restant (quête à délai).
+				for (const engine::client::UIQuestEntry& quest : m_uiModelBinding->GetModel().quests)
+				{
+					if (quest.questId != state.selectedQuestId)
+						continue;
+					const char* kindLabel = engine::client::QuestKindLabel(quest.kind);
+					if (kindLabel[0] != '\0')
+					{
+						ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(LnTheme::kMuted));
+						ImGui::TextUnformatted(kindLabel);
+						ImGui::PopStyleColor();
+					}
+					if (quest.remainingSeconds != 0u && quest.status == 2u)
+					{
+						const uint64_t nowMs = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+							std::chrono::steady_clock::now().time_since_epoch()).count());
+						const uint32_t left = engine::client::QuestSecondsLeft(quest.remainingSeconds, quest.remainingStampMs, nowMs);
+						// Sous 30 s, le décompte passe en couleur d'alerte.
+						ImGui::PushStyleColor(ImGuiCol_Text, left <= 30u ? ImVec4(0.95f, 0.35f, 0.25f, 1.0f) : ToImVec4(LnTheme::kAccent));
+						ImGui::Text("Temps restant : %s", engine::client::FormatQuestCountdown(left).c_str());
+						ImGui::PopStyleColor();
+					}
+					break;
+				}
+
 				if (!description.empty())
 				{
 					ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
@@ -181,6 +208,39 @@ namespace engine::render
 						}
 					}
 					break;
+				}
+
+				// Lot 3 — abandon : deux clics (le second confirme), la progression est perdue.
+				if (engine::client::IsQuestAbandonable(state.selectedQuestStatus) && m_giverAction)
+				{
+					ImGui::Spacing();
+					ImGui::Separator();
+					const bool confirming = (m_abandonConfirmQuestId == state.selectedQuestId);
+					char abandonId[200];
+					std::snprintf(abandonId, sizeof(abandonId), "%s##abandon_%s",
+						confirming ? "Confirmer l'abandon (progression perdue)" : "Abandonner la quete",
+						state.selectedQuestId.c_str());
+					if (confirming)
+						ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.16f, 0.12f, 0.95f));
+					const bool clicked = ImGui::SmallButton(abandonId);
+					if (confirming)
+						ImGui::PopStyleColor();
+					if (clicked)
+					{
+						if (confirming)
+						{
+							m_giverAction(state.selectedQuestId, engine::client::kQuestActionAbandon);
+							m_abandonConfirmQuestId.clear();
+						}
+						else
+						{
+							m_abandonConfirmQuestId = state.selectedQuestId;
+						}
+					}
+				}
+				else
+				{
+					m_abandonConfirmQuestId.clear();
 				}
 			}
 			else
@@ -485,7 +545,14 @@ namespace engine::render
 
 				// role 0 = offer (pas encore acceptée) -> bouton Accepter.
 				// role 1 = turnin (étapes remplies, à rendre) -> bouton Terminer.
-				if (entry.role == 0)
+				if (entry.role == 0 && entry.eligibility != 0u)
+				{
+					// Lot 3 — conditions non remplies : pas de bouton, la raison à la place.
+					ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(LnTheme::kMuted));
+					ImGui::Text("Indisponible : %s", engine::client::QuestEligibilityReason(entry.eligibility));
+					ImGui::PopStyleColor();
+				}
+				else if (entry.role == 0)
 				{
 					char buttonId[160];
 					std::snprintf(buttonId, sizeof(buttonId), "Accepter##accept_%s", entry.questId.c_str());

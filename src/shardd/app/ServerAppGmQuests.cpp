@@ -12,6 +12,7 @@
 // AVEC récompense des participants.
 
 #include "src/shardd/app/GmCommandExecutor.h"
+#include "src/shardd/app/ServerAppInternal.h"
 
 #include "src/shardd/gameplay/gm/GmPlaceDirectory.h"
 
@@ -31,6 +32,7 @@ namespace engine::server
 			case QuestStatus::Active: return "en cours";
 			case QuestStatus::ReadyToTurnIn: return "à rendre";
 			case QuestStatus::Completed: return "terminée";
+			case QuestStatus::Failed: return "échouée";
 			}
 			return "?";
 		}
@@ -126,8 +128,8 @@ namespace engine::server
 			q.stepProgressCounts.resize(def->steps.size(), 0u);
 		if (sub == "add" || sub == "start")
 		{
-			q.status = QuestStatus::Active;
-			std::fill(q.stepProgressCounts.begin(), q.stepProgressCounts.end(), 0u);
+			// Lot 3 : acceptation horodatée (origine du délai d'une quête à `timeLimitSeconds`).
+			app.m_questRuntime.MarkAccepted(q, *def, sa_detail::NowUnixEpochMsUtc());
 			PushQuestChanges(*target, q);
 			Say(def->questId + " ajoutée à " + NameOf(*target) + " (en cours).");
 		}
@@ -145,9 +147,8 @@ namespace engine::server
 				return Fail(GmCommandStatus::Usage, def->questId + " est déjà terminée pour " + NameOf(*target) + ".");
 			for (size_t i = 0; i < def->steps.size(); ++i)
 				q.stepProgressCounts[i] = def->steps[i].requiredCount;
-			q.status = QuestStatus::Completed;
-			q.completedAtEpochMs = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
-				std::chrono::system_clock::now().time_since_epoch()).count());
+			// Lot 3 : réussite horodatée et comptée à l'historique de participation.
+			(void)app.m_questRuntime.MarkCompleted(q, sa_detail::NowUnixEpochMsUtc());
 			app.GrantQuestReward(*target, *def);
 			PushQuestChanges(*target, q);
 			Say(def->questId + " terminée pour " + NameOf(*target) + " (récompense versée : " + std::to_string(def->rewards.experience)

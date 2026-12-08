@@ -49,6 +49,7 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMobs.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWorld.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppInstances.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMechanisms.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppGroups.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppCombat.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppBoats.cpp
@@ -116,6 +117,8 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/crafting/CraftingSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/auction/AuctionHouse.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestRuntime.cpp
+    # Moteur de rencontre (07/12/2026) : boss à phases, groupes liés.
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/encounter/EncounterRuntime.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/spawner/SpawnerRuntime.cpp
     # Monde vivant (chantier « Royaumes ») — routines des PNJ d'ambiance (pur).
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/ambient/AmbientRoutine.cpp
@@ -152,6 +155,8 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/world/DoorPassages.cpp
     # Lore v1.0.146 : cartes instanciées (quêtes et raids), un exemplaire par groupe.
     ${CMAKE_SOURCE_DIR}/src/shardd/world/InstanceDirectory.cpp
+    # Boîte à outils (07/12/2026) : objets à deux états (levier, herse, trappe, coffre, zone).
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/Mechanisms.cpp
     # v1.0.123 : lave mortelle des Enfers (mort en 3 s).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/LavaHazard.cpp
     # v1.0.148 : dégâts de chute (l'eau amortit) et défis de saut (plongeoir de Magistrya).
@@ -706,6 +711,19 @@ elseif(UNIX)
   lcdlln_add_simple_test(instance_directory_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/world/tests/InstanceDirectoryTests.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/world/InstanceDirectory.cpp)
+
+  # Boîte à outils (07/12/2026) — objets à deux états : levier lié, herse, trappe, coffre,
+  # zone de déclenchement, suite ordonnée (énigme), remise à zéro.
+  lcdlln_add_simple_test(mechanisms_tests
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/tests/MechanismsTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/Mechanisms.cpp
+    ${CMAKE_SOURCE_DIR}/src/shared/world/WorldCells.cpp)
+
+  # Moteur de rencontre (07/12/2026) — boss à phases (renforts, bouclier, incantation
+  # interrompue ou aboutie, vagues) et groupes liés.
+  lcdlln_add_simple_test(encounter_runtime_tests
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/encounter/EncounterRuntimeTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/encounter/EncounterRuntime.cpp)
 
   # v1.0.123 — lave mortelle des Enfers (masque lava_mask.lvmk, mort en 3 s).
   lcdlln_add_simple_test(lava_hazard_tests
@@ -1707,6 +1725,7 @@ lcdlln_add_simple_test(party_system_mirror_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMobs.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWorld.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppInstances.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMechanisms.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppGroups.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppCombat.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppBoats.cpp
@@ -1758,6 +1777,8 @@ lcdlln_add_simple_test(party_system_mirror_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/world/DoorPassages.cpp
     # Lore v1.0.146 : cartes instanciées (quêtes et raids), un exemplaire par groupe.
     ${CMAKE_SOURCE_DIR}/src/shardd/world/InstanceDirectory.cpp
+    # Boîte à outils (07/12/2026) : objets à deux états (levier, herse, trappe, coffre, zone).
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/Mechanisms.cpp
     # v1.0.123 : lave mortelle des Enfers (mort en 3 s).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/LavaHazard.cpp
     # v1.0.148 : dégâts de chute (l'eau amortit) et défis de saut (plongeoir de Magistrya).
@@ -1801,6 +1822,8 @@ lcdlln_add_simple_test(party_system_mirror_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/crafting/CraftingSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/auction/AuctionHouse.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestRuntime.cpp
+    # Moteur de rencontre (07/12/2026) : boss à phases, groupes liés.
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/encounter/EncounterRuntime.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/spawner/SpawnerRuntime.cpp
     # Monde vivant (chantier « Royaumes ») — routines des PNJ d'ambiance (pur).
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/ambient/AmbientRoutine.cpp

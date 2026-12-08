@@ -1,0 +1,82 @@
+{
+  "_comment": "Rencontres des cartes instanciees (07/12/2026) — lu par le shard seul (src/shardd/gameplay/encounter/EncounterRuntime.h). Boss a phases (boss_archetype) : chaque phase se declenche quand la vie du boss passe sous at_health_pct ; summon { archetype, count, radius_m } invoque des renforts ; shield_until_summons_dead rend le boss invulnerable tant qu'ils vivent ; reinforce { archetype, count, every_seconds, max_alive, radius_m } envoie des vagues tant que les renforts de la phase vivent ; cast { seconds, fail_event, completed_notice, interrupted_notice } lance une incantation, interrompue si les renforts de la phase meurent tous avant la fin, sinon fail_event est signale a la carte instanciee (condition d'echec boss_event du modele). Groupe lie (linked_archetype) : les membres doivent tous tomber en window_seconds, sinon les morts se relevent. Evenements signales : encounter:<id>:<phase> et encounter:<id>:done.",
+  "schema_version": 1,
+  "encounters": [
+    {
+      "id": "choeur_fele",
+      "linked_archetype": 176,
+      "window_seconds": 12,
+      "revive_notice": "Une Voix chante encore : le Chœur fêlé se relève. Faites-les taire ensemble.",
+      "done_notice": "Le Chœur fêlé se tait."
+    },
+    {
+      "id": "archiviste_echos",
+      "boss_archetype": 174,
+      "phases": [
+        {
+          "id": "porteurs",
+          "at_health_pct": 70,
+          "notice": "L'Archiviste appelle ses porteurs de mémoire : il est intouchable tant qu'ils tiennent debout.",
+          "summon": {
+            "archetype": 175,
+            "count": 3,
+            "radius_m": 7.0
+          },
+          "shield_until_summons_dead": true
+        },
+        {
+          "id": "vagues",
+          "at_health_pct": 35,
+          "notice": "L'Archiviste ouvre les registres : les porteurs affluent tant que les premiers ne sont pas abattus.",
+          "summon": {
+            "archetype": 175,
+            "count": 2,
+            "radius_m": 7.0
+          },
+          "reinforce": {
+            "archetype": 175,
+            "count": 1,
+            "every_seconds": 15,
+            "max_alive": 4,
+            "radius_m": 9.0
+          }
+        }
+      ],
+      "done_notice": "L'Archiviste des Échos s'effondre : les registres se referment."
+    },
+    {
+      "id": "gardien_echos",
+      "boss_archetype": 170,
+      "phases": [
+        {
+          "id": "eclats",
+          "at_health_pct": 60,
+          "notice": "Le Gardien se brise en éclats : quatre échos de cristal le protègent.",
+          "summon": {
+            "archetype": 171,
+            "count": 4,
+            "radius_m": 10.0
+          },
+          "shield_until_summons_dead": true
+        },
+        {
+          "id": "chant",
+          "at_health_pct": 25,
+          "notice": "Le Gardien entonne son chant. Abattez les trois échos résonants avant la dernière note !",
+          "summon": {
+            "archetype": 173,
+            "count": 3,
+            "radius_m": 12.0
+          },
+          "cast": {
+            "seconds": 25,
+            "fail_event": "gardien_echos:chant_acheve",
+            "completed_notice": "Le chant s'achève : la salle des Échos vous rejette.",
+            "interrupted_notice": "Le chant se brise : le Gardien vacille."
+          }
+        }
+      ],
+      "done_notice": "Le Gardien des Échos se tait. L'Oracle vous a entendus."
+    }
+  ]
+}

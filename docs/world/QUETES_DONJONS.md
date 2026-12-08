@@ -143,9 +143,9 @@ Non précisés (8) : `raid_invocation_methraton_t7`, `raid_bataille_necropolis_j
 | Type de quête, conditions de faction et de niveau | non | 3 |
 | Refaire une quête seulement sur invitation d'un groupe | non | 3 |
 | Carte instanciée par groupe, capacité, objectifs comptés, exploit | oui (`src/shardd/world/InstanceDirectory.h`) | — |
-| Échec par minuterie, par succès d'un rival, par action du boss | prévu dans les données ; seul l'événement « créature tuée » est émis | 2 |
-| Boss à phases, renforts, incantation à interrompre | non (les créatures n'ont que des statistiques) | 2 |
-| Leviers, trappes, coffres à butin | décidés le 07/12/2026, en cours (boîte à outils) | boîte à outils |
+| Échec par minuterie, par succès d'un rival, par action du boss | oui ; la minuterie peut partir d'un événement (`after_event`) ; le chant du Gardien des Échos est la première action de boss | — |
+| Boss à phases, renforts, bouclier, incantation à interrompre, groupe lié | oui, par données (`game/data/encounters/encounters.json`, `src/shardd/gameplay/encounter/EncounterRuntime.h`) | — |
+| Leviers, herses, trappes, coffres à butin, zones de déclenchement | oui ([`BOITE_A_OUTILS.md`](BOITE_A_OUTILS.md) §8) | — |
 | Difficultés d'un même donjon | non | 5 |
 | Opération, missions par faction, participants, objet unique, zones de livraison | non | 4 |
 | Deux factions dans le même exemplaire (contre-donjon) | non : un exemplaire par groupe | 4 |
@@ -156,7 +156,7 @@ Non précisés (8) : `raid_invocation_methraton_t7`, `raid_bataille_necropolis_j
 | Lot | Contenu | État |
 |---|---|---|
 | 1 | Règle au lore, champs `environnement` et `lieu_hote_id`, éditeur, ce document | livré (v1.0.150) |
-| 2 | Salle des Échos en vrai donjon (six sections, deux rencontres pivots, Gardien en trois phases, trois secrets, un raccourci), moteur de rencontre | après la boîte à outils |
+| 2 | Salle des Échos en vrai donjon (six sections, deux rencontres pivots, Gardien en trois phases, trois secrets, un raccourci), moteur de rencontre, objets à deux états | livré (v1.0.151) : [`SALLE_DES_ECHOS.md`](SALLE_DES_ECHOS.md) |
 | 3 | Moteur de quêtes : types, conditions de faction, nouveaux objectifs, historique de participation | à venir |
 | 4 | Opérations multifactions : missions, participants, objet unique, exemplaire partagé | à venir |
 | 5 | Difficultés de donjon | à venir |

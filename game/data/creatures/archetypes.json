@@ -368,7 +368,7 @@
       "model": {"mesh": "orcs", "scale": 0.9}
     },
     {
-      "_comment": "Lore v1.0.141 — raid de la salle des Echos (Camp de l'Oracle, porte E) : gardien de cristal, prevu pour un groupe de 3 a 5 (quete oracle_echos). Modele provisoire (nains agrandi) en attendant un modele de golem de cristal.",
+      "_comment": "Lore v1.0.141 — raid de la salle des Echos (Camp de l'Oracle, porte E) : gardien de cristal, prevu pour un groupe de 3 a 5 (quete oracle_echos) ; phases dans encounters/encounters.json (gardien_echos). Modele provisoire (nains agrandi) en attendant un modele de golem de cristal.",
       "id": 170,
       "name": "Gardien des Echos",
       "level": 20,
@@ -400,6 +400,108 @@
       },
       "xpReward": 160,
       "model": {"mesh": "nains", "scale": 1.1}
+    },
+    {
+      "_comment": "Donjon de la salle des Echos (07/12/2026) — echo qui hante les couloirs et la rampe du Puits. Modele provisoire (nains).",
+      "id": 172,
+      "name": "Echo errant",
+      "level": 18,
+      "stats": {
+        "hp": 420,
+        "damage": 22,
+        "accuracy": 84.0,
+        "rangeMeters": 3.0,
+        "critRate": 4.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 2000
+      },
+      "xpReward": 120,
+      "model": {"mesh": "nains", "scale": 1.0}
+    },
+    {
+      "_comment": "Donjon de la salle des Echos — voix invoquees par le Gardien pendant son chant (rencontre gardien_echos, phase chant) : les abattre toutes interrompt le chant. Modele provisoire (nains).",
+      "id": 173,
+      "name": "Echo resonant",
+      "level": 19,
+      "stats": {
+        "hp": 480,
+        "damage": 24,
+        "accuracy": 85.0,
+        "rangeMeters": 3.0,
+        "critRate": 4.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 2000
+      },
+      "xpReward": 140,
+      "model": {"mesh": "nains", "scale": 1.15}
+    },
+    {
+      "_comment": "Donjon de la salle des Echos — mini-boss des Archives (rencontre archiviste_echos) : bouclier tant que ses porteurs de memoire vivent, renforts periodiques. Modele provisoire (nains agrandi).",
+      "id": 174,
+      "name": "Archiviste des Echos",
+      "level": 20,
+      "stats": {
+        "hp": 2200,
+        "damage": 40,
+        "accuracy": 87.0,
+        "rangeMeters": 4.0,
+        "critRate": 5.0,
+        "critMult": 1.7,
+        "attackPeriodMs": 2400
+      },
+      "xpReward": 500,
+      "model": {"mesh": "nains", "scale": 1.8}
+    },
+    {
+      "_comment": "Donjon de la salle des Echos — renforts de l'Archiviste des Echos (rencontre archiviste_echos). Modele provisoire (nains).",
+      "id": 175,
+      "name": "Porteur de memoire",
+      "level": 18,
+      "stats": {
+        "hp": 340,
+        "damage": 20,
+        "accuracy": 84.0,
+        "rangeMeters": 3.0,
+        "critRate": 4.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 2000
+      },
+      "xpReward": 90,
+      "model": {"mesh": "nains", "scale": 0.95}
+    },
+    {
+      "_comment": "Donjon de la salle des Echos — groupe lie de la salle du Choeur (rencontre choeur_fele) : les trois Voix doivent tomber dans la meme fenetre, sinon les mortes se relevent. Modele provisoire (nains).",
+      "id": 176,
+      "name": "Voix du Choeur fele",
+      "level": 19,
+      "stats": {
+        "hp": 900,
+        "damage": 30,
+        "accuracy": 86.0,
+        "rangeMeters": 3.5,
+        "critRate": 5.0,
+        "critMult": 1.6,
+        "attackPeriodMs": 2200
+      },
+      "xpReward": 260,
+      "model": {"mesh": "nains", "scale": 1.35}
+    },
+    {
+      "_comment": "Donjon de la salle des Echos — elite postee devant les herses et la trouee du Puits. Modele provisoire (nains).",
+      "id": 177,
+      "name": "Sentinelle de cristal",
+      "level": 19,
+      "stats": {
+        "hp": 820,
+        "damage": 34,
+        "accuracy": 86.0,
+        "rangeMeters": 3.5,
+        "critRate": 5.0,
+        "critMult": 1.6,
+        "attackPeriodMs": 2400
+      },
+      "xpReward": 220,
+      "model": {"mesh": "nains", "scale": 1.3}
     },
     {
       "_comment": "Lore v1.0.149 — monture des seigneurs de la Lune Noire (BD-T6 p.34-35) : se pose sur la Terrasse des Vers ; ambiance, ni attaquable ni hostile. Modele provisoire (orcs agrandi) en attendant un modele de ver.",

@@ -5155,9 +5155,14 @@ namespace
 	/// échoppes le long du chemin du sud-ouest, services gardés (auberge et aubergiste, étals et
 	/// marchands, un seul cimetière du camp), ni faune ni monstre dans le camp.
 	/// v1.0.146 (décisions du propriétaire du 02/12/2026) — carte instanciée « interieurs » :
-	/// la salle des Échos (raid de l'Oracle) quitte le rocher pour la cellule N000_E000 de cette
-	/// carte, jouée en un exemplaire par groupe (shard, InstanceDirectory). Salle creusée dans une
-	/// masse de roche, Gardien et 4 échos, arrivée (instanceEntries) et sortie (instanceExit).
+	/// la salle des Échos quitte le rocher pour la cellule N000_E000 de cette carte, jouée en un
+	/// exemplaire par groupe (shard, InstanceDirectory).
+	/// 07/12/2026 (lot 2 de l'atelier) — la salle devient un DONJON de six sections creusé dans
+	/// une masse de roche (tools/world_gen/lib/OracleEchoHall.cpp) : Seuil, Chœur fêlé, Palier,
+	/// Puits des Questions, Archives, Antichambre, puis l'arène du Gardien. Vérifie : parcours
+	/// praticable de l'arrivée à l'arène (pentes ≤ 45°), longueur du parcours, secrets fermés
+	/// (alcôve derrière sa herse, fond du Puits accessible par la trappe seule), créatures et
+	/// mécanismes posés sur un sol plat, énigme des quatre leviers, raccourci, deux sorties.
 	void TestInterieursV1146()
 	{
 		using namespace tools::world_gen;
@@ -5179,34 +5184,178 @@ namespace
 		if (!c) return;
 		const Vec2 o = c->center;
 		const double floorY = c->plateauY;
-		Check(std::fabs(w->HeightAt(o) - floorY) < 0.6 && std::fabs(w->HeightAt(o + Vec2{ 20.0, 10.0 }) - floorY) < 0.6
-			&& w->HeightAt(o + Vec2{ 40.0, 0.0 }) - floorY > 50.0 && w->HeightAt(o + Vec2{ 0.0, -60.0 }) - floorY > 50.0,
-			"interieurs v1.0.146 : salle creusee dans la masse de roche (fermee)");
-		int boss = 0, echoes = 0, villagers = 0;
+		Check(std::fabs(w->HeightAt(o) - floorY) < 0.6 && std::fabs(w->HeightAt(o + Vec2{ -15.0, 10.0 }) - floorY) < 0.6
+			&& w->HeightAt(o + Vec2{ 0.0, 40.0 }) - floorY > 50.0 && w->HeightAt(o + Vec2{ 0.0, -60.0 }) - floorY > 50.0,
+			"interieurs v1.0.146 : arene creusee dans la masse de roche (fermee au nord et au sud)");
+		for (const std::string& warning : w->report.warnings)
+			if (warning.find("salle des Echos") != std::string::npos) std::fprintf(stderr, "  %s\n", warning.c_str());
+		const bool flat = std::none_of(w->report.warnings.begin(), w->report.warnings.end(),
+			[](const std::string& s) { return s.find("salle des Echos") != std::string::npos; });
+		Check(flat, "donjon des Echos : creatures, mecanismes, passages et arrivee sur un sol plat (autocontrole)");
+
+		// --- Parcours : inondation du relief depuis l'arrivée, d'une maille à sa voisine quand
+		//     la pente reste praticable (≤ 45° ≈ dénivelé < 0,9 maille). Les herses ne sont pas
+		//     du relief : l'alcôve est atteinte ; le fond du Puits (falaise) ne l'est pas.
+		Check(w->instanceEntries.size() == 1 && w->instanceEntries[0].templateId == "salle_echos",
+			"interieurs v1.0.146 : une arrivee d'exemplaire, pour le modele salle_echos");
+		if (w->instanceEntries.empty()) return;
+		const Vec2 arrival = w->instanceEntries[0].position;
+		const Grid<double>& H = w->height;
+		std::vector<int> steps(static_cast<size_t>(H.width) * static_cast<size_t>(H.height), -1);
+		{
+			std::vector<int> queue;
+			const int start = H.IndexZ(arrival.z) * H.width + H.IndexX(arrival.x);
+			steps[static_cast<size_t>(start)] = 0;
+			queue.push_back(start);
+			for (size_t head = 0; head < queue.size(); ++head)
+			{
+				const int k = queue[head], i = k % H.width, j = k / H.width;
+				const int di[4] = { 1, -1, 0, 0 }, dj[4] = { 0, 0, 1, -1 };
+				for (int d = 0; d < 4; ++d)
+				{
+					const int ni = i + di[d], nj = j + dj[d];
+					if (ni < 0 || nj < 0 || ni >= H.width || nj >= H.height) continue;
+					const size_t nk = static_cast<size_t>(nj) * static_cast<size_t>(H.width) + static_cast<size_t>(ni);
+					if (steps[nk] >= 0 || std::fabs(H.At(ni, nj) - H.At(i, j)) > H.step * 0.9) continue;
+					steps[nk] = steps[static_cast<size_t>(k)] + 1;
+					queue.push_back(static_cast<int>(nk));
+				}
+			}
+		}
+		auto StepsTo = [&](Vec2 p) {
+			return steps[static_cast<size_t>(H.IndexZ(p.z)) * static_cast<size_t>(H.width) + static_cast<size_t>(H.IndexX(p.x))];
+		};
+		const int toArena = StepsTo(o);
+		Check(toArena > 0 && toArena * H.step > 550.0,
+			"donjon des Echos : l'arene est atteinte a pied depuis l'arrivee, par un parcours de plus de 550 m");
+		Check(w->HeightAt(arrival) - floorY > 40.0, "donjon des Echos : le parcours descend du Seuil (48 m plus haut) a l'arene");
+
+		// --- Créatures : toutes atteignables, dans l'ordre du parcours ; aucun habitant.
+		int boss = 0, echoes = 0, voices = 0, archivist = 0, wanderers = 0, sentinels = 0, villagers = 0, unreachable = 0, far = 0;
+		int archivistSteps = -1, voiceSteps = -1;
 		for (const SpawnerDef& s : w->spawners)
 		{
 			const double d = std::hypot(s.position.x - o.x, s.position.z - o.z);
 			boss += (s.archetypeId == 170u && d < 2.0) ? 1 : 0;
 			echoes += (s.archetypeId == 171u && d < 20.0) ? 1 : 0;
+			wanderers += s.archetypeId == 172u ? 1 : 0;
+			sentinels += s.archetypeId == 177u ? 1 : 0;
+			if (s.archetypeId == 174u) { ++archivist; archivistSteps = StepsTo(s.position); }
+			if (s.archetypeId == 176u) { ++voices; voiceSteps = StepsTo(s.position); }
 			villagers += s.routineKind.empty() ? 0 : 1;
+			unreachable += StepsTo(s.position) < 0 ? 1 : 0;
+			// Le shard ne recopie dans l'exemplaire que les spawners à moins de 600 m de l'arrivée.
+			far += std::hypot(s.position.x - arrival.x, s.position.z - arrival.z) > 590.0 ? 1 : 0;
 		}
-		Check(boss == 1 && echoes == 4 && villagers == 0, "interieurs v1.0.146 : Gardien et 4 echos, aucun habitant");
-		Check(w->instanceEntries.size() == 1 && w->instanceEntries[0].templateId == "salle_echos"
-			&& std::fabs(w->HeightAt(w->instanceEntries[0].position) - floorY) < 0.6,
-			"interieurs v1.0.146 : arrivee de l'exemplaire dans la salle");
-		const PassageDef* exitP = nullptr;
-		for (const PassageDef& p : w->passages) if (p.instanceExit) exitP = &p;
-		Check(w->passages.size() == 1 && exitP && exitP->requiredQuests.empty()
-			&& std::hypot(exitP->position.x - w->instanceEntries[0].position.x, exitP->position.z - w->instanceEntries[0].position.z) > exitP->radiusM + 2.0,
-			"interieurs v1.0.146 : sortie de l'exemplaire pres de la porte, hors de l'arrivee");
-		Check(exitP && w->vortices.size() == 1 && w->vortices[0].kind == VortexDef::Kind::Raid
-			&& w->vortices[0].requiredQuests.empty()
-			&& std::hypot(w->vortices[0].position.x - exitP->position.x, w->vortices[0].position.z - exitP->position.z) < 0.1
-			&& std::fabs(w->vortices[0].groundY - floorY) < 0.6,
-			"interieurs 06/12/2026 : vortex de sortie (violet du raid, toujours vif) sur la sortie de l'exemplaire");
+		Check(boss == 1 && echoes == 4 && villagers == 0, "interieurs v1.0.146 : Gardien et 4 echos dans l'arene, aucun habitant");
+		Check(voices == 3 && archivist == 1 && wanderers >= 12 && sentinels >= 3,
+			"donjon des Echos : 3 Voix du Choeur, l'Archiviste, au moins 12 echos errants et 3 sentinelles");
+		Check(unreachable == 0 && far == 0, "donjon des Echos : chaque creature est sur le parcours et a portee de l'arrivee (600 m)");
+		Check(voiceSteps > 0 && voiceSteps < archivistSteps && archivistSteps < toArena,
+			"donjon des Echos : Choeur fele, puis Archiviste, puis Gardien dans l'ordre du parcours");
+
+		// --- Objets à deux états.
+		auto Mech = [&](const std::string& id) -> const MechanismGenDef* {
+			for (const MechanismGenDef& m : w->mechanisms) if (m.id == id) return &m;
+			return nullptr;
+		};
+		int levers = 0, gates = 0, chests = 0, traps = 0, zones = 0, secrets = 0;
+		std::set<std::string> mechIds;
+		bool uniqueIds = true, chestsHaveLoot = true;
+		for (const MechanismGenDef& m : w->mechanisms)
+		{
+			uniqueIds = mechIds.insert(m.id).second && uniqueIds;
+			levers += m.kind == "lever"; gates += m.kind == "gate"; chests += m.kind == "chest";
+			traps += m.kind == "trapdoor"; zones += m.kind == "zone";
+			secrets += (m.kind == "chest" && m.event == "salle_echos:secret") ? 1 : 0;
+			if (m.kind == "chest" && m.lootSource == 0u) chestsHaveLoot = false;
+		}
+		Check(uniqueIds && levers == 6 && gates == 2 && chests == 4 && traps == 1 && zones == 1,
+			"donjon des Echos : 6 leviers, 2 herses, 4 coffres, 1 trappe, 1 zone (identifiants uniques)");
+		Check(secrets == 3 && chestsHaveLoot, "donjon des Echos : trois coffres de secret, chaque coffre a sa source de butin");
+		const MechanismGenDef* riddle = Mech("salle_echos_herse_archives");
+		bool riddleOk = riddle && riddle->sequence.size() == 4 && riddle->event == "salle_echos:enigme";
+		if (riddleOk)
+		{
+			std::set<std::string> distinct(riddle->sequence.begin(), riddle->sequence.end());
+			riddleOk = distinct.size() == 4;
+			for (const std::string& id : riddle->sequence)
+			{
+				const MechanismGenDef* l = Mech(id);
+				riddleOk = riddleOk && l && l->kind == "lever" && l->opens.empty() && StepsTo(l->position) < StepsTo(riddle->position);
+			}
+			riddleOk = riddleOk && StepsTo(riddle->position) > archivistSteps - 4 && StepsTo(riddle->position) < toArena;
+		}
+		Check(riddleOk, "donjon des Echos : la herse des Archives exige quatre leviers distincts, poses avant elle sur le parcours");
+		const MechanismGenDef* alcoveLever = Mech("salle_echos_levier_alcove");
+		const MechanismGenDef* alcoveGate = Mech("salle_echos_herse_alcove");
+		const MechanismGenDef* alcoveChest = Mech("salle_echos_coffre_alcove");
+		Check(alcoveLever && alcoveGate && alcoveChest && alcoveLever->opens == std::vector<std::string>{ "salle_echos_herse_alcove" }
+			&& alcoveGate->sequence.empty()
+			&& std::hypot(alcoveChest->position.x - alcoveGate->position.x, alcoveChest->position.z - alcoveGate->position.z) > 12.0,
+			"donjon des Echos : alcove secrete fermee par une herse que commande le levier du Palier");
+		int gateWalls = 0, usableGates = 0;
+		for (const InteractableDef& d : w->interactables)
+			if (d.mechanism == "salle_echos_herse_alcove" || d.mechanism == "salle_echos_herse_archives")
+			{
+				gateWalls += d.gateHalfWidthM >= 3.5 ? 1 : 0;
+				usableGates += d.mechanismUsable ? 1 : 0;
+			}
+		tools::world_gen::toolbox::FinalizeMechanisms(*w); // fait par l'écriture de la cellule
+		for (const InteractableDef& d : w->interactables)
+			if (d.mechanism == "salle_echos_herse_alcove") usableGates += d.mechanismUsable ? 1 : 0;
+		Check(gateWalls == 2 && usableGates == 1,
+			"donjon des Echos : les deux herses ferment leur baie ; aucune n'est actionnable a la main une fois la cellule ecrite");
+		const MechanismGenDef* zone = Mech("salle_echos_zone_arene");
+		Check(zone && zone->event == "enter:arene" && std::hypot(zone->position.x - o.x, zone->position.z - o.z) < 28.0
+			&& StepsTo(zone->position) < toArena,
+			"donjon des Echos : la zone d'entree de l'arene signale enter:arene (depart de la minuterie)");
+
+		// --- Passages : deux sorties, trappe du Puits (aller simple gardé + remontée), raccourci.
+		const PassageDef* down = nullptr; const PassageDef* up = nullptr; const PassageDef* go = nullptr; const PassageDef* back = nullptr;
+		int exits = 0;
+		bool exitsOk = true;
+		for (const PassageDef& p : w->passages)
+		{
+			if (p.instanceExit)
+			{
+				++exits;
+				exitsOk = exitsOk && p.requiredQuests.empty() && p.requiresMechanism.empty()
+					&& std::hypot(p.position.x - arrival.x, p.position.z - arrival.z) > p.radiusM + 2.0;
+			}
+			if (p.id == "salle_echos_trappe_descente") down = &p;
+			if (p.id == "salle_echos_puits_remontee") up = &p;
+			if (p.id == "salle_echos_raccourci_aller") go = &p;
+			if (p.id == "salle_echos_raccourci_retour") back = &p;
+		}
+		Check(w->passages.size() == 6 && exits == 2 && exitsOk,
+			"donjon des Echos : deux sorties d'exemplaire (Seuil et arene), libres, hors de l'arrivee");
+		Check(down && up && down->requiresMechanism == "salle_echos_trappe_puits" && StepsTo(down->position) > 0
+			&& StepsTo(down->destination) < 0 && StepsTo(up->position) < 0 && StepsTo(up->destination) > 0 && up->requiresMechanism.empty()
+			&& w->HeightAt(down->position) - w->HeightAt(down->destination) > 20.0,
+			"donjon des Echos : le fond du Puits n'est atteint que par la trappe ouverte, et on en remonte librement");
+		auto Clear = [](const PassageDef& a, const PassageDef& b) {
+			return std::hypot(a.destination.x - b.position.x, a.destination.z - b.position.z) > b.radiusM + 2.0;
+		};
+		Check(go && back && go->requiresMechanism == "salle_echos_levier_raccourci" && back->requiresMechanism == go->requiresMechanism
+			&& Mech(go->requiresMechanism) && Clear(*go, *back) && Clear(*back, *go)
+			&& std::hypot(go->position.x - arrival.x, go->position.z - arrival.z) < 14.0
+			&& StepsTo(go->destination) > archivistSteps && !go->deniedMessage.empty(),
+			"donjon des Echos : raccourci Seuil <-> Antichambre garde par son levier, sans boucle de teleportation");
+		bool vortexOk = w->vortices.size() == 5;
+		int raidVortices = 0;
+		for (const VortexDef& v : w->vortices)
+		{
+			raidVortices += v.kind == VortexDef::Kind::Raid ? 1 : 0;
+			vortexOk = vortexOk && v.requiredQuests.empty() && std::fabs(v.groundY - w->HeightAt(v.position)) < 0.6;
+		}
+		Check(vortexOk && raidVortices == 2,
+			"interieurs 06/12/2026 : vortex toujours vifs, au sol ; violet du raid sur les deux sorties");
 		int dark = 0;
 		for (const AmbianceZoneDef& z : w->ambianceZones) dark += z.darkness > 0.5 ? 1 : 0;
-		Check(dark == 1 && w->starts.empty(), "interieurs v1.0.146 : salle sombre, aucun point de depart");
+		Check(dark == 1 && w->starts.empty(), "interieurs v1.0.146 : donjon sombre, aucun point de depart");
+		Check(w->pointLights.size() >= 50 && w->pointLights.size() <= 120,
+			"donjon des Echos : chaque section est eclairee (50 a 120 lumieres)");
 	}
 
 	/// v1.0.149 — LA LUNE (docs/world/PORTAILS.md) : master (9 cellules, départ de la Lune
@@ -5879,6 +6028,64 @@ namespace
 				&& std::fabs(w.blockers[0].along.x - 0.6) < 1e-9 && std::fabs(w.blockers[0].along.z - 0.8) < 1e-9
 				&& std::fabs(w.blockers[0].center.x - 3.0) < 1e-9 && std::fabs(w.blockers[0].halfThickM - 0.15) < 1e-9;
 			Check(wall, "boite a outils : mur invisible entre deux points (segment nul ignore)");
+
+			// Objets à deux états (07/12/2026) : chaque outil pose le mécanisme du shard ET
+			// l'interactible du client, de même identifiant.
+			{
+				const size_t m0 = w.mechanisms.size(), i0 = w.interactables.size();
+				tb::MechanismSpec spec;
+				spec.id = "essai_levier"; spec.name = "Levier d'essai"; spec.p = { 20.0, 20.0 }; spec.groundY = 1.0;
+				spec.event = "essai:levier"; spec.notice = "clac";
+				tb::PlaceLever(w, spec, { "essai_herse" });
+				spec.id = "essai_herse"; spec.name = "Herse d'essai"; spec.p = { 24.0, 20.0 }; spec.event.clear();
+				tb::PlaceGate(w, spec, 8.0);
+				spec.id = "essai_herse_suite"; spec.p = { 30.0, 20.0 };
+				tb::PlaceGate(w, spec, 4.0, { "essai_levier", "essai_levier_2" });
+				spec.id = "essai_trappe"; spec.p = { 34.0, 20.0 };
+				tb::PlaceTrapdoor(w, spec);
+				spec.id = "essai_coffre"; spec.p = { 38.0, 20.0 };
+				tb::PlaceLootChest(w, spec, 9001u);
+				spec.id = "essai_zone"; spec.p = { 42.0, 20.0 }; spec.event = "enter:essai";
+				tb::PlaceTriggerZone(w, spec, 6.0);
+				bool mech = w.mechanisms.size() == m0 + 6 && w.interactables.size() == i0 + 5; // la zone n'a pas d'interactible
+				if (mech)
+				{
+					const auto& lever = w.mechanisms[m0];
+					const auto& gate = w.mechanisms[m0 + 1];
+					const auto& riddle = w.mechanisms[m0 + 2];
+					const auto& chest = w.mechanisms[m0 + 4];
+					const auto& zone = w.mechanisms[m0 + 5];
+					mech = lever.kind == "lever" && lever.opens.size() == 1 && lever.event == "essai:levier" && lever.notice == "clac"
+						&& gate.kind == "gate" && gate.sequence.empty() && riddle.sequence.size() == 2
+						&& w.mechanisms[m0 + 3].kind == "trapdoor" && chest.kind == "chest" && chest.lootSource == 9001u
+						&& zone.kind == "zone" && std::fabs(zone.radiusM - 6.0) < 1e-9 && zone.event == "enter:essai";
+					const auto& leverI = w.interactables[i0];
+					const auto& gateI = w.interactables[i0 + 1];
+					const auto& riddleI = w.interactables[i0 + 2];
+					const auto& trapI = w.interactables[i0 + 3];
+					mech = mech && leverI.mechanism == "essai_levier" && leverI.mechanismUsable && !leverI.npc
+						&& !leverI.mobileMesh.empty() && !leverI.mesh.empty() && leverI.travel > 0.0
+						&& gateI.mechanism == "essai_herse" && gateI.mechanismUsable && gateI.mobileLift && gateI.mesh.empty()
+						&& std::fabs(gateI.gateHalfWidthM - 4.0) < 1e-9 && std::fabs(gateI.scale - 2.0) < 1e-9
+						&& !riddleI.mechanismUsable && std::fabs(riddleI.scale - 1.0) < 1e-9
+						&& trapI.mechanismUsable && !trapI.baseSolid;
+					for (size_t k = i0; k < i0 + 5; ++k)
+						for (const std::string* path : { &w.interactables[k].mesh, &w.interactables[k].mobileMesh })
+							if (!path->empty() && !std::filesystem::exists(content / *path))
+							{ mech = false; std::fprintf(stderr, "  mesh d'objet a deux etats absent : %s\n", path->c_str()); }
+					// Une herse commandée par un levier n'est plus proposée au joueur.
+					tb::FinalizeMechanisms(w);
+					mech = mech && !w.interactables[i0 + 1].mechanismUsable && w.interactables[i0].mechanismUsable
+						&& w.interactables[i0 + 3].mechanismUsable;
+				}
+				Check(mech, "boite a outils : objets a deux etats (levier, herse, herse a suite, trappe, coffre, zone) : mecanisme du shard et interactible du client");
+				tb::PassageSpec guarded;
+				guarded.id = "essai_passage_garde"; guarded.from = { 34.0, 20.0 }; guarded.to = { 34.0, 40.0 };
+				guarded.requiresMechanism = "essai_trappe";
+				tb::PlacePassage(w, guarded);
+				Check(w.passages.back().requiresMechanism == "essai_trappe",
+					"boite a outils : un passage peut exiger un mecanisme ouvert");
+			}
 
 			// Sièges (07/12/2026) : une place par chaise, trois par banc, direction du lacet,
 			// meuble renversé ignoré, objet sans assise ignoré.

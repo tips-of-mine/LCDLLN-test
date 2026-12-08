@@ -44,6 +44,35 @@ int main()
 	engine::client::UIModelBinding binding;
 	binding.Init();
 
+	// Boîte à outils (07/12/2026) — MechanismState : état complet, changements, fermeture,
+	// paquet mal formé ignoré, oubli à la nouvelle session.
+	{
+		MechanismStateMessage full{};
+		full.full = true;
+		full.states.push_back({ "levier_a", true });
+		full.states.push_back({ "herse_a", true });
+		const uint32_t rev0 = binding.GetModel().mechanismRevision;
+		Check(binding.ApplyPacket(EncodeMechanismState(full)), "mécanismes : état complet reçu");
+		Check(binding.GetModel().mechanismOpen.size() == 2 && binding.GetModel().mechanismOpen.count("herse_a") == 1
+			&& binding.GetModel().mechanismRevision == rev0 + 1, "mécanismes : deux ouverts, révision avancée");
+		MechanismStateMessage delta{};
+		delta.states.push_back({ "coffre_a", true });
+		delta.states.push_back({ "herse_a", false });
+		Check(binding.ApplyPacket(EncodeMechanismState(delta)), "mécanismes : changements reçus");
+		Check(binding.GetModel().mechanismOpen.count("coffre_a") == 1 && binding.GetModel().mechanismOpen.count("herse_a") == 0
+			&& binding.GetModel().mechanismOpen.count("levier_a") == 1, "mécanismes : coffre ouvert, herse refermée, levier gardé");
+		auto broken = EncodeMechanismState(full);
+		broken.pop_back();
+		Check(!binding.ApplyPacket(broken) && binding.GetModel().mechanismOpen.size() == 2, "mécanismes : paquet mal formé ignoré");
+		MechanismStateMessage empty{};
+		empty.full = true;
+		Check(binding.ApplyPacket(EncodeMechanismState(empty)) && binding.GetModel().mechanismOpen.empty(),
+			"mécanismes : état complet vide = tout fermé");
+		Check(binding.ApplyPacket(EncodeMechanismState(full)), "mécanismes : état reçu de nouveau");
+		binding.ClearMechanismStates();
+		Check(binding.GetModel().mechanismOpen.empty(), "mécanismes oubliés à la nouvelle session");
+	}
+
 	// Boîte à outils — InstanceProgress : décompte reçu, remplacé, masqué ; paquet mal
 	// formé ignoré (état conservé).
 	{

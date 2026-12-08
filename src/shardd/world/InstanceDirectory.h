@@ -35,12 +35,16 @@ namespace engine::server
 	{
 		enum class Type : uint8_t
 		{
-			Timer = 1,        ///< durée maximale depuis le démarrage (\ref seconds)
+			Timer = 1,        ///< durée maximale (\ref seconds) depuis le démarrage, ou depuis \ref afterEvent
 			RivalSuccess = 2, ///< un exemplaire du modèle \ref rivalTemplate a réussi (contre-quête)
 			BossEvent = 3,    ///< le shard a signalé l'événement \ref event (action interdite du boss)
 		};
 		Type type = Type::Timer;
 		uint32_t seconds = 0;      ///< Timer : durée (s), 0 = ignoré
+		/// Timer (décision du 07/12/2026) : la minuterie ne part qu'à la première occurrence de
+		/// cet événement dans l'exemplaire (ex. "enter:arene" : entrée dans l'arène du boss).
+		/// Vide : elle part au démarrage de l'exemplaire. Clé `after_event`.
+		std::string afterEvent;
 		std::string rivalTemplate; ///< RivalSuccess : identifiant du modèle rival
 		std::string event;         ///< BossEvent : identifiant d'événement (ex. "gardien_echos:cri")
 	};
@@ -104,6 +108,9 @@ namespace engine::server
 		/// Avancement de chaque objectif du modèle (même ordre, borné par son \c count).
 		std::vector<uint32_t> objectiveProgress;
 		bool successEventSeen = false; ///< successEvent du modèle déjà survenu (objectifs exigés)
+		/// Heure de départ (ms) de chaque condition d'échec du modèle (même ordre) ; 0 = minuterie
+		/// pas encore partie (elle attend son `after_event`). Sans objet hors minuteries.
+		std::vector<uint64_t> timerStartMs;
 	};
 
 	/// Résultat d'une demande d'entrée.

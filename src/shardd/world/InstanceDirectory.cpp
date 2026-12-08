@@ -63,6 +63,7 @@ namespace engine::server
 					trig.type = InstanceFailTrigger::Type::Timer;
 					trig.seconds = static_cast<uint32_t>(std::clamp<int64_t>(c.GetInt(fb + "seconds", 0), 0, 86400));
 					if (trig.seconds == 0) continue;
+					trig.afterEvent = c.GetString(fb + "after_event", "");
 				}
 				else if (type == "rival_success")
 				{
@@ -217,6 +218,11 @@ namespace engine::server
 			fresh.groupKey = groupKey;
 			fresh.startedAtMs = nowMs;
 			fresh.objectiveProgress.assign(t->objectives.size(), 0u);
+			// Minuteries : parties tout de suite, sauf celles qui attendent un événement.
+			fresh.timerStartMs.assign(t->failTriggers.size(), 0u);
+			for (size_t k = 0; k < t->failTriggers.size(); ++k)
+				if (t->failTriggers[k].type == InstanceFailTrigger::Type::Timer && t->failTriggers[k].afterEvent.empty())
+					fresh.timerStartMs[k] = std::max<uint64_t>(nowMs, 1u);
 			inst = &m_live.emplace(id, std::move(fresh)).first->second;
 			r.created = true;
 		}
@@ -269,6 +275,11 @@ namespace engine::server
 		const InstanceTemplate* t = FindTemplate(it->second.templateId);
 		if (t == nullptr) return;
 		InstanceInfo& inst = it->second;
+		// Minuteries en attente de cet événement : elles partent maintenant (une seule fois).
+		for (size_t k = 0; k < t->failTriggers.size() && k < inst.timerStartMs.size(); ++k)
+			if (t->failTriggers[k].type == InstanceFailTrigger::Type::Timer && inst.timerStartMs[k] == 0u
+				&& !t->failTriggers[k].afterEvent.empty() && t->failTriggers[k].afterEvent == event)
+				inst.timerStartMs[k] = std::max<uint64_t>(nowMs, 1u);
 		// Objectifs comptés : l'événement avance chaque objectif qui le compte.
 		bool progressed = false;
 		for (size_t k = 0; k < t->objectives.size() && k < inst.objectiveProgress.size(); ++k)
@@ -311,13 +322,19 @@ namespace engine::server
 			if (inst.outcome != InstanceOutcome::Running) continue;
 			const InstanceTemplate* t = FindTemplate(inst.templateId);
 			if (t == nullptr) continue;
-			for (const InstanceFailTrigger& f : t->failTriggers)
-				if (f.type == InstanceFailTrigger::Type::Timer
-					&& nowMs >= inst.startedAtMs + static_cast<uint64_t>(f.seconds) * 1000u)
+			for (size_t k = 0; k < t->failTriggers.size(); ++k)
+			{
+				const InstanceFailTrigger& f = t->failTriggers[k];
+				if (f.type != InstanceFailTrigger::Type::Timer)
+					continue;
+				// Heure de départ : celle de l'exemplaire, ou celle de l'événement attendu (0 = pas partie).
+				const uint64_t start = k < inst.timerStartMs.size() ? inst.timerStartMs[k] : inst.startedAtMs;
+				if (start != 0u && nowMs >= start + static_cast<uint64_t>(f.seconds) * 1000u)
 				{
 					Decide(inst, InstanceOutcome::Failed, "timer", nowMs);
 					break;
 				}
+			}
 		}
 		// 2. Succès rivaux : chaque succès fixé depuis le dernier Tick fait échouer les
 		//    exemplaires en cours des modèles qui le désignent comme rival (contre-quête).

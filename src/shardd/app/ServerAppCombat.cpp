@@ -191,7 +191,8 @@ namespace engine::server
 				}
 			}
 			LOG_INFO(Net, "[ServerApp] Mob died (entity_id={}, attacker_entity_id={})", target.entityId, attacker.entityId);
-			if (!target.hasSpawnedLoot)
+			// Rencontres (07/12/2026) : un mob relevé ou un renfort périodique ne rapporte rien.
+			if (!target.hasSpawnedLoot && !target.noRewards)
 			{
 				target.hasSpawnedLoot = true;
 				// M32.2 — Resolve loot owner based on party loot mode.
@@ -203,10 +204,11 @@ namespace engine::server
 			// M32.2 — Distribute XP to party members in range.
 			// Combat SP1 — XP data-driven par archétype (fallback constante MVP
 			// pour un mob dont l'archétype ne définit pas de récompense).
-			DistributePartyXp(attacker,
-			    target.positionMetersX,
-			    target.positionMetersZ,
-			    target.xpReward != 0u ? target.xpReward : kBaseXpPerMobKill);
+			if (!target.noRewards)
+				DistributePartyXp(attacker,
+				    target.positionMetersX,
+				    target.positionMetersZ,
+				    target.xpReward != 0u ? target.xpReward : kBaseXpPerMobKill);
 			ApplyQuestEvent(attacker, QuestStepType::Kill, std::string("mob:") + std::to_string(target.archetypeId), 1, "kill");
 		}
 
@@ -521,15 +523,7 @@ namespace engine::server
 		// sacs ; en crédit direct le looter du groupe a déjà été résolu).
 		// Loot réel (2026-07-19) : chaque entrée passe par RollLootEntry
 		// (proba de drop + quantité aléatoire).
-		std::vector<ItemStack> droppedItems;
-		for (const LootTableEntry& entry : m_lootTableEntries)
-		{
-			ItemStack rolled{};
-			if (entry.sourceArchetypeId == mob.archetypeId && RollLootEntry(entry, rolled))
-			{
-				droppedItems.push_back(rolled);
-			}
-		}
+		const std::vector<ItemStack> droppedItems = RollLootSource(mob.archetypeId);
 		if (droppedItems.empty())
 		{
 			// Pas de loot pour cet archétype (ou tirages malchanceux) : pas de
@@ -550,22 +544,7 @@ namespace engine::server
 			return;
 		}
 
-		for (const ItemStack& item : droppedItems)
-		{
-			AddItemToInventory(*looter, item);
-			ApplyQuestEvent(*looter, QuestStepType::Collect,
-				std::string("item:") + std::to_string(item.itemId), item.quantity, "auto_loot");
-		}
-		SaveConnectedClient(*looter, "auto_loot");
-		(void)SendInventoryDelta(*looter, droppedItems);
-
-		LootNotifyMessage lootNotify{};
-		lootNotify.clientId = looter->clientId;
-		lootNotify.items = droppedItems;
-		if (!SendDatagram(looter->endpoint, EncodeLootNotify(lootNotify)))
-		{
-			LOG_WARN(Net, "[ServerApp] LootNotify send failed (client_id={})", looter->clientId);
-		}
+		CreditLootItems(*looter, droppedItems, "auto_loot");
 		LOG_INFO(Net, "[ServerApp] Auto-loot credited (client_id={}, mob_entity_id={}, item_count={})",
 			looter->clientId, mob.entityId, droppedItems.size());
 	}

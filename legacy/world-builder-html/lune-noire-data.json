@@ -1,8 +1,9 @@
 {
   "meta": {
     "source": "Chroniques de la Lune Noire -- Tomes 0-14 (Ledroit/Pontet/Froideval, Dargaud)",
-    "version": "1.0.150",
+    "version": "1.0.151",
     "notes": [
+      "v1.0.151 : [DÉCISION] La salle des Échos devient un donjon (lot 2 de l'atelier du propriétaire du 07/12/2026, réponses « objets à deux états dans ce lot », « modèle provisoire du Gardien », « 5 joueurs ») : six sections creusées dans la roche (Seuil, salle du Chœur fêlé, Palier, Puits des Questions, Archives, Antichambre) puis l'arène du Gardien ; deux rencontres pivots (les trois Voix du Chœur fêlé, liées ; l'Archiviste des Échos et ses porteurs de mémoire) ; Gardien des Échos en trois phases (éclats, chant à interrompre) ; énigme des quatre leviers ; trois secrets (alcôve de la galerie, fond du Puits, niche des Archives) ; raccourci du Seuil à l'Antichambre ; minuterie de dix minutes lancée à l'entrée de l'arène ; exemplaire de 5 joueurs. Objets à deux états (levier, herse, trappe, coffre, zone) et moteur de rencontre livrés avec lui. Le golem de cristal du Gardien reste à créer (modèle provisoire). LORE_BD §16.77.",
       "v1.0.150 : [DÉCISION] Quêtes, donjons, raids et opérations multifactions (document de conception et atelier du propriétaire du 07/12/2026, Q1 à Q13) : règle regle_quetes_donjons_operations (le besoin d'un donjon dépend du lieu et du scénario, pas de la catégorie ; opérations à plusieurs factions) ; champs environnement et lieu_hote_id sur les 208 quêtes et les 39 raids (49 quêtes et 31 raids renseignés ; vide : non précisé, monde ouvert par défaut) ; salle des Échos promise à un vrai donjon de salles et de couloirs, minuterie à partir de l'arène ; raids à plusieurs équipes en carte instanciée ; raid du palais de Lhynn ; batailles antérieures à l'époque du jeu rejouées comme échos de l'Oracle ; minimum de trois joueurs retiré de l'Épreuve des Échos. Données seules : aucun changement en jeu. LORE_BD §16.76.",
       "v1.0.149 : [DÉCISION] Portails et carte de la Lune (atelier du propriétaire du 06/12/2026, décisions 1c à 14a) : les moyens de changer de lieu sont mis au clair (docs/world/PORTAILS.md : portails entre cartes, passages d'une même carte, portes d'instance, téléport MJ) ; quatrième carte « lune » (9 cases, base principale de la Lune Noire, départ de sa faction), reliée aux Royaumes par l'arche au cœur de la Tour Carrée (24 étages en jeu) ; la Lune Noire passe librement, les autres avec la quête « L'incursion de la Lune » ; la Lune leur est hostile (garde lunaire) ; capitale complète nommée « Palais de la Lune Noire » (pas de nom de ville), quartiers en français ; trois créatures nouvelles (grand ver, ver des cratères, ver-mère) ; vortex vert pour l'arche seule ; fondu de transition entre cartes ; la Lune est jouée par le shard du monde. LORE_BD §16.75.",
       "v1.0.148 : [DÉCISION] Magistrya, lac, ponton, commerces et plongeoir (atelier du propriétaire du 06/12/2026, capture en jeu) : lac ramené de 650 à 320 m de rayon (ponton d'environ 170 m) ; garde-corps du ponton solides (on ne tombe plus à l'eau en marchant, un saut les franchit) ; aucun commerce sur l'île ni au socle : chaque service a son échoppe sur un palier de la tour, en trois bandes (bas : marché, herboriste ; milieu : armes, armures, forge, infirmerie et auberge au milieu de la tour ; haut : banque, guilde, temple, école de magie), écurie sur la rive ; plongeoir de pierre au sommet, derrière le laboratoire, et exploit secret « Six Cents Mètres de Foi » (sauter du plongeoir et finir dans le lac) ; dégâts de chute sur la terre au-delà de 10 m (mortels vers 27 m), l'eau amortit toutes les chutes. LORE_BD §16.74.",
@@ -45278,7 +45279,7 @@
       "steps": [
         "Recevoir l'épreuve de la prêtresse du dais.",
         "Se présenter à la porte de l'est (trois à cinq compagnons conseillés ; la porte s'ouvre aussi à un joueur seul).",
-        "Abattre le Gardien des Échos.",
+        "Traverser la salle des Échos jusqu'à l'arène et abattre le Gardien des Échos.",
         "Revenir auprès de la prêtresse du dais."
       ],
       "etapes_struct": [
@@ -45291,7 +45292,7 @@
           "ville_id": "ville_oracle_camp"
         },
         {
-          "texte": "Abattre le Gardien des Échos.",
+          "texte": "Traverser la salle des Échos jusqu'à l'arène et abattre le Gardien des Échos.",
           "ville_id": "ville_oracle_camp"
         },
         {
@@ -45317,7 +45318,8 @@
       "counter_quest_races": [],
       "notes": [
         "[DÉCISION] (v1.0.141) Raid de la salle des Échos, renouvelable chaque semaine, crédit partagé dans le groupe. Jeu : quest_definitions.json, id oracle_echos ; créatures 170 et 171.",
-        "[DÉCISION] (v1.0.150) Le minimum de trois joueurs est retiré du texte (règle du 05/12/2026, v1.0.147 : l'accès ne dépend jamais du nombre de joueurs) ; trois à cinq compagnons restent conseillés. LORE_BD §16.76."
+        "[DÉCISION] (v1.0.150) Le minimum de trois joueurs est retiré du texte (règle du 05/12/2026, v1.0.147 : l'accès ne dépend jamais du nombre de joueurs) ; trois à cinq compagnons restent conseillés. LORE_BD §16.76.",
+        "[DÉCISION] (v1.0.151) L'épreuve se joue dans le donjon de la salle des Échos (six sections puis l'arène, lot 2 de l'atelier du 07/12/2026). L'objectif jouable ne change pas : abattre le Gardien des Échos. LORE_BD §16.77."
       ],
       "quest_kind": "",
       "has_counter_quest": false,
@@ -47164,7 +47166,7 @@
     {
       "id": "raid_salle_des_echos",
       "name": "La Salle des Échos",
-      "description": "Derrière la porte de l'est du rocher de l'Oracle, la salle des Échos : un gardien de cristal et ses échos veillent sur ce que l'Oracle tait. On y entre engagé dans « L'Épreuve des Échos », seul ou en groupe (trois à cinq compagnons conseillés) ; chaque groupe y joue son propre exemplaire.",
+      "description": "Derrière la porte de l'est du rocher de l'Oracle, la salle des Échos : un donjon de cristal qui descend du Seuil à l'arène, par la salle du Chœur fêlé, le Puits des Questions et les Archives. Un gardien de cristal et ses échos y veillent sur ce que l'Oracle tait. On y entre engagé dans « L'Épreuve des Échos », seul ou en groupe (trois à cinq compagnons conseillés) ; chaque groupe y joue son propre exemplaire.",
       "min_teams": 1,
       "min_players_per_team": 1,
       "min_players_total": 1,
@@ -47181,7 +47183,8 @@
       "notes": [
         "[DÉCISION] (v1.0.141) Demande du propriétaire (25/11/2026) : la porte E du rocher de l'Oracle donne accès à une quête et à un raid. Gardien des Échos (niveau 20) et quatre échos de cristal (niveau 18), salle sombre éclairée par les cristaux. LORE_BD §16.67.",
         "[DÉCISION] (v1.0.146) Première carte instanciée (décisions I1 à I6 du propriétaire, 02/12/2026) : la porte E envoie le groupe dans SON exemplaire de la salle des Échos (carte « Intérieurs », modèle salle_echos) ; 10 joueurs au plus ; succès : le Gardien des Échos vaincu ; échec : 30 minutes écoulées (une action interdite du gardien est prévue, sans effet pour l'instant) ; pas de contre-raid. Succès ou échec : retour devant la porte 15 secondes plus tard. Aucun verrou : le groupe peut recommencer aussitôt.",
-        "[DÉCISION] (v1.0.150) Atelier du propriétaire du 07/12/2026 : la salle des Échos devient un vrai donjon de plusieurs minutes, fait de salles et de couloirs (Q1 a, Q5), la salle actuelle en devenant l'arène finale ; la minuterie d'échec ne part plus qu'à l'entrée de l'arène (Q3 b) ; toujours pas de contre-donjon (Q9 a) ; le Gardien reçoit un modèle de golem de cristal (Q10 a). Mise en jeu au lot 2 (après la boîte à outils, Q2 a). Minimum de trois joueurs retiré (règle v1.0.147). LORE_BD §16.76."
+        "[DÉCISION] (v1.0.150) Atelier du propriétaire du 07/12/2026 : la salle des Échos devient un vrai donjon de plusieurs minutes, fait de salles et de couloirs (Q1 a, Q5), la salle actuelle en devenant l'arène finale ; la minuterie d'échec ne part plus qu'à l'entrée de l'arène (Q3 b) ; toujours pas de contre-donjon (Q9 a) ; le Gardien reçoit un modèle de golem de cristal (Q10 a). Mise en jeu au lot 2 (après la boîte à outils, Q2 a). Minimum de trois joueurs retiré (règle v1.0.147). LORE_BD §16.76.",
+        "[DÉCISION] (v1.0.151) Lot 2 de l'atelier du propriétaire du 07/12/2026 : donjon de six sections puis l'arène (Seuil, salle du Chœur fêlé, Palier, Puits des Questions, Archives, Antichambre) ; 5 joueurs au plus (au lieu de 10) ; succès : le Gardien des Échos vaincu ; échec : dix minutes écoulées depuis l'entrée dans l'arène (au lieu de trente minutes depuis l'ouverture), ou le chant du Gardien mené à son terme. Objectifs facultatifs : les trois Voix du Chœur fêlé, l'énigme des Archives, l'Archiviste des Échos, les trois secrets, le Gardien. Modèle provisoire du Gardien (le golem de cristal viendra à part). LORE_BD §16.77, docs/world/SALLE_DES_ECHOS.md."
       ],
       "niveau_ref": {
         "min": 18,
@@ -249140,6 +249143,27 @@
           "nom": "Épreuve des Échos sans minimum de joueurs",
           "decision": "Texte aligné sur la règle v1.0.147 : plus de minimum de trois joueurs, trois à cinq compagnons conseillés. LORE_BD §16.76.",
           "version": "1.0.150"
+        },
+        {
+          "collection": "lieux",
+          "id": "lieu_salle_des_echos",
+          "nom": "Salle des Échos en donjon de six sections",
+          "decision": "La salle unique devient l'arène finale d'un donjon : Seuil, salle du Chœur fêlé, Palier, Puits des Questions, Archives, Antichambre, arène. Trois secrets, une énigme, un raccourci. LORE_BD §16.77.",
+          "version": "1.0.151"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_oracle_echos",
+          "nom": "Épreuve des Échos jouée dans le donjon",
+          "decision": "L'épreuve traverse le donjon de la salle des Échos jusqu'à l'arène ; l'objectif jouable reste le Gardien des Échos. LORE_BD §16.77.",
+          "version": "1.0.151"
+        },
+        {
+          "collection": "raids",
+          "id": "raid_salle_des_echos",
+          "nom": "Salle des Échos : 5 joueurs, minuterie à l'arène",
+          "decision": "Exemplaire de 5 joueurs ; échec dix minutes après l'entrée dans l'arène ou au terme du chant du Gardien ; Gardien en trois phases, modèle provisoire. LORE_BD §16.77.",
+          "version": "1.0.151"
         }
       ]
     },
@@ -358111,9 +358135,14 @@
       "zone_id": "",
       "faction_control": "",
       "features": [
-        "salle circulaire de cristal d'environ 110 m sous une voûte basse",
-        "cratère central où veille le Gardien des Échos, quatre échos de cristal autour",
-        "porte de sortie à l'est (retour devant la porte E de l'Oracle)"
+        "donjon creusé dans une masse de roche, sans jour, éclairé par les cristaux : il descend de 48 m du Seuil à l'arène",
+        "Seuil : balcon au-dessus du Puits des Questions, stèle des objectifs, sortie",
+        "salle du Chœur fêlé : trois Voix liées, à faire taire ensemble",
+        "Palier : premier répit, levier de l'alcôve secrète de la galerie",
+        "Puits des Questions : rampe en hélice de 20 m de dénivelé autour d'un puits ; son fond est un secret, atteint par une trappe",
+        "Archives : l'Archiviste des Échos, quatre leviers à abaisser dans l'ordre des lueurs, niche secrète derrière un cristal",
+        "Antichambre : second répit, levier du raccourci vers le Seuil",
+        "arène : salle circulaire de cristal d'environ 56 m sous sa voûte, où veille le Gardien des Échos entouré de quatre échos de cristal ; seconde sortie"
       ],
       "dimensions_estimees": {
         "hauteur": "",
@@ -358177,7 +358206,8 @@
       "prompt_image_ultra_detaille": "",
       "footprint_tiles": [],
       "notes": [
-        "[DÉCISION] (v1.0.146) Carte instanciée (option a du propriétaire, 02/12/2026) : la salle est sur la carte « Intérieurs » (game/data/world/interieurs/world_master.json, cité salle_echos), générée comme les autres cartes ; chaque groupe entré par la porte E de l'Oracle y joue son propre exemplaire (raid_salle_des_echos). Lieu hors de la carte du monde : il n'apparaît sur aucune carte publique."
+        "[DÉCISION] (v1.0.146) Carte instanciée (option a du propriétaire, 02/12/2026) : la salle est sur la carte « Intérieurs » (game/data/world/interieurs/world_master.json, cité salle_echos), générée comme les autres cartes ; chaque groupe entré par la porte E de l'Oracle y joue son propre exemplaire (raid_salle_des_echos). Lieu hors de la carte du monde : il n'apparaît sur aucune carte publique.",
+        "[DÉCISION] (v1.0.151) Lot 2 de l'atelier du propriétaire du 07/12/2026 : la salle unique devient l'arène finale d'un donjon de six sections (tools/world_gen/lib/OracleEchoHall.cpp, construit avec la boîte à outils). Plan, rencontres et réglages : docs/world/SALLE_DES_ECHOS.md. LORE_BD §16.77."
       ],
       "carte": "interieurs",
       "carte_cell": "N000_E000"
@@ -361975,7 +362005,7 @@
         "T1-P004-C2"
       ],
       "placement": "",
-      "generated": false,
+      "generated": true,
       "source": "[BD] T1"
     },
     {

@@ -69,6 +69,9 @@ SERVER_ONLY = [
     "instance_entries.json",
     # v1.0.148 — défis de saut (plongeoir de Magistrya, exploit secret) : shard seul.
     "jump_challenges.json",
+    # Boîte à outils (07/12/2026) — objets à deux états et rencontres (shard seul).
+    "mechanisms.json",
+    "encounters.json",
 ]
 
 #: Fichiers de configuration : les modifications locales du joueur sont conservées.

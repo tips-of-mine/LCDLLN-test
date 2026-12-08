@@ -15,6 +15,15 @@ namespace engine::gameplay
 		m_indexDirty = true;
 	}
 
+	std::size_t CompositeWorldCollider::SetBoxesPassable(uint32_t tag, bool passable)
+	{
+		if (tag == 0u) return 0;
+		std::size_t count = 0;
+		for (PropBox& b : m_boxes)
+			if (b.tag == tag) { b.passable = passable; ++count; }
+		return count;
+	}
+
 	bool CompositeWorldCollider::QueryWater(const engine::math::Vec3& worldCenter,
 	                                        WaterQuery& out) const
 	{

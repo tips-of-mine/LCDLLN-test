@@ -842,6 +842,42 @@ namespace
 		std::puts("[OK] TestEmoteRoleWire");
 	}
 
+	/// Boîte à outils (07/12/2026) — MechanismState : aller-retour (complet et changements),
+	/// troncature à 64 entrées, rejets (drapeau inconnu, identifiant vide, paquet tronqué).
+	void TestMechanismStateRoundTrip()
+	{
+		using namespace engine::server;
+		MechanismStateMessage in{};
+		in.full = true;
+		in.states.push_back({ "salle_echos_levier_alcove", true });
+		in.states.push_back({ "salle_echos_herse_alcove", false });
+		MechanismStateMessage out{};
+		assert(DecodeMechanismState(EncodeMechanismState(in), out));
+		assert(out.full && out.states.size() == 2 && out.states[0].id == "salle_echos_levier_alcove"
+			&& out.states[0].open && !out.states[1].open);
+
+		MechanismStateMessage empty{};
+		assert(DecodeMechanismState(EncodeMechanismState(empty), out));
+		assert(!out.full && out.states.empty());
+
+		MechanismStateMessage many{};
+		for (int i = 0; i < 80; ++i) many.states.push_back({ "m" + std::to_string(i), true });
+		assert(DecodeMechanismState(EncodeMechanismState(many), out));
+		assert(out.states.size() == kMaxMechanismStatesWire);
+
+		MechanismStateMessage bad = in;
+		bad.states[0].id.clear();
+		assert(!DecodeMechanismState(EncodeMechanismState(bad), out));
+		auto packet = EncodeMechanismState(in);
+		packet.pop_back();
+		assert(!DecodeMechanismState(packet, out));
+		packet = EncodeMechanismState(in);
+		packet.push_back(std::byte{ 0 });
+		assert(!DecodeMechanismState(packet, out));
+		assert(kMechanismTalkPrefix == "mechanism:");
+		std::puts("[OK] TestMechanismStateRoundTrip");
+	}
+
 	/// Boîte à outils (06/12/2026) — InstanceProgress : aller-retour, troncature à 8
 	/// objectifs, message « inactif », rejets (issue inconnue, avancement > demandé, tronqué).
 	void TestInstanceProgressRoundTrip()
@@ -949,6 +985,7 @@ int main()
 	TestDiscoveryStateRoundTrip();
 	TestDiscoveryEventRoundTrip();
 	TestInstanceProgressRoundTrip();
+	TestMechanismStateRoundTrip();
 	TestEmoteRoleWire();
 	std::puts("All ServerProtocol tests passed");
 	return 0;

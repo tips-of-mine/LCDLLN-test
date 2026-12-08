@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <span>
 #include <vector>
 
@@ -388,7 +389,13 @@ namespace engine::server
 		/// (en cours, réussie, manquée). Envoyé à l'entrée, à chaque avancement, à l'issue,
 		/// puis une fois « inactif » à la sortie (le client masque le suivi). Ajout
 		/// rétro-additif : un vieux client l'ignore (pas de bump de kProtocolVersion).
-		InstanceProgress = 110
+		InstanceProgress = 110,
+		/// Boîte à outils (07/12/2026) — shard → client : état des objets à deux états (levier,
+		/// herse, trappe, coffre) de la carte où se trouve le joueur. Envoyé en entier à
+		/// l'arrivée sur une carte ou dans un exemplaire, puis à chaque changement. Le client
+		/// demande d'actionner un objet par un TalkRequest « mechanism:<identifiant> ». Ajout
+		/// rétro-additif : un vieux client l'ignore (pas de bump de kProtocolVersion).
+		MechanismState = 111
 	};
 
 	/// Initial client handshake sent before any other message.
@@ -795,6 +802,27 @@ namespace engine::server
 	/// Plafond d'objectifs d'un InstanceProgress (aligné sur le shard).
 	inline constexpr size_t kMaxInstanceObjectivesWire = 8;
 
+	/// État d'un objet à deux états (MechanismState).
+	struct MechanismStateWire
+	{
+		std::string id;   ///< identifiant du mécanisme (mechanisms.json, ≤ 96 octets)
+		bool open = false;
+	};
+
+	/// Boîte à outils (07/12/2026) — MechanismState (111), shard → client. Charge utile :
+	/// full u8 (1 : état complet de la carte, tout mécanisme absent de la liste est FERMÉ ;
+	/// 0 : changements seulement), nombre d'entrées u16 (≤ kMaxMechanismStatesWire), puis par
+	/// entrée : id (u16 + UTF-8), open u8 (0/1).
+	struct MechanismStateMessage
+	{
+		bool full = false;
+		std::vector<MechanismStateWire> states;
+	};
+	/// Plafond d'entrées d'un MechanismState (au-delà : tronqué à l'encodage).
+	inline constexpr size_t kMaxMechanismStatesWire = 64;
+	/// Préfixe de la cible d'un TalkRequest qui actionne un objet à deux états.
+	inline constexpr std::string_view kMechanismTalkPrefix = "mechanism:";
+
 	/// Client request asking the authoritative server to pick up one loot bag entity.
 	struct PickupRequestMessage
 	{
@@ -1060,6 +1088,12 @@ namespace engine::server
 	/// \return false si le paquet est mal formé (taille, issue > 2, trop d'objectifs,
 	///         avancement supérieur au nombre demandé).
 	bool DecodeInstanceProgress(std::span<const std::byte> packet, InstanceProgressMessage& outMessage);
+	/// Boîte à outils (07/12/2026) — état des objets à deux états (shard → client).
+	/// Les entrées au-delà de kMaxMechanismStatesWire sont tronquées à l'encodage.
+	std::vector<std::byte> EncodeMechanismState(const MechanismStateMessage& message);
+	/// \return false si le paquet est mal formé (taille, drapeau > 1, trop d'entrées,
+	///         identifiant vide).
+	bool DecodeMechanismState(std::span<const std::byte> packet, MechanismStateMessage& outMessage);
 	/// Lore v1.0.114 — un événement d'exploration (shard → client).
 	std::vector<std::byte> EncodeDiscoveryEvent(const DiscoveryEventMessage& message);
 	/// \return false si le paquet est mal formé ou de genre inconnu.

@@ -45,6 +45,7 @@ namespace engine::server
 			p.deniedMessage = c.GetString(b + "denied_message", "");
 			p.toInstance = c.GetString(b + "to_instance", "");
 			p.instanceExit = c.GetBool(b + "instance_exit", false);
+			p.requiresMechanism = c.GetString(b + "requires_mechanism", "");
 			for (int64_t q = 0; q < 16; ++q)
 			{
 				const std::string key = std::format("{}requires_quests[{}]", b, q);

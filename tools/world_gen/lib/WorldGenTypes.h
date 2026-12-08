@@ -407,6 +407,19 @@ namespace tools::world_gen
 		bool   seat = false;
 		double seatDirX = 0.0, seatDirZ = 1.0;
 		double seatYOffset = 0.0;
+		/// Boîte à outils (07/12/2026) — OBJET À DEUX ÉTATS : identifiant du mécanisme du shard
+		/// (world/<w>/mechanisms.json). `mesh` est alors la partie fixe (vide pour une herse) et
+		/// `mobileMesh` la partie mobile, que le client affiche fermée ou ouverte.
+		std::string mechanism;
+		bool   mechanismUsable = false;   ///< le joueur peut l'actionner lui-même
+		std::string mobileMesh;           ///< mesh de la partie mobile (chemin relatif au contenu)
+		bool   mobileLift = false;        ///< faux : pivot sur la charnière ; vrai : levée verticale
+		double hingeX = 0.0, hingeY = 0.0, hingeZ = 0.0; ///< charnière, repère du mesh (m, échelle 1)
+		char   hingeAxis = 'x';           ///< axe de la charnière dans le repère du mesh : 'x' ou 'z'
+		double travel = 0.0;              ///< course : degrés (pivot) ou mètres à l'échelle 1 (levée)
+		bool   baseSolid = true;          ///< la partie fixe bloque le passage
+		double gateHalfWidthM = 0.0;      ///< herse : demi-largeur du mur fermé (m), 0 = aucun mur
+		double gateHeightM = 0.0;         ///< herse : hauteur du mur fermé (m)
 	};
 
 	/// Lac posé à la main (section `extra_lakes`) : offset depuis le centre de

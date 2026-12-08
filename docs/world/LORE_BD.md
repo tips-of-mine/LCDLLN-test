@@ -1087,6 +1087,7 @@ scripts : [`OUTILS_LORE.md`](OUTILS_LORE.md) ; index : [`README.md`](README.md).
 | [16.73](#1673-accès-sans-condition-de-nombre-v10147) | v1.0.147 | Accès sans condition de nombre | La porte E de l'Oracle s'ouvre à un joueur seul : l'accès dépend de la quête et de ses conditions, jamais du nombre de joueurs. |
 | [16.75](#1675-portails-et-carte-de-la-lune-v10149) | v1.0.149 | Portails et carte de la Lune | Moyens de déplacement mis au clair (PORTAILS.md) ; carte « lune » de 9 cases, base et départ de la Lune Noire ; arche au cœur de la Tour Carrée (Lune Noire libre, sinon quête d'incursion, Lune hostile) ; vers lunaires ; vortex vert ; fondu entre cartes. |
 | [16.76](#1676-quêtes-donjons-raids-et-opérations-multifactions-v10150) | v1.0.150 | Quêtes, donjons, raids et opérations | Document de conception du propriétaire inscrit au lore ; champs `environnement` et `lieu_hote_id` sur les quêtes et les raids ; salle des Échos promise à un vrai donjon ; batailles passées rejouées en échos de l'Oracle ; QUETES_DONJONS.md |
+| [16.77](#1677-la-salle-des-échos-devient-un-donjon-v10151) | v1.0.151 | Salle des Échos en donjon | Six sections puis l'arène, deux rencontres pivots, Gardien en trois phases, énigme de quatre leviers, trois secrets, raccourci, minuterie à l'arène, 5 joueurs ; objets à deux états et moteur de rencontre ; SALLE_DES_ECHOS.md |
 
 ### 16.1 Corrections v1.0.72
 
@@ -6001,6 +6002,36 @@ existant.
 **Lore** : v1.0.149 → v1.0.150 ; règle `regle_quetes_donjons_operations` ; notes sur `raid_salle_des_echos`,
 `quest_oracle_echos`, 4 raids à plusieurs équipes, 3 raids du palais de Lhynn, 6 batailles passées,
 `raid_ile_hishtarland` ; 7 entrées au registre des décisions.
+
+### 16.77 La salle des Échos devient un donjon (v1.0.151)
+
+**Lot 2 de l'atelier du 07/12/2026** (§16.76). Détail : [`SALLE_DES_ECHOS.md`](SALLE_DES_ECHOS.md).
+
+| Réponse du propriétaire | Décision |
+|---|---|
+| Objets à deux états | faits dans ce lot (révise Q2 a) |
+| Modèle du Gardien | provisoire ; le golem de cristal viendra dans une PR à part (révise Q10 a pour ce lot) |
+| Capacité | 5 joueurs (au lieu de 10) |
+
+**Le donjon** : il descend de 48 m sur 650 m, du Seuil à l'arène. Seuil (arrivée, balcon sur le Puits) ; salle du
+Chœur fêlé (trois Voix liées) ; Palier (répit) ; Puits des Questions (rampe en hélice) ; Archives (Archiviste des
+Échos, énigme de quatre leviers à abaisser dans l'ordre des lueurs) ; Antichambre (répit, raccourci vers le Seuil) ;
+arène (Gardien des Échos). Trois secrets : alcôve de la galerie, fond du Puits, niche des Archives.
+
+**Le Gardien** : trois temps. À 60 % de sa vie, quatre échos de cristal le protègent ; à 25 %, il entonne un chant
+de 25 secondes que seule la mort de trois échos résonants interrompt. La minuterie de dix minutes ne part qu'à
+l'entrée dans l'arène (Q3 b).
+
+**Créatures nouvelles** (archétypes 172 à 177) : Écho errant, Écho résonant, Archiviste des Échos, Porteur de
+mémoire, Voix du Chœur fêlé, Sentinelle de cristal. Aucune n'est tirée des albums : ce sont des échos gardés par
+l'Oracle, dans l'esprit de la salle décidée en v1.0.141.
+
+**Systèmes livrés avec le donjon** : objets à deux états (levier, herse, trappe, coffre, zone ;
+[`BOITE_A_OUTILS.md`](BOITE_A_OUTILS.md) §8) et moteur de rencontre (boss à phases, groupe lié).
+
+**Lore** : v1.0.150 → v1.0.151 ; description et note de `raid_salle_des_echos`, traits et note de
+`lieu_salle_des_echos`, étape et note de `quest_oracle_echos` ; 3 entrées au registre des décisions ; fiches de décor
+resynchronisées (`sync_decors.py` reconnaît les objets posés par la boîte à outils).
 
 ## 17. Questions ouvertes
 

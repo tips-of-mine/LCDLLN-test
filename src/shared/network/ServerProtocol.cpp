@@ -1258,6 +1258,51 @@ namespace engine::server
 		return true;
 	}
 
+	std::vector<std::byte> EncodeMechanismState(const MechanismStateMessage& message)
+	{
+		std::vector<std::byte> packet = BeginPacket(MessageKind::MechanismState, 64u);
+		const size_t count = std::min(message.states.size(), kMaxMechanismStatesWire);
+		WriteU8(packet, message.full ? 1u : 0u);
+		WriteU16(packet, static_cast<uint16_t>(count));
+		for (size_t i = 0; i < count; ++i)
+		{
+			WriteSizedString(packet, TruncateUtf8(message.states[i].id, 96u));
+			WriteU8(packet, message.states[i].open ? 1u : 0u);
+		}
+		return packet;
+	}
+
+	bool DecodeMechanismState(std::span<const std::byte> packet, MechanismStateMessage& outMessage)
+	{
+		std::span<const std::byte> payload;
+		if (!DecodeHeader(packet, MessageKind::MechanismState, payload) || payload.size() < 3u)
+			return false;
+		const uint8_t full = ReadU8(payload, 0);
+		const uint16_t count = ReadU16(payload, 1);
+		if (full > 1u || count > kMaxMechanismStatesWire)
+			return false;
+		MechanismStateMessage message{};
+		message.full = full == 1u;
+		message.states.reserve(count);
+		size_t offset = 3u;
+		for (uint16_t i = 0; i < count; ++i)
+		{
+			MechanismStateWire s{};
+			if (!ReadSizedString(payload, offset, s.id) || s.id.empty() || offset + 1u > payload.size())
+				return false;
+			const uint8_t open = ReadU8(payload, offset);
+			offset += 1u;
+			if (open > 1u)
+				return false;
+			s.open = open == 1u;
+			message.states.push_back(std::move(s));
+		}
+		if (offset != payload.size())
+			return false;
+		outMessage = std::move(message);
+		return true;
+	}
+
 	std::vector<std::byte> EncodeMoveCorrection(const MoveCorrectionMessage& message)
 	{
 		// ETAPE3.3 — payload fixe : clientId (4) + moveEpoch (2) + inputSequence (4)

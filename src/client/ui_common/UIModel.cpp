@@ -669,6 +669,9 @@ namespace engine::client
 		// Boîte à outils — décompte des objectifs d'une carte instanciée.
 		case engine::server::MessageKind::InstanceProgress:
 			return ApplyInstanceProgress(packet);
+		// Boîte à outils — état des objets à deux états (levier, herse, trappe, coffre).
+		case engine::server::MessageKind::MechanismState:
+			return ApplyMechanismState(packet);
 		// Validation v12 — butin auto-crédité à la mort d'un mob.
 		case engine::server::MessageKind::LootNotify:
 			return ApplyLootNotify(packet);
@@ -1219,6 +1222,26 @@ namespace engine::client
 			return false;
 		}
 		m_model.instanceProgress = std::move(message);
+		NotifyObservers(UIModelChangeWorld);
+		return true;
+	}
+
+	bool UIModelBinding::ApplyMechanismState(std::span<const std::byte> packet)
+	{
+		engine::server::MechanismStateMessage message{};
+		if (!engine::server::DecodeMechanismState(packet, message))
+		{
+			LOG_WARN(Net, "[UIModelBinding] MechanismState FAILED: decode error");
+			return false;
+		}
+		if (message.full)
+			m_model.mechanismOpen.clear();
+		for (const engine::server::MechanismStateWire& s : message.states)
+		{
+			if (s.open) m_model.mechanismOpen[s.id] = true;
+			else m_model.mechanismOpen.erase(s.id);
+		}
+		++m_model.mechanismRevision;
 		NotifyObservers(UIModelChangeWorld);
 		return true;
 	}

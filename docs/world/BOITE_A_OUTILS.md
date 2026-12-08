@@ -23,6 +23,7 @@ recommandée pour remplir ce `World` :
 | | `PlaceVortex` | `w.vortices` → `zone.json` `world.vortices` | client |
 | | `PlacePassage` | `w.passages` → `passages.json` | shard |
 | | `PlaceBlockerSegment`, `PlaceBlockerBox` | `w.blockers` → `zone.json` `world.blockers` | client |
+| | `PlaceLever`, `PlaceGate`, `PlaceTrapdoor`, `PlaceLootChest`, `PlaceTriggerZone` (§8) | `w.mechanisms` → `mechanisms.json` ; `w.interactables` → `zone.json` | shard et client |
 | Outils composés | `PlaceQuestEntrance`, `PlaceRaidEntrance`, `PlaceInstanceExit`, `PlaceInstanceArrival` | passages + vortex + arrivées | client et shard |
 | | `PlaceStairFlight` (`PlanStairFlight` pour calculer sans poser) | modules d'escalier + garde-corps | client |
 | Catalogue | `Place(w, "identifiant", …)` | décor + lumière attachée | client |
@@ -65,7 +66,24 @@ const tb::StairFlight vol = tb::PlaceStairFlight(w, st);   // vol.top = bord du 
 
 // Un mur invisible derrière une rambarde (1,1 m : franchissable en sautant).
 tb::PlaceBlockerSegment(w, c.id + "_rambarde_quai", a, b, solQuai, 1.1);
+
+// Une herse de 8 m que lève un levier, et un coffre derrière elle (§8).
+tb::MechanismSpec herse;
+herse.id = c.id + "_herse";  herse.name = "Herse de la crypte";
+herse.p = seuil;  herse.groundY = sol;  herse.yawDeg = tb::YawAlong(directionDuMur);
+tb::PlaceGate(w, herse, 8.0);
+tb::MechanismSpec levier;
+levier.id = c.id + "_levier";  levier.name = "Levier de la crypte";
+levier.p = presDuMur;  levier.groundY = sol;
+tb::PlaceLever(w, levier, { herse.id });
+tb::MechanismSpec coffre;
+coffre.id = c.id + "_coffre";  coffre.name = "Coffre de la crypte";
+coffre.p = fondDeSalle;  coffre.groundY = sol;  coffre.event = "crypte:secret";
+tb::PlaceLootChest(w, coffre, 9010);   // source de loot/loot_tables.txt
 ```
+
+Exemple complet : le donjon de la salle des Échos (`tools/world_gen/lib/OracleEchoHall.cpp`,
+[`SALLE_DES_ECHOS.md`](SALLE_DES_ECHOS.md)).
 
 ## 3. Règles d'usage
 
@@ -230,12 +248,14 @@ modèle, dans `game/data/world/instances/instance_templates.json` (lu par le sha
 
 ```json
 {
-  "id": "salle_echos", "world": "interieurs", "capacity": 10,
+  "id": "salle_echos", "world": "interieurs", "capacity": 5,
   "success_event": "kill:170",
   "objectives": [
-    { "event": "kill:171", "count": 4, "label": "Échos de cristal" },
+    { "event": "encounter:choeur_fele:done", "count": 1, "label": "Chœur fêlé réduit au silence" },
+    { "event": "salle_echos:enigme", "count": 1, "label": "Énigme des Archives" },
     { "event": "kill:170", "count": 1, "label": "Gardien des Échos" }
   ],
+  "fail": [ { "type": "timer", "seconds": 600, "after_event": "enter:arene" } ],
   "objectives_required": false,
   "exploit": { "code": "exploit_…", "title": "…" }
 }
@@ -243,7 +263,8 @@ modèle, dans `game/data/world/instances/instance_templates.json` (lu par le sha
 
 | Clé | Sens |
 |---|---|
-| `objectives[]` | 8 objectifs au plus. `event` : événement compté (`kill:<archétype>`, mort d'une créature de l'exemplaire) ; `count` : nombre demandé (1 à 9999) ; `label` : texte montré au joueur. |
+| `objectives[]` | 8 objectifs au plus. `event` : événement compté — `kill:<archétype>` (mort d'une créature de l'exemplaire), événement d'un objet à deux états (clé `event`, §8), `encounter:<id>:<phase>` ou `encounter:<id>:done` (rencontre) ; `count` : nombre demandé (1 à 9999) ; `label` : texte montré au joueur. |
+| `fail[].after_event` | Sur une condition `timer` : la minuterie ne part qu'au premier signalement de cet événement (ex. zone d'entrée d'une arène). Absent : elle part à l'ouverture de l'exemplaire. |
 | `objectives_required` | `false` (défaut) : les objectifs sont un défi facultatif, le succès reste fixé par `success_event`. `true` : tous les objectifs sont exigés, plus `success_event` s'il existe, dans n'importe quel ordre. |
 | `exploit` | Exploit débloqué aux joueurs présents quand l'exemplaire réussit avec tous ses objectifs atteints. Le code doit exister dans la table `exploits` (migration SQL) et dans la collection `exploits` du lore. |
 
@@ -256,7 +277,7 @@ Fonctionnement :
   nom de la salle, une ligne par objectif, issue ; il disparaît à la sortie ;
 - le compteur est commun au groupe : un joueur qui rejoint l'exemplaire reçoit l'état en cours.
 
-Première salle équipée : la salle des Échos (objectifs facultatifs, sans exploit).
+Première salle équipée : la salle des Échos (objectifs facultatifs, sans exploit ; minuterie lancée à l'arène).
 
 ## 7. Sièges (s'asseoir)
 
@@ -286,7 +307,78 @@ emotes tapées (`/sit`, `/kneel`, `/talk`…), jusque-là montrées aux autres c
 Ajouter un meuble d'assise : une ligne au catalogue avec l'interaction `Seat` ; s'il a
 plusieurs places, les déclarer dans `SeatLayoutOf` (`Toolbox.cpp`).
 
-## 8. Objets à deux états (levier, trappe, coffre)
+## 8. Objets à deux états (levier, herse, trappe, coffre, zone)
+
+Un objet à deux états est fermé ou ouvert. Le shard tient l'état, tous les joueurs présents le voient.
+
+### Outils
+
+Tous prennent un `MechanismSpec` : `id` (unique dans la carte), `name` (invite et journaux), `p`, `groundY`,
+`yawDeg`, et facultativement `event` (événement signalé à la carte instanciée à l'ouverture), `notice` (message aux
+joueurs présents) et `resetSeconds` (monde persistant : refermé après ce délai, 0 = jamais).
+
+| Outil | Pose | Ouverture |
+|---|---|---|
+| `PlaceLever(w, spec, opens)` | levier au sol | par le joueur (E) ; ouvre aussi chaque mécanisme de `opens` |
+| `PlaceGate(w, spec, largeur, sequence)` | herse en travers d'un passage ; fermée, elle bloque sur `largeur` mètres | par un levier, par une suite ordonnée de leviers (`sequence`, énigme : une erreur remet tout à zéro), ou par le joueur si rien ne la commande |
+| `PlaceTrapdoor(w, spec)` | trappe au sol, marchable | par un levier ou par le joueur ; rend franchissable le passage qui l'exige |
+| `PlaceLootChest(w, spec, source)` | coffre | par le joueur, une fois ; donne le butin de `source` (`loot/loot_tables.txt`) — dans une carte instanciée, à chaque joueur vivant présent |
+| `PlaceTriggerZone(w, spec, rayon)` | rien de visible | seule, au premier joueur vivant entré dans `rayon` |
+| `PassageSpec::requiresMechanism` | — | le passage n'est franchi que si ce mécanisme est ouvert (descente d'une trappe, raccourci derrière un levier) |
+
+Règles de pose :
+
+- la herse mesure 4 m × 5,94 m à l'échelle 1 et s'agrandit avec `largeur` : au-delà de 8 m elle dépasse 12 m de
+  haut. Dans un couloir large, rétrécir la baie par deux pans de paroi (voir `GateFrame` dans `OracleEchoHall.cpp`) ;
+- `spec.yawDeg` d'une herse aligne son axe X sur la largeur du passage : `YawAlong(direction du mur)` ;
+- un passage gardé par une trappe téléporte dès qu'on marche dessus une fois la trappe ouverte : poser la trappe
+  hors du chemin principal, et prévoir le passage de retour ;
+- l'arrivée d'un passage doit être à plus de son rayon + 2 m de tout autre déclencheur (pas de boucle) ;
+- l'écriture de la cellule appelle `FinalizeMechanisms` : une herse ou une trappe commandée par un levier n'est plus
+  proposée à la touche d'interaction.
+
+### Données
+
+`world/<carte>/mechanisms.json` — généré, lu par le shard seul (`src/shardd/world/Mechanisms.h`) :
+
+| Clé | Sens |
+|---|---|
+| `id`, `name`, `kind` | `kind` : `lever`, `gate`, `trapdoor`, `chest`, `zone` |
+| `x`, `y`, `z`, `radius_m` | position globale ; portée d'interaction ou rayon de la zone |
+| `opens` | levier : mécanismes ouverts avec lui |
+| `sequence` | herse ou trappe : leviers exigés dans cet ordre |
+| `loot_source` | coffre : source de `loot/loot_tables.txt` |
+| `event`, `notice`, `reset_seconds` | événement, message, délai de fermeture |
+
+`zone.json`, `world.interactables.<i>` — généré, lu par le client seul :
+
+| Clé | Sens |
+|---|---|
+| `mechanism` | identifiant du mécanisme |
+| `mechanism_usable` | le joueur peut l'actionner (invite E) |
+| `mesh`, `mobile_mesh` | partie fixe (absente pour une herse) et partie mobile |
+| `motion` | `rotate` (pivot sur la charnière) ou `lift` (levée verticale) |
+| `hinge_x`, `hinge_y`, `hinge_z`, `hinge_axis`, `travel` | charnière (repère du mesh, m), axe `x` ou `z`, course en degrés ou en mètres à l'échelle 1 |
+| `solid` | la partie fixe bloque le passage (défaut : oui) |
+| `gate_half_width`, `gate_height` | herse : mur invisible tant qu'elle est fermée |
+
+`passages.json` : clé `requires_mechanism`.
+
+### Fonctionnement
+
+- Le joueur appuie sur E : le client envoie `mechanism:<id>` par la demande de dialogue existante ; le shard vérifie
+  la portée, change l'état, signale l'événement, donne le butin.
+- Le shard diffuse l'état par le message `MechanismState` (111, fiable) : état complet à l'entrée dans une carte,
+  puis les changements. Pas de changement de `kProtocolVersion` : un ancien client ignore le message.
+- Le client affiche la partie mobile dans sa pose fermée ou ouverte (deux poses calculées au chargement) et retire
+  le mur d'une herse levée.
+- États tenus par exemplaire de carte instanciée (remis à zéro à chaque nouvel exemplaire) ; dans le monde
+  persistant, un mécanisme se referme après `reset_seconds`.
+
+Limites : pas d'animation entre les deux poses ni de son ; la collision d'une herse est vérifiée par le client
+seul (comme les autres bloqueurs).
+
+### Meshes
 
 Un objet à deux états existe en trois meshes, tous dans le même repère :
 
@@ -295,6 +387,7 @@ Un objet à deux états existe en trois meshes, tous dans le même repère :
 | Levier | `Lever_Floor_1` | `Lever_Floor_1_Base` | `Lever_Floor_1_Arm` | (0 ; 0,33 ; 0) | X | 48° |
 | Trappe | `Trapdoor_Floor_1` | `Trapdoor_Floor_1_Base` | `Trapdoor_Floor_1_Leaf` | (-0,72 ; 0,075 ; 0) | Z | 105° |
 | Coffre | `Chest_Locked_1` | `Chest_Locked_1_Base` | `Chest_Locked_1_Lid` | (0 ; 0,5 ; 0,34) | X | 100° |
+| Herse | `Portcullis_1` | — | `Portcullis_1` | — | levée | 5,2 m |
 
 - Le mesh entier sert de décor fixe (objet qui ne s'ouvre pas) : c'est lui que pose `Place`.
 - Les deux parties sont construites par le même constructeur que l'objet entier
@@ -302,8 +395,13 @@ Un objet à deux états existe en trois meshes, tous dans le même repère :
   recentre pas, la charnière tombe donc au même endroit dans les deux fichiers.
 - Collision : partie fixe solide, bras de levier et couvercle passables, vantail de trappe
   marchable tant qu'il est fermé (`building_pieces.json`).
-- Le système qui tient l'état (shard), le lie à un levier, ouvre le passage d'une trappe et
-  donne le butin d'un coffre est livré séparément (voir §10).
+
+### Rencontres
+
+Les boss à phases et les groupes liés ne se posent pas dans le générateur : on pose les créatures (spawners), et
+`game/data/encounters/encounters.json` décrit leur comportement par archétype (phases par seuil de vie, renforts,
+bouclier, incantation à interrompre, vagues, groupe lié). Format dans l'en-tête de
+`src/shardd/gameplay/encounter/EncounterRuntime.h` ; exemple dans [`SALLE_DES_ECHOS.md`](SALLE_DES_ECHOS.md) §2.
 
 ## 9. Faire évoluer la boîte
 
@@ -321,9 +419,10 @@ Les tests refusent un identifiant en double, un mesh absent, une pièce sans col
 ou un outil absent de ce document.
 
 **Fiches de décor du lore** : `tools/lore/sync_decors.py` marque un décor « posé par le
-générateur » quand le source d'un lieu cite son mesh. Le catalogue (`Toolbox.cpp`) est exclu de
-cette recherche : nommer un mesh n'est pas le poser. Le premier lieu qui posera un objet par son
-identifiant de catalogue (`Place`) devra faire reconnaître cet usage par le script, dans la même PR.
+générateur » quand le source d'un lieu cite son mesh, le pose par son identifiant de catalogue
+(`Place(w, "identifiant", …)`) ou appelle un outil composé qui le pose (table `TOOL_MESHES` du
+script, à compléter avec tout nouvel outil composé). Le catalogue seul (`Toolbox.cpp`) ne compte
+pas : nommer un mesh n'est pas le poser.
 
 **Ajouter un outil composé** : une fonction dans `Toolbox.h` (commentaire `///` : rôle,
 paramètres avec unités, effet de bord), construite sur les primitives ; un cas dans
@@ -338,7 +437,7 @@ client ou shard, test, puis §1 et §5 de ce document.
 | Lot | Contenu |
 |---|---|
 | Interactions (suite) | se coucher dans un lit (animation à créer), bloqueurs vérifiés par le shard, retrait des anciens systèmes inutilisés |
-| Objets à deux états | état tenu par le shard et vu de tous, levier lié à un objet, trappe ouvrant un passage vers l'étage du dessous, coffre donnant du butin |
+| Objets à deux états (suite) | livrés (§8). À venir : animation entre les deux poses, son d'ouverture, porte secrète pivotante, dalle de pression, objet destructible, collision des herses vérifiée par le shard |
 | Assets (décors de donjon) | lot 1 livré (§4, §8). À venir : macabre et prison, rituel et magie, nature de grotte, décor mural et objets suspendus (levier mural, poulie, stalactite), artisanat et alchimie, guerre, aquatique, remplissage de sol ; reprise des meubles jugés insuffisants |
 | Décalques (reporté) | taches de sang, griffures, impacts, flaques, poussière |
 | Kits d'ambiance | crypte, geôle, laboratoire, temple, grotte, caserne |

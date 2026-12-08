@@ -20,6 +20,10 @@
 // le point de retour devant la porte ; un passage `instance_exit` (carte du modèle) l'en fait
 // sortir. Le module ne fait que les lire : ServerApp applique.
 //
+// Objets à deux états (07/12/2026) : un passage `requires_mechanism` ne se franchit que si
+// le mécanisme nommé est ouvert (herse levée par un levier, trappe ouverte). Le module ne
+// fait que lire le champ : ServerApp connaît l'état des mécanismes.
+//
 // Déclenchement : comme les portails entre cartes (PortalNetwork) — rayon, arrivée hors du
 // rayon du passage retour, réarmement après 5 s hors de tout rayon. Un refus n'est
 // signalé qu'une fois par entrée dans le rayon (pas de message à chaque Input).
@@ -60,6 +64,10 @@ namespace engine::server
 		/// v1.0.146 — sortie d'un exemplaire (carte d'un modèle) : renvoi au point de retour
 		/// mémorisé à l'entrée (to_* sert de repli hors exemplaire).
 		bool instanceExit = false;
+		/// Boîte à outils (07/12/2026) — mécanisme de la même carte (world/<monde>/mechanisms.json,
+		/// src/shardd/world/Mechanisms.h) qui doit être OUVERT pour passer : herse levée,
+		/// trappe ouverte. Vide = aucune condition. Vérifié par ServerApp (état par exemplaire).
+		std::string requiresMechanism;
 	};
 
 	/// État de passage d'UN joueur (porté par la connexion côté shard).

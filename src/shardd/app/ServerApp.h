@@ -1151,12 +1151,12 @@ namespace engine::server
 		/// Donne le butin du coffre \p def ouvert dans l'exemplaire \p instanceId. Petit
 		/// coffre, ou un seul joueur vivant présent : à chacun son propre butin, sans
 		/// question. Gros coffre (MechanismDef::lootRoll) à plusieurs : un tirage par objet,
-		/// proposé à chaque joueur vivant présent (LootRollOffer 112).
+		/// proposé à chaque joueur vivant présent (LootRollOffer 113).
 		void DistributeInstanceChestLoot(uint32_t instanceId, const MechanismDef& def);
 		/// Réponse d'un joueur à un tirage (TalkRequest « lootroll:<tirage>:<choix> »).
 		void HandleLootRollChoice(ConnectedClient& client, std::string_view afterPrefix);
 		/// À chaque tick : fait passer les joueurs partis, résout les tirages complets ou
-		/// échus, crédite le gagnant et prévient les participants (LootRollResult 113).
+		/// échus, crédite le gagnant et prévient les participants (LootRollResult 114).
 		void TickLootRolls(uint64_t nowMs);
 		/// Nom affiché de l'objet \p itemId (catalogue du shard), ou « objet <id> ».
 		std::string LootItemName(uint32_t itemId) const;

@@ -421,7 +421,7 @@ Tirage d'un objet de gros coffre (`src/shardd/loot/LootRolls.h`, `src/shardd/app
 4. Si tout le monde passe, personne ne reçoit l'objet.
 5. Un joueur qui ne répond pas à temps, se déconnecte ou quitte la carte passe.
 
-Messages : `LootRollOffer` (112) et `LootRollResult` (113), shard → client ; la réponse du joueur
+Messages : `LootRollOffer` (113) et `LootRollResult` (114), shard → client ; la réponse du joueur
 est un `TalkRequest` « `lootroll:<tirage>:<choix>` » (0 passe, 1 envie, 2 besoin).
 
 ```cpp

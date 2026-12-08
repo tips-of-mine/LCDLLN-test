@@ -544,8 +544,8 @@ namespace engine::client
 		/// l'affichage et les collisions (Engine::SyncMechanismVisuals).
 		std::unordered_map<std::string, bool> mechanismOpen;
 		uint32_t mechanismRevision = 0;
-		/// Butin des gros coffres (08/12/2026) — tirages proposés (LootRollOffer 112) et
-		/// résultats (LootRollResult 113) reçus du shard, en attente d'être remis à la
+		/// Butin des gros coffres (08/12/2026) — tirages proposés (LootRollOffer 113) et
+		/// résultats (LootRollResult 114) reçus du shard, en attente d'être remis à la
 		/// fenêtre de tirage (UIModelBinding::TakeLootRollOffers / TakeLootRollResults).
 		std::vector<engine::server::LootRollOfferMessage> lootRollOffers;
 		std::vector<engine::server::LootRollResultMessage> lootRollResults;

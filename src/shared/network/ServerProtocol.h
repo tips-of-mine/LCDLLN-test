@@ -399,10 +399,10 @@ namespace engine::server
 		/// Butin des gros coffres (08/12/2026) — shard → client : un objet est proposé au
 		/// tirage (besoin / envie / passe). Le client répond par un TalkRequest
 		/// « lootroll:<tirage>:<choix> ». Ajout rétro-additif (pas de bump de kProtocolVersion).
-		LootRollOffer = 112,
+		LootRollOffer = 113,
 		/// Butin des gros coffres (08/12/2026) — shard → client : résultat d'un tirage
 		/// (gagnant, son choix, le nombre tiré), envoyé à tous les participants.
-		LootRollResult = 113
+		LootRollResult = 114
 	};
 
 	/// Initial client handshake sent before any other message.
@@ -830,7 +830,7 @@ namespace engine::server
 	/// Préfixe de la cible d'un TalkRequest qui actionne un objet à deux états.
 	inline constexpr std::string_view kMechanismTalkPrefix = "mechanism:";
 
-	/// Butin des gros coffres (08/12/2026) — LootRollOffer (112), shard → client. Charge
+	/// Butin des gros coffres (08/12/2026) — LootRollOffer (113), shard → client. Charge
 	/// utile : rollId u64, itemId u32, quantity u32, durationSec u16 (temps de réponse),
 	/// itemName (u16 + UTF-8, ≤ 96 octets, peut être vide).
 	struct LootRollOfferMessage
@@ -842,7 +842,7 @@ namespace engine::server
 		std::string itemName;
 	};
 
-	/// Butin des gros coffres (08/12/2026) — LootRollResult (113), shard → client. Charge
+	/// Butin des gros coffres (08/12/2026) — LootRollResult (114), shard → client. Charge
 	/// utile : rollId u64, itemId u32, quantity u32, winnerChoice u8 (0 passe, 1 envie,
 	/// 2 besoin), winnerDraw u8 (1..100, 0 si personne), winnerName (u16 + UTF-8, vide :
 	/// tout le monde a passé), itemName (u16 + UTF-8).

@@ -6,11 +6,11 @@
 //   - petit coffre (MechanismDef::lootRoll faux) : à chaque joueur vivant présent son propre
 //     butin, tiré pour lui dans la table du coffre ;
 //   - gros coffre (lootRoll vrai) à plusieurs : la table est tirée UNE fois ; chaque objet
-//     est proposé à tous (LootRollOffer 112). Chacun répond « J'ai besoin », « J'ai envie » ou
+//     est proposé à tous (LootRollOffer 113). Chacun répond « J'ai besoin », « J'ai envie » ou
 //     « Je passe » par un TalkRequest « lootroll:<tirage>:<choix> ». Besoin d'abord, puis
 //     envie ; entre plusieurs, le shard tire 1 à 100 et le PLUS PETIT nombre gagne. Sans
 //     réponse à l'échéance (LootRolls::kDefaultDurationSec), ou parti : le joueur passe ;
-//   - le résultat est envoyé à tous les participants (LootRollResult 113) et annoncé dans
+//   - le résultat est envoyé à tous les participants (LootRollResult 114) et annoncé dans
 //     la discussion ; le gagnant est crédité comme pour tout butin (CreditLootItems).
 //
 // Thread : tick du shard.

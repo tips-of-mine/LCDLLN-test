@@ -100,7 +100,7 @@ namespace engine::client
 		void SetSendCallback(SendCallback cb) { m_send = std::move(cb); }
 
 		/// Butin des gros coffres (08/12/2026) — les tirages viennent désormais du SHARD
-		/// (LootRollOffer 112) : ce callback envoie le choix du joueur au shard (TalkRequest
+		/// (LootRollOffer 113) : ce callback envoie le choix du joueur au shard (TalkRequest
 		/// « lootroll:<tirage>:<choix> »). Câblé, il remplace l'envoi au master dans Choose.
 		/// \return false si l'envoi a échoué.
 		using ChoiceCallback = std::function<bool(uint64_t rollId, uint8_t choice)>;

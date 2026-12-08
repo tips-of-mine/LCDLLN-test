@@ -1579,7 +1579,7 @@ namespace engine
 		/// \param firstIndex premier interactible à traiter (0 = tous). Main thread.
 		void SyncMechanismVisuals(size_t firstIndex = 0);
 		/// Butin des gros coffres (08/12/2026) — remet à la fenêtre de tirage les propositions
-		/// (LootRollOffer 112) et résultats (LootRollResult 113) reçus du shard. Ouvre la
+		/// (LootRollOffer 113) et résultats (LootRollResult 114) reçus du shard. Ouvre la
 		/// fenêtre à l'arrivée d'un tirage et la referme quand il n'en reste plus, si c'est
 		/// elle qui l'a ouverte (m_lootRollAutoOpened). Thread principal, une fois par image.
 		void SyncLootRolls();

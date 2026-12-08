@@ -672,6 +672,11 @@ namespace engine::client
 		// Boîte à outils — état des objets à deux états (levier, herse, trappe, coffre).
 		case engine::server::MessageKind::MechanismState:
 			return ApplyMechanismState(packet);
+		// Butin des gros coffres — tirage proposé, puis son résultat.
+		case engine::server::MessageKind::LootRollOffer:
+			return ApplyLootRollOffer(packet);
+		case engine::server::MessageKind::LootRollResult:
+			return ApplyLootRollResult(packet);
 		// Validation v12 — butin auto-crédité à la mort d'un mob.
 		case engine::server::MessageKind::LootNotify:
 			return ApplyLootNotify(packet);
@@ -1244,6 +1249,56 @@ namespace engine::client
 		++m_model.mechanismRevision;
 		NotifyObservers(UIModelChangeWorld);
 		return true;
+	}
+
+	namespace
+	{
+		/// Plafond des tirages et résultats en attente de remise à la fenêtre de tirage.
+		constexpr size_t kMaxPendingLootRollEvents = 32;
+	}
+
+	bool UIModelBinding::ApplyLootRollOffer(std::span<const std::byte> packet)
+	{
+		engine::server::LootRollOfferMessage message{};
+		if (!engine::server::DecodeLootRollOffer(packet, message))
+		{
+			LOG_WARN(Net, "[UIModelBinding] LootRollOffer FAILED: decode error");
+			return false;
+		}
+		if (m_model.lootRollOffers.size() >= kMaxPendingLootRollEvents)
+			m_model.lootRollOffers.erase(m_model.lootRollOffers.begin());
+		m_model.lootRollOffers.push_back(std::move(message));
+		NotifyObservers(UIModelChangeWorld);
+		return true;
+	}
+
+	bool UIModelBinding::ApplyLootRollResult(std::span<const std::byte> packet)
+	{
+		engine::server::LootRollResultMessage message{};
+		if (!engine::server::DecodeLootRollResult(packet, message))
+		{
+			LOG_WARN(Net, "[UIModelBinding] LootRollResult FAILED: decode error");
+			return false;
+		}
+		if (m_model.lootRollResults.size() >= kMaxPendingLootRollEvents)
+			m_model.lootRollResults.erase(m_model.lootRollResults.begin());
+		m_model.lootRollResults.push_back(std::move(message));
+		NotifyObservers(UIModelChangeWorld);
+		return true;
+	}
+
+	std::vector<engine::server::LootRollOfferMessage> UIModelBinding::TakeLootRollOffers()
+	{
+		std::vector<engine::server::LootRollOfferMessage> out;
+		out.swap(m_model.lootRollOffers);
+		return out;
+	}
+
+	std::vector<engine::server::LootRollResultMessage> UIModelBinding::TakeLootRollResults()
+	{
+		std::vector<engine::server::LootRollResultMessage> out;
+		out.swap(m_model.lootRollResults);
+		return out;
 	}
 
 	bool UIModelBinding::ApplyDiscoveryEvent(std::span<const std::byte> packet)

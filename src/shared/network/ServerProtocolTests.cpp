@@ -878,6 +878,78 @@ namespace
 		std::puts("[OK] TestMechanismStateRoundTrip");
 	}
 
+	/// Butin des gros coffres (08/12/2026) — LootRollOffer / LootRollResult : aller-retour,
+	/// paquets mal formés, et cible du TalkRequest de réponse.
+	void TestLootRollRoundTrip()
+	{
+		using namespace engine::server;
+		LootRollOfferMessage offer{};
+		offer.rollId = 0x1122334455ull;
+		offer.itemId = 5105u;
+		offer.quantity = 2u;
+		offer.durationSec = 60u;
+		offer.itemName = "Lame des Échos";
+		LootRollOfferMessage offerOut{};
+		assert(DecodeLootRollOffer(EncodeLootRollOffer(offer), offerOut));
+		assert(offerOut.rollId == offer.rollId && offerOut.itemId == 5105u && offerOut.quantity == 2u
+			&& offerOut.durationSec == 60u && offerOut.itemName == offer.itemName);
+		LootRollOfferMessage badOffer = offer;
+		badOffer.rollId = 0u;
+		assert(!DecodeLootRollOffer(EncodeLootRollOffer(badOffer), offerOut));
+		badOffer = offer;
+		badOffer.quantity = 0u;
+		assert(!DecodeLootRollOffer(EncodeLootRollOffer(badOffer), offerOut));
+		auto packet = EncodeLootRollOffer(offer);
+		packet.pop_back();
+		assert(!DecodeLootRollOffer(packet, offerOut));
+		packet = EncodeLootRollOffer(offer);
+		packet.push_back(std::byte{ 0 });
+		assert(!DecodeLootRollOffer(packet, offerOut));
+
+		LootRollResultMessage result{};
+		result.rollId = 42u;
+		result.itemId = 5105u;
+		result.quantity = 1u;
+		result.winnerChoice = 2u;
+		result.winnerDraw = 12u;
+		result.winnerName = "Wismerhill";
+		result.itemName = "Lame des Échos";
+		LootRollResultMessage resultOut{};
+		assert(DecodeLootRollResult(EncodeLootRollResult(result), resultOut));
+		assert(resultOut.rollId == 42u && resultOut.winnerChoice == 2u && resultOut.winnerDraw == 12u
+			&& resultOut.winnerName == "Wismerhill" && resultOut.itemName == result.itemName);
+		LootRollResultMessage nobody = result; // tout le monde a passé
+		nobody.winnerName.clear();
+		nobody.winnerChoice = 0u;
+		nobody.winnerDraw = 0u;
+		assert(DecodeLootRollResult(EncodeLootRollResult(nobody), resultOut) && resultOut.winnerName.empty());
+		LootRollResultMessage badResult = result;
+		badResult.winnerChoice = 3u;
+		assert(!DecodeLootRollResult(EncodeLootRollResult(badResult), resultOut));
+		badResult = result;
+		badResult.winnerDraw = 101u;
+		assert(!DecodeLootRollResult(EncodeLootRollResult(badResult), resultOut));
+		packet = EncodeLootRollResult(result);
+		packet.pop_back();
+		assert(!DecodeLootRollResult(packet, resultOut));
+		// Un paquet de l'autre nature est refusé.
+		assert(!DecodeLootRollResult(EncodeLootRollOffer(offer), resultOut));
+
+		uint64_t rollId = 0;
+		uint8_t choice = 9;
+		assert(MakeLootRollTalkTarget(42u, 2u) == "lootroll:42:2");
+		assert(ParseLootRollTalkTarget("42:2", rollId, choice) && rollId == 42u && choice == 2u);
+		assert(ParseLootRollTalkTarget("18446744073709551:0", rollId, choice) && choice == 0u);
+		assert(!ParseLootRollTalkTarget("42:3", rollId, choice));
+		assert(!ParseLootRollTalkTarget("0:1", rollId, choice));
+		assert(!ParseLootRollTalkTarget(":1", rollId, choice));
+		assert(!ParseLootRollTalkTarget("42", rollId, choice));
+		assert(!ParseLootRollTalkTarget("4x2:1", rollId, choice));
+		assert(!ParseLootRollTalkTarget("42:1 ", rollId, choice));
+		assert(!ParseLootRollTalkTarget("12345678901234567890:1", rollId, choice));
+		std::puts("[OK] TestLootRollRoundTrip");
+	}
+
 	/// Boîte à outils (06/12/2026) — InstanceProgress : aller-retour, troncature à 8
 	/// objectifs, message « inactif », rejets (issue inconnue, avancement > demandé, tronqué).
 	void TestInstanceProgressRoundTrip()
@@ -986,6 +1058,7 @@ int main()
 	TestDiscoveryEventRoundTrip();
 	TestInstanceProgressRoundTrip();
 	TestMechanismStateRoundTrip();
+	TestLootRollRoundTrip();
 	TestEmoteRoleWire();
 	std::puts("All ServerProtocol tests passed");
 	return 0;

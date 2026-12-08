@@ -43,6 +43,13 @@ namespace engine::server
 			return;
 		}
 
+		// Butin des gros coffres (08/12/2026) — réponse à un tirage (besoin / envie / passe).
+		if (targetId.starts_with(kLootRollTalkPrefix))
+		{
+			HandleLootRollChoice(*client, targetId.substr(kLootRollTalkPrefix.size()));
+			return;
+		}
+
 		uint32_t vendorId = 0;
 		if (TryParseVendorTarget(targetId, vendorId))
 		{

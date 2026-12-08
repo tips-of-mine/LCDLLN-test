@@ -50,6 +50,9 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWorld.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppInstances.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMechanisms.cpp
+    # Butin des gros coffres (08/12/2026) : tirage besoin / envie / passe.
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppLootRolls.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/loot/LootRolls.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppGroups.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppCombat.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppBoats.cpp
@@ -1181,6 +1184,12 @@ elseif(UNIX)
   lcdlln_add_simple_test(ignore_list_tests
     ${CMAKE_SOURCE_DIR}/src/masterd/social/IgnoreListTests.cpp)
 
+  # Butin des gros coffres (08/12/2026) : besoin avant envie, le plus petit nombre gagne,
+  # échéance, départ d'un joueur, égalité. Module pur.
+  lcdlln_add_simple_test(loot_rolls_tests
+    ${CMAKE_SOURCE_DIR}/src/shardd/loot/LootRollsTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/loot/LootRolls.cpp)
+
   # CMANGOS.17 (Phase 3.17a) : LootTable + roll deterministe (seed-based).
   lcdlln_add_simple_test(loot_table_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/loot/LootTableTests.cpp
@@ -1726,6 +1735,9 @@ lcdlln_add_simple_test(party_system_mirror_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWorld.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppInstances.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMechanisms.cpp
+    # Butin des gros coffres (08/12/2026) : tirage besoin / envie / passe.
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppLootRolls.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/loot/LootRolls.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppGroups.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppCombat.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppBoats.cpp

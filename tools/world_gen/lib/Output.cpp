@@ -2501,6 +2501,7 @@ namespace tools::world_gen
 					(m.opens.empty() ? std::string() : ", \"opens\": " + List(m.opens)) +
 					(m.sequence.empty() ? std::string() : ", \"sequence\": " + List(m.sequence)) +
 					(m.lootSource == 0u ? std::string() : ", \"loot_source\": " + std::to_string(m.lootSource)) +
+					(m.lootRoll ? std::string(", \"loot_share\": \"roll\"") : std::string()) +
 					(m.event.empty() ? std::string() : ", \"event\": " + Q(m.event)) +
 					(m.resetSeconds == 0u ? std::string() : ", \"reset_seconds\": " + std::to_string(m.resetSeconds)) +
 					(m.notice.empty() ? std::string() : ", \"notice\": " + Q(m.notice)) +

@@ -22,7 +22,7 @@ namespace
 	  { "id": "levier_a", "name": "Levier de l'alcove", "kind": "lever", "x": 10, "y": 300, "z": 0, "radius_m": 2.0,
 	    "opens": ["herse_a"], "event": "lever:levier_a", "notice": "Une grille se leve au loin." },
 	  { "id": "herse_a", "kind": "gate", "x": 50, "y": 300, "z": 0 },
-	  { "id": "coffre_a", "kind": "chest", "x": 55, "y": 300, "z": 0, "loot_source": 9101, "event": "open:coffre" },
+	  { "id": "coffre_a", "kind": "chest", "x": 55, "y": 300, "z": 0, "loot_source": 9101, "loot_share": "roll", "event": "open:coffre" },
 	  { "id": "trappe_libre", "kind": "trapdoor", "x": 80, "y": 300, "z": 0, "reset_seconds": 60 },
 	  { "id": "zone_arene", "kind": "zone", "x": 200, "y": 300, "z": 0, "radius_m": 20, "event": "enter:arene" },
 	  { "id": "l1", "kind": "lever", "x": 0, "y": 0, "z": 10 },
@@ -65,6 +65,7 @@ int main()
 	Check(levier != Mechanisms::kNone && herse != Mechanisms::kNone && enigme != Mechanisms::kNone, "indices trouves");
 	Check(defs.IndexOf(CellMap::Royaumes, "levier_a") == Mechanisms::kNone, "mecanisme propre a sa carte");
 	Check(defs.At(coffre).lootSource == 9101u && defs.At(zone).kind == MechanismKind::Zone, "champs lus");
+	Check(defs.At(coffre).lootRoll && !defs.At(levier).lootRoll, "gros coffre : butin tire ; defaut : personnel");
 
 	// Qui peut etre actionne par un joueur.
 	Check(defs.IsDirectlyUsable(levier) && defs.IsDirectlyUsable(coffre), "levier et coffre : actionnables");

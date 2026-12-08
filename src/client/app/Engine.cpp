@@ -838,6 +838,15 @@ namespace engine
 		else
 		{
 			m_lootRollUi.SetSendCallback(retiredMasterFeature("loot"));
+			// Butin des gros coffres (08/12/2026) — les tirages viennent du shard : le choix
+			// du joueur lui repart par un TalkRequest « lootroll:<tirage>:<choix> ».
+			m_lootRollUi.SetChoiceCallback([this](uint64_t rollId, uint8_t choice) -> bool
+			{
+				if (!m_gameplayNetInitialized)
+					return false;
+				return m_gameplayUdp.SendTalkRequest(m_gameplayUdp.ServerClientId(),
+					engine::server::MakeLootRollTalkTarget(rollId, choice));
+			});
 		}
 
 		// CMANGOS.27 (Phase 4.27 step 3+4) — Init du presenter TradeWindow + cable

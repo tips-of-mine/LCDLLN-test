@@ -20,7 +20,9 @@
 //   - suite (énigme) : une herse peut exiger des leviers actionnés DANS L'ORDRE
 //               (`sequence`). Un levier actionné hors de son tour referme toute la suite ;
 //   - coffre  : s'ouvre une fois ; le shard donne le butin de la table `loot_source`
-//               (game/data/loot/loot_tables.txt) ;
+//               (game/data/loot/loot_tables.txt). Petit coffre (`loot_share` absent ou
+//               "personal") : à chacun le sien. Gros coffre ("roll") : en groupe, tirage
+//               besoin / envie / passe (décision du propriétaire du 08/12/2026) ;
 //   - zone    : s'« ouvre » seule quand un joueur vivant entre dans son rayon (une fois).
 //
 // Chaque ouverture peut signaler un événement (`event`) à la carte instanciée du joueur
@@ -67,6 +69,10 @@ namespace engine::server
 		std::vector<std::string> opens;    ///< levier : mécanismes ouverts avec lui
 		std::vector<std::string> sequence; ///< herse / trappe : leviers exigés dans cet ordre
 		uint32_t lootSource = 0;           ///< coffre : source de la table de butin (0 = aucun butin)
+		/// Coffre, "loot_share": "roll" (GROS coffre) : en groupe, chaque objet est tiré entre
+		/// les joueurs présents (besoin / envie / passe, src/shardd/loot/LootRolls.h). Faux
+		/// ("personal", défaut, PETIT coffre) : chacun reçoit son propre butin.
+		bool lootRoll = false;
 		std::string event;                 ///< événement signalé à la carte instanciée à l'ouverture (vide = aucun)
 		uint32_t resetSeconds = 0;         ///< monde persistant : refermé après ce délai (s), 0 = jamais
 		std::string notice;                ///< message système aux joueurs de la zone à l'ouverture (vide = aucun)

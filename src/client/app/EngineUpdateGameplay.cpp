@@ -1291,6 +1291,8 @@ namespace engine
 				// Boîte à outils (07/12/2026) — objets à deux états : nouvel état reçu du shard.
 				if (m_uiModelBinding.GetModel().mechanismRevision != m_mechanismRevisionApplied)
 					SyncMechanismVisuals();
+				// Butin des gros coffres (08/12/2026) — tirages et résultats reçus du shard.
+				SyncLootRolls();
 				// Interaction (touche E) : interactible le plus proche (distance XZ) a portee.
 				// Hint chat a l'entree de portee ; sur E -> effet (objet) ou dialogue (PNJ).
 				// Le geste Interact joue par ailleurs (SM). v1 sans rendu des cibles.

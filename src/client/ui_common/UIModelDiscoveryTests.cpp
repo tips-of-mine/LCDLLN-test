@@ -73,6 +73,32 @@ int main()
 		Check(binding.GetModel().mechanismOpen.empty(), "mécanismes oubliés à la nouvelle session");
 	}
 
+	// Butin des gros coffres (08/12/2026) — tirage proposé et résultat : mis en file, rendus
+	// une seule fois, paquet mal formé ignoré.
+	{
+		LootRollOfferMessage offer{};
+		offer.rollId = 7u; offer.itemId = 5105u; offer.quantity = 1u; offer.durationSec = 60u; offer.itemName = "Lame";
+		Check(binding.ApplyPacket(EncodeLootRollOffer(offer)), "tirage : proposition reçue");
+		offer.rollId = 8u;
+		Check(binding.ApplyPacket(EncodeLootRollOffer(offer)), "tirage : seconde proposition reçue");
+		auto brokenOffer = EncodeLootRollOffer(offer);
+		brokenOffer.pop_back();
+		Check(!binding.ApplyPacket(brokenOffer), "tirage : proposition mal formée ignorée");
+		const auto offers = binding.TakeLootRollOffers();
+		Check(offers.size() == 2 && offers[0].rollId == 7u && offers[1].rollId == 8u && offers[0].itemName == "Lame",
+			"tirage : deux propositions rendues dans l'ordre");
+		Check(binding.TakeLootRollOffers().empty(), "tirage : propositions rendues une seule fois");
+
+		LootRollResultMessage result{};
+		result.rollId = 7u; result.itemId = 5105u; result.quantity = 1u;
+		result.winnerChoice = 2u; result.winnerDraw = 12u; result.winnerName = "Wismerhill"; result.itemName = "Lame";
+		Check(binding.ApplyPacket(EncodeLootRollResult(result)), "tirage : résultat reçu");
+		const auto results = binding.TakeLootRollResults();
+		Check(results.size() == 1 && results[0].winnerName == "Wismerhill" && results[0].winnerDraw == 12u,
+			"tirage : résultat rendu");
+		Check(binding.TakeLootRollResults().empty(), "tirage : résultats rendus une seule fois");
+	}
+
 	// Boîte à outils — InstanceProgress : décompte reçu, remplacé, masqué ; paquet mal
 	// formé ignoré (état conservé).
 	{

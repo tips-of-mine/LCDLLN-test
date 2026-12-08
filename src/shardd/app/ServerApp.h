@@ -52,6 +52,7 @@
 #include "src/shardd/world/DoorPassages.h"
 #include "src/shardd/world/InstanceDirectory.h"
 #include "src/shardd/world/Mechanisms.h"
+#include "src/shardd/loot/LootRolls.h"
 #include "src/shardd/gameplay/encounter/EncounterRuntime.h"
 #include "src/shardd/world/LavaHazard.h"
 #include "src/shardd/world/FallTracker.h"
@@ -1144,6 +1145,21 @@ namespace engine::server
 		void TickMechanisms(uint64_t nowMs);
 		/// Message système à tous les joueurs de l'exemplaire \p instanceId (sans effet si vide).
 		void NoticeInstance(uint32_t instanceId, std::string_view text);
+
+		// ---- Butin des gros coffres (08/12/2026) — tirage besoin / envie / passe
+		// (ServerAppLootRolls.cpp ; règle : src/shardd/loot/LootRolls.h)
+		/// Donne le butin du coffre \p def ouvert dans l'exemplaire \p instanceId. Petit
+		/// coffre, ou un seul joueur vivant présent : à chacun son propre butin, sans
+		/// question. Gros coffre (MechanismDef::lootRoll) à plusieurs : un tirage par objet,
+		/// proposé à chaque joueur vivant présent (LootRollOffer 112).
+		void DistributeInstanceChestLoot(uint32_t instanceId, const MechanismDef& def);
+		/// Réponse d'un joueur à un tirage (TalkRequest « lootroll:<tirage>:<choix> »).
+		void HandleLootRollChoice(ConnectedClient& client, std::string_view afterPrefix);
+		/// À chaque tick : fait passer les joueurs partis, résout les tirages complets ou
+		/// échus, crédite le gagnant et prévient les participants (LootRollResult 113).
+		void TickLootRolls(uint64_t nowMs);
+		/// Nom affiché de l'objet \p itemId (catalogue du shard), ou « objet <id> ».
+		std::string LootItemName(uint32_t itemId) const;
 		/// Prépare les rencontres (boss à phases, groupes liés) des mobs posés dans l'exemplaire.
 		void SetupInstanceEncounters(uint32_t instanceId);
 		/// Oublie les rencontres et les états de mécanismes de l'exemplaire détruit.
@@ -2187,6 +2203,8 @@ namespace engine::server
 		/// états par portée (clé : identifiant d'exemplaire, 0 = monde persistant).
 		Mechanisms m_mechanisms;
 		std::unordered_map<uint32_t, MechanismStates> m_mechanismStates;
+		/// Butin des gros coffres (08/12/2026) — tirages en cours (besoin / envie / passe).
+		LootRolls m_lootRolls;
 		/// Rencontres (boss à phases, groupes liés) et leurs déroulements par exemplaire.
 		EncounterLibrary m_encounters;
 		struct BossEncounterRun

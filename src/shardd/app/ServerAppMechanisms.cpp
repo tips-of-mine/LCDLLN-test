@@ -10,7 +10,8 @@
 //   - chaque changement est diffusé aux joueurs de la même portée et de la même carte
 //     (MechanismState 111) ; un joueur qui arrive reçoit l'état complet ;
 //   - une ouverture peut signaler un événement à l'exemplaire (objectif compté, départ de
-//     minuterie), afficher un message, et, pour un coffre, donner le butin de sa table ;
+//     minuterie), afficher un message, et, pour un coffre, donner le butin de sa table
+//     (gros coffre en groupe : tirage besoin / envie / passe, ServerAppLootRolls.cpp) ;
 //   - un passage `requires_mechanism` ne se franchit que mécanisme ouvert (MechanismAllows).
 //
 //   Rencontres (boss à phases, groupes liés) des mobs d'un exemplaire :
@@ -130,8 +131,9 @@ namespace engine::server
 		if (instanceId != 0u)
 			for (const std::string& event : change.events)
 				m_instances.ReportEvent(instanceId, event, NowMonotonicMs());
-		// 4. Coffres : butin de la table, à chaque joueur vivant de la portée dans un
-		//    exemplaire (le groupe partage la trouvaille), à celui qui ouvre dans le monde.
+		// 4. Coffres : butin de la table. Dans le monde : à celui qui ouvre. Dans un
+		//    exemplaire : à chacun le sien (petit coffre, ou joueur seul), ou tirage besoin /
+		//    envie / passe entre les joueurs présents (gros coffre, ServerAppLootRolls.cpp).
 		for (const size_t index : change.opened)
 		{
 			if (index >= m_mechanisms.Count())
@@ -145,9 +147,7 @@ namespace engine::server
 					CreditLootItems(*actor, RollLootSource(def.lootSource), "chest");
 				continue;
 			}
-			for (ConnectedClient& c : m_clients)
-				if (c.instanceId == instanceId && c.stats.currentHealth > 0u && (c.stateFlags & kEntityStateDead) == 0u)
-					CreditLootItems(c, RollLootSource(def.lootSource), "chest");
+			DistributeInstanceChestLoot(instanceId, def);
 		}
 		LOG_INFO(Net, "[ServerApp] Objets a deux etats : {} changement(s), {} evenement(s) (exemplaire={})",
 			change.changed.size(), change.events.size(), instanceId);

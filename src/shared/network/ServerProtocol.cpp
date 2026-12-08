@@ -1622,6 +1622,7 @@ namespace engine::server
 			payloadSize += 1 + 2 + step.targetId.size() + 4 + 4;
 		}
 		payloadSize += message.rewardItems.size() * 8;
+		payloadSize += 1 + 4; // lot 3 : type de quête, secondes restantes
 
 		std::vector<std::byte> packet = BeginPacket(MessageKind::QuestDelta, payloadSize);
 		WriteU32(packet, message.clientId);
@@ -1643,6 +1644,8 @@ namespace engine::server
 			WriteU32(packet, item.itemId);
 			WriteU32(packet, item.quantity);
 		}
+		packet.push_back(static_cast<std::byte>(message.kind));
+		WriteU32(packet, message.remainingSeconds);
 		return packet;
 	}
 
@@ -1710,7 +1713,8 @@ namespace engine::server
 
 		const size_t rewardItemCount = static_cast<size_t>(ReadU16(payload, offset));
 		offset += 2;
-		if ((offset + (rewardItemCount * 8)) != payload.size())
+		// Lot 3 : les objets de récompense sont suivis du type (1) et des secondes restantes (4).
+		if ((offset + (rewardItemCount * 8) + 5) != payload.size())
 		{
 			outMessage.steps.clear();
 			return false;
@@ -1725,8 +1729,37 @@ namespace engine::server
 			item.quantity = ReadU32(payload, offset + 4);
 			offset += 8;
 		}
+		outMessage.kind = static_cast<uint8_t>(payload[offset]);
+		offset += 1;
+		outMessage.remainingSeconds = ReadU32(payload, offset);
 
 		return true;
+	}
+
+	// Lot 3 — abandon d'une quête (client→serveur).
+
+	std::vector<std::byte> EncodeQuestAbandonRequest(const QuestAbandonRequestMessage& message)
+	{
+		const size_t payloadSize = 4u + 2u + message.questId.size();
+		std::vector<std::byte> packet = BeginPacket(MessageKind::QuestAbandonRequest, payloadSize);
+		WriteU32(packet, message.clientId);
+		WriteSizedString(packet, message.questId);
+		return packet;
+	}
+
+	bool DecodeQuestAbandonRequest(std::span<const std::byte> packet, QuestAbandonRequestMessage& outMessage)
+	{
+		std::span<const std::byte> payload;
+		if (!DecodeHeader(packet, MessageKind::QuestAbandonRequest, payload) || payload.size() < 6)
+		{
+			return false;
+		}
+
+		size_t offset = 0;
+		outMessage.clientId = ReadU32(payload, offset);
+		offset += 4;
+		return ReadSizedString(payload, offset, outMessage.questId) && offset == payload.size()
+			&& !outMessage.questId.empty();
 	}
 
 	// SP1 quêtes — cycle de vie complet (giver-list, accept, turn-in). Wire v13->v14.
@@ -1802,7 +1835,7 @@ namespace engine::server
 		size_t payloadSize = 4u + 2u + message.npcTargetId.size() + 2u;
 		for (const QuestGiverEntry& entry : message.entries)
 		{
-			payloadSize += 2u + entry.questId.size() + 1u;
+			payloadSize += 2u + entry.questId.size() + 1u + 1u; // lot 3 : + raison du refus
 		}
 
 		std::vector<std::byte> packet = BeginPacket(MessageKind::QuestGiverList, payloadSize);
@@ -1813,6 +1846,7 @@ namespace engine::server
 		{
 			WriteSizedString(packet, entry.questId);
 			packet.push_back(static_cast<std::byte>(entry.role));
+			packet.push_back(static_cast<std::byte>(entry.eligibility));
 		}
 		return packet;
 	}
@@ -1850,12 +1884,14 @@ namespace engine::server
 				outMessage.entries.clear();
 				return false;
 			}
-			if (offset >= payload.size())
+			if ((offset + 2) > payload.size())
 			{
 				outMessage.entries.clear();
 				return false;
 			}
 			entry.role = static_cast<uint8_t>(payload[offset]);
+			offset += 1;
+			entry.eligibility = static_cast<uint8_t>(payload[offset]);
 			offset += 1;
 			outMessage.entries.push_back(std::move(entry));
 		}

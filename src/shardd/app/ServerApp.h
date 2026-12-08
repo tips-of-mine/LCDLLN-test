@@ -53,6 +53,8 @@
 #include "src/shardd/world/InstanceDirectory.h"
 #include "src/shardd/world/Mechanisms.h"
 #include "src/shardd/loot/LootRolls.h"
+#include "src/shardd/world/QuestSpots.h"
+#include "src/shardd/gameplay/quest/QuestDefense.h"
 #include "src/shardd/gameplay/encounter/EncounterRuntime.h"
 #include "src/shardd/world/LavaHazard.h"
 #include "src/shardd/world/FallTracker.h"
@@ -329,6 +331,9 @@ namespace engine::server
 		/// Boîte à outils (07/12/2026) — portée (exemplaire et carte) dont l'état complet des
 		/// objets à deux états a été envoyé à ce client (0 = jamais ; ServerAppMechanisms.cpp).
 		uint64_t mechanismScopeSent = 0;
+		/// Lot 3 (08/12/2026) — la mort en cours a déjà été signalée au moteur de quêtes
+		/// (échec des quêtes « failOnDeath ») ; remis à faux quand le joueur revit.
+		bool questDeathSeen = false;
 		/// v1.0.123 — temps passé dans la lave des Enfers (mort à 3 s, LavaHazard).
 		LavaExposureState lavaExposure;
 		/// v1.0.125 — bateau à bord duquel est le joueur (index BoatFleet), -1 = à terre.
@@ -1577,6 +1582,50 @@ namespace engine::server
 		/// SP1 quêtes — le joueur rend une quête (ReadyToTurnIn -> Completed) : récompenses versées ici.
 		void HandleTurnInQuest(const Endpoint& endpoint, const QuestTurnInRequestMessage& msg);
 
+		// --- Lot 3 du 08/12/2026 — moteur de quêtes (ServerAppQuests.cpp, ServerAppQuestWorld.cpp,
+		//     docs/world/QUETES.md) ---
+
+		/// Le joueur abandonne une quête en cours : elle redevient proposée, progression perdue.
+		void HandleAbandonQuest(const Endpoint& endpoint, const QuestAbandonRequestMessage& msg);
+
+		/// Ce que les conditions d'accès d'une quête regardent chez \p client (faction, classe,
+		/// niveau). Les vues pointent dans \p client : ne pas garder au-delà de l'appel.
+		static QuestPlayerProfile QuestProfileOf(const ConnectedClient& client);
+
+		/// Aide après réussite : quand \p actor termine la quête \p def, chaque membre de son
+		/// groupe à portée de partage qui l'a déjà terminée touche 25 % de son expérience, une
+		/// fois par jour UTC et par quête (clé `server.quest.help_reward_percent`).
+		void GrantQuestHelpRewards(ConnectedClient& actor, const QuestDefinition& def);
+
+		/// Crédite un événement de quête au SEUL \p client (pas de partage de groupe : chaque
+		/// joueur est contrôlé pour lui-même par le tick). \param save persister après un
+		/// simple progrès ; un changement de statut est toujours persisté.
+		void ApplyQuestEventSolo(ConnectedClient& client, QuestStepType eventType, std::string_view targetId,
+			uint32_t amount, std::string_view reason, bool save);
+
+		/// Charge world/<monde>/quest_spots.json (points et objets de quête). Signale les étapes
+		/// de quête qui visent un point ou un objet inconnu. \return faux si un fichier est invalide.
+		bool InitQuestSpots();
+
+		/// Le joueur examine ou actionne l'objet de quête \p objectId (TalkRequest
+		/// « object:<id> ») : portée et vie vérifiées, puis événement Interact `object:<id>`.
+		void HandleQuestObjectUse(ConnectedClient& client, std::string_view objectId);
+
+		/// Le joueur parle au PNJ \p npcTargetId : remet les objets que ses quêtes en cours lui
+		/// destinent (étapes Deliver), dans la limite de ce qu'il porte. Les objets quittent le sac.
+		void DeliverQuestItems(ConnectedClient& client, std::string_view npcTargetId);
+
+		/// Tick des quêtes (1 Hz) : délais dépassés, mort, points atteints, secondes de survie,
+		/// défenses. \param nowMs horloge monotone (ms).
+		void TickQuests(uint64_t nowMs);
+
+		/// Fait avancer les défenses en cours et en ouvre une quand un participant entre dans
+		/// un point à défendre.
+		void TickQuestDefenses(uint64_t nowMs);
+
+		/// Abandonne les défenses de l'exemplaire \p instanceId (exemplaire détruit).
+		void DestroyInstanceQuestDefenses(uint32_t instanceId);
+
 		/// EXT-2 quêtes — verse la récompense d'une quête terminée à \p client :
 		/// XP (avec montées de niveau), or (wallet) et objets (inventaire), puis
 		/// réplique les deltas inventaire/wallet. Partagé par le turn-in explicite
@@ -2227,6 +2276,22 @@ namespace engine::server
 			std::vector<Member> members;
 		};
 		std::vector<LinkedGroupRun> m_linkedGroups;
+		/// Lot 3 (08/12/2026) — points et objets de quête (world/<monde>/quest_spots.json).
+		QuestSpots m_questSpots;
+		/// Lot 3 — une défense de quête en cours (un point, dans le monde ou un exemplaire).
+		struct QuestDefenseRunState
+		{
+			size_t spotIndex = QuestSpots::kNone;    ///< indice dans m_questSpots
+			uint32_t instanceId = 0;                 ///< 0 = monde persistant
+			uint32_t zoneId = 0;                     ///< zone où apparaissent les vagues
+			const QuestStepDefinition* step = nullptr; ///< étape « defend » (vagues) ; appartient à m_questRuntime
+			QuestDefenseRun run;
+			std::vector<EntityId> mobs;              ///< créatures des vagues encore suivies
+			std::vector<uint32_t> participants;      ///< clientId de tous ceux qui y ont pris part
+		};
+		std::vector<QuestDefenseRunState> m_questDefenses;
+		/// Lot 3 — prochain tick des quêtes (ms monotones).
+		uint64_t m_nextQuestTickMs = 0;
 		/// v1.0.146 — spawners des modèles (carte des Intérieurs), recopiés dans chaque exemplaire.
 		struct InstanceTemplateSpawner
 		{

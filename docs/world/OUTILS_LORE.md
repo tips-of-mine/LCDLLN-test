@@ -194,6 +194,7 @@ vers `develop` et `main` quand changent `legacy/world-builder-html/lune-noire-da
 | Services des villes recopiés au master | `python tools/lore/sync_services.py --check` | oui |
 | Apparence des villes recopiée au master (v1.0.142) | `python tools/lore/sync_apparence.py --check` | oui |
 | Registre des décors recopié dans le lore | `python tools/lore/sync_decors.py --check` | oui |
+| Type des quêtes du lore recopié aux quêtes jouables (v1.0.152) | `python tools/lore/sync_quests.py --check` | oui |
 | Lieux secrets concordants (lore ↔ master) | `python tools/lore/check_secrets.py` | oui |
 | Aucune référence orpheline | `python tools/lore/check_references.py --strict` | oui (depuis v1.0.115) |
 

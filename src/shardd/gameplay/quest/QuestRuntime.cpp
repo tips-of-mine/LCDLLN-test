@@ -413,8 +413,60 @@ namespace engine::server
 				outType = QuestStepType::Enter;
 				return true;
 			}
+			// Lot 3 — nouveaux objectifs.
+			static constexpr struct { std::string_view name; QuestStepType type; } kLot3Types[] = {
+				{ "interact", QuestStepType::Interact }, { "explore", QuestStepType::Explore },
+				{ "deliver", QuestStepType::Deliver }, { "craft", QuestStepType::Craft },
+				{ "investigate", QuestStepType::Investigate }, { "rescue", QuestStepType::Rescue },
+				{ "survive", QuestStepType::Survive }, { "defend", QuestStepType::Defend },
+			};
+			for (const auto& entry : kLot3Types)
+			{
+				if (text == entry.name)
+				{
+					outType = entry.type;
+					return true;
+				}
+			}
 
 			return false;
+		}
+
+		/// Lot 3 — convertit la clé JSON `kind` en QuestKind. \return faux si le texte est inconnu.
+		bool ParseQuestKind(std::string_view text, QuestKind& outKind)
+		{
+			static constexpr struct { std::string_view name; QuestKind kind; } kKinds[] = {
+				{ "secondary", QuestKind::Secondary }, { "main", QuestKind::Main }, { "group", QuestKind::Group },
+				{ "faction", QuestKind::Faction }, { "dungeon", QuestKind::Dungeon }, { "raid", QuestKind::Raid },
+				{ "periodic", QuestKind::Periodic }, { "event", QuestKind::Event },
+			};
+			for (const auto& entry : kKinds)
+			{
+				if (text == entry.name)
+				{
+					outKind = entry.kind;
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/// Lot 3 — lit un tableau JSON de chaînes non vides. \return faux si la forme est invalide.
+		bool TryGetStringArray(const JsonValue& value, std::vector<std::string>& out)
+		{
+			if (value.type != JsonType::Array)
+			{
+				return false;
+			}
+			for (const JsonValue& item : value.arrayValue)
+			{
+				if (item.type != JsonType::String || item.stringValue.empty())
+				{
+					return false;
+				}
+				out.push_back(item.stringValue);
+			}
+			return true;
 		}
 
 		/// EXT-2 — Convertit un jeton JSON en QuestRepeatMode. Retourne false si le
@@ -512,9 +564,76 @@ namespace engine::server
 			return "talk";
 		case QuestStepType::Enter:
 			return "enter";
+		case QuestStepType::Interact:
+			return "interact";
+		case QuestStepType::Explore:
+			return "explore";
+		case QuestStepType::Deliver:
+			return "deliver";
+		case QuestStepType::Craft:
+			return "craft";
+		case QuestStepType::Investigate:
+			return "investigate";
+		case QuestStepType::Rescue:
+			return "rescue";
+		case QuestStepType::Survive:
+			return "survive";
+		case QuestStepType::Defend:
+			return "defend";
 		default:
 			return "kill";
 		}
+	}
+
+	bool QuestStepAcceptsEvent(QuestStepType stepType, QuestStepType eventType)
+	{
+		if (stepType == eventType)
+		{
+			return true;
+		}
+		// Enquête et sauvetage sont deux habillages de l'interaction.
+		return eventType == QuestStepType::Interact
+			&& (stepType == QuestStepType::Investigate || stepType == QuestStepType::Rescue);
+	}
+
+	const char* GetQuestKindName(QuestKind kind)
+	{
+		switch (kind)
+		{
+		case QuestKind::Secondary: return "secondary";
+		case QuestKind::Main:      return "main";
+		case QuestKind::Group:     return "group";
+		case QuestKind::Faction:   return "faction";
+		case QuestKind::Dungeon:   return "dungeon";
+		case QuestKind::Raid:      return "raid";
+		case QuestKind::Periodic:  return "periodic";
+		case QuestKind::Event:     return "event";
+		}
+		return "secondary";
+	}
+
+	QuestEligibility CheckQuestEligibility(const QuestDefinition& def, const QuestPlayerProfile& profile)
+	{
+		auto Contains = [](const std::vector<std::string>& list, std::string_view value) {
+			return std::find(list.begin(), list.end(), value) != list.end();
+		};
+		if (!def.factions.empty() && !Contains(def.factions, profile.factionId))
+		{
+			return QuestEligibility::WrongFaction;
+		}
+		if (!def.classes.empty() && !Contains(def.classes, profile.classId))
+		{
+			return QuestEligibility::WrongClass;
+		}
+		if (def.minLevel != 0 && profile.level < def.minLevel)
+		{
+			return QuestEligibility::LevelTooLow;
+		}
+		if (def.maxLevel != 0 && profile.level > def.maxLevel)
+		{
+			return QuestEligibility::LevelTooHigh;
+		}
+		return QuestEligibility::Ok;
 	}
 
 	const char* GetQuestStatusName(QuestStatus status)
@@ -526,6 +645,7 @@ namespace engine::server
 		case QuestStatus::Active:        return "active";
 		case QuestStatus::ReadyToTurnIn: return "ready_to_turn_in";
 		case QuestStatus::Completed:     return "completed";
+		case QuestStatus::Failed:        return "failed";
 		}
 		return "unknown";
 	}
@@ -662,6 +782,7 @@ namespace engine::server
 			// Une quête déjà acceptée (Active) ou prête à rendre (ReadyToTurnIn) ne doit
 			// jamais être rétrogradée par la sync de prérequis ; Completed est terminal.
 			if (state.status == QuestStatus::Completed
+				|| state.status == QuestStatus::Failed
 				|| state.status == QuestStatus::Active
 				|| state.status == QuestStatus::ReadyToTurnIn)
 			{
@@ -785,7 +906,10 @@ namespace engine::server
 			for (size_t stepIndex = 0; stepIndex < definition.steps.size(); ++stepIndex)
 			{
 				const QuestStepDefinition& step = definition.steps[stepIndex];
-				if (step.type != eventType || step.targetId != targetId)
+				// Une remise d'objet ne se crédite que par ApplyStepCredit (le sac est contrôlé
+				// par l'appelant) : jamais par un événement.
+				if (step.type == QuestStepType::Deliver
+					|| !QuestStepAcceptsEvent(step.type, eventType) || step.targetId != targetId)
 				{
 					continue;
 				}
@@ -814,38 +938,7 @@ namespace engine::server
 				continue;
 			}
 
-			QuestProgressDelta delta{};
-			delta.questId = definition.questId;
-			delta.status = state.status;
-			delta.stepProgressCounts = state.stepProgressCounts;
-			if (AreAllStepsComplete(definition, state))
-			{
-				if (definition.autoComplete)
-				{
-					// EXT-2 — quête auto-complétée : elle passe directement Completed,
-					// sans retour au PNJ. La récompense n'est PAS versée ici
-					// (QuestRuntime n'a pas d'accès inventaire) : le caller ServerApp
-					// détecte le delta Completed et appelle GrantQuestReward.
-					state.status = QuestStatus::Completed;
-					delta.status = QuestStatus::Completed;
-					LOG_INFO(Net,
-						"[QuestRuntime] Quest auto-completed (quest_id={})",
-						definition.questId);
-				}
-				else
-				{
-					// La récompense n'est PAS versée ici : elle est différée au turn-in
-					// explicite au PNJ (TakeRewardOnTurnIn), pour éviter un octroi silencieux
-					// dès la dernière étape complétée.
-					state.status = QuestStatus::ReadyToTurnIn;
-					delta.status = QuestStatus::ReadyToTurnIn;
-					LOG_INFO(Net,
-						"[QuestRuntime] Quest ready to turn in (quest_id={})",
-						definition.questId);
-				}
-			}
-
-			UpsertDelta(outDeltas, std::move(delta));
+			EmitProgress(definition, state, outDeltas);
 		}
 
 		std::vector<QuestProgressDelta> unlockDeltas;
@@ -870,6 +963,300 @@ namespace engine::server
 		return false;
 	}
 
+	void QuestRuntime::EmitProgress(const QuestDefinition& definition, QuestState& state,
+		std::vector<QuestProgressDelta>& outDeltas) const
+	{
+		QuestProgressDelta delta{};
+		delta.questId = definition.questId;
+		delta.status = state.status;
+		delta.stepProgressCounts = state.stepProgressCounts;
+		if (AreAllStepsComplete(definition, state))
+		{
+			if (definition.autoComplete)
+			{
+				// EXT-2 — quête auto-complétée : elle passe directement Completed,
+				// sans retour au PNJ. La récompense n'est PAS versée ici
+				// (QuestRuntime n'a pas d'accès inventaire) : le caller ServerApp
+				// détecte le delta Completed et appelle GrantQuestReward.
+				state.status = QuestStatus::Completed;
+				delta.status = QuestStatus::Completed;
+				LOG_INFO(Net,
+					"[QuestRuntime] Quest auto-completed (quest_id={})",
+					definition.questId);
+			}
+			else
+			{
+				// La récompense n'est PAS versée ici : elle est différée au turn-in
+				// explicite au PNJ (TakeRewardOnTurnIn), pour éviter un octroi silencieux
+				// dès la dernière étape complétée.
+				state.status = QuestStatus::ReadyToTurnIn;
+				delta.status = QuestStatus::ReadyToTurnIn;
+				LOG_INFO(Net,
+					"[QuestRuntime] Quest ready to turn in (quest_id={})",
+					definition.questId);
+			}
+		}
+
+		UpsertDelta(outDeltas, std::move(delta));
+	}
+
+	void QuestRuntime::MarkAccepted(QuestState& state, const QuestDefinition& def, uint64_t nowMs) const
+	{
+		state.status = QuestStatus::Active;
+		state.stepProgressCounts.assign(def.steps.size(), 0u);
+		state.acceptedAtEpochMs = nowMs;
+	}
+
+	bool QuestRuntime::MarkCompleted(QuestState& state, uint64_t nowMs) const
+	{
+		state.status = QuestStatus::Completed;
+		state.completedAtEpochMs = nowMs;
+		const bool first = state.completionCount == 0;
+		++state.completionCount;
+		return first;
+	}
+
+	bool QuestRuntime::FailQuest(std::vector<QuestState>& states, std::string_view questId, uint64_t nowMs,
+		std::vector<QuestProgressDelta>& outDeltas) const
+	{
+		const size_t index = FindQuestStateIndex(states, questId);
+		if (index == std::string::npos)
+		{
+			return false;
+		}
+		QuestState& state = states[index];
+		if (state.status != QuestStatus::Active && state.status != QuestStatus::ReadyToTurnIn)
+		{
+			return false;
+		}
+		state.status = QuestStatus::Failed;
+		state.failedAtEpochMs = nowMs;
+		++state.failCount;
+
+		QuestProgressDelta delta{};
+		delta.questId = state.questId;
+		delta.status = state.status;
+		delta.stepProgressCounts = state.stepProgressCounts;
+		UpsertDelta(outDeltas, std::move(delta));
+		LOG_INFO(Net, "[QuestRuntime] Quest failed (quest_id={}, fail_count={})", state.questId, state.failCount);
+		return true;
+	}
+
+	bool QuestRuntime::AbandonQuest(std::vector<QuestState>& states, std::string_view questId,
+		std::vector<QuestProgressDelta>& outDeltas) const
+	{
+		const size_t index = FindQuestStateIndex(states, questId);
+		if (index == std::string::npos)
+		{
+			return false;
+		}
+		{
+			QuestState& state = states[index];
+			if (state.status != QuestStatus::Active && state.status != QuestStatus::ReadyToTurnIn)
+			{
+				return false;
+			}
+			// Locked : la synchronisation qui suit la repropose (prérequis déjà remplis).
+			state.status = QuestStatus::Locked;
+			std::fill(state.stepProgressCounts.begin(), state.stepProgressCounts.end(), 0u);
+			state.acceptedAtEpochMs = 0;
+			++state.abandonCount;
+			LOG_INFO(Net, "[QuestRuntime] Quest abandoned (quest_id={}, abandon_count={})", state.questId, state.abandonCount);
+		}
+
+		std::vector<QuestProgressDelta> syncDeltas;
+		(void)SyncQuestStates(states, syncDeltas);
+		for (QuestProgressDelta& delta : syncDeltas)
+		{
+			UpsertDelta(outDeltas, std::move(delta));
+		}
+		// La synchronisation ne signale que les changements : garantir le delta de la quête
+		// abandonnée même si elle est restée Locked (exclusion apparue entre-temps).
+		const QuestState& state = states[FindQuestStateIndex(states, questId)];
+		const bool reported = std::any_of(outDeltas.begin(), outDeltas.end(),
+			[&](const QuestProgressDelta& d) { return d.questId == state.questId; });
+		if (!reported)
+		{
+			QuestProgressDelta delta{};
+			delta.questId = state.questId;
+			delta.status = state.status;
+			delta.stepProgressCounts = state.stepProgressCounts;
+			outDeltas.push_back(std::move(delta));
+		}
+		return true;
+	}
+
+	uint32_t QuestRuntime::RemainingSeconds(const QuestDefinition& def, const QuestState& state, uint64_t nowMs) const
+	{
+		if (def.timeLimitSeconds == 0 || state.status != QuestStatus::Active)
+		{
+			return 0;
+		}
+		const uint64_t deadlineMs = state.acceptedAtEpochMs + static_cast<uint64_t>(def.timeLimitSeconds) * 1000ULL;
+		if (nowMs >= deadlineMs)
+		{
+			return 0;
+		}
+		// Arrondi au-dessus : il reste « 1 s » tant que le délai n'est pas écoulé.
+		return static_cast<uint32_t>((deadlineMs - nowMs + 999ULL) / 1000ULL);
+	}
+
+	bool QuestRuntime::ApplyTimeouts(std::vector<QuestState>& states, uint64_t nowMs,
+		std::vector<QuestProgressDelta>& outDeltas) const
+	{
+		bool anyFailed = false;
+		for (size_t index = 0; index < states.size(); ++index)
+		{
+			if (states[index].status != QuestStatus::Active)
+			{
+				continue;
+			}
+			const QuestDefinition* def = FindQuestDefinition(states[index].questId);
+			if (def == nullptr || def->timeLimitSeconds == 0)
+			{
+				continue;
+			}
+			const uint64_t deadlineMs = states[index].acceptedAtEpochMs
+				+ static_cast<uint64_t>(def->timeLimitSeconds) * 1000ULL;
+			if (nowMs < deadlineMs)
+			{
+				continue;
+			}
+			const std::string questId = states[index].questId; // FailQuest ne déplace pas le vecteur ; copie par prudence
+			anyFailed = FailQuest(states, questId, nowMs, outDeltas) || anyFailed;
+		}
+		return anyFailed;
+	}
+
+	bool QuestRuntime::ApplyDeath(std::vector<QuestState>& states, uint64_t nowMs,
+		std::vector<QuestProgressDelta>& outDeltas) const
+	{
+		bool anyFailed = false;
+		for (size_t index = 0; index < states.size(); ++index)
+		{
+			if (states[index].status != QuestStatus::Active)
+			{
+				continue;
+			}
+			const QuestDefinition* def = FindQuestDefinition(states[index].questId);
+			if (def == nullptr || !def->failOnDeath)
+			{
+				continue;
+			}
+			const std::string questId = states[index].questId;
+			anyFailed = FailQuest(states, questId, nowMs, outDeltas) || anyFailed;
+		}
+		return anyFailed;
+	}
+
+	std::vector<QuestDeliveryNeed> QuestRuntime::CollectDeliveries(const std::vector<QuestState>& states,
+		std::string_view npcTargetId) const
+	{
+		std::vector<QuestDeliveryNeed> needs;
+		for (const QuestState& state : states)
+		{
+			if (state.status != QuestStatus::Active)
+			{
+				continue;
+			}
+			const QuestDefinition* def = FindQuestDefinition(state.questId);
+			if (def == nullptr || def->steps.size() != state.stepProgressCounts.size())
+			{
+				continue;
+			}
+			for (size_t stepIndex = 0; stepIndex < def->steps.size(); ++stepIndex)
+			{
+				const QuestStepDefinition& step = def->steps[stepIndex];
+				if (step.type != QuestStepType::Deliver || step.targetId != npcTargetId
+					|| state.stepProgressCounts[stepIndex] >= step.requiredCount)
+				{
+					continue;
+				}
+				needs.push_back(QuestDeliveryNeed{ state.questId, stepIndex, step.itemId,
+					step.requiredCount - state.stepProgressCounts[stepIndex] });
+			}
+		}
+		return needs;
+	}
+
+	bool QuestRuntime::ApplyStepCredit(std::vector<QuestState>& states, std::string_view questId, size_t stepIndex,
+		uint32_t amount, std::vector<QuestProgressDelta>& outDeltas) const
+	{
+		const QuestDefinition* def = FindQuestDefinition(questId);
+		const size_t index = FindQuestStateIndex(states, questId);
+		if (def == nullptr || index == std::string::npos || amount == 0 || stepIndex >= def->steps.size())
+		{
+			return false;
+		}
+		{
+			QuestState& state = states[index];
+			if (state.status != QuestStatus::Active || state.stepProgressCounts.size() != def->steps.size())
+			{
+				return false;
+			}
+			const uint32_t previous = state.stepProgressCounts[stepIndex];
+			const uint32_t next = std::min(def->steps[stepIndex].requiredCount, previous + amount);
+			if (next == previous)
+			{
+				return false;
+			}
+			state.stepProgressCounts[stepIndex] = next;
+			EmitProgress(*def, state, outDeltas);
+		}
+		// Une quête terminée peut en débloquer d'autres.
+		std::vector<QuestProgressDelta> unlockDeltas;
+		(void)SyncQuestStates(states, unlockDeltas);
+		for (QuestProgressDelta& delta : unlockDeltas)
+		{
+			UpsertDelta(outDeltas, std::move(delta));
+		}
+		return true;
+	}
+
+	bool QuestRuntime::HasOpenStep(const std::vector<QuestState>& states, QuestStepType stepType,
+		std::string_view targetId) const
+	{
+		for (const QuestState& state : states)
+		{
+			if (state.status != QuestStatus::Active)
+			{
+				continue;
+			}
+			const QuestDefinition* def = FindQuestDefinition(state.questId);
+			if (def == nullptr || def->steps.size() != state.stepProgressCounts.size())
+			{
+				continue;
+			}
+			for (size_t stepIndex = 0; stepIndex < def->steps.size(); ++stepIndex)
+			{
+				const QuestStepDefinition& step = def->steps[stepIndex];
+				if (step.type == stepType && step.targetId == targetId
+					&& state.stepProgressCounts[stepIndex] < step.requiredCount)
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	bool QuestRuntime::TryConsumeHelpReward(QuestState& state, uint64_t nowMs) const
+	{
+		if (state.status != QuestStatus::Completed)
+		{
+			return false;
+		}
+		// +1 : le jour 0 (1970-01-01) reste distinct de « jamais » (0).
+		const uint64_t today = UtcDayIndex(nowMs) + 1ULL;
+		if (state.lastHelpRewardDay == today)
+		{
+			return false;
+		}
+		state.lastHelpRewardDay = today;
+		++state.helpCount;
+		return true;
+	}
+
 	const QuestDefinition* QuestRuntime::FindQuestDefinition(std::string_view questId) const
 	{
 		for (const QuestDefinition& definition : m_definitions)
@@ -889,8 +1276,9 @@ namespace engine::server
 		bool anyChanged = false;
 		for (QuestState& state : states)
 		{
-			// Seules les quêtes terminées (Completed) sont candidates au reset.
-			if (state.status != QuestStatus::Completed)
+			// Seules les quêtes terminées (Completed) ou échouées (Failed, lot 3) sont
+			// candidates au reset.
+			if (state.status != QuestStatus::Completed && state.status != QuestStatus::Failed)
 			{
 				continue;
 			}
@@ -902,7 +1290,10 @@ namespace engine::server
 				continue;
 			}
 
-			if (!ShouldRepeatReset(def->repeatMode, def->cooldownHours, state.completedAtEpochMs, nowMs))
+			// Borne : la dernière fin de la quête, réussite ou échec.
+			const uint64_t endedAtMs = state.status == QuestStatus::Failed
+				? state.failedAtEpochMs : state.completedAtEpochMs;
+			if (!ShouldRepeatReset(def->repeatMode, def->cooldownHours, endedAtMs, nowMs))
 			{
 				continue;
 			}
@@ -911,6 +1302,7 @@ namespace engine::server
 			// SyncQuestStates suivante repromeut le Locked à Offered (prérequis OK).
 			state.status = QuestStatus::Locked;
 			state.stepProgressCounts.assign(def->steps.size(), 0u);
+			state.acceptedAtEpochMs = 0;
 
 			QuestProgressDelta delta{};
 			delta.questId = state.questId;
@@ -958,7 +1350,8 @@ namespace engine::server
 		// Offered et Locked ne comptent pas : voir une quête proposée ne l'engage pas.
 		return status == QuestStatus::Active
 			|| status == QuestStatus::ReadyToTurnIn
-			|| status == QuestStatus::Completed;
+			|| status == QuestStatus::Completed
+			|| status == QuestStatus::Failed;
 	}
 
 	bool QuestRuntime::IsBlockedByExclusion(const std::vector<QuestState>& states, const QuestDefinition& def) const
@@ -1183,6 +1576,66 @@ namespace engine::server
 					}
 				}
 
+				// Lot 3 — champs propres aux nouveaux objectifs.
+				auto FailStep = [&](const char* why) {
+					LOG_ERROR(Net, "[QuestRuntime] Definition load FAILED: quest '{}'.steps[{}] {}",
+						definition.questId, stepIndex, why);
+					m_definitions.clear();
+					return false;
+				};
+				if (const JsonValue* itemValue = FindObjectMember(stepValue, "item"); itemValue != nullptr)
+				{
+					if (!TryGetUint(*itemValue, step.itemId))
+					{
+						return FailStep("item must be a non-negative integer");
+					}
+				}
+				if (step.type == QuestStepType::Deliver && step.itemId == 0)
+				{
+					return FailStep("deliver needs a positive 'item'");
+				}
+				if (const JsonValue* intervalValue = FindObjectMember(stepValue, "waveIntervalSeconds"); intervalValue != nullptr)
+				{
+					if (!TryGetUint(*intervalValue, step.waveIntervalSeconds) || step.waveIntervalSeconds == 0)
+					{
+						return FailStep("waveIntervalSeconds must be a positive integer");
+					}
+				}
+				if (const JsonValue* wavesValue = FindObjectMember(stepValue, "waves"); wavesValue != nullptr)
+				{
+					if (wavesValue->type != JsonType::Array)
+					{
+						return FailStep("waves must be an array");
+					}
+					for (const JsonValue& waveValue : wavesValue->arrayValue)
+					{
+						QuestDefenseWave wave{};
+						const JsonValue* archetypeValue = waveValue.type == JsonType::Object ? FindObjectMember(waveValue, "archetype") : nullptr;
+						const JsonValue* countValue = waveValue.type == JsonType::Object ? FindObjectMember(waveValue, "count") : nullptr;
+						if (archetypeValue == nullptr || !TryGetUint(*archetypeValue, wave.archetypeId) || wave.archetypeId == 0
+							|| (countValue != nullptr && (!TryGetUint(*countValue, wave.count) || wave.count == 0)))
+						{
+							return FailStep("waves[] needs a positive 'archetype' and, if present, a positive 'count'");
+						}
+						step.waves.push_back(wave);
+					}
+				}
+				if (step.type == QuestStepType::Defend && step.waves.empty())
+				{
+					return FailStep("defend needs at least one wave");
+				}
+				if ((step.type == QuestStepType::Explore || step.type == QuestStepType::Survive
+						|| step.type == QuestStepType::Defend)
+					&& step.targetId.rfind("spot:", 0) != 0)
+				{
+					return FailStep("explore / survive / defend target must be 'spot:<id>'");
+				}
+				// Une défense est un tout : une seule réussite, quel que soit requiredCount.
+				if (step.type == QuestStepType::Defend)
+				{
+					step.requiredCount = 1;
+				}
+
 				definition.steps.push_back(std::move(step));
 			}
 
@@ -1324,6 +1777,68 @@ namespace engine::server
 					return false;
 				}
 				definition.partyShared = partySharedValue->boolValue;
+			}
+
+			// Lot 3 — type, conditions d'accès, délai, échec à la mort. Tout est facultatif :
+			// une définition sans ces clés garde le comportement d'avant.
+			auto FailQuestKey = [&](const char* why) {
+				LOG_ERROR(Net, "[QuestRuntime] Definition load FAILED: quest '{}' {}", definition.questId, why);
+				m_definitions.clear();
+				return false;
+			};
+			if (const JsonValue* kindValue = FindObjectMember(questValue, "kind"); kindValue != nullptr)
+			{
+				if (kindValue->type != JsonType::String || !ParseQuestKind(kindValue->stringValue, definition.kind))
+				{
+					return FailQuestKey("kind must be one of secondary|main|group|faction|dungeon|raid|periodic|event");
+				}
+			}
+			if (const JsonValue* factionsValue = FindObjectMember(questValue, "factions"); factionsValue != nullptr)
+			{
+				if (!TryGetStringArray(*factionsValue, definition.factions))
+				{
+					return FailQuestKey("factions must be an array of non-empty strings");
+				}
+			}
+			if (const JsonValue* classesValue = FindObjectMember(questValue, "classes"); classesValue != nullptr)
+			{
+				if (!TryGetStringArray(*classesValue, definition.classes))
+				{
+					return FailQuestKey("classes must be an array of non-empty strings");
+				}
+			}
+			if (const JsonValue* minLevelValue = FindObjectMember(questValue, "minLevel"); minLevelValue != nullptr)
+			{
+				if (!TryGetUint(*minLevelValue, definition.minLevel))
+				{
+					return FailQuestKey("minLevel must be a non-negative integer");
+				}
+			}
+			if (const JsonValue* maxLevelValue = FindObjectMember(questValue, "maxLevel"); maxLevelValue != nullptr)
+			{
+				if (!TryGetUint(*maxLevelValue, definition.maxLevel))
+				{
+					return FailQuestKey("maxLevel must be a non-negative integer");
+				}
+			}
+			if (definition.maxLevel != 0 && definition.maxLevel < definition.minLevel)
+			{
+				return FailQuestKey("maxLevel must not be below minLevel");
+			}
+			if (const JsonValue* limitValue = FindObjectMember(questValue, "timeLimitSeconds"); limitValue != nullptr)
+			{
+				if (!TryGetUint(*limitValue, definition.timeLimitSeconds))
+				{
+					return FailQuestKey("timeLimitSeconds must be a non-negative integer");
+				}
+			}
+			if (const JsonValue* deathValue = FindObjectMember(questValue, "failOnDeath"); deathValue != nullptr)
+			{
+				if (deathValue->type != JsonType::Bool)
+				{
+					return FailQuestKey("failOnDeath must be a boolean");
+				}
+				definition.failOnDeath = deathValue->boolValue;
 			}
 
 			LOG_INFO(Net, "[QuestRuntime] Loaded quest definition (quest_id={}, prereqs={}, steps={}, reward_items={})",

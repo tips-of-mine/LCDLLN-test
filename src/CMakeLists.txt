@@ -53,6 +53,7 @@ if(WIN32)
     # Butin des gros coffres (08/12/2026) : tirage besoin / envie / passe.
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppLootRolls.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/loot/LootRolls.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppQuestWorld.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppGroups.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppCombat.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppBoats.cpp
@@ -122,6 +123,7 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestRuntime.cpp
     # Moteur de rencontre (07/12/2026) : boss à phases, groupes liés.
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/encounter/EncounterRuntime.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestDefense.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/spawner/SpawnerRuntime.cpp
     # Monde vivant (chantier « Royaumes ») — routines des PNJ d'ambiance (pur).
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/ambient/AmbientRoutine.cpp
@@ -160,6 +162,7 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/world/InstanceDirectory.cpp
     # Boîte à outils (07/12/2026) : objets à deux états (levier, herse, trappe, coffre, zone).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/Mechanisms.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/QuestSpots.cpp
     # v1.0.123 : lave mortelle des Enfers (mort en 3 s).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/LavaHazard.cpp
     # v1.0.148 : dégâts de chute (l'eau amortit) et défis de saut (plongeoir de Magistrya).
@@ -721,6 +724,15 @@ elseif(UNIX)
     ${CMAKE_SOURCE_DIR}/src/shardd/world/tests/MechanismsTests.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/world/Mechanisms.cpp
     ${CMAKE_SOURCE_DIR}/src/shared/world/WorldCells.cpp)
+
+  # Lot 3 (08/12/2026) — points et objets de quête, déroulement d'une défense (modules purs).
+  lcdlln_add_simple_test(quest_spots_tests
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/tests/QuestSpotsTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/QuestSpots.cpp
+    ${CMAKE_SOURCE_DIR}/src/shared/world/WorldCells.cpp)
+  lcdlln_add_simple_test(quest_defense_tests
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestDefenseTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestDefense.cpp)
 
   # Moteur de rencontre (07/12/2026) — boss à phases (renforts, bouclier, incantation
   # interrompue ou aboutie, vagues) et groupes liés.
@@ -1738,6 +1750,7 @@ lcdlln_add_simple_test(party_system_mirror_tests
     # Butin des gros coffres (08/12/2026) : tirage besoin / envie / passe.
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppLootRolls.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/loot/LootRolls.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppQuestWorld.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppGroups.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppCombat.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppBoats.cpp
@@ -1791,6 +1804,7 @@ lcdlln_add_simple_test(party_system_mirror_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/world/InstanceDirectory.cpp
     # Boîte à outils (07/12/2026) : objets à deux états (levier, herse, trappe, coffre, zone).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/Mechanisms.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/QuestSpots.cpp
     # v1.0.123 : lave mortelle des Enfers (mort en 3 s).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/LavaHazard.cpp
     # v1.0.148 : dégâts de chute (l'eau amortit) et défis de saut (plongeoir de Magistrya).
@@ -1836,6 +1850,7 @@ lcdlln_add_simple_test(party_system_mirror_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestRuntime.cpp
     # Moteur de rencontre (07/12/2026) : boss à phases, groupes liés.
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/encounter/EncounterRuntime.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestDefense.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/spawner/SpawnerRuntime.cpp
     # Monde vivant (chantier « Royaumes ») — routines des PNJ d'ambiance (pur).
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/ambient/AmbientRoutine.cpp

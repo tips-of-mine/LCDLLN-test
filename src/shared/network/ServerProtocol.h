@@ -99,7 +99,12 @@ namespace engine::server
 	/// WorldCells.h) circulent dans ZoneChange (arche de la Tour Carrée, départ de la Lune
 	/// Noire) : un client v22 ne connaît pas cette carte et resterait sur le continent.
 	/// Lock-step master + shardd + client.
-	inline constexpr uint16_t kProtocolVersion = 23;
+	/// Lot 3 du 08/12/2026 (moteur de quêtes) — bump 23 → 24 : QuestDelta porte le type de la
+	/// quête et les secondes restantes, QuestGiverList porte la raison d'un refus (quête
+	/// grisée), et le client envoie QuestAbandonRequest (112). Les décodeurs de quête
+	/// contrôlent la taille exacte du message : un client v23 rejetterait tout le journal.
+	/// Lock-step master + shardd + client.
+	inline constexpr uint16_t kProtocolVersion = 24;
 
 	/// Message kinds exchanged by the server skeleton.
 	enum class MessageKind : uint16_t
@@ -396,6 +401,9 @@ namespace engine::server
 		/// demande d'actionner un objet par un TalkRequest « mechanism:<identifiant> ». Ajout
 		/// rétro-additif : un vieux client l'ignore (pas de bump de kProtocolVersion).
 		MechanismState = 111,
+		/// Lot 3 (08/12/2026) — le joueur abandonne une quête en cours (client→serveur). Le
+		/// shard répond par un QuestDelta (quête de nouveau proposée).
+		QuestAbandonRequest = 112,
 		/// Butin des gros coffres (08/12/2026) — shard → client : un objet est proposé au
 		/// tirage (besoin / envie / passe). Le client répond par un TalkRequest
 		/// « lootroll:<tirage>:<choix> ». Ajout rétro-additif (pas de bump de kProtocolVersion).
@@ -935,6 +943,10 @@ namespace engine::server
 		uint32_t rewardGold = 0;
 		std::vector<QuestDeltaStep> steps;
 		std::vector<ItemStack> rewardItems;
+		/// Lot 3 — type de la quête (QuestKind) pour le journal.
+		uint8_t kind = 0;
+		/// Lot 3 — secondes avant l'échec par délai, à la réception ; 0 = sans délai.
+		uint32_t remainingSeconds = 0;
 	};
 
 	/// Une entrée de la liste de quêtes d'un PNJ (offer ou turn-in).
@@ -942,6 +954,9 @@ namespace engine::server
 	{
 		std::string questId;
 		uint8_t role = 0;   ///< 0 = offer (Offered), 1 = turnin (ReadyToTurnIn)
+		/// Lot 3 — QuestEligibility : 0 = la quête peut être acceptée ; sinon la raison du
+		/// refus (faction, classe, niveau). Le client affiche alors la quête grisée.
+		uint8_t eligibility = 0;
 	};
 
 	/// SP1 quêtes — réponse au Talk : quêtes qu'un PNJ propose / que le joueur peut y rendre
@@ -968,6 +983,17 @@ namespace engine::server
 		std::string questId;
 		std::string npcTargetId;
 	};
+
+	/// Lot 3 — le joueur abandonne une quête en cours (client→serveur).
+	struct QuestAbandonRequestMessage
+	{
+		uint32_t clientId = 0;
+		std::string questId;
+	};
+
+	/// Lot 3 — préfixe de la cible d'un TalkRequest qui examine ou actionne un objet de quête
+	/// (world/<monde>/quest_spots.json, nature « object »).
+	inline constexpr std::string_view kQuestObjectTalkPrefix = "object:";
 
 	/// Client chat send request (parsed prefixes applied client-side; server validates + routes).
 	struct ChatSendRequestMessage
@@ -1231,6 +1257,10 @@ namespace engine::server
 	/// SP1 quêtes — encode/decode de l'acceptation d'une quête (client→serveur).
 	std::vector<std::byte> EncodeQuestAcceptRequest(const QuestAcceptRequestMessage& message);
 	bool DecodeQuestAcceptRequest(std::span<const std::byte> packet, QuestAcceptRequestMessage& outMessage);
+
+	/// Lot 3 — encode/decode de l'abandon d'une quête (client→serveur).
+	std::vector<std::byte> EncodeQuestAbandonRequest(const QuestAbandonRequestMessage& message);
+	bool DecodeQuestAbandonRequest(std::span<const std::byte> packet, QuestAbandonRequestMessage& outMessage);
 
 	/// SP1 quêtes — encode/decode du rendu d'une quête (client→serveur).
 	std::vector<std::byte> EncodeQuestTurnInRequest(const QuestTurnInRequestMessage& message);

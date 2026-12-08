@@ -613,6 +613,7 @@ namespace engine::server
 		for (auto it = m_instanceRejoin.begin(); it != m_instanceRejoin.end();)
 			it = it->second.instanceId == instanceId ? m_instanceRejoin.erase(it) : std::next(it);
 		DestroyInstanceEncounters(instanceId); // rencontres et états des mécanismes de l'exemplaire
+		DestroyInstanceQuestDefenses(instanceId); // lot 3 — défenses de quête de l'exemplaire
 	}
 
 	void ServerApp::TickInstances()

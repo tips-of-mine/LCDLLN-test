@@ -1190,6 +1190,10 @@ namespace tools::world_gen
 			w.crystalLayer = true;
 		}
 
+		// --- 12. Champ des épreuves (lot 3 du 08/12/2026) : terrain de quêtes sur la plaine,
+		//     au-delà des tentes. Posé en dernier : il prend le premier secteur resté libre.
+		BuildOracleTrialGround(w, c, aMain);
+
 		// --- Fin : emprise du camp (créatures écartées, carte), départ éventuel au parvis.
 		c.radiusM = kPlainR;
 		L.startSpot = parvis + swDir * 4.0;

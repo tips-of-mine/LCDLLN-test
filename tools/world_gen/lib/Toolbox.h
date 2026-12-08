@@ -207,6 +207,22 @@ namespace tools::world_gen::toolbox
 	/// ou à afficher un message. Aucun interactible. Effet de bord : w.mechanisms.
 	void PlaceTriggerZone(World& w, const MechanismSpec& spec, double radiusM);
 
+	// --- Quêtes (lot 3 du 08/12/2026, docs/world/QUETES.md) ---
+
+	/// Point de quête : disque de \p radiusM mètres visé par les objectifs « explorer »,
+	/// « survivre » et « défendre » sous la cible `spot:<id>`. Rien de visible : marquer le lieu
+	/// par un décor. \param id unique dans la carte. Effet de bord : w.questSpots.
+	void PlaceQuestSpot(World& w, const std::string& id, const std::string& name, Vec2 p, double groundY, double radiusM);
+
+	/// Objet de quête : objet du décor que le joueur examine ou actionne (touche E), visé par les
+	/// objectifs « interagir », « enquêter » et « sauver » sous la cible `object:<id>`. Sans état :
+	/// chaque joueur peut l'utiliser. \param mesh chemin relatif au contenu (vide = aucun mesh :
+	/// l'objet est un décor déjà posé). \param label nom de l'invite. \param message texte affiché
+	/// au joueur quand il l'utilise. \param reachM portée d'interaction (m).
+	/// Effet de bord : w.questSpots, w.interactables.
+	void PlaceQuestObject(World& w, const std::string& id, const std::string& label, const std::string& message,
+		Vec2 p, double groundY, double yawDeg = 0.0, const std::string& mesh = "", double reachM = 2.5);
+
 	// ---------------------------------------------------------------------------------
 	// 2. Outils composés
 	// ---------------------------------------------------------------------------------

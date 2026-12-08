@@ -30,7 +30,9 @@ namespace engine::server
 			default: return QuestStatus::Locked;
 			}
 		}
-		if (persistedValue >= 0 && persistedValue <= 4)
+		// Lot 3 (format 3) : 5 = Failed. Un format antérieur n'écrit jamais 5.
+		const int64_t maxStatus = formatVersion >= 3u ? 5 : 4;
+		if (persistedValue >= 0 && persistedValue <= maxStatus)
 			return static_cast<QuestStatus>(static_cast<uint8_t>(persistedValue));
 		return QuestStatus::Locked;
 	}
@@ -81,13 +83,26 @@ namespace engine::server
 		// SP1 — format_version=1 : quests.*.status écrit l'enum QuestStatus direct (0..4).
 		// EXT-2 — format_version=2 : ajoute quests.<i>.completed_at (ms UTC de la dernière
 		// complétion) ; bump additif, les saves v1 (sans la clé) chargent completed_at=0.
-		output << "quests.format_version=2\n";
+		// Lot 3 — format_version=3 : statut 5 (échouée) et historique de participation
+		// (accepted_at, failed_at, completions, fails, abandons, helps, help_day) ; bump
+		// additif, les sauvegardes v1/v2 (sans ces clés) chargent des zéros.
+		output << "quests.format_version=3\n";
 		output << "quests.count=" << state.questStates.size() << "\n";
 		for (size_t questIndex = 0; questIndex < state.questStates.size(); ++questIndex)
 		{
 			output << "quests." << questIndex << ".id=" << state.questStates[questIndex].questId << "\n";
 			output << "quests." << questIndex << ".status=" << static_cast<uint32_t>(state.questStates[questIndex].status) << "\n";
 			output << "quests." << questIndex << ".completed_at=" << state.questStates[questIndex].completedAtEpochMs << "\n";
+			{
+				const QuestState& q = state.questStates[questIndex];
+				output << "quests." << questIndex << ".accepted_at=" << q.acceptedAtEpochMs << "\n";
+				output << "quests." << questIndex << ".failed_at=" << q.failedAtEpochMs << "\n";
+				output << "quests." << questIndex << ".completions=" << q.completionCount << "\n";
+				output << "quests." << questIndex << ".fails=" << q.failCount << "\n";
+				output << "quests." << questIndex << ".abandons=" << q.abandonCount << "\n";
+				output << "quests." << questIndex << ".helps=" << q.helpCount << "\n";
+				output << "quests." << questIndex << ".help_day=" << q.lastHelpRewardDay << "\n";
+			}
 			output << "quests." << questIndex << ".step_count=" << state.questStates[questIndex].stepProgressCounts.size() << "\n";
 			for (size_t stepIndex = 0; stepIndex < state.questStates[questIndex].stepProgressCounts.size(); ++stepIndex)
 			{
@@ -240,6 +255,24 @@ namespace engine::server
 			// post-migration (comportement voulu, inoffensif).
 			questState.completedAtEpochMs = static_cast<uint64_t>(
 				persisted.GetInt("quests." + std::to_string(questIndex) + ".completed_at", 0));
+
+			// Lot 3 — historique de participation (absent avant le format 3 : zéros). Une quête
+			// terminée avant le lot 3 a au moins une réussite : son compteur est rétabli à 1
+			// pour qu'elle ne redonne pas une « première récompense ».
+			{
+				const std::string q = "quests." + std::to_string(questIndex) + ".";
+				auto U64 = [&](const char* key) { return static_cast<uint64_t>(std::max<int64_t>(persisted.GetInt(q + key, 0), 0)); };
+				auto U32 = [&](const char* key) { return static_cast<uint32_t>(std::clamp<int64_t>(persisted.GetInt(q + key, 0), 0, 0x7FFFFFFF)); };
+				questState.acceptedAtEpochMs = U64("accepted_at");
+				questState.failedAtEpochMs = U64("failed_at");
+				questState.completionCount = U32("completions");
+				questState.failCount = U32("fails");
+				questState.abandonCount = U32("abandons");
+				questState.helpCount = U32("helps");
+				questState.lastHelpRewardDay = U64("help_day");
+				if (questState.status == QuestStatus::Completed && questState.completionCount == 0)
+					questState.completionCount = 1;
+			}
 
 			const uint32_t stepCount = static_cast<uint32_t>(persisted.GetInt("quests." + std::to_string(questIndex) + ".step_count", 0));
 			questState.stepProgressCounts.reserve(stepCount);

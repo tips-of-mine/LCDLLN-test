@@ -182,6 +182,8 @@ namespace engine::server
 			break;
 		case MechanismUseOutcome::Opened:
 			LOG_INFO(Net, "[ServerApp] Mecanisme '{}' actionne (client_id={}, exemplaire={})", def.id, client.clientId, client.instanceId);
+			// Lot 3 (08/12/2026) — objectif de quête « interagir » : `mechanism:<id>`.
+			ApplyQuestEvent(client, QuestStepType::Interact, std::string(kMechanismTalkPrefix) + def.id, 1, "mechanism");
 			break;
 		default:
 			return; // déjà ouvert, indice invalide

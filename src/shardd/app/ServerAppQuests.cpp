@@ -147,9 +147,12 @@ namespace engine::server
 			const size_t stateIdx = FindClientQuestStateIndex(client, delta.questId);
 			if (stateIdx != kInvalidQuestIndex)
 			{
-				client.questStates[stateIdx].completedAtEpochMs = NowUnixEpochMsUtc();
+				// Lot 3 : réussite horodatée et comptée à l'historique.
+				(void)m_questRuntime.MarkCompleted(client.questStates[stateIdx], NowUnixEpochMsUtc());
 			}
 			GrantQuestReward(client, *def);
+			// Lot 3 : ceux du groupe qui avaient déjà terminé cette quête ont aidé.
+			GrantQuestHelpRewards(client, *def);
 		}
 
 		// SP1 quêtes — les récompenses de turn-in explicite sont versées dans
@@ -201,11 +204,14 @@ namespace engine::server
 			}
 			if (state.status == QuestStatus::Offered && def->giverId == npcTargetId)
 			{
-				msg.entries.push_back(QuestGiverEntry{ state.questId, 0u });
+				// Lot 3 (décision du 08/12/2026) : une quête dont le personnage ne remplit pas
+				// les conditions est montrée grisée, avec la raison.
+				const uint8_t eligibility = static_cast<uint8_t>(CheckQuestEligibility(*def, QuestProfileOf(receiver)));
+				msg.entries.push_back(QuestGiverEntry{ state.questId, 0u, eligibility });
 			}
 			else if (state.status == QuestStatus::ReadyToTurnIn && def->turnInId == npcTargetId)
 			{
-				msg.entries.push_back(QuestGiverEntry{ state.questId, 1u });
+				msg.entries.push_back(QuestGiverEntry{ state.questId, 1u, 0u });
 			}
 		}
 
@@ -286,8 +292,27 @@ namespace engine::server
 			return;
 		}
 
-		state.status = QuestStatus::Active;
-		state.stepProgressCounts.assign(def->steps.size(), 0u);
+		// Lot 3 — conditions d'accès (faction, classe, niveau). Le client grise déjà la quête ;
+		// ce contrôle est l'autorité.
+		if (const QuestEligibility eligibility = CheckQuestEligibility(*def, QuestProfileOf(*client));
+			eligibility != QuestEligibility::Ok)
+		{
+			const char* why = "Vous ne remplissez pas les conditions de cette quête.";
+			switch (eligibility)
+			{
+			case QuestEligibility::WrongFaction: why = "Cette quête n'est pas proposée à votre faction."; break;
+			case QuestEligibility::WrongClass:   why = "Cette quête n'est pas proposée à votre classe."; break;
+			case QuestEligibility::LevelTooLow:  why = "Votre niveau est trop bas pour cette quête."; break;
+			case QuestEligibility::LevelTooHigh: why = "Votre niveau est trop élevé pour cette quête."; break;
+			default: break;
+			}
+			SendChatSystemNotice(*client, why);
+			LOG_INFO(Net, "[ServerApp] AcceptQuest refusé (conditions={}) (client_id={}, quest_id={})",
+				static_cast<uint32_t>(eligibility), client->clientId, msg.questId);
+			return;
+		}
+
+		m_questRuntime.MarkAccepted(state, *def, NowUnixEpochMsUtc());
 
 		QuestProgressDelta delta{};
 		delta.questId = state.questId;
@@ -351,9 +376,9 @@ namespace engine::server
 		const QuestReward* reward = m_questRuntime.TakeRewardOnTurnIn(*def);
 		GrantQuestReward(*client, *def);
 
-		state.status = QuestStatus::Completed;
-		// EXT-2 — horodate la complétion (borne du reset répétable/quotidien/cooldown).
-		state.completedAtEpochMs = NowUnixEpochMsUtc();
+		// EXT-2 puis lot 3 — réussite horodatée (borne du reset répétable/quotidien/cooldown)
+		// et comptée à l'historique de participation.
+		(void)m_questRuntime.MarkCompleted(state, NowUnixEpochMsUtc());
 
 		QuestProgressDelta delta{};
 		delta.questId = state.questId;
@@ -366,6 +391,8 @@ namespace engine::server
 			delta.rewardItems = reward->items;
 		}
 		(void)SendQuestDelta(*client, delta);
+		// Lot 3 : ceux du groupe qui avaient déjà terminé cette quête ont aidé.
+		GrantQuestHelpRewards(*client, *def);
 		SaveConnectedClient(*client, "quest_turnin");
 		LOG_INFO(Net, "[ServerApp] Quest turned in (client_id={}, quest_id={}, xp={}, gold={})",
 			client->clientId, msg.questId, reward ? reward->experience : 0u, reward ? reward->gold : 0u);
@@ -661,6 +688,17 @@ namespace engine::server
 		message.rewardExperience = delta.rewardExperience;
 		message.rewardGold = delta.rewardGold;
 		message.rewardItems = delta.rewardItems;
+		// Lot 3 — type de la quête et secondes avant l'échec par délai (0 = sans délai).
+		message.kind = static_cast<uint8_t>(definition->kind);
+		if (delta.status == QuestStatus::Active && definition->timeLimitSeconds != 0u)
+		{
+			const size_t stateIndex = FindClientQuestStateIndex(receiver, delta.questId);
+			if (stateIndex != kInvalidQuestIndex)
+			{
+				message.remainingSeconds = m_questRuntime.RemainingSeconds(*definition,
+					receiver.questStates[stateIndex], NowUnixEpochMsUtc());
+			}
+		}
 		message.steps.reserve(definition->steps.size());
 		for (size_t stepIndex = 0; stepIndex < definition->steps.size(); ++stepIndex)
 		{

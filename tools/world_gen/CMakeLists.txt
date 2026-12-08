@@ -17,6 +17,7 @@ add_library(world_gen_lib STATIC
   lib/Landmarks.cpp
   lib/Oracle.cpp
   lib/OracleEchoHall.cpp # salle des Échos : donjon instancié de l'Oracle (six sections)
+  lib/OracleTrials.cpp   # champ des épreuves du camp de l'Oracle (quêtes du lot 3)
   lib/Lune.cpp       # v1.0.149 : carte de la Lune (arche, palais, lieux lunaires)
   lib/Roads.cpp
   lib/Settlements.cpp

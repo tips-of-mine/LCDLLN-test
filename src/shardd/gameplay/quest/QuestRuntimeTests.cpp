@@ -646,6 +646,255 @@ int main()
 		}
 	}
 
+	// =====================================================================
+	// Lot 3 (08/12/2026) — types, conditions, échec, abandon, historique,
+	// nouveaux objectifs, délai, aide après réussite.
+	// =====================================================================
+	{
+		using engine::server::CheckQuestEligibility;
+		using engine::server::QuestEligibility;
+		using engine::server::QuestKind;
+		using engine::server::QuestPlayerProfile;
+		const uint64_t kDayMs = 86400000ULL;
+		const uint64_t t0 = 20000ULL * kDayMs + 3600000ULL; // un jour quelconque, 01:00 UTC
+
+		const std::string json = R"JSON({
+      "quests": [
+        { "id": "cond", "giver": "npc:a", "turnIn": "npc:a", "kind": "faction",
+          "factions": ["lune_noire", "justice"], "classes": ["mage"], "minLevel": 5, "maxLevel": 20,
+          "steps": [ { "type": "talk", "target": "npc:a" } ], "rewards": { "xp": 100 } },
+        { "id": "objets", "giver": "npc:a", "turnIn": "npc:a", "kind": "main",
+          "steps": [
+            { "type": "interact", "target": "mechanism:levier" },
+            { "type": "investigate", "target": "object:indice", "requiredCount": 3 },
+            { "type": "rescue", "target": "object:cage" },
+            { "type": "explore", "target": "spot:belvedere" },
+            { "type": "craft", "target": "item:7001", "requiredCount": 2 },
+            { "type": "deliver", "target": "npc:b", "item": 2003, "requiredCount": 4 } ],
+          "rewards": { "xp": 100 } },
+        { "id": "course", "giver": "npc:a", "turnIn": "npc:a", "timeLimitSeconds": 90, "autoComplete": true,
+          "steps": [ { "type": "explore", "target": "spot:arrivee" } ], "rewards": { "xp": 50 } },
+        { "id": "survie", "giver": "npc:a", "turnIn": "npc:a", "failOnDeath": true,
+          "steps": [ { "type": "survive", "target": "spot:fosse", "requiredCount": 30 } ], "rewards": { "xp": 50 } },
+        { "id": "defense", "giver": "npc:a", "turnIn": "npc:a", "partyShared": true,
+          "steps": [ { "type": "defend", "target": "spot:autel", "requiredCount": 9, "waveIntervalSeconds": 15,
+                       "waves": [ { "archetype": 172, "count": 3 }, { "archetype": 177 } ] } ],
+          "rewards": { "xp": 50 } },
+        { "id": "jour", "giver": "npc:a", "turnIn": "npc:a", "repeat": "daily", "timeLimitSeconds": 60,
+          "steps": [ { "type": "kill", "target": "mob:1" } ], "rewards": { "xp": 10 } },
+        { "id": "suite", "giver": "npc:a", "turnIn": "npc:a", "prereqs": ["course"],
+          "steps": [ { "type": "kill", "target": "mob:1" } ], "rewards": { "xp": 10 } }
+      ]
+    })JSON";
+		QuestRuntime runtime = MakeRuntimeWithFixture(json);
+		Check(runtime.Init(), "lot 3 : définitions avec les nouvelles clés chargées");
+
+		// --- Lecture des clés
+		const auto* cond = runtime.FindQuestDefinition("cond");
+		const auto* objets = runtime.FindQuestDefinition("objets");
+		const auto* defense = runtime.FindQuestDefinition("defense");
+		const auto* course = runtime.FindQuestDefinition("course");
+		const auto* survie = runtime.FindQuestDefinition("survie");
+		Check(cond && objets && defense && course && survie, "lot 3 : définitions trouvées");
+		if (!(cond && objets && defense && course && survie))
+		{
+			return 1;
+		}
+		Check(cond->kind == QuestKind::Faction && objets->kind == QuestKind::Main && course->kind == QuestKind::Secondary,
+			"lot 3 : type lu, « secondary » par défaut");
+		Check(cond->factions.size() == 2 && cond->classes.size() == 1 && cond->minLevel == 5 && cond->maxLevel == 20,
+			"lot 3 : conditions d'accès lues");
+		Check(course->timeLimitSeconds == 90 && survie->failOnDeath && !course->failOnDeath, "lot 3 : délai et échec à la mort lus");
+		Check(objets->steps.size() == 6 && objets->steps[5].type == QuestStepType::Deliver && objets->steps[5].itemId == 2003
+			&& objets->steps[5].requiredCount == 4, "lot 3 : étape de remise (objet, nombre)");
+		Check(defense->steps[0].waves.size() == 2 && defense->steps[0].waves[0].count == 3 && defense->steps[0].waves[1].count == 1
+			&& defense->steps[0].waveIntervalSeconds == 15 && defense->steps[0].requiredCount == 1,
+			"lot 3 : vagues d'une défense, une seule réussite demandée");
+
+		// --- Conditions d'accès
+		Check(CheckQuestEligibility(*cond, QuestPlayerProfile{ "lune_noire", "mage", 10 }) == QuestEligibility::Ok, "lot 3 : conditions remplies");
+		Check(CheckQuestEligibility(*cond, QuestPlayerProfile{ "empire", "mage", 10 }) == QuestEligibility::WrongFaction, "lot 3 : mauvaise faction");
+		Check(CheckQuestEligibility(*cond, QuestPlayerProfile{ "", "mage", 10 }) == QuestEligibility::WrongFaction, "lot 3 : faction inconnue refusée");
+		Check(CheckQuestEligibility(*cond, QuestPlayerProfile{ "justice", "guerrier", 10 }) == QuestEligibility::WrongClass, "lot 3 : mauvaise classe");
+		Check(CheckQuestEligibility(*cond, QuestPlayerProfile{ "justice", "mage", 4 }) == QuestEligibility::LevelTooLow, "lot 3 : niveau trop bas");
+		Check(CheckQuestEligibility(*cond, QuestPlayerProfile{ "justice", "mage", 21 }) == QuestEligibility::LevelTooHigh, "lot 3 : niveau trop haut");
+		Check(CheckQuestEligibility(*cond, QuestPlayerProfile{ "justice", "mage", 5 }) == QuestEligibility::Ok
+			&& CheckQuestEligibility(*cond, QuestPlayerProfile{ "justice", "mage", 20 }) == QuestEligibility::Ok, "lot 3 : bornes de niveau incluses");
+		Check(CheckQuestEligibility(*objets, QuestPlayerProfile{ "", "", 1 }) == QuestEligibility::Ok, "lot 3 : quête sans condition ouverte à tous");
+
+		auto Find = [](std::vector<QuestState>& states, const char* id) -> QuestState* {
+			for (QuestState& st : states) if (st.questId == id) return &st;
+			return nullptr;
+		};
+		std::vector<QuestState> states;
+		std::vector<QuestProgressDelta> deltas;
+		Check(runtime.SyncQuestStates(states, deltas) && states.size() == 7, "lot 3 : états créés");
+		QuestState* qObjets = Find(states, "objets");
+		QuestState* qCourse = Find(states, "course");
+		QuestState* qSurvie = Find(states, "survie");
+		QuestState* qDefense = Find(states, "defense");
+		QuestState* qJour = Find(states, "jour");
+		QuestState* qSuite = Find(states, "suite");
+		Check(qObjets && qCourse && qSurvie && qDefense && qJour && qSuite, "lot 3 : états trouvés");
+		if (!(qObjets && qCourse && qSurvie && qDefense && qJour && qSuite))
+		{
+			return 1;
+		}
+		Check(qSuite->status == QuestStatus::Locked, "lot 3 : suite verrouillée tant que la course n'est pas réussie");
+
+		// --- Nouveaux objectifs
+		runtime.MarkAccepted(*qObjets, *objets, t0);
+		Check(qObjets->status == QuestStatus::Active && qObjets->acceptedAtEpochMs == t0, "lot 3 : acceptation horodatée");
+		Check(runtime.ApplyEvent(states, QuestStepType::Interact, "mechanism:levier", 1, deltas)
+			&& qObjets->stepProgressCounts[0] == 1, "lot 3 : interaction avec un mécanisme");
+		Check(runtime.ApplyEvent(states, QuestStepType::Interact, "object:indice", 2, deltas)
+			&& qObjets->stepProgressCounts[1] == 2, "lot 3 : enquête créditée par une interaction");
+		Check(!runtime.ApplyEvent(states, QuestStepType::Investigate, "object:cage", 1, deltas)
+			&& qObjets->stepProgressCounts[2] == 0, "lot 3 : un événement d'enquête ne crédite pas un sauvetage");
+		Check(runtime.ApplyEvent(states, QuestStepType::Interact, "object:cage", 1, deltas)
+			&& qObjets->stepProgressCounts[2] == 1, "lot 3 : sauvetage crédité par une interaction");
+		Check(!runtime.ApplyEvent(states, QuestStepType::Enter, "spot:belvedere", 1, deltas), "lot 3 : entrer n'est pas explorer");
+		Check(runtime.ApplyEvent(states, QuestStepType::Explore, "spot:belvedere", 1, deltas)
+			&& qObjets->stepProgressCounts[3] == 1, "lot 3 : exploration d'un point");
+		Check(runtime.ApplyEvent(states, QuestStepType::Craft, "item:7001", 5, deltas)
+			&& qObjets->stepProgressCounts[4] == 2, "lot 3 : artisanat, plafonné au nombre demandé");
+		Check(runtime.ApplyEvent(states, QuestStepType::Interact, "object:indice", 1, deltas)
+			&& qObjets->stepProgressCounts[1] == 3, "lot 3 : dernier indice");
+		// Remise : jamais par événement, seulement par ApplyStepCredit.
+		Check(!runtime.ApplyEvent(states, QuestStepType::Deliver, "npc:b", 4, deltas) && qObjets->stepProgressCounts[5] == 0,
+			"lot 3 : une remise ne se crédite pas par événement");
+		Check(runtime.HasOpenStep(states, QuestStepType::Deliver, "npc:b") && !runtime.HasOpenStep(states, QuestStepType::Craft, "item:7001"),
+			"lot 3 : étape encore ouverte / étape remplie");
+		auto needs = runtime.CollectDeliveries(states, "npc:b");
+		Check(needs.size() == 1 && needs[0].questId == "objets" && needs[0].stepIndex == 5 && needs[0].itemId == 2003
+			&& needs[0].missingCount == 4, "lot 3 : remise attendue par le PNJ");
+		Check(runtime.CollectDeliveries(states, "npc:a").empty(), "lot 3 : aucune remise pour un autre PNJ");
+		Check(runtime.ApplyStepCredit(states, "objets", 5, 3, deltas) && qObjets->stepProgressCounts[5] == 3
+			&& qObjets->status == QuestStatus::Active, "lot 3 : remise partielle");
+		needs = runtime.CollectDeliveries(states, "npc:b");
+		Check(needs.size() == 1 && needs[0].missingCount == 1, "lot 3 : reste à remettre");
+		deltas.clear();
+		Check(runtime.ApplyStepCredit(states, "objets", 5, 1, deltas) && qObjets->status == QuestStatus::ReadyToTurnIn,
+			"lot 3 : dernière remise, quête prête à rendre");
+		Check(!runtime.ApplyStepCredit(states, "objets", 5, 1, deltas) && !runtime.ApplyStepCredit(states, "objets", 99, 1, deltas)
+			&& !runtime.ApplyStepCredit(states, "absente", 0, 1, deltas), "lot 3 : crédit refusé (quête non active, étape ou quête inconnue)");
+		Check(runtime.MarkCompleted(*qObjets, t0 + 1000) && qObjets->completionCount == 1 && qObjets->completedAtEpochMs == t0 + 1000,
+			"lot 3 : première réussite comptée");
+
+		// --- Aide après réussite : une fois par jour UTC.
+		Check(runtime.TryConsumeHelpReward(*qObjets, t0 + 2000) && qObjets->helpCount == 1, "lot 3 : première aide du jour récompensée");
+		Check(!runtime.TryConsumeHelpReward(*qObjets, t0 + 3600000) && qObjets->helpCount == 1, "lot 3 : pas deux fois le même jour");
+		Check(runtime.TryConsumeHelpReward(*qObjets, t0 + kDayMs) && qObjets->helpCount == 2, "lot 3 : de nouveau le lendemain");
+		Check(!runtime.TryConsumeHelpReward(*qSurvie, t0), "lot 3 : pas d'aide sur une quête non terminée");
+
+		// --- Délai (course) : échec définitif d'une quête unique, suite bloquée.
+		runtime.MarkAccepted(*qCourse, *course, t0);
+		Check(runtime.RemainingSeconds(*course, *qCourse, t0) == 90 && runtime.RemainingSeconds(*course, *qCourse, t0 + 89001) == 1
+			&& runtime.RemainingSeconds(*course, *qCourse, t0 + 90000) == 0, "lot 3 : secondes restantes");
+		deltas.clear();
+		Check(!runtime.ApplyTimeouts(states, t0 + 89999, deltas) && qCourse->status == QuestStatus::Active, "lot 3 : délai non écoulé");
+		Check(runtime.ApplyTimeouts(states, t0 + 90000, deltas) && qCourse->status == QuestStatus::Failed && qCourse->failCount == 1
+			&& qCourse->failedAtEpochMs == t0 + 90000 && deltas.size() == 1 && deltas[0].status == QuestStatus::Failed,
+			"lot 3 : délai écoulé, quête échouée");
+		Check(!runtime.ApplyEvent(states, QuestStepType::Explore, "spot:arrivee", 1, deltas) && qCourse->status == QuestStatus::Failed,
+			"lot 3 : une quête échouée ne progresse plus");
+		deltas.clear();
+		Check(!runtime.ApplyRepeatResets(states, t0 + 400 * kDayMs, deltas) && qCourse->status == QuestStatus::Failed,
+			"lot 3 : échec définitif d'une quête unique");
+		(void)runtime.SyncQuestStates(states, deltas);
+		Check(qCourse->status == QuestStatus::Failed && qSuite->status == QuestStatus::Locked,
+			"lot 3 : la synchronisation ne repropose pas une quête échouée, ni sa suite");
+		Check(!runtime.FailQuest(states, "course", t0, deltas) && qCourse->failCount == 1, "lot 3 : pas d'échec deux fois");
+
+		// --- Quête journalière échouée : de retour le lendemain.
+		runtime.MarkAccepted(*qJour, *runtime.FindQuestDefinition("jour"), t0);
+		deltas.clear();
+		Check(runtime.ApplyTimeouts(states, t0 + 61000, deltas) && qJour->status == QuestStatus::Failed, "lot 3 : journalière échouée");
+		deltas.clear();
+		Check(!runtime.ApplyRepeatResets(states, t0 + 62000, deltas) && qJour->status == QuestStatus::Failed, "lot 3 : pas de retour le même jour");
+		Check(runtime.ApplyRepeatResets(states, t0 + kDayMs, deltas) && qJour->status == QuestStatus::Locked && qJour->failCount == 1,
+			"lot 3 : journalière échouée remise à zéro le lendemain, échec gardé à l'historique");
+		(void)runtime.SyncQuestStates(states, deltas);
+		Check(qJour->status == QuestStatus::Offered, "lot 3 : journalière de nouveau proposée");
+
+		// --- Survie : secondes comptées, mort = échec.
+		runtime.MarkAccepted(*qSurvie, *survie, t0);
+		for (int second = 0; second < 29; ++second)
+		{
+			(void)runtime.ApplyEvent(states, QuestStepType::Survive, "spot:fosse", 1, deltas);
+		}
+		Check(qSurvie->stepProgressCounts[0] == 29 && qSurvie->status == QuestStatus::Active, "lot 3 : survie, 29 secondes comptées");
+		deltas.clear();
+		Check(runtime.ApplyDeath(states, t0 + 5000, deltas) && qSurvie->status == QuestStatus::Failed && deltas.size() == 1,
+			"lot 3 : la mort fait échouer une quête « failOnDeath »");
+		Check(qDefense->status == QuestStatus::Offered, "lot 3 : la mort ne touche pas une quête non acceptée");
+
+		// --- Défense : un événement = la défense tenue ; abandon et reprise.
+		runtime.MarkAccepted(*qDefense, *defense, t0);
+		deltas.clear();
+		Check(runtime.AbandonQuest(states, "defense", deltas) && qDefense->status == QuestStatus::Offered && qDefense->abandonCount == 1
+			&& qDefense->acceptedAtEpochMs == 0 && deltas.size() == 1 && deltas[0].status == QuestStatus::Offered,
+			"lot 3 : abandon, quête de nouveau proposée");
+		Check(!runtime.AbandonQuest(states, "defense", deltas) && !runtime.AbandonQuest(states, "course", deltas)
+			&& !runtime.AbandonQuest(states, "objets", deltas) && qDefense->abandonCount == 1,
+			"lot 3 : on n'abandonne ni une quête proposée, ni échouée, ni terminée");
+		runtime.MarkAccepted(*qDefense, *defense, t0);
+		deltas.clear();
+		Check(runtime.ApplyEvent(states, QuestStepType::Defend, "spot:autel", 1, deltas, /*onlyPartyShared=*/true)
+			&& qDefense->status == QuestStatus::ReadyToTurnIn, "lot 3 : défense tenue, créditée aussi par le partage de groupe");
+		deltas.clear();
+		Check(runtime.FailQuest(states, "defense", t0, deltas) && qDefense->status == QuestStatus::Failed,
+			"lot 3 : une quête prête à rendre peut encore échouer");
+
+		// --- Exclusion : une quête échouée reste un choix fait.
+		Check(std::string(engine::server::GetQuestStatusName(QuestStatus::Failed)) == "failed"
+			&& std::string(engine::server::GetQuestStepTypeName(QuestStepType::Defend)) == "defend"
+			&& std::string(engine::server::GetQuestKindName(QuestKind::Raid)) == "raid", "lot 3 : noms lisibles");
+	}
+
+	// Lot 3 — définitions refusées.
+	{
+		auto Rejects = [](const char* label, const std::string& quest) {
+			QuestRuntime bad = MakeRuntimeWithFixture("{ \"quests\": [ " + quest + " ] }");
+			Check(!bad.Init(), label);
+		};
+		const std::string head = R"JSON({ "id": "x", "giver": "npc:a", "turnIn": "npc:a", )JSON";
+		Rejects("lot 3 : type de quête inconnu refusé", head + R"JSON("kind": "epique", "steps": [ { "type": "kill", "target": "mob:1" } ] })JSON");
+		Rejects("lot 3 : remise sans objet refusée", head + R"JSON("steps": [ { "type": "deliver", "target": "npc:b" } ] })JSON");
+		Rejects("lot 3 : défense sans vague refusée", head + R"JSON("steps": [ { "type": "defend", "target": "spot:a" } ] })JSON");
+		Rejects("lot 3 : exploration hors d'un point refusée", head + R"JSON("steps": [ { "type": "explore", "target": "zone:3" } ] })JSON");
+		Rejects("lot 3 : niveau maximal sous le minimal refusé", head + R"JSON("minLevel": 10, "maxLevel": 5, "steps": [ { "type": "kill", "target": "mob:1" } ] })JSON");
+		Rejects("lot 3 : factions mal formées refusées", head + R"JSON("factions": "lune_noire", "steps": [ { "type": "kill", "target": "mob:1" } ] })JSON");
+	}
+
+	// Lot 3 — exclusion mutuelle : échouer une quête ne libère pas sa rivale.
+	{
+		const std::string json = R"JSON({ "quests": [
+          { "id": "pour", "giver": "npc:a", "turnIn": "npc:a", "excludes": ["contre"], "timeLimitSeconds": 10,
+            "steps": [ { "type": "kill", "target": "mob:1" } ] },
+          { "id": "contre", "giver": "npc:a", "turnIn": "npc:a",
+            "steps": [ { "type": "kill", "target": "mob:2" } ] } ] })JSON";
+		QuestRuntime runtime = MakeRuntimeWithFixture(json);
+		Check(runtime.Init(), "lot 3 : définitions exclusives chargées");
+		std::vector<QuestState> states;
+		std::vector<QuestProgressDelta> deltas;
+		(void)runtime.SyncQuestStates(states, deltas);
+		if (states.size() == 2 && runtime.FindQuestDefinition("pour")->excludedQuestIds.size() == 1)
+		{
+			runtime.MarkAccepted(states[0], *runtime.FindQuestDefinition("pour"), 1000);
+			(void)runtime.SyncQuestStates(states, deltas);
+			Check(states[1].status == QuestStatus::Locked, "lot 3 : la rivale est verrouillée pendant la quête");
+			(void)runtime.ApplyTimeouts(states, 20000, deltas);
+			(void)runtime.SyncQuestStates(states, deltas);
+			Check(states[0].status == QuestStatus::Failed && states[1].status == QuestStatus::Locked,
+				"lot 3 : la rivale reste verrouillée après l'échec");
+		}
+		else
+		{
+			Check(false, "lot 3 : fixture d'exclusion (clé « excludes ») invalide");
+		}
+	}
+
 	if (g_failures != 0)
 	{
 		std::cerr << g_failures << " assertion(s) échouée(s)\n";

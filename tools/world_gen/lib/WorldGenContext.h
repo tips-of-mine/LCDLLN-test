@@ -231,6 +231,20 @@ namespace tools::world_gen
 		std::string notice;                ///< message aux joueurs présents à l'ouverture
 	};
 
+	/// Lot 3 (08/12/2026) — POINT ou OBJET DE QUÊTE, écrit dans world/<w>/quest_spots.json et lu
+	/// par le shard seul (src/shardd/world/QuestSpots.h). Un point (`spot`) est un disque visé par
+	/// les objectifs explorer / survivre / défendre (`spot:<id>`) ; un objet (`object`) est
+	/// examiné ou actionné par le joueur (`object:<id>`, objectifs interagir / enquêter / sauver).
+	struct QuestSpotGenDef
+	{
+		std::string id;       ///< identifiant stable, unique dans la carte pour sa nature
+		std::string name;     ///< nom lisible (journaux du shard)
+		bool   object = false; ///< faux : point ; vrai : objet
+		Vec2   position;      ///< position (GLOBAL, m)
+		double y = 0.0;       ///< altitude (m)
+		double radiusM = 3.0; ///< rayon du disque, ou portée d'interaction (m)
+	};
+
 	/// 06/12/2026 — vortex de portail (repère visuel d'une entrée de quête ou de raid, et de
 	/// la sortie d'une quête non terminée) : écrit dans le zone.json de la cellule
 	/// (world.vortices), lu par le client seul (src/client/render/VortexPass.h). Le vortex
@@ -761,6 +775,7 @@ namespace tools::world_gen
 		std::vector<BlockerDef> blockers;           ///< bloqueurs invisibles (boîte à outils, client)
 		std::vector<InstanceEntryDef> instanceEntries; ///< arrivées des cartes instanciées (v1.0.146, shard)
 		std::vector<MechanismGenDef> mechanisms;    ///< objets à deux états (07/12/2026, shard)
+		std::vector<QuestSpotGenDef> questSpots;    ///< points et objets de quête (lot 3, shard)
 		/// v1.0.141 — le canal A (neige) du splat de la cellule est rendu en cristal bleu
 		/// là où la roche domine aussi (rocher de l'Oracle) : zone.json
 		/// `render.terrain.crystal_layer` (terrain.frag, client).
@@ -960,6 +975,13 @@ namespace tools::world_gen
 	/// rocher, coque de cristal, grandes portes, passages conditionnels (w.passages), PNJ de
 	/// quête (w.interactables), raid (w.spawners), zones d'ambiance, couche de cristal.
 	void BuildOracleCamp(World& w, CityDef& c, SettlementLayout& L);
+	/// Lot 3 (08/12/2026) — champ des épreuves du camp de l'Oracle (OracleTrials.cpp) : terrain
+	/// de quêtes posé sur la plaine au-delà des tentes, dans le premier secteur libre en tournant
+	/// à partir du chemin du sud-ouest (\p mainAngleRad, radians). Pose le Maître des épreuves,
+	/// les points et objets de quête, un levier et son coffre, une fosse et un autel. Avertit
+	/// (w.Warn) si aucun secteur n'est libre. Effets de bord : w.interactables, w.scatter,
+	/// w.questSpots, w.mechanisms, w.spawners, w.pointLights, occupation.
+	void BuildOracleTrialGround(World& w, const CityDef& c, double mainAngleRad);
 	/// v1.0.146 — salle des Échos (raid de l'Oracle), cellule de la carte instanciée
 	/// « interieurs » (mise en page « salle_echos »). 07/12/2026 : donjon de six sections et
 	/// d'une arène creusés dans une masse de roche (OracleEchoHall.cpp, docs/world/SALLE_DES_ECHOS.md) :

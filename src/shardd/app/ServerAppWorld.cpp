@@ -591,6 +591,9 @@ namespace engine::server
 		// Boîte à outils (07/12/2026) — objets à deux états et rencontres, après les passages.
 		if (!InitMechanisms())
 			return false;
+		// Lot 3 (08/12/2026) — points et objets de quête.
+		if (!InitQuestSpots())
+			return false;
 		// v1.0.146 — cartes instanciées (modèles + arrivées générées), avant les spawners.
 		return InitInstances();
 	}

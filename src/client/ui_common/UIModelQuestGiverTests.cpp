@@ -60,6 +60,34 @@ int main()
 		}
 	}
 
+	// Lot 3 (08/12/2026) — la raison du refus (quête grisée) et, par QuestDelta, le type et le
+	// délai de la quête arrivent dans le modèle.
+	{
+		QuestGiverListMessage source{};
+		source.clientId = 7;
+		source.npcTargetId = "npc:oracle_pretresse";
+		source.entries.push_back(QuestGiverEntry{ "oracle_course", 0, 3 }); // niveau trop bas
+		UIModelBinding binding;
+		binding.Init();
+		Check(binding.ApplyPacket(engine::server::EncodeQuestGiverList(source)), "lot 3 : ApplyPacket(QuestGiverList) réussit");
+		const engine::client::UIModel& model = binding.GetModel();
+		Check(model.giverList.entries.size() == 1 && model.giverList.entries[0].eligibility == 3,
+			"lot 3 : raison du refus recopiée dans le modèle");
+
+		engine::server::QuestDeltaMessage delta{};
+		delta.clientId = 7;
+		delta.status = 2; // Active
+		delta.questId = "oracle_course";
+		delta.steps.push_back({ 6, "spot:oracle_belvedere", 0, 1 });
+		delta.kind = 1;
+		delta.remainingSeconds = 120;
+		Check(binding.ApplyPacket(engine::server::EncodeQuestDelta(delta)), "lot 3 : ApplyPacket(QuestDelta) réussit");
+		Check(model.quests.size() == 1 && model.quests[0].kind == 1 && model.quests[0].remainingSeconds == 120
+			&& model.quests[0].remainingStampMs != 0 && model.quests[0].steps.size() == 1 && model.quests[0].steps[0].stepType == 6,
+			"lot 3 : type, délai et nouvel objectif recopiés dans le modèle");
+		Check(model.giverList.entries.empty(), "lot 3 : l'entrée « proposée » disparaît quand la quête devient active");
+	}
+
 	// Second paquet : la liste précédente est bien remplacée, pas accumulée.
 	{
 		QuestGiverListMessage source{};

@@ -33,6 +33,31 @@ namespace engine::client
 	/// (cf. `QuestStatus` dans `QuestRuntime.h`). Fonction pure, testable directement.
 	bool ShouldShowQuestInJournal(uint8_t status);
 
+	// --- Lot 3 du 08/12/2026 (moteur de quêtes) : aides pures du journal et du PNJ ---
+
+	/// Rôle passé au callback d'action de quête pour ABANDONNER (0 = accepter, 1 = rendre).
+	inline constexpr uint8_t kQuestActionAbandon = 2;
+
+	/// Libellé du type de quête \p kind (miroir de engine::server::QuestKind). Chaîne vide
+	/// pour une quête secondaire (type par défaut : rien à afficher) ou une valeur inconnue.
+	const char* QuestKindLabel(uint8_t kind);
+
+	/// Raison affichée quand le personnage ne peut pas accepter une quête (\p eligibility,
+	/// miroir de engine::server::QuestEligibility). Chaîne vide si elle est acceptable (0).
+	const char* QuestEligibilityReason(uint8_t eligibility);
+
+	/// Secondes restantes d'une quête à délai : \p remainingSeconds reçues à l'instant
+	/// \p stampMs (horloge monotone locale, ms), vues à \p nowMs. 0 si le délai est écoulé ou
+	/// si la quête n'a pas de délai.
+	uint32_t QuestSecondsLeft(uint32_t remainingSeconds, uint64_t stampMs, uint64_t nowMs);
+
+	/// « m:ss » pour un décompte (ex. 87 -> « 1:27 »).
+	std::string FormatQuestCountdown(uint32_t seconds);
+
+	/// Vrai si une quête de statut \p status peut être abandonnée : en cours (2) ou prête à
+	/// rendre (3). Le shard revérifie.
+	bool IsQuestAbandonable(uint8_t status);
+
 	// --- Contrôle de zoom du radar minimap (cf. spec 2026-07-08) ---
 
 	/// Nombre de crans de zoom du radar.

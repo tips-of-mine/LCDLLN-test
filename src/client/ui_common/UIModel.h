@@ -411,6 +411,13 @@ namespace engine::client
 		uint32_t rewardGold = 0;
 		std::vector<UIQuestStep> steps;
 		std::vector<engine::server::ItemStack> rewardItems;
+		/// Lot 3 (08/12/2026) — type de la quête (miroir de engine::server::QuestKind).
+		uint8_t kind = 0;
+		/// Lot 3 — secondes avant l'échec par délai, à l'instant \ref remainingStampMs ;
+		/// 0 = sans délai. Le temps affiché se déduit par engine::client::QuestSecondsLeft.
+		uint32_t remainingSeconds = 0;
+		/// Lot 3 — horloge monotone locale (ms) à la réception de \ref remainingSeconds.
+		uint64_t remainingStampMs = 0;
 	};
 
 	/// SP2 — une entrée de la liste de quêtes d'un PNJ (offer ou turn-in), miroir de
@@ -419,6 +426,9 @@ namespace engine::client
 	{
 		std::string questId;
 		uint8_t role = 0;   ///< 0 = offer (Offered), 1 = turnin (ReadyToTurnIn)
+		/// Lot 3 — 0 = acceptable ; sinon raison du refus (miroir de
+		/// engine::server::QuestEligibility) : la quête est affichée grisée.
+		uint8_t eligibility = 0;
 	};
 
 	/// SP2 — liste de quêtes proposées/rendables par le PNJ actuellement ciblé, miroir de

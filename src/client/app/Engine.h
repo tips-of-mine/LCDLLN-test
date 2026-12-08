@@ -1220,6 +1220,10 @@ namespace engine
 			/// partie fixe ; \ref mechanismMobileMesh la partie mobile, affichée dans sa pose
 			/// fermée ou ouverte selon l'état tenu par le shard (MechanismState 111).
 			std::string mechanismId;          ///< identifiant (mechanisms.json) ; vide = pas un mécanisme
+			/// Lot 3 (08/12/2026) — OBJET DE QUÊTE (`world.interactables.<i>.quest_object`) :
+			/// à la touche d'interaction, le client envoie « object:<id> » au shard (objectifs
+			/// interagir / enquêter / sauver) puis affiche \ref message. Vide = pas un objet de quête.
+			std::string questObjectId;
 			bool  mechanismUsable = false;    ///< le joueur peut l'actionner (touche d'interaction)
 			std::string mechanismMobileMesh;  ///< mesh de la partie mobile (vide = aucune)
 			bool  mechanismLift = false;      ///< faux : la partie mobile pivote ; vrai : elle se lève

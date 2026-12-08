@@ -24,6 +24,7 @@ recommandée pour remplir ce `World` :
 | | `PlacePassage` | `w.passages` → `passages.json` | shard |
 | | `PlaceBlockerSegment`, `PlaceBlockerBox` | `w.blockers` → `zone.json` `world.blockers` | client |
 | | `PlaceLever`, `PlaceGate`, `PlaceTrapdoor`, `PlaceLootChest`, `PlaceTriggerZone` (§8) | `w.mechanisms` → `mechanisms.json` ; `w.interactables` → `zone.json` | shard et client |
+| | `PlaceQuestSpot`, `PlaceQuestObject` ([`QUETES.md`](QUETES.md) §5) | `w.questSpots` → `quest_spots.json` ; `w.interactables` → `zone.json` (clé `quest_object`) | shard et client |
 | Outils composés | `PlaceQuestEntrance`, `PlaceRaidEntrance`, `PlaceInstanceExit`, `PlaceInstanceArrival` | passages + vortex + arrivées | client et shard |
 | | `PlaceStairFlight` (`PlanStairFlight` pour calculer sans poser) | modules d'escalier + garde-corps | client |
 | Catalogue | `Place(w, "identifiant", …)` | décor + lumière attachée | client |
@@ -82,8 +83,9 @@ coffre.p = fondDeSalle;  coffre.groundY = sol;  coffre.event = "crypte:secret";
 tb::PlaceLootChest(w, coffre, 9010);   // source de loot/loot_tables.txt
 ```
 
-Exemple complet : le donjon de la salle des Échos (`tools/world_gen/lib/OracleEchoHall.cpp`,
-[`SALLE_DES_ECHOS.md`](SALLE_DES_ECHOS.md)).
+Exemples complets : le donjon de la salle des Échos (`tools/world_gen/lib/OracleEchoHall.cpp`,
+[`SALLE_DES_ECHOS.md`](SALLE_DES_ECHOS.md)) et le Champ des épreuves du camp de l'Oracle, terrain de quêtes en
+monde ouvert (`tools/world_gen/lib/OracleTrials.cpp`, [`QUETES.md`](QUETES.md) §7).
 
 ## 3. Règles d'usage
 

@@ -419,6 +419,9 @@ namespace engine::server
 				(void)SendProfessionUpdate(*client);
 			}
 
+			// Lot 3 (08/12/2026) — objectif de quête « fabriquer » : `recipe:<identifiant de recette>`.
+			ApplyQuestEvent(*client, QuestStepType::Craft, "recipe:" + completedRecipeIds[i], 1, "craft");
+
 			SaveConnectedClient(*client, "craft_complete");
 
 			LOG_INFO(Gameplay,

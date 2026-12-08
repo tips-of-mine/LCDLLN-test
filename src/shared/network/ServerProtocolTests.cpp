@@ -639,6 +639,65 @@ namespace
 		std::puts("[OK] TestBoatMessagesRoundTrip");
 	}
 
+	/// Lot 3 (08/12/2026) — QuestDelta porte le type et les secondes restantes, QuestGiverList
+	/// la raison d'un refus, et QuestAbandonRequest fait l'aller-retour ; tailles contrôlées.
+	void TestQuestLot3RoundTrip()
+	{
+		engine::server::QuestDeltaMessage d{};
+		d.clientId = 7u;
+		d.status = 5u; // Failed
+		d.questId = "oracle_course";
+		d.rewardExperience = 120u;
+		d.rewardGold = 4u;
+		d.steps.push_back({ 6u, "spot:oracle_belvedere", 0u, 1u });
+		d.steps.push_back({ 12u, "spot:oracle_autel", 1u, 1u });
+		d.rewardItems.push_back({ 2003u, 2u });
+		d.kind = 4u;
+		d.remainingSeconds = 87u;
+		std::vector<std::byte> packet = engine::server::EncodeQuestDelta(d);
+		engine::server::QuestDeltaMessage dOut{};
+		assert(engine::server::DecodeQuestDelta(packet, dOut));
+		assert(dOut.clientId == 7u && dOut.status == 5u && dOut.questId == "oracle_course" && dOut.steps.size() == 2
+			&& dOut.steps[1].stepType == 12u && dOut.steps[1].targetId == "spot:oracle_autel" && dOut.rewardItems.size() == 1
+			&& dOut.rewardItems[0].itemId == 2003u && dOut.kind == 4u && dOut.remainingSeconds == 87u);
+		std::vector<std::byte> truncated = packet;
+		truncated.resize(truncated.size() - 5u); // message d'avant le lot 3 : refusé
+		assert(!engine::server::DecodeQuestDelta(truncated, dOut));
+		std::vector<std::byte> longer = packet;
+		longer.push_back(std::byte{ 0 });
+		assert(!engine::server::DecodeQuestDelta(longer, dOut));
+
+		engine::server::QuestGiverListMessage g{};
+		g.clientId = 7u;
+		g.npcTargetId = "npc:oracle_pretresse";
+		g.entries.push_back({ "oracle_course", 0u, 3u }); // proposée mais niveau trop bas
+		g.entries.push_back({ "oracle_echos", 1u, 0u });
+		packet = engine::server::EncodeQuestGiverList(g);
+		engine::server::QuestGiverListMessage gOut{};
+		assert(engine::server::DecodeQuestGiverList(packet, gOut));
+		assert(gOut.entries.size() == 2 && gOut.entries[0].questId == "oracle_course" && gOut.entries[0].role == 0u
+			&& gOut.entries[0].eligibility == 3u && gOut.entries[1].role == 1u && gOut.entries[1].eligibility == 0u);
+		truncated = packet;
+		truncated.resize(truncated.size() - 1u);
+		assert(!engine::server::DecodeQuestGiverList(truncated, gOut));
+
+		engine::server::QuestAbandonRequestMessage a{};
+		a.clientId = 7u;
+		a.questId = "oracle_course";
+		packet = engine::server::EncodeQuestAbandonRequest(a);
+		engine::server::QuestAbandonRequestMessage aOut{};
+		assert(engine::server::DecodeQuestAbandonRequest(packet, aOut) && aOut.clientId == 7u && aOut.questId == "oracle_course");
+		truncated = packet;
+		truncated.resize(truncated.size() - 1u);
+		assert(!engine::server::DecodeQuestAbandonRequest(truncated, aOut));
+		a.questId.clear();
+		assert(!engine::server::DecodeQuestAbandonRequest(engine::server::EncodeQuestAbandonRequest(a), aOut));
+		// Un abandon n'est pas décodé comme une acceptation.
+		engine::server::QuestAcceptRequestMessage accept{};
+		assert(!engine::server::DecodeQuestAcceptRequest(packet, accept));
+		std::puts("[OK] TestQuestLot3RoundTrip");
+	}
+
 	/// SP1 quêtes — round-trip QuestTurnInRequest (client→serveur) + rejet tronqué.
 	void TestQuestTurnInRequestRoundTrip()
 	{
@@ -1051,6 +1110,7 @@ int main()
 	TestQuestAcceptRequestRoundTrip();
 	TestQuestTurnInRequestRoundTrip();
 	TestQuestGiverListRoundTrip();
+	TestQuestLot3RoundTrip();
 	TestEquipRequestRoundTrip();
 	TestUnequipRequestRoundTrip();
 	TestEquipmentUpdateRoundTrip();

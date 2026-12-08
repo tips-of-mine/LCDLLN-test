@@ -104,6 +104,29 @@ int main()
 		Check(ShouldShowQuestInJournal(2u), "Active(2) -> dans le journal");
 		Check(ShouldShowQuestInJournal(3u), "ReadyToTurnIn(3) -> dans le journal");
 		Check(!ShouldShowQuestInJournal(4u), "Completed(4) -> pas dans le journal (rendue)");
+		Check(!ShouldShowQuestInJournal(5u), "Failed(5) -> pas dans le journal (echec definitif)");
+	}
+
+	// --- Lot 3 (08/12/2026) : aides pures du journal et du PNJ ---
+	{
+		using engine::client::FormatQuestCountdown;
+		using engine::client::IsQuestAbandonable;
+		using engine::client::QuestEligibilityReason;
+		using engine::client::QuestKindLabel;
+		using engine::client::QuestSecondsLeft;
+		Check(std::string(QuestKindLabel(0u)).empty() && std::string(QuestKindLabel(4u)) == "Quete de donjon"
+			&& std::string(QuestKindLabel(200u)).empty(), "QuestKindLabel : secondaire et inconnu sans libelle");
+		Check(std::string(QuestEligibilityReason(0u)).empty() && std::string(QuestEligibilityReason(3u)) == "niveau trop bas"
+			&& !std::string(QuestEligibilityReason(99u)).empty(), "QuestEligibilityReason : vide si acceptable, raison sinon");
+		Check(QuestSecondsLeft(90u, 1000u, 1000u) == 90u && QuestSecondsLeft(90u, 1000u, 31999u) == 60u
+			&& QuestSecondsLeft(90u, 1000u, 91000u) == 0u && QuestSecondsLeft(90u, 1000u, 500000u) == 0u,
+			"QuestSecondsLeft : decompte local, plancher a 0");
+		Check(QuestSecondsLeft(0u, 1000u, 2000u) == 0u && QuestSecondsLeft(90u, 5000u, 1000u) == 90u,
+			"QuestSecondsLeft : sans delai, horloge en retard");
+		Check(FormatQuestCountdown(87u) == "1:27" && FormatQuestCountdown(5u) == "0:05" && FormatQuestCountdown(600u) == "10:00",
+			"FormatQuestCountdown : m:ss");
+		Check(IsQuestAbandonable(2u) && IsQuestAbandonable(3u) && !IsQuestAbandonable(1u) && !IsQuestAbandonable(4u)
+			&& !IsQuestAbandonable(5u), "IsQuestAbandonable : en cours ou prete a rendre");
 	}
 
 	// --- Contrôle de zoom du radar (helpers purs) ---

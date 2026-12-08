@@ -72,6 +72,7 @@ REFERENCES = [
     ("quests", "for_factions"), ("quests", "for_races"), ("quests", "for_classes"),
     ("quests", "required_classes"), ("quests", "counter_quest_id"), ("quests", "counter_quest_factions"),
     ("quests", "counter_quest_races"), ("quests", "unlock_conditions.id"),
+    ("quests", "lieu_hote_id"), ("raids", "lieu_hote_id"),  # v1.0.150 : lieu ou ville qui accueille la quête ou le raid
     ("quests", "unlock_conditions.quest_id"), ("quests", "unlock_conditions.exploit_id"),
     ("quests", "unlock_conditions.item_id"), ("quests", "unlock_conditions.faction_id"),
     ("quests", "rewards.exploit"), ("quests", "rewards.exploits"), ("quests", "rewards.exploit_id"),

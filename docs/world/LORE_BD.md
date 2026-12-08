@@ -1086,6 +1086,7 @@ scripts : [`OUTILS_LORE.md`](OUTILS_LORE.md) ; index : [`README.md`](README.md).
 | [16.74](#1674-magistrya--lac-ponton-commerces-dans-les-étages-et-plongeoir-v10148) | v1.0.148 | Magistrya : lac, ponton, commerces dans les étages et plongeoir | Lac de 320 m, garde-corps solides (franchissables en sautant), une échoppe par service sur un palier (auberge au milieu de la tour), écurie sur la rive, plongeoir au sommet et exploit secret ; dégâts de chute sur la terre, l'eau amortit. |
 | [16.73](#1673-accès-sans-condition-de-nombre-v10147) | v1.0.147 | Accès sans condition de nombre | La porte E de l'Oracle s'ouvre à un joueur seul : l'accès dépend de la quête et de ses conditions, jamais du nombre de joueurs. |
 | [16.75](#1675-portails-et-carte-de-la-lune-v10149) | v1.0.149 | Portails et carte de la Lune | Moyens de déplacement mis au clair (PORTAILS.md) ; carte « lune » de 9 cases, base et départ de la Lune Noire ; arche au cœur de la Tour Carrée (Lune Noire libre, sinon quête d'incursion, Lune hostile) ; vers lunaires ; vortex vert ; fondu entre cartes. |
+| [16.76](#1676-quêtes-donjons-raids-et-opérations-multifactions-v10150) | v1.0.150 | Quêtes, donjons, raids et opérations | Document de conception du propriétaire inscrit au lore ; champs `environnement` et `lieu_hote_id` sur les quêtes et les raids ; salle des Échos promise à un vrai donjon ; batailles passées rejouées en échos de l'Oracle ; QUETES_DONJONS.md |
 
 ### 16.1 Corrections v1.0.72
 
@@ -5955,6 +5956,51 @@ conditionnel côté shard (`PortalNetwork::UpdateWithConditions`) ; `kProtocolVe
 **Lore** : v1.0.148 → v1.0.149 ; règle `regle_portails_cartes`, région `region_lune`, 13 lieux de la Lune (3 secrets),
 3 créatures, 4 quêtes, départ de `faction_black_moon` sur la carte « lune » ; notes `lieu_palais_lune_noire_lunaire`
 et `lieu_black_moon_square_tower` ; 6 entrées au registre des décisions.
+
+### 16.76 Quêtes, donjons, raids et opérations multifactions (v1.0.150)
+
+**Document de conception du propriétaire** (« Système de quêtes, donjons, raids et opérations multifactielles ») et
+**atelier du 07/12/2026**. Le document est inscrit au lore (`regle_quetes_donjons_operations`) ; le recensement et le
+mode d'emploi sont dans [`QUETES_DONJONS.md`](QUETES_DONJONS.md). Données seules : rien ne change en jeu.
+
+| Question | Décision |
+|---|---|
+| Q1 Donjon de l'Oracle | a : c'est la salle des Échos |
+| Q2 Boîte à outils | a : la refonte attend la fusion des leviers, trappes et coffres |
+| Q3 Minuterie | b : elle ne part qu'à l'entrée de l'arène |
+| Q4 Livraison | a : une PR par lot (lore, salle des Échos, moteur de quêtes, opérations, difficultés) |
+| Q5 Salle des Échos | un vrai donjon de plusieurs minutes, avec des salles et des couloirs |
+| Q6 Raids à plusieurs équipes | a : cartes instanciées à grande capacité |
+| Q7 Palais de Lhynn | a : raid du palais, scénario d'époque à écrire |
+| Q8 Batailles antérieures à l'époque du jeu | a : rejouées comme échos montrés par l'Oracle, en carte instanciée |
+| Q9 Contre-donjon dans la salle des Échos | a : non |
+| Q10 Gardien des Échos | a : golem de cristal créé dans Blender |
+| Q11 Ancien système de donjon | b : retiré par le chantier de la boîte à outils |
+| Q12 Quêtes du lore sans équivalent jouable | a : hors de cette demande |
+| Q13 Compagnons et mythique+ | a : reportés |
+
+**Règle** : le besoin d'un donjon dépend du lieu et du scénario d'une quête, jamais de sa catégorie ; un donjon
+accueille plusieurs quêtes, plusieurs factions et plusieurs opérations ; une opération réunit les missions de plusieurs
+factions, évaluées séparément ; objet disputé unique ; durée maximale ; refaire une quête seulement sur invitation
+d'un groupe.
+
+**Champs nouveaux** (`quests`, `raids`) : `environnement` (`monde_ouvert`, `lieu_existant`, `donjon`, `raid`, vide = non
+précisé) et `lieu_hote_id` (lieu ou ville). Renseignés : 49 quêtes (19 en donjon, 12 dans un lieu existant, 18 en monde
+ouvert par contre-quête) et 31 raids (8 en donjon, 13 en raid, 10 en monde ouvert). Les autres restent vides : monde
+ouvert par défaut, ou contenu hors de l'époque du jeu. Éditables dans les formulaires Quêtes et Raids ; `lieu_hote_id`
+contrôlé par `check_references.py`.
+
+**Recensement** : 17 lieux hôtes de donjon ou de raid (11 portent un raid du lore, 6 sont de petits lieux clos de
+quête) ; un seul contre-donjon (Tertre des Rois Noyés, quêtes `quest_ile_gd_ames_des_noyes` et
+`quest_ile_gd_repos_des_noyes`) ; les 10 autres paires de contre-quêtes se jouent en monde ouvert ou dans un lieu
+existant.
+
+**Correction** : le texte de « L'Épreuve des Échos » et du raid ne demande plus trois joueurs (règle v1.0.147) ; trois
+à cinq compagnons restent conseillés.
+
+**Lore** : v1.0.149 → v1.0.150 ; règle `regle_quetes_donjons_operations` ; notes sur `raid_salle_des_echos`,
+`quest_oracle_echos`, 4 raids à plusieurs équipes, 3 raids du palais de Lhynn, 6 batailles passées,
+`raid_ile_hishtarland` ; 7 entrées au registre des décisions.
 
 ## 17. Questions ouvertes
 

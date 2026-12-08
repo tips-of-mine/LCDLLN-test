@@ -31,7 +31,7 @@ LORES = [os.path.join(REPO, "legacy", "world-builder-html", n) for n in ("lune-n
 # Toolbox.cpp est exclu : son catalogue NOMME des meshes (boîte à outils, 06/12/2026) sans les
 # poser. Un mesh n'est « posé par le générateur » que si le source d'un lieu le cite ; un lieu
 # qui pose un objet par son identifiant de catalogue (toolbox::Place) devra donc être pris en
-# compte ici le jour où cet usage apparaît (docs/world/BOITE_A_OUTILS.md §8).
+# compte ici le jour où cet usage apparaît (docs/world/BOITE_A_OUTILS.md §9).
 GEN_SOURCES = [p for p in glob.glob(os.path.join(REPO, "tools", "world_gen", "lib", "*.cpp"))
                if os.path.basename(p) != "Toolbox.cpp"] + \
     [os.path.join(REPO, "src", "shared", "world", "instances", "ForestMask.h"),

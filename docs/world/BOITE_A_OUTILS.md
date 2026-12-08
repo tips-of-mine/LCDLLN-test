@@ -125,6 +125,7 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 |---|---|---|---|---|---|
 | `fontaine` | `Fountain_Basin_1` | oui | — | — | Repere de place : une par place, au centre ou sur un axe. |
 | `abreuvoir` | `Trough_Stone_1` | oui | — | — | Pres des ecuries et des entrees de ville. |
+| `puits` | `Well_Stone_1` | oui (pièce) | — | — | Puits a margelle et toit : cour, place de village, salle basse de donjon. |
 
 ### Lumière
 
@@ -148,6 +149,10 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 | `aiguille_roche` | `Rock_Spire_1` | oui | — | — | Repere visible de loin ; annonce un lieu. |
 | `arche_roche` | `Rock_Arch_1` | oui | — | — | Porte naturelle : cadre une vue ou une entree. |
 | `menhir` | `Standing_Stone_1` | oui | — | — | Pierre dressee : balise d'un lieu ancien. |
+| `stalagmite_1` | `Stalagmite_1` | oui | — | — | Concretions de grotte ; varier lacet et echelle (0,6 a 1,5). |
+| `stalagmite_2` | `Stalagmite_2` | oui | — | — | Concretions de grotte ; alterner avec stalagmite_1. |
+| `colonne_grotte` | `Stalagmite_Column_1` | oui | — | — | Colonne du sol au plafond d'une galerie de 4 m ; rythme une grotte. |
+| `eboulis` | `Rubble_Pile_1` | oui | — | — | Effondrement : condamne un passage ou raconte une ruine. |
 
 ### Cristaux
 
@@ -156,6 +161,9 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 | `cristal_amas_1` | `Oracle_Crystal_Cluster_1` | oui | — | — | Amas de cristal translucide ; collision automatique. |
 | `cristal_amas_2` | `Oracle_Crystal_Cluster_2` | oui | — | — | Grand amas de cristal translucide ; collision automatique. |
 | `cristal_dalle` | `Oracle_Crystal_Slab_1` | oui | — | — | Lame de cristal dressee, visible de loin. |
+| `cristal_eclat` | `Crystal_Shard_1` | oui | — | — | Eclat de cristal isole (1,2 m) : detail de grotte, par petits groupes. |
+| `cristal_amas_petit` | `Crystal_Cluster_Small_1` | oui | — | — | Petit amas de cristal (1,6 m) hors salle de l'Oracle. |
+| `cristal_amas_moyen` | `Crystal_Cluster_Medium_1` | oui | — | — | Amas de cristal moyen (2,6 m) hors salle de l'Oracle. |
 
 ### Donjon
 
@@ -167,6 +175,22 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 | `cage` | `Cage_Large` | oui | — | — | Recit par le decor : prisonniers, betes. |
 | `ossements` | `Bones_Scatter_1` | non | — | — | Recit par le decor : annonce un danger. Sans collision. |
 | `chaine_crochet` | `Chain_Hook_1` | non | — | — | Detail de geole ou de boucherie. Sans collision. |
+| `levier` | `Lever_Floor_1` | oui (pièce) | — | levier | Levier au sol : commande un objet lie (trappe, porte secrete, grille). |
+| `dalle_pression` | `Pressure_Plate_1` | oui (pièce, marchable) | — | — | Dalle ronde marchable : declencheur au sol, dans l'axe d'un passage. |
+| `pieux` | `Stake_Trap_1` | oui | — | — | Butte de pieux : interdit un recoin, borde une fosse. Infranchissable. |
+| `cheval_de_frise` | `Cheval_De_Frise_1` | oui (pièce) | — | — | Barre un couloir de 3 m ou une breche. Infranchissable. |
+| `trappe` | `Trapdoor_Floor_1` | oui (pièce, marchable) | — | trappe | Trappe au sol, marchable fermee : acces a l'etage du dessous. |
+| `grille_sol` | `Floor_Grate_1` | oui (pièce, marchable) | — | — | Grille au sol marchable : egout, fosse, oubliette. |
+| `treuil` | `Winch_1` | oui (pièce) | — | — | Treuil : pres d'une herse, d'un puits de mine, d'un pont-levis. |
+| `hache_oscillante` | `Pendulum_Axe_1` | oui (pièce) | — | — | Portique en travers d'un couloir de 3 m ; montants solides, passage libre dessous. |
+| `coffre_verrouille` | `Chest_Locked_1` | oui (pièce) | — | conteneur | Coffre a butin : fin de salle, recoin garde, jamais en plein passage. |
+| `porte_secrete` | `Door_Secret_1` | oui (pièce) | — | — | Pan de mur pivotant : a poser dans l'alignement d'un mur de meme appareil. |
+| `autel_pierre` | `Altar_Stone_1` | oui (pièce) | — | — | Autel a degres et cierges : chapelle, crypte, temple. |
+| `autel_sacrifice` | `Altar_Sacrifice_1` | oui (pièce) | — | — | Dalle a rigole et vasque : culte sombre, salle de boss. |
+| `sarcophage` | `Sarcophagus_1` | oui (pièce) | — | — | Tombeau de pierre : crypte, par rangees ou en piece maitresse. |
+| `cercueil` | `Coffin_Wood_1` | oui (pièce) | — | — | Cercueil de bois : crypte pauvre, charnier, atelier de fossoyeur. |
+| `stele_decompte` | `Tally_Stele_1` | oui (pièce) | — | — | Stele des objectifs : une par carte instanciee, pres de l'arrivee. |
+| `piedestal` | `Pedestal_Stone_1` | oui (pièce) | — | — | Socle de pierre : porte une statue, une orbe, un coffret. |
 
 ### Escaliers
 
@@ -262,7 +286,26 @@ emotes tapées (`/sit`, `/kneel`, `/talk`…), jusque-là montrées aux autres c
 Ajouter un meuble d'assise : une ligne au catalogue avec l'interaction `Seat` ; s'il a
 plusieurs places, les déclarer dans `SeatLayoutOf` (`Toolbox.cpp`).
 
-## 8. Faire évoluer la boîte
+## 8. Objets à deux états (levier, trappe, coffre)
+
+Un objet à deux états existe en trois meshes, tous dans le même repère :
+
+| Objet | Mesh entier (décor fixe) | Partie fixe | Partie mobile | Charnière (repère glTF du mesh, m) | Axe | Course |
+|---|---|---|---|---|---|---|
+| Levier | `Lever_Floor_1` | `Lever_Floor_1_Base` | `Lever_Floor_1_Arm` | (0 ; 0,33 ; 0) | X | 48° |
+| Trappe | `Trapdoor_Floor_1` | `Trapdoor_Floor_1_Base` | `Trapdoor_Floor_1_Leaf` | (-0,72 ; 0,075 ; 0) | Z | 105° |
+| Coffre | `Chest_Locked_1` | `Chest_Locked_1_Base` | `Chest_Locked_1_Lid` | (0 ; 0,5 ; 0,34) | X | 100° |
+
+- Le mesh entier sert de décor fixe (objet qui ne s'ouvre pas) : c'est lui que pose `Place`.
+- Les deux parties sont construites par le même constructeur que l'objet entier
+  (`decor_props.py`, clé `part` du registre : `base` ou `mobile`) ; `build_decor.py` ne les
+  recentre pas, la charnière tombe donc au même endroit dans les deux fichiers.
+- Collision : partie fixe solide, bras de levier et couvercle passables, vantail de trappe
+  marchable tant qu'il est fermé (`building_pieces.json`).
+- Le système qui tient l'état (shard), le lie à un levier, ouvre le passage d'une trappe et
+  donne le butin d'un coffre est livré séparément (voir §10).
+
+## 9. Faire évoluer la boîte
 
 **Ajouter un objet au catalogue**
 
@@ -290,10 +333,13 @@ paramètres avec unités, effet de bord), construite sur les primitives ; un cas
 `WorldGenContext.h`, écriture dans `Output.cpp` (clé additive, commentée), lecture côté
 client ou shard, test, puis §1 et §5 de ce document.
 
-## 9. Suite prévue
+## 10. Suite prévue
 
 | Lot | Contenu |
 |---|---|
-| Interactions (suite) | se coucher dans un lit (animation à créer), stèle du décompte, mécanismes (levier, plaque, herse), coffre de récompense, bloqueurs vérifiés par le shard, retrait des anciens systèmes inutilisés |
-| Assets | cristaux génériques, puits, fontaines, mobilier de donjon, escaliers de donjon, reprise des meubles jugés insuffisants |
+| Interactions (suite) | se coucher dans un lit (animation à créer), bloqueurs vérifiés par le shard, retrait des anciens systèmes inutilisés |
+| Objets à deux états | état tenu par le shard et vu de tous, levier lié à un objet, trappe ouvrant un passage vers l'étage du dessous, coffre donnant du butin |
+| Assets (décors de donjon) | lot 1 livré (§4, §8). À venir : macabre et prison, rituel et magie, nature de grotte, décor mural et objets suspendus (levier mural, poulie, stalactite), artisanat et alchimie, guerre, aquatique, remplissage de sol ; reprise des meubles jugés insuffisants |
+| Décalques (reporté) | taches de sang, griffures, impacts, flaques, poussière |
+| Kits d'ambiance | crypte, geôle, laboratoire, temple, grotte, caserne |
 | Mise en place | pose des nouveaux objets dans les lieux existants |

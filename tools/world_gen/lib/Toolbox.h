@@ -226,7 +226,9 @@ namespace tools::world_gen::toolbox
 
 	/// Interaction d'un outil. Seat : actif (le joueur s'assoit, cf. AppendSeatsFromScatter).
 	/// Bed et Container : prévus, sans effet en jeu aujourd'hui.
-	enum class Interaction : uint8_t { None = 0, Seat, Bed, Container };
+	/// Lever et Hatch (07/12/2026) : objets à deux états (docs/world/BOITE_A_OUTILS.md,
+	/// « Objets à deux états »), prévus. Valeurs ajoutées en fin : l'ordre existant ne change pas.
+	enum class Interaction : uint8_t { None = 0, Seat, Bed, Container, Lever, Hatch };
 
 	/// Un outil du catalogue : un décor nommé et ses réglages par défaut.
 	struct ToolDef

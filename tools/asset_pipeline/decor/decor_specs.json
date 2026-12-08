@@ -10932,6 +10932,612 @@
       "billboard": true,
       "replaces": null,
       "ref": "T1-P022-C2 (voûte de la salle du trône) ; T3-P026-C1 (toits d'ardoise du palais sous la lune) ; nef allongée de la salle du trône (demande du propriétaire, 27/11/2026)"
+    },
+    {
+      "id": "Lever_Floor_1",
+      "num": 256,
+      "family": "objets",
+      "builder": "tb_lever_floor",
+      "seed": 25600,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.6,
+        0.6
+      ],
+      "height_m": [
+        1.08,
+        1.08
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Pressure_Plate_1",
+      "num": 257,
+      "family": "objets",
+      "builder": "tb_pressure_plate",
+      "seed": 25601,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.5,
+        1.5
+      ],
+      "height_m": [
+        0.1,
+        0.1
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Stake_Trap_1",
+      "num": 258,
+      "family": "objets",
+      "builder": "tb_stake_trap",
+      "seed": 25602,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        2.43,
+        2.43
+      ],
+      "height_m": [
+        1.18,
+        1.18
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Cheval_De_Frise_1",
+      "num": 259,
+      "family": "objets",
+      "builder": "tb_cheval_de_frise",
+      "seed": 25603,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        2.8,
+        2.8
+      ],
+      "height_m": [
+        1.45,
+        1.45
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Trapdoor_Floor_1",
+      "num": 260,
+      "family": "objets",
+      "builder": "tb_trapdoor",
+      "seed": 25604,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.6,
+        1.6
+      ],
+      "height_m": [
+        0.19,
+        0.19
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Floor_Grate_1",
+      "num": 261,
+      "family": "objets",
+      "builder": "tb_floor_grate",
+      "seed": 25605,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.5,
+        1.5
+      ],
+      "height_m": [
+        0.09,
+        0.09
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Winch_1",
+      "num": 262,
+      "family": "objets",
+      "builder": "tb_winch",
+      "seed": 25606,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.87,
+        1.87
+      ],
+      "height_m": [
+        1.26,
+        1.26
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Pendulum_Axe_1",
+      "num": 263,
+      "family": "objets",
+      "builder": "tb_pendulum_axe",
+      "seed": 25607,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        3.55,
+        3.55
+      ],
+      "height_m": [
+        4.3,
+        4.3
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Chest_Locked_1",
+      "num": 264,
+      "family": "objets",
+      "builder": "tb_chest_locked",
+      "seed": 25608,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.2,
+        1.2
+      ],
+      "height_m": [
+        0.77,
+        0.77
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Door_Secret_1",
+      "num": 265,
+      "family": "objets",
+      "builder": "tb_door_secret",
+      "seed": 25609,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.68,
+        1.68
+      ],
+      "height_m": [
+        2.5,
+        2.5
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Altar_Stone_1",
+      "num": 266,
+      "family": "religieux",
+      "builder": "tb_altar_stone",
+      "seed": 25610,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        2.4,
+        2.4
+      ],
+      "height_m": [
+        1.46,
+        1.46
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Altar_Sacrifice_1",
+      "num": 267,
+      "family": "religieux",
+      "builder": "tb_altar_sacrifice",
+      "seed": 25611,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        2.86,
+        2.86
+      ],
+      "height_m": [
+        0.96,
+        0.96
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Sarcophagus_1",
+      "num": 268,
+      "family": "religieux",
+      "builder": "tb_sarcophagus",
+      "seed": 25612,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        2.5,
+        2.5
+      ],
+      "height_m": [
+        1.28,
+        1.28
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Coffin_Wood_1",
+      "num": 269,
+      "family": "religieux",
+      "builder": "tb_coffin_wood",
+      "seed": 25613,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.79,
+        0.79
+      ],
+      "height_m": [
+        0.55,
+        0.55
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Well_Stone_1",
+      "num": 270,
+      "family": "objets",
+      "builder": "tb_well",
+      "seed": 25614,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        2.3,
+        2.3
+      ],
+      "height_m": [
+        2.88,
+        2.88
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Tally_Stele_1",
+      "num": 271,
+      "family": "objets",
+      "builder": "tb_tally_stele",
+      "seed": 25615,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.2,
+        1.2
+      ],
+      "height_m": [
+        2.37,
+        2.37
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Pedestal_Stone_1",
+      "num": 272,
+      "family": "objets",
+      "builder": "tb_pedestal",
+      "seed": 25616,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.9,
+        0.9
+      ],
+      "height_m": [
+        1.2,
+        1.2
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Stalagmite_1",
+      "num": 273,
+      "family": "mineral",
+      "builder": "tb_stalagmite",
+      "seed": 25617,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.4,
+        1.4
+      ],
+      "height_m": [
+        2.05,
+        2.05
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Stalagmite_2",
+      "num": 274,
+      "family": "mineral",
+      "builder": "tb_stalagmite",
+      "seed": 25618,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.4,
+        1.4
+      ],
+      "height_m": [
+        2.05,
+        2.05
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Stalagmite_Column_1",
+      "num": 275,
+      "family": "mineral",
+      "builder": "tb_stalagmite_column",
+      "seed": 25619,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.61,
+        1.61
+      ],
+      "height_m": [
+        4.28,
+        4.28
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Rubble_Pile_1",
+      "num": 276,
+      "family": "mineral",
+      "builder": "tb_rubble_pile",
+      "seed": 25620,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        2.33,
+        2.33
+      ],
+      "height_m": [
+        1.15,
+        1.15
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Crystal_Shard_1",
+      "num": 285,
+      "family": "magique",
+      "builder": "tb_crystal",
+      "seed": 25700,
+      "budget": "prop",
+      "width_m": [
+        0.35,
+        0.7
+      ],
+      "height_m": [
+        0.9,
+        1.3
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)",
+      "shards": 3
+    },
+    {
+      "id": "Crystal_Cluster_Small_1",
+      "num": 286,
+      "family": "magique",
+      "builder": "tb_crystal",
+      "seed": 25701,
+      "budget": "prop",
+      "width_m": [
+        0.9,
+        1.5
+      ],
+      "height_m": [
+        1.2,
+        1.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)",
+      "shards": 4
+    },
+    {
+      "id": "Crystal_Cluster_Medium_1",
+      "num": 287,
+      "family": "magique",
+      "builder": "tb_crystal",
+      "seed": 25702,
+      "budget": "prop",
+      "width_m": [
+        1.6,
+        2.6
+      ],
+      "height_m": [
+        2.2,
+        3.0
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (décors de donjon, demande du propriétaire, 07/12/2026)",
+      "shards": 8
+    },
+    {
+      "id": "Lever_Floor_1_Base",
+      "num": 288,
+      "family": "objets",
+      "builder": "tb_lever_floor",
+      "seed": 25600,
+      "budget": "prop",
+      "exact": true,
+      "part": "base",
+      "width_m": [
+        0.6,
+        0.6
+      ],
+      "height_m": [
+        0.4,
+        0.4
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (objet à deux états : pièce fixe, même repère que l'objet entier)"
+    },
+    {
+      "id": "Lever_Floor_1_Arm",
+      "num": 289,
+      "family": "objets",
+      "builder": "tb_lever_floor",
+      "seed": 25600,
+      "budget": "prop",
+      "exact": true,
+      "part": "mobile",
+      "width_m": [
+        0.08,
+        0.08
+      ],
+      "height_m": [
+        1.08,
+        1.08
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (objet à deux états : pièce mobile, même repère que l'objet entier)"
+    },
+    {
+      "id": "Trapdoor_Floor_1_Base",
+      "num": 290,
+      "family": "objets",
+      "builder": "tb_trapdoor",
+      "seed": 25604,
+      "budget": "prop",
+      "exact": true,
+      "part": "base",
+      "width_m": [
+        1.6,
+        1.6
+      ],
+      "height_m": [
+        0.07,
+        0.07
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (objet à deux états : pièce fixe, même repère que l'objet entier)"
+    },
+    {
+      "id": "Trapdoor_Floor_1_Leaf",
+      "num": 291,
+      "family": "objets",
+      "builder": "tb_trapdoor",
+      "seed": 25604,
+      "budget": "prop",
+      "exact": true,
+      "part": "mobile",
+      "width_m": [
+        1.42,
+        1.42
+      ],
+      "height_m": [
+        0.19,
+        0.19
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (objet à deux états : pièce mobile, même repère que l'objet entier)"
+    },
+    {
+      "id": "Chest_Locked_1_Base",
+      "num": 292,
+      "family": "objets",
+      "builder": "tb_chest_locked",
+      "seed": 25608,
+      "budget": "prop",
+      "exact": true,
+      "part": "base",
+      "width_m": [
+        1.2,
+        1.2
+      ],
+      "height_m": [
+        0.5,
+        0.5
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (objet à deux états : pièce fixe, même repère que l'objet entier)"
+    },
+    {
+      "id": "Chest_Locked_1_Lid",
+      "num": 293,
+      "family": "objets",
+      "builder": "tb_chest_locked",
+      "seed": 25608,
+      "budget": "prop",
+      "exact": true,
+      "part": "mobile",
+      "width_m": [
+        1.14,
+        1.14
+      ],
+      "height_m": [
+        0.77,
+        0.77
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C1 (objet à deux états : pièce mobile, même repère que l'objet entier)"
     }
   ]
 }

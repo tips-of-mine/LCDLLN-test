@@ -113,6 +113,7 @@ namespace tools::world_gen::toolbox
 		std::string deniedMessage;   ///< message affiché en cas de refus
 		std::string toInstance;      ///< modèle de carte instanciée (vide = même carte)
 		bool instanceExit = false;   ///< sortie d'une carte instanciée (retour devant la porte d'entrée)
+		std::string requiresMechanism; ///< mécanisme qui doit être ouvert pour passer (vide = aucun)
 	};
 
 	/// Pose un passage à conditions. L'arrivée est relevée de 5 cm (pas d'encastrement).
@@ -142,6 +143,59 @@ namespace tools::world_gen::toolbox
 	/// quand le décor de la cellule est complet (fait par l'écriture de la cellule).
 	/// \return nombre de sièges ajoutés. Effet de bord : w.interactables.
 	size_t AppendSeatsFromScatter(World& w);
+
+	// ---------------------------------------------------------------------------------
+	// 1 bis. Objets à deux états (07/12/2026) — docs/world/BOITE_A_OUTILS.md §8
+	// ---------------------------------------------------------------------------------
+	// Chaque outil pose DEUX choses de même identifiant : le mécanisme du shard (w.mechanisms,
+	// qui tient l'état) et l'interactible du client (w.interactables : partie fixe, partie
+	// mobile affichée fermée ou ouverte). L'identifiant doit être unique dans le monde.
+
+	/// Réglages communs d'un objet à deux états.
+	struct MechanismSpec
+	{
+		std::string id;       ///< identifiant stable, unique dans le monde
+		std::string name;     ///< nom affiché au joueur (invite) et dans les journaux
+		Vec2   p;             ///< position au sol (GLOBAL, m)
+		double groundY = 0.0; ///< altitude du sol (m)
+		double yawDeg = 0.0;  ///< lacet du mesh (degrés ; YawFacing / YawAlong)
+		std::string event;    ///< événement signalé à la carte instanciée à l'ouverture (vide = aucun)
+		std::string notice;   ///< message aux joueurs présents à l'ouverture (vide = aucun)
+		uint32_t resetSeconds = 0; ///< monde persistant : refermé après ce délai (s), 0 = jamais
+	};
+
+	/// Levier au sol : le joueur l'actionne, il ouvre les mécanismes \p opens (herse, trappe).
+	/// Effet de bord : w.mechanisms, w.interactables.
+	void PlaceLever(World& w, const MechanismSpec& spec, std::vector<std::string> opens = {});
+
+	/// Herse en travers d'un passage : fermée, elle bloque (mur de \p widthM, client) ; ouverte,
+	/// elle se lève. Sans levier ni suite, le joueur l'ouvre lui-même. \p spec.yawDeg aligne
+	/// l'axe X du mesh sur la largeur du passage (YawAlong de la direction du mur).
+	/// \param widthM   largeur du passage à fermer (m) ; l'échelle de la herse s'y ajuste
+	/// \param sequence leviers à actionner DANS L'ORDRE pour l'ouvrir (énigme) ; vide = aucun
+	/// Effet de bord : w.mechanisms, w.interactables.
+	void PlaceGate(World& w, const MechanismSpec& spec, double widthM, std::vector<std::string> sequence = {});
+
+	/// Trappe au sol. Ouverte, elle rend franchissable le passage qui l'exige
+	/// (PassageSpec::requiresMechanism : descente vers l'étage ou la salle du dessous).
+	/// Sans levier, le joueur l'ouvre lui-même. Effet de bord : w.mechanisms, w.interactables.
+	void PlaceTrapdoor(World& w, const MechanismSpec& spec);
+
+	/// Coffre à butin : s'ouvre une fois ; le shard donne le butin de la source \p lootSource
+	/// de loot/loot_tables.txt (dans une carte instanciée : à chaque joueur vivant présent).
+	/// Effet de bord : w.mechanisms, w.interactables.
+	void PlaceLootChest(World& w, const MechanismSpec& spec, uint32_t lootSource);
+
+	/// Marque non actionnables par le joueur les herses et trappes qu'un levier de la cellule
+	/// commande (l'invite d'interaction ne leur est alors pas proposée). À appeler UNE fois,
+	/// quand les mécanismes de la cellule sont tous posés (fait par l'écriture de la cellule).
+	/// Effet de bord : w.interactables.
+	void FinalizeMechanisms(World& w);
+
+	/// Zone de déclenchement invisible : « ouverte » une fois, quand un joueur vivant entre dans
+	/// \p radiusM. Sert à signaler un événement (\p spec.event : objectif, départ de minuterie)
+	/// ou à afficher un message. Aucun interactible. Effet de bord : w.mechanisms.
+	void PlaceTriggerZone(World& w, const MechanismSpec& spec, double radiusM);
 
 	// ---------------------------------------------------------------------------------
 	// 2. Outils composés

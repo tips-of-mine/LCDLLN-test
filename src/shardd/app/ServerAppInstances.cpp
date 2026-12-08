@@ -583,6 +583,7 @@ namespace engine::server
 			}
 		}
 		LOG_INFO(Net, "[ServerApp] Exemplaire {} ({}) : {} mob(s) poses", instanceId, templateId, mobs.size());
+		SetupInstanceEncounters(instanceId); // boss à phases, groupes liés (07/12/2026)
 	}
 
 	void ServerApp::DestroyInstanceContent(uint32_t instanceId)
@@ -611,6 +612,7 @@ namespace engine::server
 			m_zoneGrids.erase(zoneId);
 		for (auto it = m_instanceRejoin.begin(); it != m_instanceRejoin.end();)
 			it = it->second.instanceId == instanceId ? m_instanceRejoin.erase(it) : std::next(it);
+		DestroyInstanceEncounters(instanceId); // rencontres et états des mécanismes de l'exemplaire
 	}
 
 	void ServerApp::TickInstances()
@@ -629,8 +631,12 @@ namespace engine::server
 			else
 				c.instanceTransferSentMs = 0;
 		}
+		// Boîte à outils (07/12/2026) — objets à deux états (monde et exemplaires).
+		TickMechanisms(nowMs);
 		if (m_instances.LiveCount() == 0u && m_instanceMobs.empty())
 			return;
+		// Rencontres : avant le relevé des morts (les renforts posés ici sont suivis dès ce tick).
+		TickEncounters(nowMs);
 		// Morts des mobs d'exemplaire (tous chemins : coup, sort, DoT orphelin).
 		for (auto& [instanceId, mobs] : m_instanceMobs)
 		{

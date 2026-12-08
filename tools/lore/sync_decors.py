@@ -23,19 +23,53 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DECOR = os.path.join(REPO, "tools", "asset_pipeline", "decor")
 LORES = [os.path.join(REPO, "legacy", "world-builder-html", n) for n in ("lune-noire-data.json", "lune-noire-data-v20.json")]
-# Toolbox.cpp est exclu : son catalogue NOMME des meshes (boîte à outils, 06/12/2026) sans les
-# poser. Un mesh n'est « posé par le générateur » que si le source d'un lieu le cite ; un lieu
-# qui pose un objet par son identifiant de catalogue (toolbox::Place) devra donc être pris en
-# compte ici le jour où cet usage apparaît (docs/world/BOITE_A_OUTILS.md §9).
+# Toolbox.cpp est exclu de la recherche directe : son catalogue NOMME des meshes (boîte à
+# outils, 06/12/2026) sans les poser. Un mesh est « posé par le générateur » si le source d'un
+# lieu le cite, OU (07/12/2026, donjon de la salle des Échos) si un lieu le pose par la boîte à
+# outils : par son identifiant de catalogue (Place(w, "identifiant", …)) ou par un outil
+# composé qui pose toujours les mêmes meshes (TOOL_MESHES). docs/world/BOITE_A_OUTILS.md §9.
+TOOLBOX = os.path.join(REPO, "tools", "world_gen", "lib", "Toolbox.cpp")
+# Outil composé -> meshes qu'il pose (à tenir aligné sur Toolbox.cpp).
+TOOL_MESHES = {
+    "PlaceLever": ["Lever_Floor_1_Base", "Lever_Floor_1_Arm"],
+    "PlaceGate": ["Portcullis_1"],
+    "PlaceTrapdoor": ["Trapdoor_Floor_1_Base", "Trapdoor_Floor_1_Leaf"],
+    "PlaceLootChest": ["Chest_Locked_1_Base", "Chest_Locked_1_Lid"],
+    "PlaceStairFlight": ["Stairs_Exterior_Straight"],
+}
 GEN_SOURCES = [p for p in glob.glob(os.path.join(REPO, "tools", "world_gen", "lib", "*.cpp"))
                if os.path.basename(p) != "Toolbox.cpp"] + \
     [os.path.join(REPO, "src", "shared", "world", "instances", "ForestMask.h"),
      os.path.join(REPO, "game", "data", "buildings", "templates", "maison.json")]
+
+
+def toolbox_meshes(code):
+    """Meshes posés par la boîte à outils dans les sources de lieux `code`.
+
+    Lit le catalogue de Toolbox.cpp (identifiant -> mesh), puis cherche dans `code` les
+    identifiants cités dans un appel Place(…) et les outils composés appelés.
+    """
+    catalog = {}
+    if os.path.exists(TOOLBOX):
+        with open(TOOLBOX, encoding="utf-8") as f:
+            for m in re.finditer(r'\{\s*"([a-z0-9_]+)"\s*,\s*"[a-z]+"\s*,\s*"([A-Za-z0-9_]+)"', f.read()):
+                catalog[m.group(1)] = m.group(2)
+    posed = set()
+    # Un appel Place(w, "id", …) peut choisir entre deux identifiants (condition ? "a" : "b").
+    for call in re.finditer(r'\bPlace\(([^;]*);', code):
+        for ident in re.findall(r'"([a-z0-9_]+)"', call.group(1)):
+            if ident in catalog:
+                posed.add(catalog[ident])
+    for tool, meshes in TOOL_MESHES.items():
+        if re.search(r'\b' + tool + r'\(', code):
+            posed.update(meshes)
+    return posed
 
 
 def build():
@@ -48,6 +82,8 @@ def build():
         if os.path.exists(p):
             with open(p, encoding="utf-8") as f:
                 code += f.read()
+    # Les meshes posés par la boîte à outils sont ajoutés au texte cherché, entre guillemets.
+    code += "".join('"%s"\n' % m for m in sorted(toolbox_meshes(code)))
     fiches = []
     for o in objets:
         assets = [a for a in specs if a["num"] == o["num"]]

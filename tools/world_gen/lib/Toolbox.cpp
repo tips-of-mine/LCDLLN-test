@@ -241,6 +241,7 @@ namespace tools::world_gen::toolbox
 		p.destination = spec.to; p.destY = spec.toY + 0.05; p.destYawDeg = YawFacing(spec.toFacing);
 		p.requiredQuests = spec.requiredQuests; p.minGroup = 0; p.deniedMessage = spec.deniedMessage;
 		p.toInstance = spec.toInstance; p.instanceExit = spec.instanceExit;
+		p.requiresMechanism = spec.requiresMechanism;
 		w.passages.push_back(std::move(p));
 	}
 
@@ -271,6 +272,103 @@ namespace tools::world_gen::toolbox
 		d.label = "Siège";
 		d.seat = true; d.seatDirX = f.x; d.seatDirZ = f.z; d.seatYOffset = yOffsetM;
 		w.interactables.push_back(std::move(d));
+	}
+
+	namespace
+	{
+		/// Mécanisme du shard pour \p spec (nature \p kind, portée \p radiusM).
+		MechanismGenDef MakeMechanism(const MechanismSpec& spec, const char* kind, double radiusM)
+		{
+			MechanismGenDef m;
+			m.id = spec.id; m.name = spec.name; m.kind = kind;
+			m.position = spec.p; m.y = spec.groundY; m.radiusM = radiusM;
+			m.event = spec.event; m.notice = spec.notice; m.resetSeconds = spec.resetSeconds;
+			return m;
+		}
+
+		/// Interactible du client pour \p spec : partie fixe \p baseMesh (vide = aucune) et
+		/// partie mobile \p mobileMesh, noms de meshes/props/ sans extension.
+		InteractableDef MakeMechanismInteractable(const MechanismSpec& spec, const char* baseMesh, const char* mobileMesh,
+			double radiusM, double scale)
+		{
+			InteractableDef d;
+			d.x = spec.p.x; d.z = spec.p.z; d.radius = radiusM; d.npc = false;
+			d.label = spec.name;
+			if (baseMesh != nullptr && *baseMesh) d.mesh = std::string("meshes/props/") + baseMesh + ".gltf";
+			if (mobileMesh != nullptr && *mobileMesh) d.mobileMesh = std::string("meshes/props/") + mobileMesh + ".gltf";
+			d.scale = scale; d.yawDeg = spec.yawDeg;
+			d.mechanism = spec.id;
+			return d;
+		}
+	}
+
+	void PlaceLever(World& w, const MechanismSpec& spec, std::vector<std::string> opens)
+	{
+		MechanismGenDef m = MakeMechanism(spec, "lever", 2.2);
+		m.opens = std::move(opens);
+		w.mechanisms.push_back(std::move(m));
+		// Bras : pivot de 48° autour de X, charnière (0 ; 0,33 ; 0) (BOITE_A_OUTILS.md §8).
+		InteractableDef d = MakeMechanismInteractable(spec, "Lever_Floor_1_Base", "Lever_Floor_1_Arm", 2.2, 1.0);
+		d.mechanismUsable = true;
+		d.hingeY = 0.33; d.hingeAxis = 'x'; d.travel = 48.0;
+		w.interactables.push_back(std::move(d));
+		w.Occupy(spec.p, 0.6);
+	}
+
+	void PlaceGate(World& w, const MechanismSpec& spec, double widthM, std::vector<std::string> sequence)
+	{
+		// Portcullis_1 : 4 m de large, 5,94 m de haut à l'échelle 1.
+		const double scale = std::clamp(widthM / 4.0, 0.5, 6.0);
+		MechanismGenDef m = MakeMechanism(spec, "gate", std::max(2.5, 0.5 * widthM));
+		m.sequence = std::move(sequence);
+		w.mechanisms.push_back(std::move(m));
+		InteractableDef d = MakeMechanismInteractable(spec, "", "Portcullis_1", std::max(2.5, 0.5 * widthM), scale);
+		// Actionnable par le joueur seulement si rien d'autre ne la commande : le shard tranche
+		// (Mechanisms::IsDirectlyUsable) ; l'invite n'est proposée que sans suite. Une herse
+		// commandée par un levier est marquée non actionnable par FinalizeMechanisms.
+		d.mechanismUsable = w.mechanisms.back().sequence.empty();
+		d.mobileLift = true; d.travel = 5.2; // levée de 5,2 m à l'échelle 1 : reste prise dans le linteau
+		d.gateHalfWidthM = 0.5 * widthM; d.gateHeightM = 5.94 * scale;
+		w.interactables.push_back(std::move(d));
+	}
+
+	void PlaceTrapdoor(World& w, const MechanismSpec& spec)
+	{
+		w.mechanisms.push_back(MakeMechanism(spec, "trapdoor", 2.2));
+		// Vantail : pivot de 105° autour de Z, charnière (-0,72 ; 0,075 ; 0).
+		InteractableDef d = MakeMechanismInteractable(spec, "Trapdoor_Floor_1_Base", "Trapdoor_Floor_1_Leaf", 2.2, 1.0);
+		d.mechanismUsable = true;
+		d.hingeX = -0.72; d.hingeY = 0.075; d.hingeAxis = 'z'; d.travel = 105.0;
+		d.baseSolid = false; // cadre au ras du sol : on marche dessus
+		w.interactables.push_back(std::move(d));
+	}
+
+	void PlaceLootChest(World& w, const MechanismSpec& spec, uint32_t lootSource)
+	{
+		MechanismGenDef m = MakeMechanism(spec, "chest", 2.2);
+		m.lootSource = lootSource;
+		w.mechanisms.push_back(std::move(m));
+		// Couvercle : pivot de 100° autour de X, charnière (0 ; 0,5 ; 0,34).
+		InteractableDef d = MakeMechanismInteractable(spec, "Chest_Locked_1_Base", "Chest_Locked_1_Lid", 2.2, 1.0);
+		d.mechanismUsable = true;
+		d.hingeY = 0.5; d.hingeZ = 0.34; d.hingeAxis = 'x'; d.travel = 100.0;
+		w.interactables.push_back(std::move(d));
+		w.Occupy(spec.p, 0.8);
+	}
+
+	void PlaceTriggerZone(World& w, const MechanismSpec& spec, double radiusM)
+	{
+		w.mechanisms.push_back(MakeMechanism(spec, "zone", radiusM));
+	}
+
+	void FinalizeMechanisms(World& w)
+	{
+		// Une herse ou une trappe commandée par un levier n'est pas proposée au joueur.
+		for (const MechanismGenDef& lever : w.mechanisms)
+			for (const std::string& target : lever.opens)
+				for (InteractableDef& d : w.interactables)
+					if (d.mechanism == target)
+						d.mechanismUsable = false;
 	}
 
 	SeatLayout SeatLayoutOf(const ToolDef& tool)

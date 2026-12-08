@@ -1329,6 +1329,8 @@ namespace tools::world_gen
 			// cellule (chaise, banc, tabouret…) reçoit son ou ses sièges, quel que soit le
 			// lieu qui l'a posé.
 			toolbox::AppendSeatsFromScatter(w);
+			// Objets à deux états : herses et trappes commandées par un levier, sans invite.
+			toolbox::FinalizeMechanisms(w);
 			// Interactibles (PNJ statiques, coffres, sièges…).
 			JsonValue& its = Child(world, "interactables");
 			its.objectValue["count"] = JNum(static_cast<double>(w.interactables.size()));
@@ -1353,6 +1355,29 @@ namespace tools::world_gen
 					e.objectValue["seat_dir_x"] = JNum(d.seatDirX);
 					e.objectValue["seat_dir_z"] = JNum(d.seatDirZ);
 					if (d.seatYOffset != 0.0) e.objectValue["seat_y_offset"] = JNum(d.seatYOffset);
+				}
+				if (!d.mechanism.empty())
+				{
+					// Boîte à outils (07/12/2026) — objet à deux états (clés additives, client seul) :
+					// l'état vient du shard (MechanismState), le client choisit la pose affichée.
+					e.objectValue["mechanism"] = JStr(d.mechanism);
+					e.objectValue["mechanism_usable"] = JBool(d.mechanismUsable);
+					if (!d.mobileMesh.empty())
+					{
+						e.objectValue["mobile_mesh"] = JStr(d.mobileMesh);
+						e.objectValue["motion"] = JStr(d.mobileLift ? "lift" : "rotate");
+						e.objectValue["hinge_x"] = JNum(d.hingeX);
+						e.objectValue["hinge_y"] = JNum(d.hingeY);
+						e.objectValue["hinge_z"] = JNum(d.hingeZ);
+						e.objectValue["hinge_axis"] = JStr(d.hingeAxis == 'z' ? "z" : "x");
+						e.objectValue["travel"] = JNum(d.travel);
+					}
+					if (!d.baseSolid) e.objectValue["solid"] = JBool(false);
+					if (d.gateHalfWidthM > 0.0)
+					{
+						e.objectValue["gate_half_width"] = JNum(d.gateHalfWidthM);
+						e.objectValue["gate_height"] = JNum(d.gateHeightM);
+					}
 				}
 				if (!d.dialogueLines.empty())
 				{
@@ -2445,10 +2470,44 @@ namespace tools::world_gen
 					", \"denied_message\": " + Q(p.deniedMessage) +
 					(p.toInstance.empty() ? std::string() : ", \"to_instance\": " + Q(p.toInstance)) +
 					(p.instanceExit ? std::string(", \"instance_exit\": true") : std::string()) +
+					(p.requiresMechanism.empty() ? std::string() : ", \"requires_mechanism\": " + Q(p.requiresMechanism)) +
 					" }" + (k + 1 < passages.size() ? ",\n" : "\n");
 			}
 			j += "  ]\n}\n";
 			if (!WriteFile(g.outputRoot, g.report, dir + "passages.json", j, err)) return false;
+		}
+
+		// ---- mechanisms.json (boîte à outils, 07/12/2026) : objets à deux états de la carte
+		//      (levier, herse, trappe, coffre, zone), lus par le shard seul
+		//      (src/shardd/world/Mechanisms.h). Toujours écrit (liste vide sinon) : pas de reste
+		//      d'une génération précédente.
+		{
+			std::vector<const MechanismGenDef*> mechanisms;
+			for (const World* w : cells)
+				for (const MechanismGenDef& m : w->mechanisms) mechanisms.push_back(&m);
+			auto List = [](const std::vector<std::string>& v) {
+				std::string s = "[";
+				for (size_t q = 0; q < v.size(); ++q) s += (q ? ", " : "") + Q(v[q]);
+				return s + "]";
+			};
+			std::string j = "{\n  \"_comment\": \"GENERE par tools/world_gen — objets a deux etats de la carte '" + wid + "' (positions GLOBALES) : lever (actionne par le joueur, ouvre les mecanismes de opens), gate et trapdoor (ouverts par un levier, par une suite ordonnee de leviers sequence, ou directement s'ils n'ont ni l'un ni l'autre), chest (butin de loot_source dans loot/loot_tables.txt), zone (declenchee quand un joueur vivant entre dans radius_m). event : evenement signale a la carte instanciee ; reset_seconds : referme apres ce delai dans le monde persistant (0 = jamais). L'etat est tenu par le shard, par exemplaire de carte instanciee.\",\n";
+			j += "  \"schema_version\": 1,\n  \"world\": " + Q(wid) + ",\n  \"mechanism_count\": " + std::to_string(mechanisms.size()) + ",\n  \"mechanisms\": [\n";
+			for (size_t k = 0; k < mechanisms.size(); ++k)
+			{
+				const MechanismGenDef& m = *mechanisms[k];
+				j += "    { \"id\": " + Q(m.id) + ", \"name\": " + Q(m.name) + ", \"kind\": " + Q(m.kind) +
+					", \"x\": " + Num(m.position.x) + ", \"y\": " + Num(m.y) + ", \"z\": " + Num(m.position.z) +
+					", \"radius_m\": " + Num(m.radiusM) +
+					(m.opens.empty() ? std::string() : ", \"opens\": " + List(m.opens)) +
+					(m.sequence.empty() ? std::string() : ", \"sequence\": " + List(m.sequence)) +
+					(m.lootSource == 0u ? std::string() : ", \"loot_source\": " + std::to_string(m.lootSource)) +
+					(m.event.empty() ? std::string() : ", \"event\": " + Q(m.event)) +
+					(m.resetSeconds == 0u ? std::string() : ", \"reset_seconds\": " + std::to_string(m.resetSeconds)) +
+					(m.notice.empty() ? std::string() : ", \"notice\": " + Q(m.notice)) +
+					" }" + (k + 1 < mechanisms.size() ? ",\n" : "\n");
+			}
+			j += "  ]\n}\n";
+			if (!WriteFile(g.outputRoot, g.report, dir + "mechanisms.json", j, err)) return false;
 		}
 
 		// ---- instance_entries.json (v1.0.146) : arrivée de chaque modèle de carte instanciée

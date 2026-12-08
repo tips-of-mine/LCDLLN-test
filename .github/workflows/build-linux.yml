@@ -451,6 +451,16 @@ jobs:
           grep -q '"instance_exit": true' "$INT/passages.json" || { echo "[FAIL] sortie de la salle des Echos absente de $INT/passages.json"; exit 1; }
           grep -q '"to_instance": "salle_echos"' "$GITHUB_WORKSPACE/game/data/world/royaumes/passages.json" \
             || { echo "[FAIL] porte E de l'Oracle sans exemplaire (world/royaumes/passages.json)"; exit 1; }
+          # 07/12/2026 : la salle des Échos est un donjon (objets à deux états, passages gardés).
+          test -s "$INT/mechanisms.json" || { echo "[FAIL] $INT/mechanisms.json absent"; exit 1; }
+          for kind in lever gate trapdoor chest zone; do
+            grep -q "\"kind\": \"$kind\"" "$INT/mechanisms.json" || { echo "[FAIL] aucun mecanisme '$kind' dans $INT/mechanisms.json"; exit 1; }
+          done
+          grep -q '"event": "enter:arene"' "$INT/mechanisms.json" || { echo "[FAIL] zone d'entree de l'arene absente (minuterie du Gardien)"; exit 1; }
+          grep -q '"requires_mechanism": "salle_echos_levier_raccourci"' "$INT/passages.json" || { echo "[FAIL] raccourci du Seuil sans levier ($INT/passages.json)"; exit 1; }
+          grep -q '"after_event": "enter:arene"' "$GITHUB_WORKSPACE/game/data/world/instances/instance_templates.json" \
+            || { echo "[FAIL] minuterie de la salle des Echos sans depart a l'arene (instance_templates.json)"; exit 1; }
+          test -s "$GITHUB_WORKSPACE/game/data/encounters/encounters.json" || { echo "[FAIL] encounters/encounters.json absent"; exit 1; }
           echo "[OK] carte des Interieurs et salle des Echos instanciee"
           # v1.0.149 : carte de la Lune (base de la Lune Noire, docs/world/PORTAILS.md) : départ de
           # la faction lune_noire, arche reliée à la Tour Carrée, aucun lieu secret sur l'affiche.

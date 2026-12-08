@@ -57,6 +57,10 @@ namespace engine::gameplay
 		/// JAMAIS l'activer sur un mur (wall) — la sonde anti-encastrement
 		/// accrocherait son sommet (bug « vol contre le mur », #919/#920).
 		bool walkableTop = false;
+		/// Boîte à outils (07/12/2026) — étiquette libre (0 = aucune) : les boîtes d'une même
+		/// étiquette se rendent franchissables ou non d'un coup (herse levée par un levier,
+		/// cf. CompositeWorldCollider::SetBoxesPassable).
+		uint32_t tag = 0;
 	};
 
 	/// Collisionneur composite : combine un IWorldCollider de terrain (sol + eau) et
@@ -77,6 +81,10 @@ namespace engine::gameplay
 		void AddBox(const PropBox& b) { m_boxes.push_back(b); m_indexDirty = true; }
 		void ClearBoxes() { m_boxes.clear(); m_indexDirty = true; }
 		std::size_t BoxCount() const { return m_boxes.size(); }
+		/// Rend franchissables (\p passable vrai) ou solides les boîtes d'étiquette \p tag
+		/// (≠ 0). L'index spatial reste valide : seul le drapeau change.
+		/// \return nombre de boîtes concernées.
+		std::size_t SetBoxesPassable(uint32_t tag, bool passable);
 
 		/// Monde en cellules (origine de rendu flottante) : translate toutes les
 		/// primitives de (dx, dz) mètres. Effet de bord : index spatial invalidé.

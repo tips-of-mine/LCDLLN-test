@@ -1288,6 +1288,9 @@ namespace engine
 					m_avatarPendingClipRole.clear();
 				}
 
+				// Boîte à outils (07/12/2026) — objets à deux états : nouvel état reçu du shard.
+				if (m_uiModelBinding.GetModel().mechanismRevision != m_mechanismRevisionApplied)
+					SyncMechanismVisuals();
 				// Interaction (touche E) : interactible le plus proche (distance XZ) a portee.
 				// Hint chat a l'entree de portee ; sur E -> effet (objet) ou dialogue (PNJ).
 				// Le geste Interact joue par ailleurs (SM). v1 sans rendu des cibles.
@@ -1298,6 +1301,9 @@ namespace engine
 					for (std::size_t i = 0; i < m_interactables.size(); ++i)
 					{
 						const InteractableEntity& e = m_interactables[i];
+						// Objet à deux états : proposé seulement s'il est actionnable et encore fermé.
+						if (!e.mechanismId.empty() && (!e.mechanismUsable || e.mechanismOpen))
+							continue;
 						const float dx = e.position.x - ppos.x;
 						const float dz = e.position.z - ppos.z;
 						const float d2 = dx * dx + dz * dz;
@@ -1427,6 +1433,14 @@ namespace engine
 								m_seatPhase = SeatPhase::Approaching;
 								pushInteractChat("[Objet]", "Vous vous asseyez. Deplacez-vous pour vous lever.");
 							}
+						}
+						else if (!e.mechanismId.empty())
+						{
+							// Boîte à outils (07/12/2026) — levier, coffre, trappe : demande au shard,
+							// qui tient l'état et le renvoie à tous les joueurs présents.
+							if (m_gameplayNetInitialized)
+								(void)m_gameplayUdp.SendTalkRequest(m_gameplayUdp.ServerClientId(),
+									std::string(engine::server::kMechanismTalkPrefix) + e.mechanismId);
 						}
 						else if (m_chestLoaded && e.meshPath.find("Chest_Wood") != std::string::npos)
 						{
@@ -1643,7 +1657,7 @@ namespace engine
 				for (std::size_t i = 0; i < m_props.size(); ++i)
 				{
 					const auto& prop = m_props[i];
-					if (prop.occluderRadius <= 0.0f) continue;
+					if (prop.occluderRadius <= 0.0f || prop.hidden) continue;
 					occluders.push_back({ static_cast<std::uint32_t>(i),
 						prop.occluderCenter, prop.occluderRadius });
 				}

@@ -100,11 +100,38 @@ namespace
 		Check(r.decided.size() == 1 && r.decided[0].instanceId == g && r.decided[0].outcome == InstanceOutcome::Succeeded,
 			"objectifs exiges : succes quand boss et objectifs sont reunis, ordre libre");
 	}
+
+	/// Minuterie qui ne part qu'à un événement (07/12/2026 : entrée dans l'arène du boss).
+	void TestTimerAfterEvent()
+	{
+		using namespace engine::server;
+		const char* kArena = R"({ "schema_version": 1, "templates": [
+		  { "id": "donjon", "world": "interieurs", "capacity": 5, "entry": { "x": 0, "y": 0, "z": 0 },
+		    "success_event": "kill:boss",
+		    "fail": [ { "type": "timer", "seconds": 600, "after_event": "enter:arene" } ] } ] })";
+		InstanceDirectory d;
+		std::string err, warn;
+		Check(d.AddTemplatesFromText(kArena, err, warn), "minuterie d'arene : lecture");
+		const InstanceTemplate* t = d.FindTemplate("donjon");
+		Check(t && t->failTriggers.size() == 1 && t->failTriggers[0].afterEvent == "enter:arene", "minuterie d'arene : after_event lu");
+		const uint32_t g = d.Enter("donjon", InstanceDirectory::KeyForSolo(7), 7, 1000).instanceId;
+		// Une heure dans les couloirs : la minuterie n'est pas partie.
+		Check(d.Tick(3'600'000).decided.empty(), "minuterie d'arene : pas d'echec avant l'arene");
+		d.ReportEvent(g, "kill:garde", 3'600'500);
+		Check(d.Tick(3'601'000).decided.empty(), "minuterie d'arene : un autre evenement ne la lance pas");
+		d.ReportEvent(g, "enter:arene", 4'000'000);
+		d.ReportEvent(g, "enter:arene", 4'300'000); // seconde entree : ne relance pas
+		Check(d.Tick(4'599'000).decided.empty(), "minuterie d'arene : pas d'echec a 599 s");
+		const InstanceTickResult r = d.Tick(4'600'000);
+		Check(r.decided.size() == 1 && r.decided[0].outcome == InstanceOutcome::Failed && r.decided[0].reason == "timer",
+			"minuterie d'arene : echec 600 s apres la premiere entree");
+	}
 }
 
 int main()
 {
 	TestObjectives();
+	TestTimerAfterEvent();
 	using namespace engine::server;
 	InstanceDirectory d;
 	std::string err, warn;

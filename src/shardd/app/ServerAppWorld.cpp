@@ -209,7 +209,10 @@ namespace engine::server
 		};
 		const DoorPassageResult result = m_doorPassages.Update(client.doorPassageTravel, ClientCellMap(client),
 			client.positionMetersX, client.positionMetersZ, alive, nowMs,
-			[&](const DoorPassage& p) { return DoorPassages::ConditionsMet(p, questSatisfied); });
+			[&](const DoorPassage& p) {
+				// Objets à deux états : herse levée, trappe ouverte (portée du joueur).
+				return DoorPassages::ConditionsMet(p, questSatisfied) && MechanismAllows(client, p);
+			});
 		if (result.outcome == DoorPassageOutcome::None || result.passage == nullptr)
 		{
 			return;
@@ -585,6 +588,9 @@ namespace engine::server
 		}
 		LOG_INFO(Net, "[ServerApp] Passages conditionnels : {} charge(s){}{}", m_doorPassages.Count(),
 			passageWarning.empty() ? "" : " — ", passageWarning);
+		// Boîte à outils (07/12/2026) — objets à deux états et rencontres, après les passages.
+		if (!InitMechanisms())
+			return false;
 		// v1.0.146 — cartes instanciées (modèles + arrivées générées), avant les spawners.
 		return InitInstances();
 	}

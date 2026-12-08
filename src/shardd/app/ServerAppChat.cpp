@@ -36,6 +36,13 @@ namespace engine::server
 			return;
 		}
 
+		// Boîte à outils (07/12/2026) — objet à deux états (levier, coffre, trappe…).
+		if (targetId.starts_with(kMechanismTalkPrefix))
+		{
+			HandleMechanismUse(*client, targetId.substr(kMechanismTalkPrefix.size()));
+			return;
+		}
+
 		uint32_t vendorId = 0;
 		if (TryParseVendorTarget(targetId, vendorId))
 		{

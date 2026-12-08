@@ -205,6 +205,29 @@ namespace tools::world_gen
 		/// v1.0.146 : sortie d'une carte instanciée (carte « interieurs ») : le shard renvoie le
 		/// joueur devant la porte par laquelle il est entré (to_* ignoré).
 		bool instanceExit = false;
+		/// Boîte à outils (07/12/2026) — mécanisme de la même carte (w.mechanisms) qui doit être
+		/// ouvert pour passer (herse levée, trappe ouverte) ; vide = aucune condition.
+		std::string requiresMechanism;
+	};
+
+	/// Boîte à outils (07/12/2026) — OBJET À DEUX ÉTATS (levier, herse, trappe, coffre, zone de
+	/// déclenchement), écrit dans world/<w>/mechanisms.json et lu par le shard seul
+	/// (src/shardd/world/Mechanisms.h), qui tient son état. Le client l'affiche par un
+	/// interactible de même identifiant (InteractableDef::mechanism, zone.json de la cellule).
+	struct MechanismGenDef
+	{
+		std::string id;                    ///< identifiant stable, unique dans le monde
+		std::string name;                  ///< nom lisible (journaux du shard)
+		std::string kind;                  ///< "lever" | "gate" | "trapdoor" | "chest" | "zone"
+		Vec2   position;                   ///< position (GLOBAL, m)
+		double y = 0.0;                    ///< altitude (m)
+		double radiusM = 2.5;              ///< portée d'interaction, ou rayon de la zone (m)
+		std::vector<std::string> opens;    ///< levier : mécanismes ouverts avec lui
+		std::vector<std::string> sequence; ///< herse / trappe : leviers exigés dans cet ordre (énigme)
+		uint32_t lootSource = 0;           ///< coffre : source dans loot/loot_tables.txt (0 = aucun)
+		std::string event;                 ///< événement signalé à la carte instanciée à l'ouverture
+		uint32_t resetSeconds = 0;         ///< monde persistant : refermé après ce délai (s), 0 = jamais
+		std::string notice;                ///< message aux joueurs présents à l'ouverture
 	};
 
 	/// 06/12/2026 — vortex de portail (repère visuel d'une entrée de quête ou de raid, et de
@@ -736,6 +759,7 @@ namespace tools::world_gen
 		std::vector<VortexDef> vortices;            ///< vortex de portail (06/12/2026, client)
 		std::vector<BlockerDef> blockers;           ///< bloqueurs invisibles (boîte à outils, client)
 		std::vector<InstanceEntryDef> instanceEntries; ///< arrivées des cartes instanciées (v1.0.146, shard)
+		std::vector<MechanismGenDef> mechanisms;    ///< objets à deux états (07/12/2026, shard)
 		/// v1.0.141 — le canal A (neige) du splat de la cellule est rendu en cristal bleu
 		/// là où la roche domine aussi (rocher de l'Oracle) : zone.json
 		/// `render.terrain.crystal_layer` (terrain.frag, client).
@@ -936,8 +960,10 @@ namespace tools::world_gen
 	/// quête (w.interactables), raid (w.spawners), zones d'ambiance, couche de cristal.
 	void BuildOracleCamp(World& w, CityDef& c, SettlementLayout& L);
 	/// v1.0.146 — salle des Échos (raid de l'Oracle), cellule de la carte instanciée
-	/// « interieurs » (mise en page « salle_echos ») : salle creusée dans une masse de roche,
-	/// Gardien et échos de cristal, arrivée (instanceEntries) et sortie (passage instanceExit).
+	/// « interieurs » (mise en page « salle_echos »). 07/12/2026 : donjon de six sections et
+	/// d'une arène creusés dans une masse de roche (OracleEchoHall.cpp, docs/world/SALLE_DES_ECHOS.md) :
+	/// relief, décor, créatures (w.spawners), objets à deux états (w.mechanisms), passages,
+	/// arrivée (w.instanceEntries) et deux sorties. Avertit si un objet n'est pas sur un sol plat.
 	void BuildOracleEchoHall(World& w, CityDef& c, SettlementLayout& L);
 	/// Rayon (m) du chemin de ronde du Camp de l'Oracle : les routes s'y arrêtent, sur le
 	/// terrain (BuildOracleCamp) comme sur la carte (BuildMapFeatures). v1.0.136.

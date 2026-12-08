@@ -143,6 +143,7 @@ namespace engine::network::reliable
 		case MessageKind::DiscoveryState: // lore v1.0.114 — envoyé une fois à l'entrée en jeu
 		case MessageKind::DiscoveryEvent: // lore v1.0.114 — cimetière, lieu secret, exploit
 		case MessageKind::InstanceProgress: // boîte à outils — décompte d'une carte instanciée
+		case MessageKind::MechanismState: // boîte à outils — état des objets à deux états
 			return true;
 		default:
 			// Non fiable : Hello/Welcome/Goodbye (gérés à part), Input, Snapshot,

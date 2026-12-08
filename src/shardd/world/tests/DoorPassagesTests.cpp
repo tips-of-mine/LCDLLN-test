@@ -22,7 +22,8 @@ namespace
 	  { "id": "oracle_so_entree", "name": "Porte SO", "x": -100, "y": 22, "z": 100, "radius_m": 2.5,
 	    "to_x": -30, "to_y": 22.2, "to_z": 30, "requires_quests": ["oracle_appel"], "min_group": 0,
 	    "denied_message": "La porte reste close." },
-	  { "id": "oracle_so_sortie", "x": -32, "y": 22, "z": 32, "radius_m": 2.0, "to_x": -97, "to_y": 22.2, "to_z": 97 },
+	  { "id": "oracle_so_sortie", "x": -32, "y": 22, "z": 32, "radius_m": 2.0, "to_x": -97, "to_y": 22.2, "to_z": 97,
+	    "requires_mechanism": "herse_test" },
 	  { "id": "oracle_e_entree", "x": 140, "y": 22, "z": 0, "radius_m": 2.5, "to_x": 110, "to_y": 22.2, "to_z": 0,
 	    "requires_quests": ["oracle_appel", "oracle_echos"], "min_group": 3, "denied_message": "Il faut un raid." },
 	  { "id": "oracle_e_sortie", "x": 114, "y": 22, "z": 0, "radius_m": 2.0, "to_x": 137, "to_y": 22.2, "to_z": 0 },
@@ -51,6 +52,9 @@ int main()
 	Check(so && so->requiredQuests.size() == 1 && so->requiredQuests[0] == "oracle_appel", "porte SO : quete exigee");
 	Check(e && e->requiredQuests.size() == 2 && e->minGroup == 3, "porte E : deux quetes et raid de 3");
 	Check(net.Find(CellMap::Enfers, "oracle_so_entree") == nullptr, "passage propre a sa carte");
+	// Objets a deux etats : mecanisme exige lu tel quel, vide par defaut.
+	const DoorPassage* soOut = net.Find(CellMap::Royaumes, "oracle_so_sortie");
+	Check(soOut && soOut->requiresMechanism == "herse_test" && so && so->requiresMechanism.empty(), "mecanisme exige lu");
 
 	// Conditions.
 	std::set<std::string> quests;

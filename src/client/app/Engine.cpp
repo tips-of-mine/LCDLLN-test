@@ -2841,9 +2841,14 @@ namespace engine
 	// \param interactableIndex Index dans m_interactables (-1 pour le décor non interactif).
 	// \param solid             Si true, ajoute un cylindre de collision.
 	// \param collisionRadius   Rayon du cylindre (m) ; 0 = empreinte XZ auto du mesh.
+	// \param snapToGround      Si true (défaut), le point le plus bas du mesh est posé sur le sol.
+	//                          False : l'origine du mesh est au sol (partie mobile d'un objet à
+	//                          deux états, qui doit rester alignée sur sa partie fixe).
+	// \param localPre          Transformation appliquée dans le repère du mesh AVANT la pose
+	//                          (pose ouverte d'une partie mobile) ; nullptr = aucune.
 	void Engine::BuildPropFromMesh(const std::string& meshPath, float wx, float wz,
 		float yawDeg, float rotXDeg, float scale, int interactableIndex,
-		bool solid, float collisionRadius)
+		bool solid, float collisionRadius, bool snapToGround, const engine::math::Mat4* localPre)
 	{
 		if (!m_pipeline) return;
 		auto& materialCache = m_pipeline->GetMaterialDescriptorCache();
@@ -2880,11 +2885,13 @@ namespace engine
 		engine::math::Mat4 scaleM = engine::math::Mat4::Identity();
 		scaleM.m[0] = scale; scaleM.m[5] = scale; scaleM.m[10] = scale;
 		// Matrice modèle monde du prop (translation au sol + yaw + rotX + échelle).
-		const engine::math::Mat4 bakeM =
+		engine::math::Mat4 bakeM =
 			engine::math::Mat4::Translate(engine::math::Vec3{ wx, groundY, wz }) *
 			engine::math::Mat4::RotateY(yawDeg * kDeg2Rad) *
 			engine::math::Mat4::RotateX(rotXDeg * kDeg2Rad) *
 			scaleM;
+		if (localPre != nullptr)
+			bakeM = bakeM * (*localPre);
 		// CONTOURNEMENT bug moteur : GeometryPass::Record applique la matrice d'instance
 		// via un buffer GPU PARTAGE (m_identityInstanceBuffer) reecrit a chaque draw au
 		// moment du RECORD. Avec plusieurs props dans le meme command buffer, seule la
@@ -2923,7 +2930,7 @@ namespace engine
 			// Ancrage au sol : selon le modele, le pivot n'est pas a la base
 			// -> le prop s'enterre (ou flotte). On decale tout le mesh pour que
 			// son point le PLUS BAS repose exactement sur le sol (groundY).
-			const float lift = groundY - minY;
+			const float lift = snapToGround ? groundY - minY : 0.0f;
 			if (std::fabs(lift) > 1e-4f)
 				for (auto& v : cpu->vertices)
 					v.pos[1] += lift;
@@ -3636,6 +3643,7 @@ namespace engine
 		for (std::size_t propIndex = 0; propIndex < m_props.size(); ++propIndex)
 		{
 			const auto& prop = m_props[propIndex];
+			if (prop.hidden) continue; // pose non courante d'un objet à deux états
 			const float dxp = prop.worldPos.x - camPos.x;
 			const float dzp = prop.worldPos.z - camPos.z;
 			const float dist2 = dxp * dxp + dzp * dzp;
@@ -4526,6 +4534,8 @@ namespace engine
 				m_uiModelBinding.ClearGmState();
 				// Boîte à outils — le shard renvoie le décompte d'exemplaire après son Welcome.
 				m_uiModelBinding.ClearInstanceProgress();
+				// Idem pour l'état des objets à deux états (leviers, herses, coffres).
+				m_uiModelBinding.ClearMechanismStates();
 				continue;
 			}
 			// ETAPE5.1 — chat de proximité (Dire, Crier) relayé par le shard : affiché

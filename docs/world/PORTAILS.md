@@ -93,7 +93,9 @@ infernaux restent à créer (instances).
 | Grande porte SO de l'Oracle | Royaumes `N000_E000` | salle de l'Oracle (même carte) | `oracle_appel` | M2 |
 | Sortie de la salle de l'Oracle | Royaumes | palier de la grande porte | aucune | M2 |
 | Porte de l'est de l'Oracle | Royaumes `N000_E000` | **salle des Échos**, exemplaire du groupe (Intérieurs `N000_E000`) | `oracle_appel`, `oracle_echos` | M3 |
-| Sortie de la salle des Échos | Intérieurs | devant la porte de l'est | aucune | M3 |
+| Sorties de la salle des Échos (Seuil et arène) | Intérieurs | devant la porte de l'est | aucune | M3 |
+| Raccourci Seuil ↔ Antichambre de la salle des Échos | Intérieurs | même exemplaire | levier du raccourci abaissé (`requires_mechanism`) | M2 |
+| Trappe de la rampe du Puits des Questions | Intérieurs | fond du Puits (même exemplaire) ; remontée libre | trappe ouverte (`requires_mechanism`) | M2 |
 
 Exemplaire d'instance : un par groupe (joueur seul : le sien), démarré au premier joueur, renvoi devant la porte
 15 s après le succès ou l'échec, détruit après 10 min vide ; retour dans l'exemplaire à la reconnexion s'il existe

@@ -211,6 +211,26 @@ int main()
 		check(!h, "box passable: aucune collision");
 	}
 
+	// B4 bis) Boîte à outils (07/12/2026) — herse : les boîtes d'une étiquette deviennent
+	//         franchissables d'un coup (levier), puis redeviennent solides ; une boîte sans
+	//         étiquette ou d'une autre étiquette n'est pas touchée.
+	{
+		PropBox gate = makeWall(); gate.tag = 7u;
+		PropBox other = makeWall(); other.cx = 8.0f; other.tag = 9u;
+		CompositeWorldCollider c(&terrain); c.AddBox(gate); c.AddBox(other); c.AddBox(makeWall());
+		IWorldCollider::SweepHit hit;
+		check(c.SweepCapsule(cap, Vec3{ 0, 1, 0 }, Vec3{ 4.5f, 1, 0 }, hit), "herse fermee: bloque");
+		check(c.SetBoxesPassable(7u, true) == 1u, "herse: une boite d'etiquette 7");
+		check(c.SweepCapsule(cap, Vec3{ 0, 1, 0 }, Vec3{ 4.5f, 1, 0 }, hit), "herse ouverte: le mur sans etiquette au meme endroit bloque encore");
+		check(c.SetBoxesPassable(0u, true) == 0u, "etiquette 0: rien");
+		CompositeWorldCollider d(&terrain); d.AddBox(gate); d.AddBox(other);
+		check(d.SetBoxesPassable(7u, true) == 1u && !d.SweepCapsule(cap, Vec3{ 0, 1, 0 }, Vec3{ 6.5f, 1, 0 }, hit),
+			"herse ouverte: on passe");
+		check(d.SweepCapsule(cap, Vec3{ 6.5f, 1, 0 }, Vec3{ 10, 1, 0 }, hit), "autre etiquette: toujours solide");
+		check(d.SetBoxesPassable(7u, false) == 1u && d.SweepCapsule(cap, Vec3{ 0, 1, 0 }, Vec3{ 6.5f, 1, 0 }, hit),
+			"herse refermee: bloque de nouveau");
+	}
+
 	// B5) Boîte tournée de 90° (axisX <-> axisZ) : un mur fin orienté selon Z.
 	//     halfX=1.0 le long de axisX=(0,0,1), halfZ=0.1 le long de axisZ=(1,0,0).
 	//     Donc fin en X (epaisseur 0.1), large en Z. Une capsule le long de +X

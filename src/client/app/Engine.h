@@ -1215,8 +1215,28 @@ namespace engine
 			float seatDirZ = 1.0f;
 			float seatYOffset = 0.0f;
 			float meshRotXDeg = 0.0f;  ///< Pré-rotation X (degrés) — conversion GLTF Y-up vers monde Z-up (ex. -90 pour les races). Appliquée avant yaw.
+			/// Boîte à outils (07/12/2026) — OBJET À DEUX ÉTATS (`world.interactables.<i>.mechanism`,
+			/// docs/world/BOITE_A_OUTILS.md) : levier, herse, trappe, coffre. \ref meshPath est la
+			/// partie fixe ; \ref mechanismMobileMesh la partie mobile, affichée dans sa pose
+			/// fermée ou ouverte selon l'état tenu par le shard (MechanismState 111).
+			std::string mechanismId;          ///< identifiant (mechanisms.json) ; vide = pas un mécanisme
+			bool  mechanismUsable = false;    ///< le joueur peut l'actionner (touche d'interaction)
+			std::string mechanismMobileMesh;  ///< mesh de la partie mobile (vide = aucune)
+			bool  mechanismLift = false;      ///< faux : la partie mobile pivote ; vrai : elle se lève
+			float mechanismHinge[3] = { 0.0f, 0.0f, 0.0f }; ///< charnière, repère du mesh (m, échelle 1)
+			int   mechanismHingeAxis = 0;     ///< axe de la charnière dans le repère du mesh : 0 = X, 2 = Z
+			float mechanismTravel = 0.0f;     ///< course : degrés (pivot) ou mètres à l'échelle 1 (levée)
+			bool  mechanismBaseSolid = true;  ///< la partie fixe bloque le passage (faux : trappe au sol)
+			float mechanismGateHalfWidthM = 0.0f; ///< herse : demi-largeur du mur fermé (m), 0 = aucun mur
+			float mechanismGateHeightM = 0.0f;    ///< herse : hauteur du mur fermé (m)
+			bool  mechanismOpen = false;      ///< état affiché (suit le shard)
+			int   mechanismPropClosed = -1;   ///< indice dans m_props de la partie mobile, pose fermée
+			int   mechanismPropOpen = -1;     ///< indice dans m_props de la partie mobile, pose ouverte
 		};
 		std::vector<InteractableEntity> m_interactables;
+		/// Boîte à outils (07/12/2026) — révision de UIModel::mechanismOpen déjà appliquée aux
+		/// interactibles (Engine::SyncMechanismVisuals).
+		uint32_t m_mechanismRevisionApplied = 0;
 		/// Boîte à outils (07/12/2026) — s'asseoir sur un siège (interactible `seat`). Le
 		/// personnage GLISSE vers l'assise à la vitesse de marche (un saut de position serait
 		/// refusé par les règles de mouvement du shard), y est maintenu sans physique avec
@@ -1247,6 +1267,9 @@ namespace engine
 			/// Index dans m_interactables (pour comparer à m_interactableInRange et
 			/// décider la surbrillance). -1 si non lié à un interactible.
 			int interactableIndex = -1;
+			/// Boîte à outils (07/12/2026) — prop non dessiné et jamais occulteur : pose (fermée
+			/// ou ouverte) d'un objet à deux états qui n'est pas son état courant.
+			bool hidden = false;
 			/// Position monde (base) du prop, pour le culling de distance dans
 			/// RecordPropsGeometry (sommets cuits en monde, modelMatrix=identité).
 			engine::math::Vec3 worldPos{ 0.0f, 0.0f, 0.0f };
@@ -1544,7 +1567,17 @@ namespace engine
 		/// collision. Voir l'implémentation pour le détail des paramètres.
 		void BuildPropFromMesh(const std::string& meshPath, float wx, float wz,
 			float yawDeg, float rotXDeg, float scale, int interactableIndex,
-			bool solid, float collisionRadius);
+			bool solid, float collisionRadius, bool snapToGround = true,
+			const engine::math::Mat4* localPre = nullptr);
+		/// Boîte à outils (07/12/2026) — props d'un objet à deux états (interactible \p index) :
+		/// partie fixe, partie mobile cuite dans ses deux poses (fermée visible, ouverte
+		/// masquée), mur de collision d'une herse. Effet de bord : m_props, m_worldCollider,
+		/// indices mémorisés dans l'interactible. Main thread, GPU au repos.
+		void BuildMechanismProps(size_t index);
+		/// Aligne l'affichage et les collisions des objets à deux états sur l'état reçu du
+		/// shard (UIModel::mechanismOpen) : pose visible, herse franchissable ou non.
+		/// \param firstIndex premier interactible à traiter (0 = tous). Main thread.
+		void SyncMechanismVisuals(size_t firstIndex = 0);
 		/// Collision d'une pièce de bâtiment posée par `worldM` (catalogue
 		/// building_pieces.json, sinon cylindre « mur ») dans \p target. Cf. Engine.cpp.
 		void RegisterBuildingPieceCollision(const std::string& meshPath, const engine::math::Mat4& worldM,

@@ -51,6 +51,8 @@
 #include "src/shardd/world/PortalNetwork.h"
 #include "src/shardd/world/DoorPassages.h"
 #include "src/shardd/world/InstanceDirectory.h"
+#include "src/shardd/world/Mechanisms.h"
+#include "src/shardd/gameplay/encounter/EncounterRuntime.h"
 #include "src/shardd/world/LavaHazard.h"
 #include "src/shardd/world/FallTracker.h"
 #include "src/shardd/world/SeaLines.h"
@@ -323,6 +325,9 @@ namespace engine::server
 		bool instanceReturnPending = false;
 		/// v1.0.146 — instant (ms monotones) de la dernière demande de transfert (0 = aucune).
 		uint64_t instanceTransferSentMs = 0;
+		/// Boîte à outils (07/12/2026) — portée (exemplaire et carte) dont l'état complet des
+		/// objets à deux états a été envoyé à ce client (0 = jamais ; ServerAppMechanisms.cpp).
+		uint64_t mechanismScopeSent = 0;
 		/// v1.0.123 — temps passé dans la lave des Enfers (mort à 3 s, LavaHazard).
 		LavaExposureState lavaExposure;
 		/// v1.0.125 — bateau à bord duquel est le joueur (index BoatFleet), -1 = à terre.
@@ -453,6 +458,9 @@ namespace engine::server
 		bool scheduleRetired = false;
 		/// ADM.6 — apparu par un maître de jeu (/npc add) : hors spawner, retiré à sa mort.
 		bool gmSpawned = false;
+		/// Rencontres (07/12/2026) — ni butin ni expérience à sa mort : membre relevé d'un groupe
+		/// lié ou renfort périodique d'un boss (sinon ces mobs sans fin seraient une source de gains).
+		bool noRewards = false;
 		/// POP.1 — classe de population (A interactif, B combat, C figurant), fixée
 		/// au spawn. Classification seule : aucun comportement n'en dépend encore
 		/// (journaux, métriques lcdlln_shard_population). Défaut B : mobs
@@ -1113,6 +1121,39 @@ namespace engine::server
 		/// refus est signalé une fois par message système. No-op hors monde en cellules.
 		void MaybeApplyDoorPassage(ConnectedClient& client);
 
+		// ---- Boîte à outils (07/12/2026) — objets à deux états et rencontres (ServerAppMechanisms.cpp)
+		/// Charge les objets à deux états (world/<carte>/mechanisms.json) et les rencontres
+		/// (encounters/encounters.json). Absents = aucun (non bloquant) ; invalides = refus du
+		/// démarrage. À appeler après le chargement des passages (contrôle des mécanismes exigés).
+		bool InitMechanisms();
+		/// Vrai si \p passage n'exige aucun mécanisme, ou si celui qu'il exige est ouvert dans la
+		/// portée de \p client (son exemplaire, sinon le monde).
+		bool MechanismAllows(const ConnectedClient& client, const DoorPassage& passage) const;
+		/// TalkRequest « mechanism:<id> » : \p client actionne le mécanisme \p mechanismId de sa
+		/// carte s'il est vivant et à portée. Diffuse le changement (ApplyMechanismChange).
+		void HandleMechanismUse(ConnectedClient& client, std::string_view mechanismId);
+		/// Applique un changement d'état dans la portée \p instanceId (0 = monde) de la carte
+		/// \p map : diffusion aux joueurs présents, messages d'ouverture, événements signalés à
+		/// l'exemplaire, butin des coffres. \param actor joueur à l'origine (peut être nul).
+		void ApplyMechanismChange(uint32_t instanceId, engine::world::cells::CellMap map,
+			const MechanismChange& change, ConnectedClient* actor);
+		/// Envoie à \p client l'état complet des mécanismes de sa portée (MechanismState 111).
+		void SendMechanismSnapshot(ConnectedClient& client);
+		/// À chaque tick : remise à zéro des mécanismes du monde, état complet aux joueurs qui
+		/// changent de portée, zones de déclenchement. \param nowMs horloge monotone (ms).
+		void TickMechanisms(uint64_t nowMs);
+		/// Message système à tous les joueurs de l'exemplaire \p instanceId (sans effet si vide).
+		void NoticeInstance(uint32_t instanceId, std::string_view text);
+		/// Prépare les rencontres (boss à phases, groupes liés) des mobs posés dans l'exemplaire.
+		void SetupInstanceEncounters(uint32_t instanceId);
+		/// Oublie les rencontres et les états de mécanismes de l'exemplaire détruit.
+		void DestroyInstanceEncounters(uint32_t instanceId);
+		/// Pose un mob de rencontre (renfort, mort relevé) dans l'exemplaire, enregistré comme
+		/// mob d'exemplaire. \return son entité, 0 si l'archétype est inconnu.
+		EntityId SpawnEncounterMob(uint32_t instanceId, uint32_t archetypeId, float x, float y, float z);
+		/// Fait avancer les rencontres en cours : renforts, bouclier, annonces, événements.
+		void TickEncounters(uint64_t nowMs);
+
 		// ---- v1.0.146 — cartes instanciées (ServerAppInstances.cpp) -------------------------
 		/// Charge les modèles (world/instances/instance_templates.json) et leurs arrivées générées
 		/// (world/<carte>/instance_entries.json). Absents = aucun modèle (non bloquant) ;
@@ -1293,6 +1334,13 @@ namespace engine::server
 		/// butin client). Plus de sac à ramasser au clavier ; si le looter
 		/// n'est plus connecté, retombe sur l'ancien SpawnLootBagForMob.
 		void AutoLootMobToKiller(const MobEntity& mob, EntityId looterEntityId);
+		/// Tire le butin de la source \p sourceId (archétype de mob, ou source d'un coffre)
+		/// dans game/data/loot/loot_tables.txt. Effet de bord : consomme m_combatRng.
+		std::vector<ItemStack> RollLootSource(uint32_t sourceId);
+		/// Crédite \p items à \p looter : inventaire, étapes de quête « collecter », sauvegarde,
+		/// delta d'inventaire et fenêtre de butin (LootNotify). Sans effet si \p items est vide.
+		/// \param reason étiquette de journal et de sauvegarde (ex. "auto_loot", "chest").
+		void CreditLootItems(ConnectedClient& looter, const std::vector<ItemStack>& items, const char* reason);
 
 		/// Validate one pickup request, update the inventory and despawn the bag.
 		void HandlePickupRequest(const Endpoint& endpoint, uint32_t clientId, EntityId lootBagEntityId);
@@ -2135,6 +2183,32 @@ namespace engine::server
 		DoorPassages m_doorPassages;
 		/// v1.0.146 — cartes instanciées : modèles et exemplaires vivants.
 		InstanceDirectory m_instances;
+		/// Boîte à outils (07/12/2026) — objets à deux états de toutes les cartes, et leurs
+		/// états par portée (clé : identifiant d'exemplaire, 0 = monde persistant).
+		Mechanisms m_mechanisms;
+		std::unordered_map<uint32_t, MechanismStates> m_mechanismStates;
+		/// Rencontres (boss à phases, groupes liés) et leurs déroulements par exemplaire.
+		EncounterLibrary m_encounters;
+		struct BossEncounterRun
+		{
+			uint32_t instanceId = 0;
+			EntityId bossEntityId = 0;
+			const EncounterDef* def = nullptr;  ///< appartient à m_encounters (stable après chargement)
+			BossEncounterState state;
+			std::vector<EntityId> phaseSummons;   ///< renforts de la phase en cours
+			std::vector<EntityId> reinforcements; ///< vagues périodiques
+			uint32_t summonWave = 0;              ///< nombre de vagues posées (angle de départ)
+		};
+		std::vector<BossEncounterRun> m_bossEncounters;
+		struct LinkedGroupRun
+		{
+			struct Member { EntityId entityId = 0; float homeX = 0.0f, homeY = 0.0f, homeZ = 0.0f; };
+			uint32_t instanceId = 0;
+			const EncounterDef* def = nullptr;
+			LinkedGroupState state;
+			std::vector<Member> members;
+		};
+		std::vector<LinkedGroupRun> m_linkedGroups;
 		/// v1.0.146 — spawners des modèles (carte des Intérieurs), recopiés dans chaque exemplaire.
 		struct InstanceTemplateSpawner
 		{

@@ -538,6 +538,12 @@ namespace engine::client
 		/// Boîte à outils (06/12/2026) — décompte des objectifs de la carte instanciée où se
 		/// trouve le joueur (InstanceProgress 110). `active` faux : hors carte instanciée.
 		engine::server::InstanceProgressMessage instanceProgress{};
+		/// Boîte à outils (07/12/2026) — objets à deux états OUVERTS de la carte où se trouve
+		/// le joueur (MechanismState 111), par identifiant ; un identifiant absent est fermé.
+		/// `mechanismRevision` augmente à chaque message reçu : le moteur resynchronise alors
+		/// l'affichage et les collisions (Engine::SyncMechanismVisuals).
+		std::unordered_map<std::string, bool> mechanismOpen;
+		uint32_t mechanismRevision = 0;
 		/// ETAPE3.3 — dernière position officielle reçue (MoveCorrection), à appliquer.
 		UIMoveCorrection moveCorrection{};
 		/// Validation v12 — fenêtre de butin automatique (LootNotify cumulés).
@@ -678,6 +684,8 @@ namespace engine::client
 		/// Boîte à outils — oublie le décompte de carte instanciée (nouveau Welcome : le shard
 		/// le renvoie si le joueur est encore dans un exemplaire). Thread principal.
 		void ClearInstanceProgress() { m_model.instanceProgress = engine::server::InstanceProgressMessage{}; }
+		/// Oublie l'état des objets à deux états (nouvelle session : le shard le renvoie).
+		void ClearMechanismStates() { m_model.mechanismOpen.clear(); ++m_model.mechanismRevision; }
 		/// Lore v1.0.114 — retire et rend les événements d'exploration reçus depuis le
 		/// dernier appel (Engine en fait des lignes de chat). Thread principal.
 		std::vector<engine::server::DiscoveryEventMessage> TakeDiscoveryEvents();
@@ -773,6 +781,9 @@ namespace engine::client
 		/// Boîte à outils (06/12/2026) — InstanceProgress : remplace le décompte affiché
 		/// (paquet mal formé : état précédent conservé).
 		bool ApplyInstanceProgress(std::span<const std::byte> packet);
+		/// Boîte à outils (07/12/2026) — MechanismState : état complet (remplace tout) ou
+		/// changements. \return false si le paquet est mal formé (état conservé).
+		bool ApplyMechanismState(std::span<const std::byte> packet);
 		/// Lore v1.0.114 — DiscoveryEvent : compteur, lieu ajouté à la liste, événement mis
 		/// en file pour TakeDiscoveryEvents (au plus 64 en attente).
 		bool ApplyDiscoveryEvent(std::span<const std::byte> packet);

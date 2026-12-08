@@ -1200,7 +1200,8 @@ namespace engine
 		for (size_t ii = firstIndex; ii < m_interactables.size(); ++ii)
 		{
 			const InteractableEntity& e = m_interactables[ii];
-			if (e.meshPath.empty())
+			// Un objet à deux états est construit plus bas (BuildMechanismProps), partie fixe comprise.
+			if (e.meshPath.empty() || !e.mechanismId.empty())
 				continue;
 			// Coffre animé (pipeline skinné) : seulement son cylindre de collision.
 			if (m_chestLoaded && static_cast<int>(ii) == m_chestInteractableIndex)
@@ -1214,8 +1215,109 @@ namespace engine
 				e.meshRotXDeg, e.meshScale, static_cast<int>(ii),
 				/*solid*/ true, /*collisionRadius*/ 0.0f);
 		}
+		// Objets à deux états : un mécanisme peut n'avoir qu'une partie mobile (herse), donc
+		// pas de mesh fixe ; ils sont construits à part, puis alignés sur l'état du shard.
+		for (size_t ii = firstIndex; ii < m_interactables.size(); ++ii)
+			if (!m_interactables[ii].mechanismId.empty())
+				BuildMechanismProps(ii);
+		SyncMechanismVisuals(firstIndex);
 		LOG_INFO(Render, "[Cells] {} prop(s) interactif(s) ajoute(s) ({} au total)",
 			m_props.size() - propsBefore, m_props.size());
+	}
+
+	void Engine::BuildMechanismProps(size_t index)
+	{
+		if (index >= m_interactables.size() || !m_pipeline)
+			return;
+		// Copie des réglages : BuildPropFromMesh ne touche pas m_interactables, mais on écrit
+		// les indices de props dans l'interactible à la fin.
+		const InteractableEntity e = m_interactables[index];
+		const int ii = static_cast<int>(index);
+		int closedProp = -1, openProp = -1;
+		if (!e.meshPath.empty())
+			BuildPropFromMesh(e.meshPath, e.position.x, e.position.z, e.meshYawDeg, e.meshRotXDeg, e.meshScale, ii,
+				e.mechanismBaseSolid, /*collisionRadius*/ 0.0f);
+		if (!e.mechanismMobileMesh.empty())
+		{
+			// Pose fermée : le mesh tel quel, origine au sol (même repère que la partie fixe).
+			size_t before = m_props.size();
+			BuildPropFromMesh(e.mechanismMobileMesh, e.position.x, e.position.z, e.meshYawDeg, e.meshRotXDeg, e.meshScale, ii,
+				/*solid*/ false, 0.0f, /*snapToGround*/ false);
+			if (m_props.size() > before)
+				closedProp = static_cast<int>(m_props.size() - 1);
+			// Pose ouverte : pivot autour de la charnière (repère du mesh), ou levée verticale.
+			engine::math::Mat4 open = engine::math::Mat4::Identity();
+			if (e.mechanismLift)
+				open = engine::math::Mat4::Translate(engine::math::Vec3{ 0.0f, e.mechanismTravel, 0.0f });
+			else
+			{
+				const float a = e.mechanismTravel * 3.14159265f / 180.0f;
+				engine::math::Mat4 rot = engine::math::Mat4::Identity();
+				if (e.mechanismHingeAxis == 2)
+				{
+					// Rotation autour de Z (main droite, column-major : m[col * 4 + row]).
+					const float c = std::cos(a), s = std::sin(a);
+					rot.m[0] = c; rot.m[1] = s; rot.m[4] = -s; rot.m[5] = c;
+				}
+				else
+					rot = engine::math::Mat4::RotateX(a);
+				const engine::math::Vec3 h{ e.mechanismHinge[0], e.mechanismHinge[1], e.mechanismHinge[2] };
+				open = engine::math::Mat4::Translate(h) * rot * engine::math::Mat4::Translate(engine::math::Vec3{ -h.x, -h.y, -h.z });
+			}
+			before = m_props.size();
+			BuildPropFromMesh(e.mechanismMobileMesh, e.position.x, e.position.z, e.meshYawDeg, e.meshRotXDeg, e.meshScale, ii,
+				/*solid*/ false, 0.0f, /*snapToGround*/ false, &open);
+			if (m_props.size() > before)
+			{
+				openProp = static_cast<int>(m_props.size() - 1);
+				m_props[static_cast<size_t>(openProp)].hidden = true;
+			}
+		}
+		// Herse fermée : mur invisible en travers du passage (axe X local du mesh), rendu
+		// franchissable quand le shard l'annonce ouverte. Étiquette = indice de l'interactible + 1.
+		if (e.mechanismGateHalfWidthM > 0.0f && e.mechanismGateHeightM > 0.0f)
+		{
+			const float yaw = e.meshYawDeg * 3.14159265f / 180.0f;
+			const float groundY = m_terrainCollider.GroundHeightAt(e.position.x, e.position.z);
+			engine::gameplay::PropBox box;
+			box.cx = e.position.x;
+			box.cz = e.position.z;
+			box.halfX = e.mechanismGateHalfWidthM;
+			box.halfZ = 0.3f;
+			// Mat4::RotateY envoie l'axe X local sur (cos, 0, -sin) et l'axe Z local sur (sin, 0, cos).
+			box.axisX = engine::math::Vec3{ std::cos(yaw), 0.0f, -std::sin(yaw) };
+			box.axisZ = engine::math::Vec3{ std::sin(yaw), 0.0f, std::cos(yaw) };
+			box.loY = groundY - 1.0f;
+			box.hiY = groundY + e.mechanismGateHeightM;
+			box.wall = true;
+			box.tag = static_cast<uint32_t>(index) + 1u;
+			m_worldCollider.AddBox(box);
+		}
+		InteractableEntity& stored = m_interactables[index];
+		stored.mechanismPropClosed = closedProp;
+		stored.mechanismPropOpen = openProp;
+		stored.mechanismOpen = false;
+	}
+
+	void Engine::SyncMechanismVisuals(size_t firstIndex)
+	{
+		const engine::client::UIModel& model = m_uiModelBinding.GetModel();
+		if (firstIndex == 0)
+			m_mechanismRevisionApplied = model.mechanismRevision;
+		for (size_t ii = firstIndex; ii < m_interactables.size(); ++ii)
+		{
+			InteractableEntity& e = m_interactables[ii];
+			if (e.mechanismId.empty())
+				continue;
+			const bool open = model.mechanismOpen.find(e.mechanismId) != model.mechanismOpen.end();
+			e.mechanismOpen = open;
+			if (e.mechanismPropClosed >= 0 && static_cast<size_t>(e.mechanismPropClosed) < m_props.size())
+				m_props[static_cast<size_t>(e.mechanismPropClosed)].hidden = open;
+			if (e.mechanismPropOpen >= 0 && static_cast<size_t>(e.mechanismPropOpen) < m_props.size())
+				m_props[static_cast<size_t>(e.mechanismPropOpen)].hidden = !open;
+			if (e.mechanismGateHalfWidthM > 0.0f)
+				(void)m_worldCollider.SetBoxesPassable(static_cast<uint32_t>(ii) + 1u, open);
+		}
 	}
 
 	void Engine::TranslateStaticProps(float dx, float dz)
@@ -1469,6 +1571,22 @@ namespace engine
 			e.seatDirX = static_cast<float>(cfg.GetDouble(base + "seat_dir_x", 0.0));
 			e.seatDirZ = static_cast<float>(cfg.GetDouble(base + "seat_dir_z", 1.0));
 			e.seatYOffset = static_cast<float>(cfg.GetDouble(base + "seat_y_offset", 0.0));
+			// Boîte à outils (07/12/2026) — objet à deux états (levier, herse, trappe, coffre).
+			e.mechanismId = cfg.GetString(base + "mechanism", "");
+			if (!e.mechanismId.empty())
+			{
+				e.mechanismUsable = cfg.GetBool(base + "mechanism_usable", false);
+				e.mechanismMobileMesh = cfg.GetString(base + "mobile_mesh", "");
+				e.mechanismLift = cfg.GetString(base + "motion", "rotate") == "lift";
+				e.mechanismHinge[0] = static_cast<float>(cfg.GetDouble(base + "hinge_x", 0.0));
+				e.mechanismHinge[1] = static_cast<float>(cfg.GetDouble(base + "hinge_y", 0.0));
+				e.mechanismHinge[2] = static_cast<float>(cfg.GetDouble(base + "hinge_z", 0.0));
+				e.mechanismHingeAxis = cfg.GetString(base + "hinge_axis", "x") == "z" ? 2 : 0;
+				e.mechanismTravel = static_cast<float>(cfg.GetDouble(base + "travel", 0.0));
+				e.mechanismBaseSolid = cfg.GetBool(base + "solid", true);
+				e.mechanismGateHalfWidthM = static_cast<float>(cfg.GetDouble(base + "gate_half_width", 0.0));
+				e.mechanismGateHeightM = static_cast<float>(cfg.GetDouble(base + "gate_height", 0.0));
+			}
 			m_interactables.push_back(e);
 		}
 	}

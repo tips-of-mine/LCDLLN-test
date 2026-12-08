@@ -42,6 +42,53 @@ namespace engine::client
 		return status == 2u || status == 3u;
 	}
 
+	const char* QuestKindLabel(uint8_t kind)
+	{
+		switch (kind)
+		{
+		case 1: return "Quete principale";
+		case 2: return "Quete de groupe";
+		case 3: return "Quete de faction";
+		case 4: return "Quete de donjon";
+		case 5: return "Quete de raid";
+		case 6: return "Quete periodique";
+		case 7: return "Evenement";
+		default: return "";
+		}
+	}
+
+	const char* QuestEligibilityReason(uint8_t eligibility)
+	{
+		switch (eligibility)
+		{
+		case 0: return "";
+		case 1: return "reservee a une autre faction";
+		case 2: return "reservee a une autre classe";
+		case 3: return "niveau trop bas";
+		case 4: return "niveau trop eleve";
+		default: return "conditions non remplies";
+		}
+	}
+
+	uint32_t QuestSecondsLeft(uint32_t remainingSeconds, uint64_t stampMs, uint64_t nowMs)
+	{
+		if (remainingSeconds == 0u)
+			return 0u;
+		const uint64_t elapsedS = nowMs > stampMs ? (nowMs - stampMs) / 1000ULL : 0ULL;
+		return elapsedS >= remainingSeconds ? 0u : remainingSeconds - static_cast<uint32_t>(elapsedS);
+	}
+
+	std::string FormatQuestCountdown(uint32_t seconds)
+	{
+		const uint32_t s = seconds % 60u;
+		return std::to_string(seconds / 60u) + (s < 10u ? ":0" : ":") + std::to_string(s);
+	}
+
+	bool IsQuestAbandonable(uint8_t status)
+	{
+		return status == 2u || status == 3u;
+	}
+
 	int ClampZoomIndex(int index)
 	{
 		if (index < 0)

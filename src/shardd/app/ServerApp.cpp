@@ -793,6 +793,14 @@ namespace engine::server
 			return;
 		}
 
+		// Lot 3 (08/12/2026) — abandonner une quête en cours.
+		QuestAbandonRequestMessage questAbandon{};
+		if (DecodeQuestAbandonRequest(packetBytes, questAbandon))
+		{
+			HandleAbandonQuest(datagram.endpoint, questAbandon);
+			return;
+		}
+
 		ShopBuyRequestMessage shopBuy{};
 		if (DecodeShopBuyRequest(packetBytes, shopBuy))
 		{
@@ -1153,6 +1161,7 @@ namespace engine::server
 		TickLava();
 		TickFalls(); // v1.0.148 — dégâts de chute (l'eau amortit), défis de saut
 		TickInstances(); // v1.0.146 — cartes instanciées (issues, renvois, destructions)
+		TickQuests(NowMonotonicMs()); // lot 3 — délais, mort, points atteints, survie, défenses (1 Hz)
 		TickBoats(); // v1.0.125 — bateaux et passagers
 		// Anniversaires SP3 (2026-07-18) — buffs de gâteau (entretien 1 Hz) +
 		// purge de minuit UTC des gâteaux expirés.

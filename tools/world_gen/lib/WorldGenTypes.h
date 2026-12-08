@@ -418,6 +418,10 @@ namespace tools::world_gen
 		char   hingeAxis = 'x';           ///< axe de la charnière dans le repère du mesh : 'x' ou 'z'
 		double travel = 0.0;              ///< course : degrés (pivot) ou mètres à l'échelle 1 (levée)
 		bool   baseSolid = true;          ///< la partie fixe bloque le passage
+		/// Lot 3 (08/12/2026) — OBJET DE QUÊTE : identifiant de l'objet du shard
+		/// (world/<w>/quest_spots.json, nature « object »). Le client envoie « object:<id> » à
+		/// la touche d'interaction, puis affiche `message`. Sans état : utilisable par tous.
+		std::string questObject;
 		double gateHalfWidthM = 0.0;      ///< herse : demi-largeur du mur fermé (m), 0 = aucun mur
 		double gateHeightM = 0.0;         ///< herse : hauteur du mur fermé (m)
 	};

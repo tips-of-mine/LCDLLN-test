@@ -119,6 +119,10 @@ namespace engine::client
 		/// revalide l'état « prête à rendre » avant de créditer les récompenses).
 		bool SendQuestTurnInRequest(uint32_t clientId, const std::string& questId, const std::string& npcTargetId);
 
+		/// Lot 3 (08/12/2026) — le joueur abandonne la quête en cours \p questId. Le shard
+		/// répond par un QuestDelta (quête de nouveau proposée, progression perdue).
+		bool SendQuestAbandonRequest(uint32_t clientId, const std::string& questId);
+
 		/// Combat SP2 — demande d'attaque sur une entité ciblée. Le serveur
 		/// revalide tout (portée, cooldown, cible vivante) ; le client peut
 		/// throttler mais n'a pas d'autorité.

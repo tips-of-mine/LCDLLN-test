@@ -1550,6 +1550,11 @@ namespace engine::client
 			target.requiredCount = source.requiredCount;
 		}
 		quest->rewardItems = m_questMessage.rewardItems;
+		// Lot 3 — type et délai. L'heure de réception sert au décompte local.
+		quest->kind = m_questMessage.kind;
+		quest->remainingSeconds = m_questMessage.remainingSeconds;
+		quest->remainingStampMs = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+			std::chrono::steady_clock::now().time_since_epoch()).count());
 
 		// Resynchronise le panneau donneur (giverList = instantané du dernier Talk)
 		// avec le nouveau statut : une entrée « Accepter » (role 0) n'est valide que
@@ -1598,6 +1603,7 @@ namespace engine::client
 			UIQuestGiverEntry& target = m_model.giverList.entries[index];
 			target.questId = source.questId;
 			target.role = source.role;
+			target.eligibility = source.eligibility;
 		}
 
 		NotifyObservers(UIModelChangeQuests);

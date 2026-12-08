@@ -43,6 +43,13 @@ namespace engine::server
 			return;
 		}
 
+		// Lot 3 (08/12/2026) — objet de quête examiné ou actionné (indice, cage…).
+		if (targetId.starts_with(kQuestObjectTalkPrefix))
+		{
+			HandleQuestObjectUse(*client, targetId.substr(kQuestObjectTalkPrefix.size()));
+			return;
+		}
+
 		uint32_t vendorId = 0;
 		if (TryParseVendorTarget(targetId, vendorId))
 		{
@@ -89,6 +96,9 @@ namespace engine::server
 				}
 			}
 		}
+		// Lot 3 — remise des objets que les quêtes en cours destinent à ce PNJ, AVANT la
+		// liste : une quête que la remise vient de remplir y figure aussitôt « à rendre ».
+		DeliverQuestItems(*client, targetId);
 		SendQuestGiverList(*client, targetId);
 		ApplyQuestEvent(*client, QuestStepType::Talk, targetId, 1, "talk");
 	}

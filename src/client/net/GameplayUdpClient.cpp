@@ -504,6 +504,24 @@ namespace engine::client
 		return ok;
 	}
 
+	bool GameplayUdpClient::SendQuestAbandonRequest(uint32_t clientId, const std::string& questId)
+	{
+		engine::server::QuestAbandonRequestMessage msg{};
+		msg.clientId = clientId;
+		msg.questId = questId;
+		const std::vector<std::byte> packet = engine::server::EncodeQuestAbandonRequest(msg);
+		const bool ok = SendBytes(packet);
+		if (ok)
+		{
+			LOG_INFO(Net, "[GameplayUdpClient] QuestAbandonRequest sent (client_id={}, quest={})", clientId, msg.questId);
+		}
+		else
+		{
+			LOG_WARN(Net, "[GameplayUdpClient] QuestAbandonRequest FAILED (client_id={}, quest={})", clientId, msg.questId);
+		}
+		return ok;
+	}
+
 	bool GameplayUdpClient::SendAttackRequest(uint32_t clientId, uint64_t targetEntityId)
 	{
 		engine::server::AttackRequestMessage msg{};

@@ -1,0 +1,85 @@
+{
+    "_comment": "Lot 3 (08/12/2026) — Camp de l'Oracle : Maitre des epreuves (PNJ de quete pose par tools/world_gen, OracleTrials.cpp). Propose la chaine epreuve_*. Les boutons Accepter/Rendre sont injectes a l'execution (UIModel.giverList), pas dans ce JSON.",
+    "start": "intro",
+    "nodes": {
+        "count": 3,
+        "0": {
+            "id": "intro",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "Tu n'as pas la tête de quelqu'un qui attend. Tant mieux : ici, on n'attend pas l'Oracle, on se prépare à lui."
+                },
+                "1": {
+                    "text": "(Le Maître des épreuves désigne le champ d'un geste : les cairns, la réserve, puis, plus loin sur le pré, la fosse et l'autel.)",
+                    "cue": true
+                }
+            },
+            "choices": {
+                "count": 3,
+                "0": {
+                    "text": "Quelles sont les épreuves ?",
+                    "next": "epreuves"
+                },
+                "1": {
+                    "text": "Que se passe-t-il si j'échoue ?",
+                    "next": "echec"
+                },
+                "2": {
+                    "text": "Au revoir.",
+                    "action": "end"
+                }
+            }
+        },
+        "1": {
+            "id": "epreuves",
+            "lines": {
+                "count": 3,
+                "0": {
+                    "text": "D'abord le tour du champ. Ensuite tu choisis : chercher, porter, courir, tenir bon dans la fosse, ou défendre l'autel à plusieurs."
+                },
+                "1": {
+                    "text": "Certaines ne sont pas pour toi : je te dirai pourquoi. Ta faction, ton niveau, cela se voit."
+                },
+                "2": {
+                    "text": "(Les épreuves disponibles sont proposées ci-dessous.)",
+                    "cue": true
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Revenir.",
+                    "next": "intro"
+                },
+                "1": {
+                    "text": "Au revoir.",
+                    "action": "end"
+                }
+            }
+        },
+        "2": {
+            "id": "echec",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "La course, la fosse et l'autel ne se tentent qu'une fois. Le délai écoulé, la mort dans la fosse, l'autel abandonné : c'est fini, pour toujours."
+                },
+                "1": {
+                    "text": "Tu peux abandonner une épreuve en cours depuis ton journal : tu perds ce que tu avais fait, mais tu pourras la reprendre. Abandonner n'est pas échouer."
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Revenir.",
+                    "next": "intro"
+                },
+                "1": {
+                    "text": "Compris.",
+                    "action": "end"
+                }
+            }
+        }
+    }
+}

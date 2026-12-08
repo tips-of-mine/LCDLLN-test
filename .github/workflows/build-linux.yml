@@ -462,6 +462,21 @@ jobs:
             || { echo "[FAIL] minuterie de la salle des Echos sans depart a l'arene (instance_templates.json)"; exit 1; }
           test -s "$GITHUB_WORKSPACE/game/data/encounters/encounters.json" || { echo "[FAIL] encounters/encounters.json absent"; exit 1; }
           echo "[OK] carte des Interieurs et salle des Echos instanciee"
+          # Lot 3 (08/12/2026) : champ des épreuves du camp de l'Oracle (points et objets de quête).
+          QS="$GITHUB_WORKSPACE/game/data/world/royaumes/quest_spots.json"
+          test -s "$QS" || { echo "[FAIL] $QS absent"; exit 1; }
+          for id in epreuve_cairn_nord epreuve_cairn_est epreuve_cairn_sud epreuve_arrivee epreuve_fosse epreuve_autel; do
+            grep -q "\"id\": \"$id\", .*\"kind\": \"spot\"" "$QS" || { echo "[FAIL] point de quete '$id' absent de $QS"; exit 1; }
+          done
+          for id in epreuve_indice_a epreuve_indice_b epreuve_indice_c epreuve_cage; do
+            grep -q "\"id\": \"$id\", .*\"kind\": \"object\"" "$QS" || { echo "[FAIL] objet de quete '$id' absent de $QS"; exit 1; }
+          done
+          grep -q '"id": "epreuve_levier"' "$GITHUB_WORKSPACE/game/data/world/royaumes/mechanisms.json" \
+            || { echo "[FAIL] levier de la reserve absent (world/royaumes/mechanisms.json)"; exit 1; }
+          grep -q '"spot:epreuve_fosse"' "$GITHUB_WORKSPACE/game/data/world/royaumes/quest_poi.json" \
+            || { echo "[FAIL] reperes des points de quete absents (world/royaumes/quest_poi.json)"; exit 1; }
+          test -s "$GITHUB_WORKSPACE/game/data/dialogues/oracle_maitre_epreuves.json" || { echo "[FAIL] dialogue du Maitre des epreuves absent"; exit 1; }
+          echo "[OK] champ des epreuves du camp de l'Oracle"
           # v1.0.149 : carte de la Lune (base de la Lune Noire, docs/world/PORTAILS.md) : départ de
           # la faction lune_noire, arche reliée à la Tour Carrée, aucun lieu secret sur l'affiche.
           "$GEN" --content "$GITHUB_WORKSPACE/game/data" --world lune --portal-out "$GITHUB_WORKSPACE/build/portal-maps/lune"

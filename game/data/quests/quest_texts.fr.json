@@ -160,5 +160,59 @@
     "description": "Orveth a vu les flammes vertes de la Tour Carrée emporter des légionnaires vers la Lune. Franchissez l'arche au cœur de la tour et abattez trois gardes lunaires : sur la Lune, tout ce qui n'est pas de la Lune Noire est un ennemi.",
     "completion": "Tu en es revenu. Peu peuvent le dire. Ce que tu as vu là-haut vaut plus que de l'or.",
     "steps": ["Gardes lunaires abattus : {current}/{required}"]
+  },
+  "epreuve_reperage": {
+    "title": "Le tour du champ",
+    "description": "Avant toute épreuve, on reconnaît le terrain. Trois cairns à bannière bornent le champ : au nord, à l'est, au sud. Allez jusqu'à chacun.",
+    "completion": "Tu sais marcher et regarder. C'est déjà plus que la moitié de ceux qui campent ici.",
+    "steps": ["Cairn du nord atteint : {current}/{required}", "Cairn de l'est atteint : {current}/{required}", "Cairn du sud atteint : {current}/{required}"]
+  },
+  "epreuve_indices": {
+    "title": "Ce que la plaine raconte",
+    "description": "Un pèlerin a disparu cette nuit. Examinez la besace, les ossements et le crâne planté sur le champ, puis ouvrez la cage où on l'a enfermé.",
+    "completion": "Trois indices et un homme libre. L'Oracle répond aux questions ; toi, tu sais les poser.",
+    "steps": ["Besace examinée : {current}/{required}", "Ossements examinés : {current}/{required}", "Crâne examiné : {current}/{required}", "Pèlerin libéré : {current}/{required}"]
+  },
+  "epreuve_reserve": {
+    "title": "La réserve du veilleur",
+    "description": "Abaissez le levier de la réserve : son coffre s'ouvre. Prenez les trois potions et portez-les au veilleur de la grande porte, au pied de l'escalier du sud-ouest. Elles quitteront votre sac en lui parlant.",
+    "completion": "Le veilleur a bu à ta santé. Il ne le dira pas, mais il s'en souviendra.",
+    "steps": ["Levier de la réserve abaissé : {current}/{required}", "Potions remises au veilleur : {current}/{required}"]
+  },
+  "epreuve_maitrise": {
+    "title": "Le mot du veilleur",
+    "description": "Tu as regardé, cherché et porté. Va dire au veilleur de la grande porte que le Maître des épreuves répond de toi.",
+    "completion": "Alors c'est dit. Quand l'Oracle t'appellera, tu ne monteras pas l'escalier les mains vides.",
+    "steps": ["Veilleur de la grande porte prévenu : {current}/{required}"]
+  },
+  "epreuve_course": {
+    "title": "Le fanion avant la cendre",
+    "description": "Courez jusqu'au fanion d'arrivée, plus loin sur la plaine, avant que le délai ne s'écoule. ATTENTION : le délai part dès l'acceptation, et un échec est définitif.",
+    "completion": "Tu as couru comme si l'Oracle te poursuivait. Garde ce souffle.",
+    "steps": ["Fanion d'arrivée atteint : {current}/{required}"]
+  },
+  "epreuve_fosse": {
+    "title": "Quarante battements",
+    "description": "Le camp est terre neutre : la fosse aux scorpions est sur le pré, au-delà du champ, à l'écart des tentes. Entrez-y, entre les poteaux à brasero, et restez-y en vie quarante secondes. Le compte s'arrête quand vous en sortez. ATTENTION : mourir fait échouer l'épreuve, et un échec est définitif.",
+    "completion": "Quarante battements au milieu des dards. Beaucoup n'en comptent pas dix.",
+    "steps": ["Secondes tenues dans la fosse : {current}/{required}"]
+  },
+  "epreuve_autel": {
+    "title": "Tenir l'autel",
+    "description": "Épreuve de groupe. L'autel de pierre est sur le pré, au-delà du champ, à côté de la fosse. Tenez-vous près de lui : trois vagues viendront le profaner. La position tombe si plus personne n'y est debout. ATTENTION : un échec est définitif.",
+    "completion": "L'autel est intact. Ceux qui t'accompagnaient pourront en dire autant.",
+    "steps": ["Autel défendu : {current}/{required}"]
+  },
+  "epreuve_serment_ombre": {
+    "title": "Le serment de l'ombre",
+    "description": "Réservé à ceux qui marchent avec la Lune Noire et ses alliés. Va dire ton allégeance au veilleur : il note tout.",
+    "completion": "C'est noté. L'ombre sait compter les siens.",
+    "steps": ["Allégeance dite au veilleur : {current}/{required}"]
+  },
+  "epreuve_serment_lumiere": {
+    "title": "Le serment de la lumière",
+    "description": "Réservé à ceux qui servent la Lumière, la Justice, les Dragons, l'Empire, les Elfes ou les Nains. Va dire ton allégeance au veilleur : il note tout.",
+    "completion": "C'est noté. La lumière n'oublie pas ceux qui se déclarent.",
+    "steps": ["Allégeance dite au veilleur : {current}/{required}"]
   }
 }

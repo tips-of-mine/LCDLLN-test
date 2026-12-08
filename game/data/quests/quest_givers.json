@@ -82,5 +82,25 @@
   "npc:lune_orveth": [
     {"questId": "lune_incursion", "role": 0},
     {"questId": "lune_incursion", "role": 1}
+  ],
+  "npc:oracle_maitre_epreuves": [
+    {"questId": "epreuve_reperage", "role": 0},
+    {"questId": "epreuve_reperage", "role": 1},
+    {"questId": "epreuve_indices", "role": 0},
+    {"questId": "epreuve_indices", "role": 1},
+    {"questId": "epreuve_reserve", "role": 0},
+    {"questId": "epreuve_reserve", "role": 1},
+    {"questId": "epreuve_maitrise", "role": 0},
+    {"questId": "epreuve_maitrise", "role": 1},
+    {"questId": "epreuve_course", "role": 0},
+    {"questId": "epreuve_course", "role": 1},
+    {"questId": "epreuve_fosse", "role": 0},
+    {"questId": "epreuve_fosse", "role": 1},
+    {"questId": "epreuve_autel", "role": 0},
+    {"questId": "epreuve_autel", "role": 1},
+    {"questId": "epreuve_serment_ombre", "role": 0},
+    {"questId": "epreuve_serment_ombre", "role": 1},
+    {"questId": "epreuve_serment_lumiere", "role": 0},
+    {"questId": "epreuve_serment_lumiere", "role": 1}
   ]
 }

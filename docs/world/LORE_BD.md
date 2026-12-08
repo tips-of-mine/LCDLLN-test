@@ -1088,6 +1088,7 @@ scripts : [`OUTILS_LORE.md`](OUTILS_LORE.md) ; index : [`README.md`](README.md).
 | [16.75](#1675-portails-et-carte-de-la-lune-v10149) | v1.0.149 | Portails et carte de la Lune | Moyens de déplacement mis au clair (PORTAILS.md) ; carte « lune » de 9 cases, base et départ de la Lune Noire ; arche au cœur de la Tour Carrée (Lune Noire libre, sinon quête d'incursion, Lune hostile) ; vers lunaires ; vortex vert ; fondu entre cartes. |
 | [16.76](#1676-quêtes-donjons-raids-et-opérations-multifactions-v10150) | v1.0.150 | Quêtes, donjons, raids et opérations | Document de conception du propriétaire inscrit au lore ; champs `environnement` et `lieu_hote_id` sur les quêtes et les raids ; salle des Échos promise à un vrai donjon ; batailles passées rejouées en échos de l'Oracle ; QUETES_DONJONS.md |
 | [16.77](#1677-la-salle-des-échos-devient-un-donjon-v10151) | v1.0.151 | Salle des Échos en donjon | Six sections puis l'arène, deux rencontres pivots, Gardien en trois phases, énigme de quatre leviers, trois secrets, raccourci, minuterie à l'arène, 5 joueurs ; objets à deux états et moteur de rencontre ; SALLE_DES_ECHOS.md |
+| [16.78](#1678-moteur-de-quêtes-et-champ-des-épreuves-v10152) | v1.0.152 | Moteur de quêtes | Types, conditions de faction / classe / niveau, échec définitif, abandon, historique, aide après réussite, huit nouveaux objectifs ; Champ des épreuves du camp de l'Oracle (9 quêtes) ; QUETES.md |
 
 ### 16.1 Corrections v1.0.72
 
@@ -6032,6 +6033,39 @@ l'Oracle, dans l'esprit de la salle décidée en v1.0.141.
 **Lore** : v1.0.150 → v1.0.151 ; description et note de `raid_salle_des_echos`, traits et note de
 `lieu_salle_des_echos`, étape et note de `quest_oracle_echos` ; 3 entrées au registre des décisions ; fiches de décor
 resynchronisées (`sync_decors.py` reconnaît les objets posés par la boîte à outils).
+
+### 16.78 Moteur de quêtes et Champ des épreuves (v1.0.152)
+
+**Lot 3 de l'atelier du 07/12/2026** (§16.76). Détail : [`QUETES.md`](QUETES.md).
+
+| Question du 08/12/2026 | Réponse du propriétaire |
+|---|---|
+| Récompense de celui qui aide sur une quête déjà finie | 25 % de l'expérience, une fois par jour et par quête |
+| Quête échouée | échec définitif |
+| Conditions non remplies | quête grisée chez le PNJ, avec la raison |
+| Quêtes d'essai | chaîne nouvelle au camp de l'Oracle, gardée comme contenu |
+| Escorte et infiltration | lot 3 bis, juste après ce lot |
+
+Exception validée le même jour : une quête périodique échouée revient à sa remise à zéro, sans quoi un seul échec
+la supprimerait pour toujours.
+
+**Le jeu sait désormais** : type de quête ; conditions de faction, de classe et de niveau ; échec par délai, par la
+mort ou par une défense perdue ; abandon ; historique de participation ; objectifs interagir, explorer, remettre,
+fabriquer, enquêter, sauver, survivre, défendre, et course (explorer dans un délai).
+
+**Le Champ des épreuves** : sur la plaine du camp de l'Oracle, au-delà des tentes, le Maître des épreuves éprouve
+ceux qui attendent l'appel. Neuf quêtes : Le tour du champ, Ce que la plaine raconte, La réserve du veilleur, Le mot
+du veilleur, Le fanion avant la cendre, Quarante battements, Tenir l'autel, Le serment de l'ombre, Le serment de la
+lumière. Le camp reste un lieu neutre : la fosse aux scorpions et l'autel de pierre, où l'on se bat, sont sur un
+pré hors du camp. Le Maître des épreuves et ses quêtes ne viennent pas des albums : contenu de jeu, noté [GD].
+
+**Lore** : v1.0.151 → v1.0.152 ; 9 fiches de quête `quest_epreuve_*` ; notes de `lieu_oracle` et de
+`regle_quetes_donjons_operations` ; 11 entrées au registre des décisions ; fiches de décor resynchronisées. Éditeur :
+champ contre-quête rétabli dans le formulaire de quête. `tools/lore/sync_quests.py` recopie le type des quêtes du
+lore vers les quêtes jouables.
+
+**Point laissé au propriétaire** : `lune_accueil`, `lune_vers` et `lune_mere` sont réservées à la Lune Noire dans
+leur fiche mais ouvertes à tous en jeu ; la restriction n'a pas été appliquée.
 
 ## 17. Questions ouvertes
 

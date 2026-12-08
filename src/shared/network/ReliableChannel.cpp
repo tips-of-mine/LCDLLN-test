@@ -97,6 +97,7 @@ namespace engine::network::reliable
 		case MessageKind::ChooseClassSkillRequest:
 		case MessageKind::QuestAcceptRequest:
 		case MessageKind::QuestTurnInRequest:
+		case MessageKind::QuestAbandonRequest: // lot 3 — abandon d'une quête
 		case MessageKind::EquipRequest:
 		case MessageKind::UnequipRequest:
 		case MessageKind::SetBeltLayout:

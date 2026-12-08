@@ -361,6 +361,30 @@ namespace tools::world_gen::toolbox
 		w.mechanisms.push_back(MakeMechanism(spec, "zone", radiusM));
 	}
 
+	void PlaceQuestSpot(World& w, const std::string& id, const std::string& name, Vec2 p, double groundY, double radiusM)
+	{
+		QuestSpotGenDef s;
+		s.id = id; s.name = name.empty() ? id : name; s.object = false;
+		s.position = p; s.y = groundY; s.radiusM = radiusM;
+		w.questSpots.push_back(std::move(s));
+	}
+
+	void PlaceQuestObject(World& w, const std::string& id, const std::string& label, const std::string& message,
+		Vec2 p, double groundY, double yawDeg, const std::string& mesh, double reachM)
+	{
+		QuestSpotGenDef s;
+		s.id = id; s.name = label.empty() ? id : label; s.object = true;
+		s.position = p; s.y = groundY; s.radiusM = reachM;
+		w.questSpots.push_back(std::move(s));
+
+		InteractableDef d;
+		d.x = p.x; d.z = p.z; d.radius = reachM; d.npc = false;
+		d.label = label; d.message = message; d.mesh = mesh; d.yawDeg = yawDeg;
+		d.questObject = id;
+		w.interactables.push_back(std::move(d));
+		if (!mesh.empty()) w.Occupy(p, 1.0);
+	}
+
 	void FinalizeMechanisms(World& w)
 	{
 		// Une herse ou une trappe commandée par un levier n'est pas proposée au joueur.

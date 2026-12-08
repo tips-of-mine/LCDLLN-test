@@ -1,8 +1,9 @@
 {
   "meta": {
     "source": "Chroniques de la Lune Noire -- Tomes 0-14 (Ledroit/Pontet/Froideval, Dargaud)",
-    "version": "1.0.151",
+    "version": "1.0.152",
     "notes": [
+      "v1.0.152 : [DÉCISION] Moteur de quêtes (lot 3 de l'atelier du propriétaire du 07/12/2026, réponses du 08/12/2026 : aide après réussite = 25 % de l'expérience une fois par jour et par quête ; échec définitif ; quête grisée avec la raison quand les conditions ne sont pas remplies ; chaîne d'essai nouvelle au camp de l'Oracle ; escorte et infiltration en lot 3 bis). Le jeu sait désormais : type de quête, conditions de faction, de classe et de niveau, échec (délai, mort, défense perdue), abandon, historique de participation, et les objectifs interagir, explorer, remettre, fabriquer, enquêter, sauver, survivre, défendre. Exception décidée le 08/12/2026 : une quête périodique échouée revient à sa remise à zéro. Le Champ des épreuves du camp de l'Oracle (Maître des épreuves, 9 quêtes) met chaque objectif en jeu ; le camp restant un lieu neutre, la fosse et l'autel où l'on se bat sont sur un pré, hors du camp. LORE_BD §16.78.",
       "v1.0.151 : [DÉCISION] La salle des Échos devient un donjon (lot 2 de l'atelier du propriétaire du 07/12/2026, réponses « objets à deux états dans ce lot », « modèle provisoire du Gardien », « 5 joueurs ») : six sections creusées dans la roche (Seuil, salle du Chœur fêlé, Palier, Puits des Questions, Archives, Antichambre) puis l'arène du Gardien ; deux rencontres pivots (les trois Voix du Chœur fêlé, liées ; l'Archiviste des Échos et ses porteurs de mémoire) ; Gardien des Échos en trois phases (éclats, chant à interrompre) ; énigme des quatre leviers ; trois secrets (alcôve de la galerie, fond du Puits, niche des Archives) ; raccourci du Seuil à l'Antichambre ; minuterie de dix minutes lancée à l'entrée de l'arène ; exemplaire de 5 joueurs. Objets à deux états (levier, herse, trappe, coffre, zone) et moteur de rencontre livrés avec lui. Le golem de cristal du Gardien reste à créer (modèle provisoire). LORE_BD §16.77.",
       "v1.0.150 : [DÉCISION] Quêtes, donjons, raids et opérations multifactions (document de conception et atelier du propriétaire du 07/12/2026, Q1 à Q13) : règle regle_quetes_donjons_operations (le besoin d'un donjon dépend du lieu et du scénario, pas de la catégorie ; opérations à plusieurs factions) ; champs environnement et lieu_hote_id sur les 208 quêtes et les 39 raids (49 quêtes et 31 raids renseignés ; vide : non précisé, monde ouvert par défaut) ; salle des Échos promise à un vrai donjon de salles et de couloirs, minuterie à partir de l'arène ; raids à plusieurs équipes en carte instanciée ; raid du palais de Lhynn ; batailles antérieures à l'époque du jeu rejouées comme échos de l'Oracle ; minimum de trois joueurs retiré de l'Épreuve des Échos. Données seules : aucun changement en jeu. LORE_BD §16.76.",
       "v1.0.149 : [DÉCISION] Portails et carte de la Lune (atelier du propriétaire du 06/12/2026, décisions 1c à 14a) : les moyens de changer de lieu sont mis au clair (docs/world/PORTAILS.md : portails entre cartes, passages d'une même carte, portes d'instance, téléport MJ) ; quatrième carte « lune » (9 cases, base principale de la Lune Noire, départ de sa faction), reliée aux Royaumes par l'arche au cœur de la Tour Carrée (24 étages en jeu) ; la Lune Noire passe librement, les autres avec la quête « L'incursion de la Lune » ; la Lune leur est hostile (garde lunaire) ; capitale complète nommée « Palais de la Lune Noire » (pas de nom de ville), quartiers en français ; trois créatures nouvelles (grand ver, ver des cratères, ver-mère) ; vortex vert pour l'arche seule ; fondu de transition entre cartes ; la Lune est jouée par le shard du monde. LORE_BD §16.75.",
@@ -45542,6 +45543,493 @@
       "has_counter_quest": false,
       "environnement": "",
       "lieu_hote_id": ""
+    },
+    {
+      "id": "quest_epreuve_reperage",
+      "name": "Le tour du champ",
+      "description": "Sur la plaine, au-delà de l'océan de tentes, le Maître des épreuves éprouve ceux qui attendent l'appel de l'Oracle. Première épreuve : reconnaître le champ en allant jusqu'à ses trois cairns à bannière.",
+      "category": "secondaire",
+      "tags": [
+        "[GD]",
+        "oracle",
+        "camp_de_l_oracle",
+        "champ_des_epreuves"
+      ],
+      "difficulty": 1,
+      "repeatable": false,
+      "type": "[GD] Quête du Champ des épreuves du Camp de l'Oracle (v1.0.152)",
+      "steps": [
+        "Parler au Maître des épreuves, sur le Champ des épreuves.",
+        "Atteindre le cairn du nord, le cairn de l'est et le cairn du sud.",
+        "Revenir auprès du Maître des épreuves."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Parler au Maître des épreuves, sur le Champ des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Atteindre le cairn du nord, le cairn de l'est et le cairn du sud.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Revenir auprès du Maître des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        }
+      ],
+      "source_lore": [
+        "ville_oracle_camp"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [],
+      "region_id": "via_magna",
+      "counter_quest_id": "",
+      "counter_quest_factions": [],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.152) Chaîne d'essai du moteur de quêtes (lot 3, réponse du propriétaire du 08/12/2026 : « chaîne nouvelle au camp de l'Oracle »). Objectif « explorer ». Jeu : quest_definitions.json, id epreuve_reperage."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": false,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
+    },
+    {
+      "id": "quest_epreuve_indices",
+      "name": "Ce que la plaine raconte",
+      "description": "Un pèlerin a disparu dans la nuit. Trois indices traînent sur le champ, et une cage attend qu'on l'ouvre.",
+      "category": "secondaire",
+      "tags": [
+        "[GD]",
+        "oracle",
+        "camp_de_l_oracle",
+        "champ_des_epreuves"
+      ],
+      "difficulty": 1,
+      "repeatable": false,
+      "type": "[GD] Quête du Champ des épreuves du Camp de l'Oracle (v1.0.152)",
+      "steps": [
+        "Examiner la besace abandonnée, les ossements rongés et le crâne planté.",
+        "Ouvrir la cage du pèlerin.",
+        "Revenir auprès du Maître des épreuves."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Examiner la besace abandonnée, les ossements rongés et le crâne planté.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Ouvrir la cage du pèlerin.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Revenir auprès du Maître des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        }
+      ],
+      "source_lore": [
+        "ville_oracle_camp"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [],
+      "region_id": "via_magna",
+      "counter_quest_id": "",
+      "counter_quest_factions": [],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.152) Chaîne d'essai du moteur de quêtes (lot 3, réponse du propriétaire du 08/12/2026 : « chaîne nouvelle au camp de l'Oracle »). Objectifs « enquêter » et « sauver ». Jeu : quest_definitions.json, id epreuve_indices."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": false,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
+    },
+    {
+      "id": "quest_epreuve_reserve",
+      "name": "La réserve du veilleur",
+      "description": "Le levier de la réserve ouvre son coffre : trois potions à porter au veilleur de la grande porte.",
+      "category": "secondaire",
+      "tags": [
+        "[GD]",
+        "oracle",
+        "camp_de_l_oracle",
+        "champ_des_epreuves"
+      ],
+      "difficulty": 1,
+      "repeatable": false,
+      "type": "[GD] Quête du Champ des épreuves du Camp de l'Oracle (v1.0.152)",
+      "steps": [
+        "Abaisser le levier de la réserve.",
+        "Porter trois potions au veilleur de la grande porte.",
+        "Revenir auprès du Maître des épreuves."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Abaisser le levier de la réserve.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Porter trois potions au veilleur de la grande porte.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Revenir auprès du Maître des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        }
+      ],
+      "source_lore": [
+        "ville_oracle_camp"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [],
+      "region_id": "via_magna",
+      "counter_quest_id": "",
+      "counter_quest_factions": [],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.152) Chaîne d'essai du moteur de quêtes (lot 3, réponse du propriétaire du 08/12/2026 : « chaîne nouvelle au camp de l'Oracle »). Objectifs « interagir » et « remettre ». Jeu : quest_definitions.json, id epreuve_reserve."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": false,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
+    },
+    {
+      "id": "quest_epreuve_maitrise",
+      "name": "Le mot du veilleur",
+      "description": "Celui qui a regardé, cherché et porté va dire au veilleur de la grande porte que le Maître des épreuves répond de lui.",
+      "category": "secondaire",
+      "tags": [
+        "[GD]",
+        "oracle",
+        "camp_de_l_oracle",
+        "champ_des_epreuves"
+      ],
+      "difficulty": 1,
+      "repeatable": false,
+      "type": "[GD] Quête du Champ des épreuves du Camp de l'Oracle (v1.0.152)",
+      "steps": [
+        "Parler au veilleur de la grande porte.",
+        "Revenir auprès du Maître des épreuves."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Parler au veilleur de la grande porte.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Revenir auprès du Maître des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        }
+      ],
+      "source_lore": [
+        "ville_oracle_camp"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [],
+      "region_id": "via_magna",
+      "counter_quest_id": "",
+      "counter_quest_factions": [],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.152) Chaîne d'essai du moteur de quêtes (lot 3, réponse du propriétaire du 08/12/2026 : « chaîne nouvelle au camp de l'Oracle »). Clôt la chaîne ; exige « Ce que la plaine raconte » et « La réserve du veilleur ». Jeu : quest_definitions.json, id epreuve_maitrise."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": false,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
+    },
+    {
+      "id": "quest_epreuve_course",
+      "name": "Le fanion avant la cendre",
+      "description": "Courir jusqu'au fanion d'arrivée, plus loin sur la plaine, avant que le délai ne s'écoule. L'échec est définitif.",
+      "category": "secondaire",
+      "tags": [
+        "[GD]",
+        "oracle",
+        "camp_de_l_oracle",
+        "champ_des_epreuves"
+      ],
+      "difficulty": 2,
+      "repeatable": false,
+      "type": "[GD] Quête du Champ des épreuves du Camp de l'Oracle (v1.0.152)",
+      "steps": [
+        "Atteindre le fanion d'arrivée en moins de deux minutes et demie.",
+        "Revenir auprès du Maître des épreuves."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Atteindre le fanion d'arrivée en moins de deux minutes et demie.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Revenir auprès du Maître des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        }
+      ],
+      "source_lore": [
+        "ville_oracle_camp"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [],
+      "region_id": "via_magna",
+      "counter_quest_id": "",
+      "counter_quest_factions": [],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.152) Chaîne d'essai du moteur de quêtes (lot 3, réponse du propriétaire du 08/12/2026 : « chaîne nouvelle au camp de l'Oracle »). Objectif « course » (délai de 150 s). Jeu : quest_definitions.json, id epreuve_course."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": false,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
+    },
+    {
+      "id": "quest_epreuve_fosse",
+      "name": "Quarante battements",
+      "description": "Le camp est terre neutre : la fosse aux scorpions est sur le pré, hors du camp. Y rester en vie quarante secondes. Mourir fait échouer l'épreuve, pour toujours.",
+      "category": "secondaire",
+      "tags": [
+        "[GD]",
+        "oracle",
+        "camp_de_l_oracle",
+        "champ_des_epreuves"
+      ],
+      "difficulty": 3,
+      "repeatable": false,
+      "type": "[GD] Quête du Champ des épreuves du Camp de l'Oracle (v1.0.152)",
+      "steps": [
+        "Entrer dans la fosse aux scorpions, sur le pré des épreuves.",
+        "Y rester en vie quarante secondes.",
+        "Revenir auprès du Maître des épreuves."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Entrer dans la fosse aux scorpions, sur le pré des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Y rester en vie quarante secondes.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Revenir auprès du Maître des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        }
+      ],
+      "source_lore": [
+        "ville_oracle_camp"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [],
+      "region_id": "via_magna",
+      "counter_quest_id": "",
+      "counter_quest_factions": [],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.152) Chaîne d'essai du moteur de quêtes (lot 3, réponse du propriétaire du 08/12/2026 : « chaîne nouvelle au camp de l'Oracle »). Objectif « survivre ». Jeu : quest_definitions.json, id epreuve_fosse."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": false,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
+    },
+    {
+      "id": "quest_epreuve_autel",
+      "name": "Tenir l'autel",
+      "description": "Épreuve de groupe : trois vagues viennent profaner l'autel de pierre du pré des épreuves. La position tombe si plus personne n'y est debout ; l'échec est définitif.",
+      "category": "secondaire",
+      "tags": [
+        "[GD]",
+        "oracle",
+        "camp_de_l_oracle",
+        "champ_des_epreuves"
+      ],
+      "difficulty": 4,
+      "repeatable": false,
+      "type": "[GD] Quête du Champ des épreuves du Camp de l'Oracle (v1.0.152)",
+      "steps": [
+        "Se tenir près de l'autel de pierre, sur le pré des épreuves.",
+        "Repousser les trois vagues.",
+        "Revenir auprès du Maître des épreuves."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Se tenir près de l'autel de pierre, sur le pré des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Repousser les trois vagues.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Revenir auprès du Maître des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        }
+      ],
+      "source_lore": [
+        "ville_oracle_camp"
+      ],
+      "rewards": {},
+      "min_players": 3,
+      "required_classes": [],
+      "for_factions": [],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [],
+      "region_id": "via_magna",
+      "counter_quest_id": "",
+      "counter_quest_factions": [],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.152) Chaîne d'essai du moteur de quêtes (lot 3, réponse du propriétaire du 08/12/2026 : « chaîne nouvelle au camp de l'Oracle »). Objectif « défendre » ; niveau 8 au moins. Jeu : quest_definitions.json, id epreuve_autel."
+      ],
+      "quest_kind": "group",
+      "has_counter_quest": false,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
+    },
+    {
+      "id": "quest_epreuve_serment_ombre",
+      "name": "Le serment de l'ombre",
+      "description": "Réservé à ceux qui marchent avec la Lune Noire et ses alliés : dire son allégeance au veilleur de la grande porte.",
+      "category": "faction",
+      "tags": [
+        "[GD]",
+        "oracle",
+        "camp_de_l_oracle",
+        "champ_des_epreuves"
+      ],
+      "difficulty": 1,
+      "repeatable": false,
+      "type": "[GD] Quête du Champ des épreuves du Camp de l'Oracle (v1.0.152)",
+      "steps": [
+        "Parler au veilleur de la grande porte.",
+        "Revenir auprès du Maître des épreuves."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Parler au veilleur de la grande porte.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Revenir auprès du Maître des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        }
+      ],
+      "source_lore": [
+        "ville_oracle_camp"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [
+        "faction_black_moon",
+        "faction_legion_infernale",
+        "maison_du_serpent",
+        "dzorak_orcs"
+      ],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [],
+      "region_id": "via_magna",
+      "counter_quest_id": "",
+      "counter_quest_factions": [],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.152) Chaîne d'essai du moteur de quêtes (lot 3, réponse du propriétaire du 08/12/2026 : « chaîne nouvelle au camp de l'Oracle »). Condition de faction ; exclut « Le serment de la lumière ». Jeu : quest_definitions.json, id epreuve_serment_ombre."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": false,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
+    },
+    {
+      "id": "quest_epreuve_serment_lumiere",
+      "name": "Le serment de la lumière",
+      "description": "Réservé à ceux qui servent la Lumière, la Justice, les Dragons, l'Empire, les Elfes ou les Nains : dire son allégeance au veilleur de la grande porte.",
+      "category": "faction",
+      "tags": [
+        "[GD]",
+        "oracle",
+        "camp_de_l_oracle",
+        "champ_des_epreuves"
+      ],
+      "difficulty": 1,
+      "repeatable": false,
+      "type": "[GD] Quête du Champ des épreuves du Camp de l'Oracle (v1.0.152)",
+      "steps": [
+        "Parler au veilleur de la grande porte.",
+        "Revenir auprès du Maître des épreuves."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Parler au veilleur de la grande porte.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Revenir auprès du Maître des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        }
+      ],
+      "source_lore": [
+        "ville_oracle_camp"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [
+        "chevaliers_de_la_lumiere",
+        "chevaliers_de_la_justice",
+        "faction_dragon_knights",
+        "faction_legions_imperiales",
+        "faction_hauts_elfes",
+        "faction_dwarves"
+      ],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [],
+      "region_id": "via_magna",
+      "counter_quest_id": "",
+      "counter_quest_factions": [],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.152) Chaîne d'essai du moteur de quêtes (lot 3, réponse du propriétaire du 08/12/2026 : « chaîne nouvelle au camp de l'Oracle »). Condition de faction. Jeu : quest_definitions.json, id epreuve_serment_lumiere."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": false,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
     }
   ],
   "mounts": [
@@ -249164,6 +249652,83 @@
           "nom": "Salle des Échos : 5 joueurs, minuterie à l'arène",
           "decision": "Exemplaire de 5 joueurs ; échec dix minutes après l'entrée dans l'arène ou au terme du chant du Gardien ; Gardien en trois phases, modèle provisoire. LORE_BD §16.77.",
           "version": "1.0.151"
+        },
+        {
+          "collection": "lieux",
+          "id": "lieu_oracle",
+          "nom": "Champ des épreuves du camp de l'Oracle",
+          "decision": "Terrain de quêtes sur la plaine ; fosse et autel hors du lieu neutre. LORE_BD §16.78.",
+          "version": "1.0.152"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_epreuve_reperage",
+          "nom": "Le tour du champ",
+          "decision": "Quête de la chaîne d'essai du moteur de quêtes (lot 3), au Champ des épreuves du camp de l'Oracle. LORE_BD §16.78.",
+          "version": "1.0.152"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_epreuve_indices",
+          "nom": "Ce que la plaine raconte",
+          "decision": "Quête de la chaîne d'essai du moteur de quêtes (lot 3), au Champ des épreuves du camp de l'Oracle. LORE_BD §16.78.",
+          "version": "1.0.152"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_epreuve_reserve",
+          "nom": "La réserve du veilleur",
+          "decision": "Quête de la chaîne d'essai du moteur de quêtes (lot 3), au Champ des épreuves du camp de l'Oracle. LORE_BD §16.78.",
+          "version": "1.0.152"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_epreuve_maitrise",
+          "nom": "Le mot du veilleur",
+          "decision": "Quête de la chaîne d'essai du moteur de quêtes (lot 3), au Champ des épreuves du camp de l'Oracle. LORE_BD §16.78.",
+          "version": "1.0.152"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_epreuve_course",
+          "nom": "Le fanion avant la cendre",
+          "decision": "Quête de la chaîne d'essai du moteur de quêtes (lot 3), au Champ des épreuves du camp de l'Oracle. LORE_BD §16.78.",
+          "version": "1.0.152"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_epreuve_fosse",
+          "nom": "Quarante battements",
+          "decision": "Quête de la chaîne d'essai du moteur de quêtes (lot 3), au Champ des épreuves du camp de l'Oracle. LORE_BD §16.78.",
+          "version": "1.0.152"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_epreuve_autel",
+          "nom": "Tenir l'autel",
+          "decision": "Quête de la chaîne d'essai du moteur de quêtes (lot 3), au Champ des épreuves du camp de l'Oracle. LORE_BD §16.78.",
+          "version": "1.0.152"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_epreuve_serment_ombre",
+          "nom": "Le serment de l'ombre",
+          "decision": "Quête de la chaîne d'essai du moteur de quêtes (lot 3), au Champ des épreuves du camp de l'Oracle. LORE_BD §16.78.",
+          "version": "1.0.152"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_epreuve_serment_lumiere",
+          "nom": "Le serment de la lumière",
+          "decision": "Quête de la chaîne d'essai du moteur de quêtes (lot 3), au Champ des épreuves du camp de l'Oracle. LORE_BD §16.78.",
+          "version": "1.0.152"
+        },
+        {
+          "collection": "regles_transverses",
+          "id": "regle_quetes_donjons_operations",
+          "nom": "Moteur de quêtes : lot 3",
+          "decision": "Types, conditions, échec définitif, abandon, historique, aide après réussite, huit nouveaux objectifs. LORE_BD §16.78.",
+          "version": "1.0.152"
         }
       ]
     },
@@ -253858,7 +254423,8 @@
       "training_minimum": "",
       "source": "Hubert, document « Système de quêtes, donjons, raids et opérations multifactielles » et atelier du 07/12/2026 (Q1 à Q13)",
       "notes": [
-        "[DÉCISION] (v1.0.150) Document de conception du propriétaire (07/12/2026) inscrit au lore ; réponses Q1 a, Q2 a, Q3 b, Q4 a, Q5 (vrai donjon de salles et de couloirs), Q6 a, Q7 a, Q8 a, Q9 a, Q10 a, Q11 b, Q12 a, Q13 a. LORE_BD §16.76."
+        "[DÉCISION] (v1.0.150) Document de conception du propriétaire (07/12/2026) inscrit au lore ; réponses Q1 a, Q2 a, Q3 b, Q4 a, Q5 (vrai donjon de salles et de couloirs), Q6 a, Q7 a, Q8 a, Q9 a, Q10 a, Q11 b, Q12 a, Q13 a. LORE_BD §16.76.",
+        "[DÉCISION] (v1.0.152) Lot 3 livré : type de quête, conditions de faction / classe / niveau (quête grisée avec la raison), échec définitif d'une quête unique (une quête périodique revient à sa remise à zéro), abandon, historique de participation, aide après réussite (25 % de l'expérience, une fois par jour et par quête), objectifs interagir, explorer, remettre, fabriquer, enquêter, sauver, survivre, défendre. Escorte et infiltration : lot 3 bis. docs/world/QUETES.md."
       ]
     }
   ],
@@ -357464,7 +358030,8 @@
         "[DÉCISION] (v1.0.128) Fiche créée au lore pour le POI poi_oracle du master (N000_E000), qui n'en avait pas. LORE_BD §16.54.",
         "[DÉCISION] (v1.0.145) Forme BD stricte (arbitrage Q6 b du propriétaire, BD-T2 p.44 case 1) : bloc de cristal bleu arrondi et allongé, deux portes visibles (SO et E), rien sur le rocher, menhirs épars dans la plaine autour du camp. LORE_BD §16.71.",
         "[DÉCISION] (v1.0.146) Salle de l'Oracle d'après BD-T3 p.6-7 (arbitrage Q5 b du 02/12/2026 : « la forme de l'oracle à l'extérieur ne doit pas être bougée, mais comme tu peux descendre grâce aux escaliers, profites-en ») : derrière la grande porte SO, un couloir de cristal de 14 m de large mène au palier d'un grand escalier qui descend de 12 m dans une salle circulaire de 200 m de diamètre sous une voûte de cristal ; au centre, le « puits » devient un bassin de 100 m de diamètre et 6 m de profondeur, la colonne de lumière de l'Oracle au-dessus d'un dais au fond. La salle reste dans le monde ouvert (ce n'est pas une carte instanciée).",
-        "[DÉCISION] (v1.0.147) Règle du propriétaire (05/12/2026) : « en aucun cas la condition du nombre doit bloquer » ; la porte E s'ouvre à tout joueur ayant « L'Appel de l'Oracle » et « L'Épreuve des Échos », seul ou en groupe (remplace « groupe d'au moins 3 », v1.0.141). LORE_BD §16.73."
+        "[DÉCISION] (v1.0.147) Règle du propriétaire (05/12/2026) : « en aucun cas la condition du nombre doit bloquer » ; la porte E s'ouvre à tout joueur ayant « L'Appel de l'Oracle » et « L'Épreuve des Échos », seul ou en groupe (remplace « groupe d'au moins 3 », v1.0.141). LORE_BD §16.73.",
+        "[DÉCISION] (v1.0.152) Champ des épreuves : terrain de quêtes sur la plaine, au-delà des tentes (Maître des épreuves, cairns, réserve, cage) ; le camp restant un lieu neutre, la fosse aux scorpions et l'autel de pierre sont sur un pré, hors du camp (plus de 700 m du rocher). tools/world_gen/lib/OracleTrials.cpp, LORE_BD §16.78."
       ]
     },
     {
@@ -361692,7 +362259,7 @@
         "T1-P030-C1"
       ],
       "placement": "",
-      "generated": false,
+      "generated": true,
       "source": "[BD] T1"
     },
     {

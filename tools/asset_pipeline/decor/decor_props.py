@@ -4273,6 +4273,40 @@ def p_oracle_door_grand(spec, lod):
     return m.out()
 
 
+def p_oracle_gate_grand_open(spec, lod):
+    """Grande porte de l'Oracle OUVERTE (décision du propriétaire du 09/12/2026 : la
+    porte sud-ouest mène à la salle de l'Oracle, qui n'est ni une quête ni un raid —
+    on la franchit à pied). Même encadrement que Oracle_Door_Grand (jambages, linteau,
+    clé), seuil bas franchissable, deux vantaux peints rabattus à 90° vers l'intérieur
+    (-Y), face peinte tournée vers le passage. Baie libre : 8 x 12,6 m.
+    Le nom ne contient pas « door » : le client n'en fait pas un passage par son nom,
+    la collision vient du catalogue de pièces (jambages et vantaux seuls).
+    Cote : 10,6 x 14,5 m, 4,6 m de profondeur vantaux compris. Face avant vers +Y."""
+    m = M()
+    st, dr = m.p("Stone_Oracle"), m.p("Door_Oracle")
+    W, H, D = 10.0, 14.5, 1.2
+    # jambages et linteau (pierre) : mêmes cotes que la porte fermée
+    box(st, (-W / 2, -D / 2, 0), (-W / 2 + 1.0, D / 2, H - 1.4), 0.25)
+    box(st, (W / 2 - 1.0, -D / 2, 0), (W / 2, D / 2, H - 1.4), 0.25)
+    box(st, (-W / 2 - 0.3, -D / 2 - 0.1, H - 1.4), (W / 2 + 0.3, D / 2 + 0.1, H), 0.25)
+    if lod < 2:
+        box(st, (-W / 2 - 0.4, -D / 2 - 0.15, 0), (W / 2 + 0.4, D / 2 + 0.15, 0.12), 0.25)  # seuil bas
+        box(st, (-1.2, D / 2, H - 1.2), (1.2, D / 2 + 0.25, H - 0.2), 0.25)                   # clé
+    # vantaux rabattus : charnière au nu intérieur des jambages, 4 m vers -Y
+    x1, z0, z1 = W / 2 - 1.0, 0.12 if lod < 2 else 0.0, H - 1.4
+    y0, y1, t = -D / 2, -D / 2 - 4.0, 0.3
+    for side in (-1.0, 1.0):
+        xf = side * (x1 - 0.02)          # face peinte, vers le passage
+        xb = side * (x1 + t)             # dos du vantail, contre la paroi
+        hinge0, free0, free1, hinge1 = (xf, y0, z0), (xf, y1, z0), (xf, y1, z1), (xf, y0, z1)
+        if side < 0:   # normale +X : moitié gauche de la texture, charnière en u = 0
+            _quad(dr, free0, hinge0, hinge1, free1, ((0.5, 0), (0, 0), (0, 1), (0.5, 1)))
+        else:          # normale -X : moitié droite de la texture, charnière en u = 1
+            _quad(dr, hinge0, free0, free1, hinge1, ((1, 0), (0.5, 0), (0.5, 1), (1, 1)))
+        box(st, (min(side * x1, xb), y1, z0), (max(side * x1, xb), y0, z1), 0.25)   # âme du vantail (dos et chants)
+    return m.out()
+
+
 def p_oracle_door_podium(spec, lod):
     """Socle de brique rouge sombre de la grande porte (T2-P046-C1) : plateau de
     18 x 12 m, 1,2 m de haut, dalle de pierre sculptée, trois marches à l'avant (+Y)."""

@@ -262,6 +262,10 @@ namespace tools::world_gen
 		std::vector<std::string> requiredQuests; ///< mêmes quêtes que le passage (vide = toujours vif)
 		/// v1.0.149 — factions toujours admises (mêmes que le portail : vif pour elles).
 		std::vector<std::string> freeFactions;
+		/// 09/12/2026 — objet à deux états (mechanisms.json) qui commande le passage : tant qu'il
+		/// est fermé, le vortex n'est PAS dessiné (un portail affiché doit être utilisable).
+		/// Vide = aucune condition. Même identifiant que PassageDef::requiresMechanism.
+		std::string requiresMechanism;
 	};
 
 	/// Boîte à outils (06/12/2026) — bloqueur invisible : mur de collision SANS mesh, écrit dans

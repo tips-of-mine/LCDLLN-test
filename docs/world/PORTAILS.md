@@ -44,6 +44,15 @@ Chaque entrée porte un **vortex** (disque tournant, `src/client/render/VortexPa
 Lune (flammes de l'arche, BD-A5 p.12 ; décision 7a : les Portes des enfers n'en ont pas). Il brille quand le
 joueur remplit les conditions, il est terne sinon.
 
+Règles d'affichage arrêtées le 09/12/2026 (retours du propriétaire sur captures en jeu) :
+
+| Règle | Détail |
+|---|---|
+| Un vortex marque une quête, un raid ou un voyage | un lieu de la carte du monde qui n'est ni l'un ni l'autre n'en porte pas : sa porte est simplement ouverte (grande porte SO de l'Oracle) |
+| Pas de cercle au sol | seul le disque est dessiné (`VortexPass`, mode 0) |
+| Dans le plan de la porte | le vortex se pose sur la porte, le déclencheur du passage reste devant et le couvre (`kDoorVortexS` de `Oracle.cpp`) |
+| Un portail affiché est utilisable | un vortex dont le passage dépend d'un objet à deux états porte `requires_mechanism` : le client ne le dessine qu'une fois cet objet ouvert (`PlaceVortex(..., requiresMechanism)`) |
+
 ## 3. Les portails entre cartes (M1)
 
 Un POI du master porte un `link` `"<monde>:<id>"` vers son portail apparié. Champs facultatifs depuis la v1.0.149 :
@@ -90,8 +99,7 @@ infernaux restent à créer (instances).
 
 | Porte | Carte | Vers | Conditions | Type |
 |---|---|---|---|---|
-| Grande porte SO de l'Oracle | Royaumes `N000_E000` | salle de l'Oracle (même carte) | `oracle_appel` | M2 |
-| Sortie de la salle de l'Oracle | Royaumes | palier de la grande porte | aucune | M2 |
+| Grande porte SO de l'Oracle | Royaumes `N000_E000` | salle de l'Oracle (même carte) | aucune | porte ouverte, franchie à pied (09/12/2026 : plus de passage ni de vortex) |
 | Porte de l'est de l'Oracle | Royaumes `N000_E000` | **salle des Échos**, exemplaire du groupe (Intérieurs `N000_E000`) | `oracle_appel`, `oracle_echos` | M3 |
 | Sorties de la salle des Échos (Seuil et arène) | Intérieurs | devant la porte de l'est | aucune | M3 |
 | Raccourci Seuil ↔ Antichambre de la salle des Échos | Intérieurs | même exemplaire | levier du raccourci abaissé (`requires_mechanism`) | M2 |

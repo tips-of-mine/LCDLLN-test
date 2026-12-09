@@ -275,8 +275,10 @@ Fonctionnement :
 - le shard compte les événements par exemplaire (`InstanceDirectory::ReportEvent`) et envoie
   le décompte aux joueurs présents à l'entrée, à chaque avancement et à l'issue
   (message `InstanceProgress`, 110) ;
-- le client affiche un suivi en haut de l'écran (`Engine::RenderInstanceTrackerImGui`) :
-  nom de la salle, une ligne par objectif, issue ; il disparaît à la sortie ;
+- le client affiche un suivi dans la colonne de droite, sous le suivi de quêtes
+  (`Engine::RenderInstanceTrackerImGui`, emplacement `ComputeInstanceTrackerAnchor` ; 09/12/2026 : il ne
+  couvre plus le centre de la vue) : nom de la salle et « atteints / total », une ligne par objectif, issue ;
+  un clic sur son titre le replie ; il disparaît à la sortie ;
 - le compteur est commun au groupe : un joueur qui rejoint l'exemplaire reçoit l'état en cours.
 
 Première salle équipée : la salle des Échos (objectifs facultatifs, sans exploit ; minuterie lancée à l'arène).

@@ -535,14 +535,16 @@ namespace tools::world_gen
 			go.requiresMechanism = lever.id;
 			go.deniedMessage = "Ce passage est scellé : un levier, au fond du donjon, doit d'abord être abaissé.";
 			tb::PlacePassage(w, go);
-			tb::PlaceVortex(w, go.from, kSeuilY, south, VortexDef::Kind::Quest, {}, 1.8);
+			// 09/12/2026 : les deux vortex du raccourci n'apparaissent qu'une fois le levier abaissé
+			// (au Seuil, on ne voit donc d'abord que la sortie violette).
+			tb::PlaceVortex(w, go.from, kSeuilY, south, VortexDef::Kind::Quest, {}, 1.8, lever.id);
 			tb::PassageSpec back;
 			back.id = c.id + "_raccourci_retour"; back.name = "Raccourci de l'Antichambre vers le Seuil";
 			back.from = s + Vec2{ 7.5, -3.5 }; back.fromY = kAnteY; back.radiusM = 1.8;
 			back.to = At(241.0, 93.0); back.toY = kSeuilY; back.toFacing = west;
 			back.requiresMechanism = lever.id;
 			tb::PlacePassage(w, back);
-			tb::PlaceVortex(w, back.from, kAnteY, west, VortexDef::Kind::Quest, {}, 1.8);
+			tb::PlaceVortex(w, back.from, kAnteY, west, VortexDef::Kind::Quest, {}, 1.8, lever.id);
 		}
 		DressCorridor(kArenaCorr);
 

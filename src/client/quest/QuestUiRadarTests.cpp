@@ -39,6 +39,27 @@ namespace
 
 int main()
 {
+	// 09/12/2026 — décompte d'instance : colonne de droite, sous le suivi de quêtes (jamais au
+	// centre de la vue), même largeur que lui ; sans suivi affiché, il remonte sous le radar.
+	{
+		engine::client::RadarScreenRect radar{};
+		radar.enabled = true; radar.x0 = 1704.0f; radar.y0 = 140.0f; radar.size = 200.0f;
+		const engine::client::InstanceTrackerAnchor under =
+			engine::client::ComputeInstanceTrackerAnchor(radar, 1920.0f, true, 280.0f, 90.0f);
+		Check(NearlyEqual(under.width, 280.0f, 0.01f), "decompte d'instance : largeur du suivi");
+		Check(NearlyEqual(under.x, 1920.0f - 16.0f - 280.0f, 0.01f), "decompte d'instance : aligne a droite");
+		Check(NearlyEqual(under.y, 340.0f + 12.0f + 90.0f + 8.0f, 0.01f), "decompte d'instance : sous le suivi de quetes");
+		Check(under.x > 1920.0f * 0.75f, "decompte d'instance : hors du centre de la vue");
+		const engine::client::InstanceTrackerAnchor alone =
+			engine::client::ComputeInstanceTrackerAnchor(radar, 1920.0f, false, 280.0f, 90.0f);
+		Check(NearlyEqual(alone.y, 340.0f + 12.0f, 0.01f), "decompte d'instance : sous le radar sans suivi");
+		// Radar désactivé et suivi sans mise en page : largeur par défaut, sous le bandeau météo.
+		engine::client::RadarScreenRect off{};
+		const engine::client::InstanceTrackerAnchor fallback =
+			engine::client::ComputeInstanceTrackerAnchor(off, 1280.0f, false, 0.0f, 0.0f);
+		Check(NearlyEqual(fallback.width, 260.0f, 0.01f) && NearlyEqual(fallback.y, 16.0f + 70.0f + 12.0f, 0.01f),
+			"decompte d'instance : largeur par defaut, sous le bandeau meteo");
+	}
 	// Joueur en (0,0), rayon 60 : POI au centre exact -> (0.5,0.5), pas off-radar.
 	{
 		float u = 0.0f;

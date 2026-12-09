@@ -134,6 +134,23 @@ namespace engine::client
 		return rect;
 	}
 
+	InstanceTrackerAnchor ComputeInstanceTrackerAnchor(const RadarScreenRect& radar, float displayW,
+		bool trackerVisible, float trackerW, float trackerH)
+	{
+		// Mêmes constantes que QuestImGuiRenderer::RenderTracker : marge droite 16 px, sous le
+		// radar + 12 px ; radar désactivé : sous le bandeau météo (16 + 70 px).
+		constexpr float kMargin = 16.0f;
+		constexpr float kWeatherHudHeightPx = 70.0f;
+		constexpr float kGapPx = 8.0f;
+		constexpr float kDefaultWidthPx = 260.0f;
+		InstanceTrackerAnchor a{};
+		a.width = trackerW > 1.0f ? trackerW : kDefaultWidthPx;
+		a.x = displayW - kMargin - a.width;
+		const float radarBottom = radar.enabled ? (radar.y0 + radar.size) : (kMargin + kWeatherHudHeightPx);
+		a.y = radarBottom + 12.0f + (trackerVisible ? trackerH + kGapPx : 0.0f);
+		return a;
+	}
+
 	ScreenPoint RadarZoomTickPos(const RadarScreenRect& rect, int tickIndex)
 	{
 		const int k = ClampZoomIndex(tickIndex);

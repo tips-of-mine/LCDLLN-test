@@ -1089,6 +1089,7 @@ scripts : [`OUTILS_LORE.md`](OUTILS_LORE.md) ; index : [`README.md`](README.md).
 | [16.76](#1676-quêtes-donjons-raids-et-opérations-multifactions-v10150) | v1.0.150 | Quêtes, donjons, raids et opérations | Document de conception du propriétaire inscrit au lore ; champs `environnement` et `lieu_hote_id` sur les quêtes et les raids ; salle des Échos promise à un vrai donjon ; batailles passées rejouées en échos de l'Oracle ; QUETES_DONJONS.md |
 | [16.77](#1677-la-salle-des-échos-devient-un-donjon-v10151) | v1.0.151 | Salle des Échos en donjon | Six sections puis l'arène, deux rencontres pivots, Gardien en trois phases, énigme de quatre leviers, trois secrets, raccourci, minuterie à l'arène, 5 joueurs ; objets à deux états et moteur de rencontre ; SALLE_DES_ECHOS.md |
 | [16.78](#1678-moteur-de-quêtes-et-champ-des-épreuves-v10152) | v1.0.152 | Moteur de quêtes | Types, conditions de faction / classe / niveau, échec définitif, abandon, historique, aide après réussite, huit nouveaux objectifs ; Champ des épreuves du camp de l'Oracle (9 quêtes) ; QUETES.md |
+| [16.79](#1679-portes-et-portails-de-loracle-v10153) | v1.0.153 | Portes et portails de l'Oracle | Grande porte SO ouverte à tous, sans portail ; plus de cercle au sol ; portail dans le plan de sa porte ; portail d'un levier caché tant que le levier est fermé ; décompte de donjon à droite |
 
 ### 16.1 Corrections v1.0.72
 
@@ -6066,6 +6067,31 @@ lore vers les quêtes jouables.
 
 **Point laissé au propriétaire** : `lune_accueil`, `lune_vers` et `lune_mere` sont réservées à la Lune Noire dans
 leur fiche mais ouvertes à tous en jeu ; la restriction n'a pas été appliquée.
+
+### 16.79 Portes et portails de l'Oracle (v1.0.153)
+
+**Retours du propriétaire du 09/12/2026**, sur trois captures en jeu.
+
+| Capture | Retour | Décision |
+|---|---|---|
+| Entrée de la salle de l'Oracle (porte SO) | « pourquoi il y a le portail ? il faut juste la porte, mais la mettre ouverte, car ce n'est pas une quête ni un raid » | porte ouverte à tous, franchie à pied ; plus de portail ni de téléportation |
+| Même capture | « le cercle au sol doit être retiré » | le cercle n'avait aucun rôle de jeu : retiré de tous les portails |
+| Entrée de la salle des Échos (porte E) | « c'est bien, juste le positionnement : il devrait être sur la porte » | portail posé dans le plan de la porte |
+| Dans la salle des Échos | « pourquoi il y a 2 portails ? » | le second est le raccourci vers l'Antichambre : il n'apparaît plus qu'une fois son levier abaissé |
+| Même capture | « masquer les informations de quête de l'affichage principal, les afficher de manière différente » | décompte du donjon dans la colonne de droite, sous le suivi de quêtes, repliable |
+
+Cette décision remplace « porte SO ouverte seulement via une quête » (25/11/2026, §16.67) : la salle de l'Oracle
+fait partie de la carte du monde et se visite librement. « L'Appel de l'Oracle » reste une quête (le veilleur
+envoie l'appelé à la prêtresse) et reste exigée, avec « L'Épreuve des Échos », par la porte de l'est.
+
+**En jeu** : modèle `Oracle_Gate_Grand_Open` (décor n° 221, variante ouverte : même encadrement que la porte fermée, vantaux peints
+rabattus vers l'intérieur) ; la paroi du fond ne ferme plus que le dessus du linteau, deux piédroits ferment les
+côtés du passage jusqu'au couloir de cristal ; la porte intérieure du couloir est retirée. Le suivi de quêtes
+affiche le texte des étapes (il montrait l'identifiant de la cible). Règles d'affichage des portails :
+[`PORTAILS.md`](PORTAILS.md) §2.
+
+**Lore** : v1.0.152 → v1.0.153 ; notes de `lieu_oracle`, de `ville_oracle_camp` et de `quest_oracle_appel` ;
+3 entrées au registre des décisions.
 
 ## 17. Questions ouvertes
 

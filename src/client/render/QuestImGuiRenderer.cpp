@@ -305,11 +305,17 @@ namespace engine::render
 			ImGui::PopStyleColor();
 			ImGui::Separator();
 
-			for (const engine::client::QuestStepView& step : state.trackerSteps)
+			// 09/12/2026 — même libellé que le journal (quest_texts.fr.json, compteur inclus) au
+			// lieu de l'identifiant brut de la cible (« TALK NPC:… », « KILL MOB:170 »). Le suivi
+			// montre la quête sélectionnée dans le journal : les étapes sont dans le même ordre.
+			for (size_t i = 0; i < state.trackerSteps.size(); ++i)
 			{
+				const engine::client::QuestStepView& step = state.trackerSteps[i];
+				const std::string stepLabel = m_textCatalog->StepLabel(
+					state.selectedQuestId, i, step.currentCount, step.requiredCount);
 				if (step.completed)
 					ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(LnTheme::kSuccess));
-				ImGui::TextWrapped("%s (%u/%u)", step.label.c_str(), step.currentCount, step.requiredCount);
+				ImGui::TextWrapped("%s", stepLabel.c_str());
 				if (step.completed)
 					ImGui::PopStyleColor();
 			}

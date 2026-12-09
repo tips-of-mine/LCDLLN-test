@@ -94,9 +94,12 @@ namespace tools::world_gen::toolbox
 
 	/// Pose un vortex de portail (repère visuel, sans collision) : disque face à \p facing,
 	/// au sol à \p groundY. \p quests : conditions d'éclat (vide = toujours vif).
+	/// \param requiresMechanism 09/12/2026 — identifiant d'un objet à deux états : le vortex
+	///        reste invisible tant que cet objet est fermé (même condition que le passage qu'il
+	///        marque, PassageSpec::requiresMechanism). Vide = toujours visible.
 	/// Effet de bord : w.vortices.
 	void PlaceVortex(World& w, Vec2 p, double groundY, Vec2 facing, VortexDef::Kind kind,
-		std::vector<std::string> quests, double radiusM = 2.5);
+		std::vector<std::string> quests, double radiusM = 2.5, std::string requiresMechanism = {});
 
 	/// Paramètres d'un passage à conditions (déclencheur du shard).
 	struct PassageSpec

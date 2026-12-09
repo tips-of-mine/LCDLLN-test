@@ -211,6 +211,30 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 | `cercueil` | `Coffin_Wood_1` | oui (pièce) | — | — | Cercueil de bois : crypte pauvre, charnier, atelier de fossoyeur. |
 | `stele_decompte` | `Tally_Stele_1` | oui (pièce) | — | — | Stele des objectifs : une par carte instanciee, pres de l'arrivee. |
 | `piedestal` | `Pedestal_Stone_1` | oui (pièce) | — | — | Socle de pierre : porte une statue, une orbe, un coffret. |
+| `carcan` | `Stocks_1` | oui (pièce) | — | — | Carcan : place publique, cour de prison, entree de geole. |
+| `poteau_flagellation` | `Whipping_Post_1` | oui (pièce) | — | — | Poteau a chaines : cour de caserne, salle de chatiment. |
+| `bloc_attache` | `Shackle_Block_1` | oui (pièce, chaînes passables) | — | — | De de pierre et fers au sol : fond de cellule, cale de navire. |
+| `boulet_forcat` | `Ball_Chain_1` | non | — | — | Boulet et chaine au sol : detail de cellule. Sans collision. |
+| `grille_cellule` | `Cell_Bars_1` | oui (pièce) | — | — | Panneau de barreaux de 2 m : en file pour fermer une geole. |
+| `porte_cellule` | `Cell_Door_1` | oui (pièce) | — | — | Porte a barreaux : dans l'alignement des grilles de cellule. |
+| `bat_flanc` | `Prison_Cot_1` | oui (pièce) | — | — | Couchette de prisonnier : une par cellule, contre un mur. |
+| `litiere_paille` | `Straw_Pile_1` | non | — | — | Paille au sol : cellule, ecurie, coin de dortoir. Sans collision. |
+| `seau_geole` | `Bucket_Slop_1` | oui (pièce) | — | — | Seau : coin de cellule, pres d'un puits. |
+| `cage_gibet` | `Gibbet_Cage_1` | oui (pièce : mât et cage) | — | — | Potence et cage a squelette : carrefour, entree de forteresse, cour. |
+| `chevalet` | `Torture_Rack_1` | oui (pièce) | — | — | Chevalet : piece maitresse d'une salle de question. |
+| `table_question` | `Torture_Table_1` | oui (pièce) | — | — | Table a sangles et outils : salle de question, laboratoire. |
+| `vierge_fer` | `Iron_Maiden_1` | oui (pièce) | — | — | Vierge de fer entrouverte : contre un mur de salle de question. |
+| `guillotine` | `Guillotine_1` | oui (pièce) | — | — | Guillotine : place d'execution, cour de prison. |
+| `billot` | `Execution_Block_1` | oui (pièce) | — | — | Billot, hache et panier : place d'execution, cour. |
+| `roue_supplice` | `Breaking_Wheel_1` | oui (pièce : mât) | — | — | Roue en tete de mat : bord de route, place, rempart. |
+| `brasero_bourreau` | `Brazier_Irons_1` | oui (pièce) | — | — | Brasero et fers a marquer : salle de question, forge de geole. |
+| `tas_cranes` | `Skull_Pile_1` | oui (pièce) | — | — | Tas de cranes : ossuaire, antre, pied d'autel sombre. |
+| `squelette_gisant` | `Skeleton_Lying_1` | non | — | — | Squelette au sol : cellule oubliee, couloir, piege. Sans collision. |
+| `squelette_enchaine` | `Skeleton_Chained_1` | oui (pièce) | — | — | Pilier et squelette pendu aux fers : geole, oubliette. |
+| `empale` | `Impaled_Skeleton_1` | oui (pièce) | — | — | Pal et squelette : avertissement a l'entree d'un territoire. |
+| `tetes_piques` | `Head_Pikes_1` | oui (pièce) | — | — | Trois cranes sur piques : porte de camp, rempart, carrefour. |
+| `corps_linceul` | `Corpse_Shroud_1` | oui (pièce, marchable) | — | — | Corps cousu dans un drap : morgue, crypte, charnier. Marchable. |
+| `bocaux_organes` | `Organ_Jars_1` | oui (pièce) | — | — | Trois bocaux sur planchette : etagere, table de laboratoire. |
 
 ### Escaliers
 
@@ -466,7 +490,7 @@ client ou shard, test, puis §1 et §5 de ce document.
 |---|---|
 | Interactions (suite) | se coucher dans un lit (animation à créer), bloqueurs vérifiés par le shard, retrait des anciens systèmes inutilisés |
 | Objets à deux états (suite) | livrés (§8). À venir : animation entre les deux poses, son d'ouverture, porte secrète pivotante, dalle de pression, objet destructible, collision des herses vérifiée par le shard |
-| Assets (décors de donjon) | lot 1 livré (§4, §8). À venir : macabre et prison, rituel et magie, nature de grotte, décor mural et objets suspendus (levier mural, poulie, stalactite), artisanat et alchimie, guerre, aquatique, remplissage de sol ; reprise des meubles jugés insuffisants |
+| Assets (décors de donjon) | lots 1 et 2 livrés (§4, §8 ; lot 2 : prison, supplices, macabre). À venir : rituel et magie, nature de grotte, décor mural et objets suspendus (levier mural, poulie, stalactite), artisanat et alchimie, guerre, aquatique, remplissage de sol ; reprise des meubles jugés insuffisants |
 | Décalques (reporté) | taches de sang, griffures, impacts, flaques, poussière |
 | Kits d'ambiance | crypte, geôle, laboratoire, temple, grotte, caserne |
 | Mise en place | pose des nouveaux objets dans les lieux existants |

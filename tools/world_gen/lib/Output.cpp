@@ -2535,6 +2535,49 @@ namespace tools::world_gen
 			if (!WriteFile(g.outputRoot, g.report, dir + "quest_spots.json", j, err)) return false;
 		}
 
+		// ---- quest_routes.json (lot 3 bis, 09/12/2026) : escortes et gardes d'infiltration de
+		//      la carte, lus par le shard seul (src/shardd/world/QuestRoutes.h). Toujours écrit.
+		{
+			std::vector<const QuestEscortGenDef*> escorts;
+			std::vector<const QuestGuardGenDef*> guards;
+			for (const World* w : cells)
+			{
+				for (const QuestEscortGenDef& e : w->questEscorts) escorts.push_back(&e);
+				for (const QuestGuardGenDef& gd : w->questGuards) guards.push_back(&gd);
+			}
+			auto Points = [](const std::vector<QuestRoutePointGen>& pts) {
+				std::string s = "\"point_count\": " + std::to_string(pts.size()) + ", \"points\": [";
+				for (size_t q = 0; q < pts.size(); ++q)
+					s += std::string(q ? ", " : "") + "{ \"x\": " + Num(pts[q].position.x) + ", \"y\": " + Num(pts[q].y)
+						+ ", \"z\": " + Num(pts[q].position.z) + " }";
+				return s + "]";
+			};
+			std::string j = "{\n  \"_comment\": \"GENERE par tools/world_gen — escortes et gardes d'infiltration de la carte '" + wid + "' (positions GLOBALES). escorts : PNJ (archetype) et chariot facultatif (wagon_archetype) qui suivent points a speed_mps ; cible escort:<id> de quests/quest_definitions.json ; ambushes : count creatures archetype quand le PNJ atteint at_point. guards : garde de la zone gardee zone (alertZone des etapes infiltrate) ; un point = poste tourne vers yaw_deg (0 = +Z, 90 = +X), plusieurs = ronde en aller-retour ; cone de vision de vision_deg degres, portee range_m (moitie pour un joueur accroupi).\",\n";
+			j += "  \"schema_version\": 1,\n  \"world\": " + Q(wid) + ",\n  \"escort_count\": " + std::to_string(escorts.size())
+				+ ",\n  \"guard_count\": " + std::to_string(guards.size()) + ",\n  \"escorts\": [\n";
+			for (size_t k = 0; k < escorts.size(); ++k)
+			{
+				const QuestEscortGenDef& e = *escorts[k];
+				j += "    { \"id\": " + Q(e.id) + ", \"name\": " + Q(e.name) + ", \"archetype\": " + std::to_string(e.archetypeId)
+					+ ", \"wagon_archetype\": " + std::to_string(e.wagonArchetypeId) + ", \"speed_mps\": " + Num(e.speedMps)
+					+ ", " + Points(e.points) + ", \"ambush_count\": " + std::to_string(e.ambushes.size()) + ", \"ambushes\": [";
+				for (size_t q = 0; q < e.ambushes.size(); ++q)
+					j += std::string(q ? ", " : "") + "{ \"at_point\": " + std::to_string(e.ambushes[q].atPoint) + ", \"archetype\": "
+						+ std::to_string(e.ambushes[q].archetypeId) + ", \"count\": " + std::to_string(e.ambushes[q].count) + " }";
+				j += "] }" + std::string(k + 1 < escorts.size() ? ",\n" : "\n");
+			}
+			j += "  ],\n  \"guards\": [\n";
+			for (size_t k = 0; k < guards.size(); ++k)
+			{
+				const QuestGuardGenDef& gd = *guards[k];
+				j += "    { \"id\": " + Q(gd.id) + ", \"zone\": " + Q(gd.zone) + ", \"archetype\": " + std::to_string(gd.archetypeId)
+					+ ", \"vision_deg\": " + Num(gd.visionDeg) + ", \"range_m\": " + Num(gd.rangeM) + ", \"yaw_deg\": " + Num(gd.yawDeg)
+					+ ", \"speed_mps\": " + Num(gd.speedMps) + ", " + Points(gd.points) + " }" + std::string(k + 1 < guards.size() ? ",\n" : "\n");
+			}
+			j += "  ]\n}\n";
+			if (!WriteFile(g.outputRoot, g.report, dir + "quest_routes.json", j, err)) return false;
+		}
+
 		// ---- instance_entries.json (v1.0.146) : arrivée de chaque modèle de carte instanciée
 		//      (carte « interieurs »), lue par le shard avec world/instances/instance_templates.json
 		//      (src/shardd/world/InstanceDirectory.h). Toujours écrit (liste vide sinon).
@@ -2587,6 +2630,9 @@ namespace tools::world_gen
 				// révélerait les leviers et coffres cachés des donjons.
 				for (const QuestSpotGenDef& s : w->questSpots)
 					pois[(s.object ? "object:" : "spot:") + s.id].push_back(s.position);
+				// Lot 3 bis — départ d'une escorte (le trajet et les gardes restent au shard).
+				for (const QuestEscortGenDef& e : w->questEscorts)
+					if (!e.points.empty()) pois["escort:" + e.id].push_back(e.points.front().position);
 			}
 			std::string j = "{\n";
 			size_t k = 0;

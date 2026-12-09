@@ -2353,6 +2353,9 @@ namespace engine::server
 			QuestEscortRun run;
 			std::vector<EntityId> attackers;         ///< créatures des embuscades encore suivies
 			std::vector<uint32_t> participants;      ///< clientId de tous ceux qui y ont pris part
+			/// Dernier seuil de vie du PNJ annoncé aux participants : 0 aucun, 1 la moitié,
+			/// 2 le quart (la plaque d'un PNJ d'ambiance ne montre pas ses points de vie).
+			uint8_t healthNotice = 0;
 		};
 		std::vector<QuestEscortRunState> m_questEscorts;
 		/// Lot 3 bis — un garde d'infiltration (présent tant qu'un joueur s'infiltre dans sa zone).

@@ -417,6 +417,48 @@ namespace tools::world_gen::toolbox
 		if (!mesh.empty()) w.Occupy(p, 1.0);
 	}
 
+	void PlaceEscortRoute(World& w, const std::string& id, const std::string& name, uint32_t archetypeId,
+		const std::vector<Vec2>& path, std::vector<QuestAmbushGen> ambushes, double speedMps, uint32_t wagonArchetypeId)
+	{
+		if (id.empty() || archetypeId == 0u || path.size() < 2u)
+		{
+			w.Warn("escorte '" + id + "' refusee : identifiant, archetype et au moins 2 points requis");
+			return;
+		}
+		QuestEscortGenDef e;
+		e.id = id; e.name = name.empty() ? id : name;
+		e.archetypeId = archetypeId; e.wagonArchetypeId = wagonArchetypeId; e.speedMps = speedMps;
+		for (const Vec2& p : path)
+			e.points.push_back(QuestRoutePointGen{ p, w.HeightAt(p) });
+		for (const QuestAmbushGen& a : ambushes)
+		{
+			// Une embuscade au départ ou hors trajet ne se déclencherait jamais (le shard l'ignore).
+			if (a.archetypeId == 0u || a.atPoint == 0u || a.atPoint >= path.size())
+			{
+				w.Warn("escorte '" + id + "' : embuscade ignoree (point " + std::to_string(a.atPoint) + ")");
+				continue;
+			}
+			e.ambushes.push_back(a);
+		}
+		w.questEscorts.push_back(std::move(e));
+	}
+
+	void PlaceGuard(World& w, const std::string& id, const std::string& zone, uint32_t archetypeId,
+		const std::vector<Vec2>& path, double yawDeg, double visionDeg, double rangeM, double speedMps)
+	{
+		if (id.empty() || zone.empty() || archetypeId == 0u || path.empty())
+		{
+			w.Warn("garde '" + id + "' refuse : identifiant, zone, archetype et au moins 1 point requis");
+			return;
+		}
+		QuestGuardGenDef g;
+		g.id = id; g.zone = zone; g.archetypeId = archetypeId;
+		g.visionDeg = visionDeg; g.rangeM = rangeM; g.yawDeg = yawDeg; g.speedMps = speedMps;
+		for (const Vec2& p : path)
+			g.points.push_back(QuestRoutePointGen{ p, w.HeightAt(p) });
+		w.questGuards.push_back(std::move(g));
+	}
+
 	void FinalizeMechanisms(World& w)
 	{
 		// Une herse ou une trappe commandée par un levier n'est pas proposée au joueur.

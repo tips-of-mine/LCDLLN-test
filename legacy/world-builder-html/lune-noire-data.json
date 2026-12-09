@@ -1,8 +1,9 @@
 {
   "meta": {
     "source": "Chroniques de la Lune Noire -- Tomes 0-14 (Ledroit/Pontet/Froideval, Dargaud)",
-    "version": "1.0.153",
+    "version": "1.0.154",
     "notes": [
+      "v1.0.154 : [DÉCISION] Escorte et infiltration (lot 3 bis de l'atelier du propriétaire du 07/12/2026, réponses du 09/12/2026) : le personnage escorté peut mourir, sa mort fait échouer l'escorte ; il suit seul un trajet fixe et s'arrête si aucun joueur n'est à moins de 25 m ; une escorte ou une infiltration ratée se retente après dix minutes (les autres échecs restent définitifs) ; un garde voit dans un cône de 120° devant lui, à mi-portée seulement si le joueur est accroupi ; vu trois secondes, le joueur est repéré, le garde l'attaque et le joueur peut se défendre ; « tant qu'il n'y a pas une alerte générale, ce n'est pas perdu » : la quête n'échoue que si ce garde est encore debout huit secondes plus tard ou si un second garde repère quelqu'un. Deux épreuves de plus au Champ des épreuves du camp de l'Oracle : Le pas du pèlerin (escorte, embuscade de pillards) et L'ombre de l'enclos (infiltration). Le chariot d'escorte est prévu par le moteur mais son affichage est reporté. LORE_BD §16.80.",
       "v1.0.153 : [DÉCISION] Portes et portails de l'Oracle (retours du propriétaire du 09/12/2026, captures en jeu) : la salle de l'Oracle n'est ni une quête ni un raid, sa grande porte du sud-ouest est donc OUVERTE et se franchit à pied par tous, sans portail (remplace « porte SO ouverte seulement via une quête » du 25/11/2026 ; la quête « L'Appel de l'Oracle » reste, elle ne bloque plus l'entrée de la salle mais reste exigée par la porte de l'est) ; le cercle lumineux au sol des portails est retiré partout ; le portail de la porte de l'est est posé dans le plan de la porte ; un portail commandé par un levier n'apparaît qu'une fois le levier abaissé (raccourci de la salle des Échos) ; le décompte d'un donjon quitte le centre de l'écran pour la colonne de droite, sous le suivi de quêtes, repliable. LORE_BD §16.79.",
       "v1.0.152 : [DÉCISION] Moteur de quêtes (lot 3 de l'atelier du propriétaire du 07/12/2026, réponses du 08/12/2026 : aide après réussite = 25 % de l'expérience une fois par jour et par quête ; échec définitif ; quête grisée avec la raison quand les conditions ne sont pas remplies ; chaîne d'essai nouvelle au camp de l'Oracle ; escorte et infiltration en lot 3 bis). Le jeu sait désormais : type de quête, conditions de faction, de classe et de niveau, échec (délai, mort, défense perdue), abandon, historique de participation, et les objectifs interagir, explorer, remettre, fabriquer, enquêter, sauver, survivre, défendre. Exception décidée le 08/12/2026 : une quête périodique échouée revient à sa remise à zéro. Le Champ des épreuves du camp de l'Oracle (Maître des épreuves, 9 quêtes) met chaque objectif en jeu ; le camp restant un lieu neutre, la fosse et l'autel où l'on se bat sont sur un pré, hors du camp. LORE_BD §16.78.",
       "v1.0.151 : [DÉCISION] La salle des Échos devient un donjon (lot 2 de l'atelier du propriétaire du 07/12/2026, réponses « objets à deux états dans ce lot », « modèle provisoire du Gardien », « 5 joueurs ») : six sections creusées dans la roche (Seuil, salle du Chœur fêlé, Palier, Puits des Questions, Archives, Antichambre) puis l'arène du Gardien ; deux rencontres pivots (les trois Voix du Chœur fêlé, liées ; l'Archiviste des Échos et ses porteurs de mémoire) ; Gardien des Échos en trois phases (éclats, chant à interrompre) ; énigme des quatre leviers ; trois secrets (alcôve de la galerie, fond du Puits, niche des Archives) ; raccourci du Seuil à l'Antichambre ; minuterie de dix minutes lancée à l'entrée de l'arène ; exemplaire de 5 joueurs. Objets à deux états (levier, herse, trappe, coffre, zone) et moteur de rencontre livrés avec lui. Le golem de cristal du Gardien reste à créer (modèle provisoire). LORE_BD §16.77.",
@@ -46027,6 +46028,116 @@
       "counter_quest_races": [],
       "notes": [
         "[DÉCISION] (v1.0.152) Chaîne d'essai du moteur de quêtes (lot 3, réponse du propriétaire du 08/12/2026 : « chaîne nouvelle au camp de l'Oracle »). Condition de faction. Jeu : quest_definitions.json, id epreuve_serment_lumiere."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": false,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
+    },
+    {
+      "id": "quest_epreuve_escorte",
+      "name": "Le pas du pèlerin",
+      "description": "Un pèlerin doit gagner la borne des pèlerins, de l'autre côté du pré. Marcher à ses côtés : il s'arrête dès qu'on s'éloigne. Des pillards l'attendent à mi-chemin ; s'il tombe, l'épreuve est manquée et se retente plus tard.",
+      "category": "secondaire",
+      "tags": [
+        "[GD]",
+        "oracle",
+        "camp_de_l_oracle",
+        "champ_des_epreuves"
+      ],
+      "difficulty": 3,
+      "repeatable": false,
+      "type": "[GD] Quête du Champ des épreuves du Camp de l'Oracle (v1.0.154)",
+      "steps": [
+        "Rejoindre le pèlerin à la borne de départ, au-delà du pré des épreuves.",
+        "L'accompagner jusqu'à la borne des pèlerins et le défendre contre les pillards.",
+        "Revenir auprès du Maître des épreuves."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Rejoindre le pèlerin à la borne de départ, au-delà du pré des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "L'accompagner jusqu'à la borne des pèlerins et le défendre contre les pillards.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Revenir auprès du Maître des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        }
+      ],
+      "source_lore": [
+        "ville_oracle_camp"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [],
+      "region_id": "via_magna",
+      "counter_quest_id": "",
+      "counter_quest_factions": [],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.154) Lot 3 bis, réponses du propriétaire du 09/12/2026 (Q1 a : le PNJ escorté peut mourir ; Q2 a : il suit seul son trajet et s'arrête si personne n'est à moins de 25 m ; Q3 a : nouvelle tentative après dix minutes). Objectif « escorter ». Jeu : quest_definitions.json, id epreuve_escorte."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": false,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
+    },
+    {
+      "id": "quest_epreuve_ombre",
+      "name": "L'ombre de l'enclos",
+      "description": "Un enclos gardé, plus loin sur le pré. Atteindre le coffre en son centre sans que l'alarme soit donnée : les gardes voient devant eux, moins loin celui qui avance accroupi. Repéré, on peut encore faire taire le garde avant qu'il n'alerte les autres.",
+      "category": "secondaire",
+      "tags": [
+        "[GD]",
+        "oracle",
+        "camp_de_l_oracle",
+        "champ_des_epreuves"
+      ],
+      "difficulty": 3,
+      "repeatable": false,
+      "type": "[GD] Quête du Champ des épreuves du Camp de l'Oracle (v1.0.154)",
+      "steps": [
+        "Gagner l'enclos gardé, au-delà du pré des épreuves.",
+        "Atteindre le coffre au centre de l'enclos sans que l'alarme soit donnée.",
+        "Revenir auprès du Maître des épreuves."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Gagner l'enclos gardé, au-delà du pré des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Atteindre le coffre au centre de l'enclos sans que l'alarme soit donnée.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Revenir auprès du Maître des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        }
+      ],
+      "source_lore": [
+        "ville_oracle_camp"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [],
+      "region_id": "via_magna",
+      "counter_quest_id": "",
+      "counter_quest_factions": [],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.154) Lot 3 bis, réponses du propriétaire du 09/12/2026 (Q4 a : cône de vision ; Q5 a : mi-portée accroupi ; Q6 a : jauge d'alerte de trois secondes, le garde attaque et le joueur peut se défendre ; C2 : l'échec ne vient que de l'alerte générale — garde encore debout huit secondes après, ou second garde qui repère ; Q3 a : nouvelle tentative après dix minutes). Objectif « s'infiltrer ». Jeu : quest_definitions.json, id epreuve_ombre."
       ],
       "quest_kind": "",
       "has_counter_quest": false,
@@ -249752,6 +249863,34 @@
           "nom": "Portails : affichage",
           "decision": "Pas de cercle au sol ; portail dans le plan de sa porte ; portail d'un passage à levier invisible tant que le levier est fermé ; décompte de donjon dans la colonne de droite, repliable. LORE_BD §16.79.",
           "version": "1.0.153"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_epreuve_escorte",
+          "nom": "Le pas du pèlerin",
+          "decision": "Épreuve d'escorte du Champ des épreuves (lot 3 bis). LORE_BD §16.80.",
+          "version": "1.0.154"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_epreuve_ombre",
+          "nom": "L'ombre de l'enclos",
+          "decision": "Épreuve d'infiltration du Champ des épreuves (lot 3 bis). LORE_BD §16.80.",
+          "version": "1.0.154"
+        },
+        {
+          "collection": "regles_transverses",
+          "id": "regle_quetes_donjons_operations",
+          "nom": "Escorte et infiltration",
+          "decision": "PNJ escorté mortel, trajet fixe ; cône de vision, mi-portée accroupi, jauge de 3 s, alerte générale après 8 s ou second garde ; nouvelle tentative après 10 min. LORE_BD §16.80.",
+          "version": "1.0.154"
+        },
+        {
+          "collection": "lieux",
+          "id": "lieu_oracle",
+          "nom": "Bornes des pèlerins et enclos gardé",
+          "decision": "Deux lieux d'épreuve de plus au-delà du pré ; le camp reste neutre. LORE_BD §16.80.",
+          "version": "1.0.154"
         }
       ]
     },
@@ -254447,7 +254586,8 @@
       "source": "Hubert, document « Système de quêtes, donjons, raids et opérations multifactielles » et atelier du 07/12/2026 (Q1 à Q13)",
       "notes": [
         "[DÉCISION] (v1.0.150) Document de conception du propriétaire (07/12/2026) inscrit au lore ; réponses Q1 a, Q2 a, Q3 b, Q4 a, Q5 (vrai donjon de salles et de couloirs), Q6 a, Q7 a, Q8 a, Q9 a, Q10 a, Q11 b, Q12 a, Q13 a. LORE_BD §16.76.",
-        "[DÉCISION] (v1.0.152) Lot 3 livré : type de quête, conditions de faction / classe / niveau (quête grisée avec la raison), échec définitif d'une quête unique (une quête périodique revient à sa remise à zéro), abandon, historique de participation, aide après réussite (25 % de l'expérience, une fois par jour et par quête), objectifs interagir, explorer, remettre, fabriquer, enquêter, sauver, survivre, défendre. Escorte et infiltration : lot 3 bis. docs/world/QUETES.md."
+        "[DÉCISION] (v1.0.152) Lot 3 livré : type de quête, conditions de faction / classe / niveau (quête grisée avec la raison), échec définitif d'une quête unique (une quête périodique revient à sa remise à zéro), abandon, historique de participation, aide après réussite (25 % de l'expérience, une fois par jour et par quête), objectifs interagir, explorer, remettre, fabriquer, enquêter, sauver, survivre, défendre. Escorte et infiltration : lot 3 bis. docs/world/QUETES.md.",
+        "[DÉCISION] (v1.0.154) Escorte et infiltration (lot 3 bis, 09/12/2026) : le PNJ escorté peut mourir et suit seul son trajet ; un garde voit dans un cône, à mi-portée un joueur accroupi ; repéré au bout de trois secondes, le joueur peut encore faire taire le garde ; l'échec ne vient que de l'alerte générale ; escorte et infiltration ratées se retentent après dix minutes. LORE_BD §16.80."
       ]
     }
   ],
@@ -358055,7 +358195,8 @@
         "[DÉCISION] (v1.0.146) Salle de l'Oracle d'après BD-T3 p.6-7 (arbitrage Q5 b du 02/12/2026 : « la forme de l'oracle à l'extérieur ne doit pas être bougée, mais comme tu peux descendre grâce aux escaliers, profites-en ») : derrière la grande porte SO, un couloir de cristal de 14 m de large mène au palier d'un grand escalier qui descend de 12 m dans une salle circulaire de 200 m de diamètre sous une voûte de cristal ; au centre, le « puits » devient un bassin de 100 m de diamètre et 6 m de profondeur, la colonne de lumière de l'Oracle au-dessus d'un dais au fond. La salle reste dans le monde ouvert (ce n'est pas une carte instanciée).",
         "[DÉCISION] (v1.0.147) Règle du propriétaire (05/12/2026) : « en aucun cas la condition du nombre doit bloquer » ; la porte E s'ouvre à tout joueur ayant « L'Appel de l'Oracle » et « L'Épreuve des Échos », seul ou en groupe (remplace « groupe d'au moins 3 », v1.0.141). LORE_BD §16.73.",
         "[DÉCISION] (v1.0.152) Champ des épreuves : terrain de quêtes sur la plaine, au-delà des tentes (Maître des épreuves, cairns, réserve, cage) ; le camp restant un lieu neutre, la fosse aux scorpions et l'autel de pierre sont sur un pré, hors du camp (plus de 700 m du rocher). tools/world_gen/lib/OracleTrials.cpp, LORE_BD §16.78.",
-        "[DÉCISION] (v1.0.153) Retour du propriétaire du 09/12/2026 : « il faut juste la porte, mais la mettre ouverte, car ce n'est pas une quête ni un raid ». La grande porte SO est ouverte à tous et franchie à pied (vantaux rabattus vers l'intérieur, couloir de cristal de plain-pied derrière elle) ; plus de portail ni de condition de quête pour entrer dans la salle de l'Oracle. La porte E garde son portail violet (raid), posé dans le plan de la porte. LORE_BD §16.79."
+        "[DÉCISION] (v1.0.153) Retour du propriétaire du 09/12/2026 : « il faut juste la porte, mais la mettre ouverte, car ce n'est pas une quête ni un raid ». La grande porte SO est ouverte à tous et franchie à pied (vantaux rabattus vers l'intérieur, couloir de cristal de plain-pied derrière elle) ; plus de portail ni de condition de quête pour entrer dans la salle de l'Oracle. La porte E garde son portail violet (raid), posé dans le plan de la porte. LORE_BD §16.79.",
+        "[DÉCISION] (v1.0.154) Champ des épreuves, lot 3 bis : au-delà du pré, la borne de départ et la borne des pèlerins (escorte « Le pas du pèlerin », pillards en embuscade) et l'enclos gardé (infiltration « L'ombre de l'enclos », quatre gardes). Pèlerin, pillards et gardes n'apparaissent que le temps de l'épreuve : le camp reste un lieu neutre. LORE_BD §16.80."
       ]
     },
     {

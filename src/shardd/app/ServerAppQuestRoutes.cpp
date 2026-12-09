@@ -79,6 +79,15 @@ namespace engine::server
 				|| client.animationState == static_cast<uint8_t>(AvatarAnimState::CrouchWalk);
 		}
 
+		/// Nom d'escorte en tête de phrase : « le pèlerin » -> « Le pèlerin » (première lettre
+		/// ASCII seulement ; un nom qui commence par une lettre accentuée est laissé tel quel).
+		std::string Sentence(std::string name)
+		{
+			if (!name.empty() && name[0] >= 'a' && name[0] <= 'z')
+				name[0] = static_cast<char>(name[0] - 'a' + 'A');
+			return name;
+		}
+
 		/// Zone (cellule) d'un point de la carte \p map : là où une créature apparaît.
 		uint32_t ZoneIdAt(cells::CellMap map, double x, double z)
 		{
@@ -319,6 +328,22 @@ namespace engine::server
 			}
 			std::erase_if(escort.attackers, [this](EntityId id) { return !IsAlive(FindMobByEntityId(id)); });
 
+			// La plaque d'un PNJ d'ambiance ne montre pas ses points de vie : les participants
+			// sont prévenus quand il tombe à la moitié, puis au quart.
+			if (npcAlive && npc->stats.maxHealth > 0u)
+			{
+				const uint8_t threshold = npc->stats.currentHealth * 4u <= npc->stats.maxHealth ? uint8_t{ 2 }
+					: (npc->stats.currentHealth * 2u <= npc->stats.maxHealth ? uint8_t{ 1 } : uint8_t{ 0 });
+				if (threshold > escort.healthNotice)
+				{
+					escort.healthNotice = threshold;
+					for (ConnectedClient& client : m_clients)
+						if (std::find(escort.participants.begin(), escort.participants.end(), client.clientId) != escort.participants.end())
+							SendChatSystemNotice(client, threshold == 2u ? Sentence(route.name) + " est presque à terre !"
+								: Sentence(route.name) + " est blessé : il a perdu la moitié de ses forces.");
+				}
+			}
+
 			// Trajet en tableaux plats pour le module pur.
 			std::vector<float> xs(route.points.size()), zs(route.points.size());
 			for (size_t k = 0; k < route.points.size(); ++k)
@@ -381,7 +406,7 @@ namespace engine::server
 						|| DistanceSquaredXZ(client.positionMetersX, client.positionMetersZ, npcX, npcZ)
 							> kEscortCreditRadiusM * kEscortCreditRadiusM)
 						continue;
-					SendChatSystemNotice(client, route.name + " est arrivé à bon port.");
+					SendChatSystemNotice(client, Sentence(route.name) + " est arrivé à bon port.");
 					ApplyQuestEventSolo(client, QuestStepType::Escort, target, 1, "quest_escort", true);
 				}
 				LOG_INFO(Net, "[ServerApp] Escorte arrivee (escorte={})", route.id);
@@ -396,8 +421,8 @@ namespace engine::server
 					std::vector<QuestProgressDelta> deltas;
 					if (!m_questRuntime.FailQuestsWithOpenStep(client.questStates, QuestStepType::Escort, target, epochMs, deltas))
 						continue;
-					SendChatSystemNotice(client, npcAlive ? route.name + " a été abandonné : la quête a échoué."
-						: route.name + " est tombé : la quête a échoué.");
+					SendChatSystemNotice(client, npcAlive ? Sentence(route.name) + " a été abandonné : la quête a échoué."
+						: Sentence(route.name) + " est tombé : la quête a échoué.");
 					FinalizeQuestDeltas(client, deltas, "quest_escort_failed");
 				}
 				LOG_INFO(Net, "[ServerApp] Escorte perdue (escorte={}, pnj_vivant={})", route.id, npcAlive);

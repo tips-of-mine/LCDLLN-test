@@ -1202,6 +1202,34 @@ namespace engine::server
 		return offset == payload.size();
 	}
 
+	std::vector<std::byte> EncodeStealthAlert(const StealthAlertMessage& message)
+	{
+		std::vector<std::byte> packet = BeginPacket(MessageKind::StealthAlert, 3u);
+		WriteU8(packet, message.level > 100u ? uint8_t{ 100 } : message.level);
+		WriteU8(packet, static_cast<uint8_t>(message.state));
+		WriteU8(packet, message.secondsToAlarm);
+		return packet;
+	}
+
+	bool DecodeStealthAlert(std::span<const std::byte> packet, StealthAlertMessage& outMessage)
+	{
+		std::span<const std::byte> payload;
+		if (!DecodeHeader(packet, MessageKind::StealthAlert, payload) || payload.size() != 3u)
+		{
+			return false;
+		}
+		const uint8_t level = ReadU8(payload, 0);
+		const uint8_t state = ReadU8(payload, 1);
+		if (level > 100u || state > static_cast<uint8_t>(StealthAlertState::General))
+		{
+			return false;
+		}
+		outMessage.level = level;
+		outMessage.state = static_cast<StealthAlertState>(state);
+		outMessage.secondsToAlarm = ReadU8(payload, 2);
+		return true;
+	}
+
 	std::vector<std::byte> EncodeInstanceProgress(const InstanceProgressMessage& message)
 	{
 		std::vector<std::byte> packet = BeginPacket(MessageKind::InstanceProgress, 64u);

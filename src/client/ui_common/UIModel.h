@@ -548,6 +548,9 @@ namespace engine::client
 		/// Boîte à outils (06/12/2026) — décompte des objectifs de la carte instanciée où se
 		/// trouve le joueur (InstanceProgress 110). `active` faux : hors carte instanciée.
 		engine::server::InstanceProgressMessage instanceProgress{};
+		/// Lot 3 bis — jauge d'alerte de l'infiltration en cours (StealthAlert 115). État
+		/// Hidden et niveau 0 : rien à afficher.
+		engine::server::StealthAlertMessage stealthAlert{};
 		/// Boîte à outils (07/12/2026) — objets à deux états OUVERTS de la carte où se trouve
 		/// le joueur (MechanismState 111), par identifiant ; un identifiant absent est fermé.
 		/// `mechanismRevision` augmente à chaque message reçu : le moteur resynchronise alors
@@ -699,6 +702,8 @@ namespace engine::client
 		/// Boîte à outils — oublie le décompte de carte instanciée (nouveau Welcome : le shard
 		/// le renvoie si le joueur est encore dans un exemplaire). Thread principal.
 		void ClearInstanceProgress() { m_model.instanceProgress = engine::server::InstanceProgressMessage{}; }
+		/// Lot 3 bis — efface la jauge d'alerte (changement de carte, déconnexion).
+		void ClearStealthAlert() { m_model.stealthAlert = engine::server::StealthAlertMessage{}; }
 		/// Oublie l'état des objets à deux états (nouvelle session : le shard le renvoie).
 		void ClearMechanismStates() { m_model.mechanismOpen.clear(); ++m_model.mechanismRevision; }
 		/// Butin des gros coffres (08/12/2026) — retire et rend les tirages proposés reçus
@@ -809,6 +814,8 @@ namespace engine::client
 		/// \return false si le paquet est mal formé (file inchangée).
 		bool ApplyLootRollOffer(std::span<const std::byte> packet);
 		bool ApplyLootRollResult(std::span<const std::byte> packet);
+		/// Lot 3 bis — StealthAlert : remplace la jauge d'alerte affichée.
+		bool ApplyStealthAlert(std::span<const std::byte> packet);
 		/// Lore v1.0.114 — DiscoveryEvent : compteur, lieu ajouté à la liste, événement mis
 		/// en file pour TakeDiscoveryEvents (au plus 64 en attente).
 		bool ApplyDiscoveryEvent(std::span<const std::byte> packet);

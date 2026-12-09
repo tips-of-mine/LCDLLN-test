@@ -410,7 +410,12 @@ namespace engine::server
 		LootRollOffer = 113,
 		/// Butin des gros coffres (08/12/2026) — shard → client : résultat d'un tirage
 		/// (gagnant, son choix, le nombre tiré), envoyé à tous les participants.
-		LootRollResult = 114
+		LootRollResult = 114,
+		/// Lot 3 bis (09/12/2026) — shard → client : jauge d'alerte d'une infiltration (niveau,
+		/// état de la zone gardée, secondes avant l'alarme). Envoyée à chaque changement au
+		/// joueur en infiltration, puis une fois à zéro quand elle cesse. Ajout rétro-additif :
+		/// un vieux client l'ignore (pas de bump de kProtocolVersion).
+		StealthAlert = 115
 	};
 
 	/// Initial client handshake sent before any other message.
@@ -991,6 +996,23 @@ namespace engine::server
 		std::string questId;
 	};
 
+	/// Lot 3 bis — état d'une infiltration vu par le joueur (StealthAlertMessage::state).
+	enum class StealthAlertState : uint8_t
+	{
+		Hidden = 0,    ///< aucun garde ne voit le joueur : la jauge est masquée
+		Watched = 1,   ///< un garde le voit : la jauge monte
+		Spotted = 2,   ///< un garde l'a repéré et va donner l'alarme (`secondsToAlarm`)
+		General = 3,   ///< alerte générale : l'infiltration a échoué
+	};
+
+	/// Lot 3 bis — StealthAlert (115), shard → client. Charge utile : 3 octets.
+	struct StealthAlertMessage
+	{
+		uint8_t level = 0;            ///< jauge d'alerte, 0 à 100
+		StealthAlertState state = StealthAlertState::Hidden;
+		uint8_t secondsToAlarm = 0;   ///< état Spotted : secondes pour faire taire le garde
+	};
+
 	/// Lot 3 — préfixe de la cible d'un TalkRequest qui examine ou actionne un objet de quête
 	/// (world/<monde>/quest_spots.json, nature « object »).
 	inline constexpr std::string_view kQuestObjectTalkPrefix = "object:";
@@ -1265,6 +1287,12 @@ namespace engine::server
 	/// SP1 quêtes — encode/decode du rendu d'une quête (client→serveur).
 	std::vector<std::byte> EncodeQuestTurnInRequest(const QuestTurnInRequestMessage& message);
 	bool DecodeQuestTurnInRequest(std::span<const std::byte> packet, QuestTurnInRequestMessage& outMessage);
+
+	/// Lot 3 bis — encode un StealthAlert (jauge d'alerte d'une infiltration).
+	std::vector<std::byte> EncodeStealthAlert(const StealthAlertMessage& message);
+	/// Lot 3 bis — décode un StealthAlert ; faux si l'en-tête, la taille (3 octets), le niveau
+	/// (> 100) ou l'état sont invalides.
+	bool DecodeStealthAlert(std::span<const std::byte> packet, StealthAlertMessage& outMessage);
 
 	/// Encode a dynamic event state packet with the protocol header.
 	std::vector<std::byte> EncodeEventState(const EventStateMessage& message);

@@ -641,6 +641,28 @@ namespace
 
 	/// Lot 3 (08/12/2026) — QuestDelta porte le type et les secondes restantes, QuestGiverList
 	/// la raison d'un refus, et QuestAbandonRequest fait l'aller-retour ; tailles contrôlées.
+	/// Lot 3 bis — StealthAlert (115) : aller-retour, taille exacte, niveau et état bornés.
+	void TestStealthAlertRoundTrip()
+	{
+		engine::server::StealthAlertMessage m{};
+		m.level = 62; m.state = engine::server::StealthAlertState::Spotted; m.secondsToAlarm = 5;
+		std::vector<std::byte> packet = engine::server::EncodeStealthAlert(m);
+		engine::server::StealthAlertMessage out{};
+		assert(engine::server::DecodeStealthAlert(packet, out) && out.level == 62
+			&& out.state == engine::server::StealthAlertState::Spotted && out.secondsToAlarm == 5);
+		// Niveau borné à l'encodage.
+		m.level = 250;
+		assert(engine::server::DecodeStealthAlert(engine::server::EncodeStealthAlert(m), out) && out.level == 100);
+		// Tronqué, trop long, état inconnu : refusés.
+		std::vector<std::byte> truncated(packet.begin(), packet.end() - 1);
+		assert(!engine::server::DecodeStealthAlert(truncated, out));
+		std::vector<std::byte> longer = packet; longer.push_back(std::byte{ 0 });
+		assert(!engine::server::DecodeStealthAlert(longer, out));
+		std::vector<std::byte> badState = packet; badState[badState.size() - 2] = std::byte{ 9 };
+		assert(!engine::server::DecodeStealthAlert(badState, out));
+		std::puts("[OK] TestStealthAlertRoundTrip");
+	}
+
 	void TestQuestLot3RoundTrip()
 	{
 		engine::server::QuestDeltaMessage d{};
@@ -1111,6 +1133,7 @@ int main()
 	TestQuestTurnInRequestRoundTrip();
 	TestQuestGiverListRoundTrip();
 	TestQuestLot3RoundTrip();
+	TestStealthAlertRoundTrip();
 	TestEquipRequestRoundTrip();
 	TestUnequipRequestRoundTrip();
 	TestEquipmentUpdateRoundTrip();

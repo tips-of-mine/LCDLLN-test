@@ -94,6 +94,16 @@ namespace engine::server
 
 	void ServerApp::UpdateMobAi(MobEntity& mob)
 	{
+		// Lot 3 bis — PNJ escorté et chariot : aucune IA, un pas vers la cible donnée par
+		// le moteur de quêtes. Garde d'infiltration : idem tant qu'il ne combat pas ni ne
+		// regagne son poste (sa ronde remplace l'errance) ; en combat, IA ordinaire.
+		if (mob.questScripted
+			|| (mob.questGuard && mob.threatTable.empty() && mob.aggroTargetEntityId == 0
+				&& mob.aiState != MobAiState::Aggro && mob.aiState != MobAiState::Return))
+		{
+			StepQuestScriptedMob(mob);
+			return;
+		}
 		// Monde vivant — les PNJ d'ambiance suivent leur routine, sans aggro. Seconde
 		// carte : un PNJ hostile à certaines races (gardes de la Légion contre les
 		// humains) passe à l'IA de combat ci-dessous tant qu'il combat ou regagne son poste.
@@ -106,6 +116,11 @@ namespace engine::server
 		if (mob.aggroTargetEntityId != 0)
 		{
 			SetMobAiState(mob, MobAiState::Aggro);
+		}
+		// Lot 3 bis — créature d'embuscade : sans joueur à combattre, elle frappe le PNJ escorté.
+		else if (mob.questPreyEntityId != 0 && UpdateQuestPredator(mob))
+		{
+			return;
 		}
 
 		switch (mob.aiState)

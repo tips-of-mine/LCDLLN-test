@@ -4545,6 +4545,8 @@ namespace engine
 				m_uiModelBinding.ClearGmState();
 				// Boîte à outils — le shard renvoie le décompte d'exemplaire après son Welcome.
 				m_uiModelBinding.ClearInstanceProgress();
+				// Lot 3 bis — nouvelle session : plus de jauge d'alerte d'infiltration.
+				m_uiModelBinding.ClearStealthAlert();
 				// Idem pour l'état des objets à deux états (leviers, herses, coffres).
 				m_uiModelBinding.ClearMechanismStates();
 				continue;

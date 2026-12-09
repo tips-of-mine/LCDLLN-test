@@ -38,7 +38,6 @@
 #include "src/client/gameplay/ActionBarLayout.h"
 #include "src/client/ui_common/CurrencyFormat.h"
 #include "src/client/render/LnTheme.h"
-#include "src/client/render/LnThemeImGui.h"
 #include "src/client/render/DeferredPipeline.h"
 
 #include <vulkan/vulkan.h>
@@ -58,6 +57,8 @@
 
 #if defined(_WIN32)
 #include "imgui.h"
+// Conversions thème -> ImGui : inclut imgui.h, absent du build Linux (client Windows seul).
+#include "src/client/render/LnThemeImGui.h"
 #include "src/client/render/CompassHud.h"
 #endif
 

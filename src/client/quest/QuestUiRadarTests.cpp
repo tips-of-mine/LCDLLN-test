@@ -39,6 +39,24 @@ namespace
 
 int main()
 {
+	// Lot 3 bis — jauge d'alerte d'une infiltration : masquée tant qu'aucun garde ne voit le
+	// joueur, jaune quand il est vu, orange une fois repéré (compte à rebours), rouge à l'alarme.
+	{
+		using engine::client::ComputeStealthGaugeView;
+		Check(!ComputeStealthGaugeView(0, 0, 0).visible && !ComputeStealthGaugeView(40, 0, 0).visible,
+			"jauge d'alerte : masquee a l'etat cache");
+		Check(!ComputeStealthGaugeView(0, 1, 0).visible, "jauge d'alerte : masquee a zero meme si l'etat dit vu");
+		const engine::client::StealthGaugeView watched = ComputeStealthGaugeView(50, 1, 0);
+		Check(watched.visible && NearlyEqual(watched.fill, 0.5f) && watched.tone == 0 && !watched.text.empty(),
+			"jauge d'alerte : vue a moitie, ton jaune");
+		const engine::client::StealthGaugeView spotted = ComputeStealthGaugeView(100, 2, 6);
+		Check(spotted.visible && NearlyEqual(spotted.fill, 1.0f) && spotted.tone == 1
+			&& spotted.text.find("6 s") != std::string::npos, "jauge d'alerte : repere, compte a rebours affiche");
+		const engine::client::StealthGaugeView general = ComputeStealthGaugeView(100, 3, 0);
+		Check(general.visible && general.tone == 2, "jauge d'alerte : alarme donnee, ton rouge");
+		Check(!ComputeStealthGaugeView(80, 9, 0).visible, "jauge d'alerte : etat inconnu traite comme cache");
+		Check(NearlyEqual(ComputeStealthGaugeView(250, 1, 0).fill, 1.0f), "jauge d'alerte : niveau borne a 100");
+	}
 	// 09/12/2026 — décompte d'instance : colonne de droite, sous le suivi de quêtes (jamais au
 	// centre de la vue), même largeur que lui ; sans suivi affiché, il remonte sous le radar.
 	{

@@ -425,6 +425,14 @@ namespace engine
 		/// \param dw largeur de l'affichage (pixels).
 		/// Main thread, dans une frame ImGui ouverte.
 		void RenderInstanceTrackerImGui(float dw, const engine::client::UIModel& uiModel);
+		/// Lot 3 bis (09/12/2026) — jauge d'alerte d'une infiltration : barre et libellé au
+		/// centre bas de l'écran, au-dessus des jauges du joueur, dessinés seulement quand un
+		/// garde voit le joueur (UIModel::stealthAlert, ComputeStealthGaugeView). Jaune : vu ;
+		/// orange : repéré, avec le compte à rebours de l'alarme ; rouge : alarme donnée
+		/// (affichée kStealthGeneralShownSec puis masquée).
+		/// \param dw, dh taille de l'affichage (pixels). \param fg calque de premier plan.
+		/// Main thread, dans une frame ImGui ouverte.
+		void RenderStealthGaugeImGui(float dw, float dh, ImDrawList* fg, const engine::client::UIModel& uiModel);
 		/// Menu pause en jeu (Échap) : Reprendre, Options, Déconnecter, Quitter. Main thread, frame ImGui ouverte.
 		void RenderPauseMenuImGui(float& dw, float& dh);
 		// --- fin : Sous-étapes de RenderInGameImGuiFrame() (définies dans EngineUpdateUi.cpp) ---
@@ -2517,6 +2525,9 @@ namespace engine
 		/// 09/12/2026 — décompte d'instance replié par le joueur (clic sur son titre). Remis à
 		/// faux à chaque nouvelle session de jeu (valeur par défaut) ; thread principal.
 		bool                                  m_instanceTrackerCollapsed = false;
+		/// Lot 3 bis — instant (EngineNowSec) où la jauge d'alerte est passée à « alarme
+		/// donnée » ; < 0 = pas à cet état. Sert à la masquer quelques secondes plus tard.
+		float                                 m_stealthGeneralSinceSec = -1.0f;
 		/// Phase 3.5 — Bannière "Bienvenue, X" affichée transitoirement après EnterWorld.
 		/// Vide quand inactive. Comparée à \c steady_clock::now() chaque frame.
 		std::string                                  m_enterWorldBannerText;

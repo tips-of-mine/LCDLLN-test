@@ -1103,6 +1103,9 @@ namespace engine
 				// --- Boîte à outils : suivi des objectifs d'une carte instanciée, colonne de droite (09/12/2026).
 				RenderInstanceTrackerImGui(dw, uiModel);
 
+				// --- Lot 3 bis : jauge d'alerte d'une infiltration (visible seulement quand un garde voit le joueur).
+				RenderStealthGaugeImGui(dw, dh, fg, uiModel);
+
 				// --- Bourse : pièces or / argent / bronze du joueur, coin bas-droit.
 				// Alimentée par WalletUpdate (UIModel.wallet.gold), réinterprétée comme
 				// un total en BRONZE (unité de base : 100 bronze = 1 argent, 100 argent
@@ -1713,6 +1716,44 @@ namespace engine
 		}
 		ImGui::End();
 		ImGui::PopStyleColor(2);
+	}
+
+	// Sous-étape extraite de RenderInGameImGuiFrame — voir la documentation dans Engine.h.
+	void Engine::RenderStealthGaugeImGui(float dw, float dh, ImDrawList* fg, const engine::client::UIModel& uiModel)
+	{
+		/// Durée (s) d'affichage de « alarme donnée » avant de masquer la jauge.
+		constexpr float kStealthGeneralShownSec = 4.0f;
+		const engine::server::StealthAlertMessage& alert = uiModel.stealthAlert;
+		const engine::client::StealthGaugeView view = engine::client::ComputeStealthGaugeView(
+			alert.level, static_cast<uint8_t>(alert.state), alert.secondsToAlarm);
+		const float nowSec = EngineNowSec();
+		if (alert.state == engine::server::StealthAlertState::General)
+		{
+			if (m_stealthGeneralSinceSec < 0.0f)
+				m_stealthGeneralSinceSec = nowSec;
+			if (nowSec - m_stealthGeneralSinceSec > kStealthGeneralShownSec)
+				return; // l'échec est déjà dit dans le chat : la jauge s'efface
+		}
+		else
+		{
+			m_stealthGeneralSinceSec = -1.0f;
+		}
+		if (!view.visible || fg == nullptr)
+			return;
+
+		// Centre bas, au-dessus des jauges du joueur : dans le champ de vision sans couvrir l'action.
+		const float barW = 260.0f, barH = 10.0f;
+		const float x0 = (dw - barW) * 0.5f;
+		const float y0 = dh * 0.74f;
+		const ImU32 fill = view.tone == 2 ? IM_COL32(214, 58, 46, 235)
+			: (view.tone == 1 ? IM_COL32(232, 138, 40, 235) : IM_COL32(226, 198, 72, 225));
+		fg->AddRectFilled(ImVec2(x0 - 2.0f, y0 - 2.0f), ImVec2(x0 + barW + 2.0f, y0 + barH + 2.0f), IM_COL32(18, 20, 26, 200), 4.0f);
+		fg->AddRectFilled(ImVec2(x0, y0), ImVec2(x0 + barW * view.fill, y0 + barH), fill, 3.0f);
+		fg->AddRect(ImVec2(x0 - 2.0f, y0 - 2.0f), ImVec2(x0 + barW + 2.0f, y0 + barH + 2.0f), IM_COL32(120, 100, 40, 220), 4.0f, 0, 1.2f);
+		const ImVec2 ts = ImGui::CalcTextSize(view.text.c_str());
+		const float tx = (dw - ts.x) * 0.5f, ty = y0 - ts.y - 6.0f;
+		fg->AddText(ImVec2(tx + 1.0f, ty + 1.0f), IM_COL32(0, 0, 0, 200), view.text.c_str());
+		fg->AddText(ImVec2(tx, ty), IM_COL32(245, 235, 205, 255), view.text.c_str());
 	}
 
 	void Engine::RenderMainMenuBarImGui()

@@ -26,7 +26,13 @@ namespace engine::server
 		Investigate = 9,  ///< enquête : examiner des indices — crédité par les événements Interact
 		Rescue = 10,      ///< sauvetage : libérer un prisonnier — crédité par les événements Interact
 		Survive = 11,     ///< rester en vie requiredCount secondes dans `spot:<id>`
-		Defend = 12       ///< tenir `spot:<id>` pendant les vagues de l'étape (`waves`)
+		Defend = 12,      ///< tenir `spot:<id>` pendant les vagues de l'étape (`waves`)
+		/// Lot 3 bis — mener `escort:<id>` (PNJ ou convoi, world/<monde>/quest_routes.json) au
+		/// bout de son trajet. Crédité à l'arrivée (ServerAppQuestRoutes.cpp).
+		Escort = 13,
+		/// Lot 3 bis — atteindre `spot:<id>` sans que l'alerte générale de la zone gardée
+		/// `alertZone` soit donnée (gardes à cône de vision, quest_routes.json).
+		Infiltrate = 14
 	};
 
 	/// Vrai si une étape de type \p stepType est créditée par un événement de type
@@ -101,6 +107,10 @@ namespace engine::server
 		/// abattue ou après `waveIntervalSeconds`.
 		std::vector<QuestDefenseWave> waves;
 		uint32_t waveIntervalSeconds = 25;
+		/// Lot 3 bis — Infiltrate : zone gardée (clé `alertZone`, identifiant `zone` des gardes
+		/// de quest_routes.json) dont l'alerte générale fait échouer la quête tant que l'étape
+		/// n'est pas remplie. Obligatoire pour ce type, vide sinon.
+		std::string alertZone;
 	};
 
 	/// One reward bundle granted when a quest is completed.
@@ -162,6 +172,11 @@ namespace engine::server
 		/// Lot 3 — la mort du personnage fait échouer la quête en cours. Clé `failOnDeath`
 		/// (objectif « survie »).
 		bool failOnDeath = false;
+		/// Lot 3 bis (décision du propriétaire du 09/12/2026 : une escorte ou une infiltration
+		/// ratée se retente) — délai (secondes) après un échec au bout duquel la quête est de
+		/// nouveau proposée, même non périodique. 0 = échec définitif (règle du lot 3).
+		/// Clé `retrySeconds`.
+		uint32_t retrySeconds = 0;
 	};
 
 	/// Per-player stored quest state required by the server runtime.
@@ -328,6 +343,21 @@ namespace engine::server
 		/// rendre ou terminée, déblocages). \return vrai si quelque chose a changé.
 		bool ApplyStepCredit(std::vector<QuestState>& states, std::string_view questId, size_t stepIndex,
 			uint32_t amount, std::vector<QuestProgressDelta>& outDeltas) const;
+
+		/// Lot 3 bis — vrai si le personnage a une quête Active dont une étape Infiltrate
+		/// incomplète dépend de la zone gardée \p alertZone (il y est « en infiltration »).
+		bool HasOpenInfiltration(const std::vector<QuestState>& states, std::string_view alertZone) const;
+
+		/// Lot 3 bis — alerte générale dans \p alertZone : fait échouer chaque quête Active
+		/// dont une étape Infiltrate incomplète dépend de cette zone. \return vrai si une
+		/// quête au moins a échoué (deltas ajoutés à \p outDeltas).
+		bool FailInfiltrations(std::vector<QuestState>& states, std::string_view alertZone, uint64_t nowMs,
+			std::vector<QuestProgressDelta>& outDeltas) const;
+
+		/// Lot 3 bis — fait échouer chaque quête Active qui a une étape incomplète de type
+		/// \p stepType visant \p targetId (escorte perdue). \return vrai si une quête a échoué.
+		bool FailQuestsWithOpenStep(std::vector<QuestState>& states, QuestStepType stepType, std::string_view targetId,
+			uint64_t nowMs, std::vector<QuestProgressDelta>& outDeltas) const;
 
 		/// Lot 3 — vrai si le personnage a une quête Active avec une étape incomplète de type
 		/// \p stepType visant \p targetId (ex. savoir s'il participe à une défense).

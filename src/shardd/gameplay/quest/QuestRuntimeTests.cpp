@@ -895,6 +895,91 @@ int main()
 		}
 	}
 
+	// Lot 3 bis — escorte, infiltration, nouvelle tentative après un échec.
+	{
+		const std::string json = R"JSON({ "quests": [
+          { "id": "escorte", "giver": "npc:a", "turnIn": "npc:a", "retrySeconds": 600,
+            "steps": [ { "type": "escort", "target": "escort:pelerin" } ] },
+          { "id": "ombre", "giver": "npc:a", "turnIn": "npc:a", "retrySeconds": 600,
+            "steps": [ { "type": "infiltrate", "target": "spot:coffret", "alertZone": "enclos" },
+                       { "type": "talk", "target": "npc:a" } ] },
+          { "id": "definitive", "giver": "npc:a", "turnIn": "npc:a",
+            "steps": [ { "type": "escort", "target": "escort:pelerin" } ] } ] })JSON";
+		QuestRuntime runtime = MakeRuntimeWithFixture(json);
+		Check(runtime.Init(), "lot 3 bis : définitions chargées");
+		const engine::server::QuestDefinition* escorte = runtime.FindQuestDefinition("escorte");
+		const engine::server::QuestDefinition* ombre = runtime.FindQuestDefinition("ombre");
+		const engine::server::QuestDefinition* definitive = runtime.FindQuestDefinition("definitive");
+		Check(escorte && ombre && definitive && escorte->steps[0].type == QuestStepType::Escort && escorte->retrySeconds == 600
+			&& ombre->steps[0].type == QuestStepType::Infiltrate && ombre->steps[0].alertZone == "enclos"
+			&& definitive->retrySeconds == 0, "lot 3 bis : types, zone gardée et délai de nouvelle tentative lus");
+		if (escorte && ombre && definitive)
+		{
+			std::vector<QuestState> states;
+			std::vector<QuestProgressDelta> deltas;
+			(void)runtime.SyncQuestStates(states, deltas);
+			auto find = [&states](const char* id) -> QuestState* {
+				for (QuestState& st : states) if (st.questId == id) return &st;
+				return nullptr;
+			};
+			const uint64_t t0 = 1000000;
+			runtime.MarkAccepted(*find("escorte"), *escorte, t0);
+			runtime.MarkAccepted(*find("ombre"), *ombre, t0);
+			runtime.MarkAccepted(*find("definitive"), *definitive, t0);
+
+			// Infiltration : en cours dans la zone, alerte d'une autre zone sans effet.
+			Check(runtime.HasOpenInfiltration(states, "enclos") && !runtime.HasOpenInfiltration(states, "ailleurs"),
+				"lot 3 bis : infiltration en cours dans sa zone seulement");
+			deltas.clear();
+			Check(!runtime.FailInfiltrations(states, "ailleurs", t0 + 1000, deltas) && find("ombre")->status == QuestStatus::Active,
+				"lot 3 bis : l'alerte d'une autre zone ne fait rien échouer");
+			Check(runtime.FailInfiltrations(states, "enclos", t0 + 2000, deltas) && find("ombre")->status == QuestStatus::Failed
+				&& find("escorte")->status == QuestStatus::Active, "lot 3 bis : alerte générale, l'infiltration échoue seule");
+			Check(!runtime.HasOpenInfiltration(states, "enclos"), "lot 3 bis : plus d'infiltration en cours après l'échec");
+
+			// Escorte perdue : les deux quêtes qui visent ce convoi échouent.
+			deltas.clear();
+			Check(runtime.FailQuestsWithOpenStep(states, QuestStepType::Escort, "escort:pelerin", t0 + 3000, deltas)
+				&& find("escorte")->status == QuestStatus::Failed && find("definitive")->status == QuestStatus::Failed
+				&& deltas.size() == 2, "lot 3 bis : escorte perdue, quêtes échouées");
+			Check(!runtime.FailQuestsWithOpenStep(states, QuestStepType::Escort, "escort:pelerin", t0 + 3500, deltas),
+				"lot 3 bis : rien à faire échouer une seconde fois");
+
+			// Nouvelle tentative : pas avant le délai ; ensuite la quête à `retrySeconds`
+			// redevient proposée, la quête sans délai reste échouée (règle du lot 3).
+			deltas.clear();
+			// « ombre » a échoué à t0 + 2000, « escorte » à t0 + 3000 : rien avant t0 + 602000.
+			Check(!runtime.ApplyRepeatResets(states, t0 + 2000 + 599999, deltas) && find("escorte")->status == QuestStatus::Failed
+				&& find("ombre")->status == QuestStatus::Failed, "lot 3 bis : pas de nouvelle tentative avant le délai");
+			Check(runtime.ApplyRepeatResets(states, t0 + 3000 + 600000, deltas), "lot 3 bis : nouvelle tentative au bout du délai");
+			(void)runtime.SyncQuestStates(states, deltas);
+			Check(find("escorte")->status == QuestStatus::Offered && find("ombre")->status == QuestStatus::Offered
+				&& find("definitive")->status == QuestStatus::Failed && find("escorte")->failCount == 1,
+				"lot 3 bis : quêtes de nouveau proposées, échec compté, quête sans délai toujours échouée");
+
+			// Réussites : escorte créditée par événement, infiltration par le point atteint.
+			runtime.MarkAccepted(*find("escorte"), *escorte, t0 + 700000);
+			runtime.MarkAccepted(*find("ombre"), *ombre, t0 + 700000);
+			deltas.clear();
+			Check(runtime.ApplyEvent(states, QuestStepType::Escort, "escort:pelerin", 1, deltas)
+				&& find("escorte")->status == QuestStatus::ReadyToTurnIn, "lot 3 bis : escorte arrivée, quête prête à rendre");
+			Check(runtime.ApplyEvent(states, QuestStepType::Infiltrate, "spot:coffret", 1, deltas)
+				&& find("ombre")->stepProgressCounts[0] == 1 && find("ombre")->status == QuestStatus::Active,
+				"lot 3 bis : but de l'infiltration atteint");
+			deltas.clear();
+			Check(!runtime.FailInfiltrations(states, "enclos", t0 + 800000, deltas) && find("ombre")->status == QuestStatus::Active,
+				"lot 3 bis : une alerte après le but atteint ne fait plus échouer");
+		}
+	}
+
+	// Lot 3 bis — une infiltration sans zone gardée est refusée au chargement.
+	{
+		QuestRuntime runtime = MakeRuntimeWithFixture(R"JSON({ "quests": [
+          { "id": "x", "giver": "npc:a", "turnIn": "npc:a",
+            "steps": [ { "type": "infiltrate", "target": "spot:s" } ] } ] })JSON");
+		Check(!runtime.Init() || runtime.FindQuestDefinition("x") == nullptr, "lot 3 bis : infiltration sans alertZone refusée");
+	}
+
 	if (g_failures != 0)
 	{
 		std::cerr << g_failures << " assertion(s) échouée(s)\n";

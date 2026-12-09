@@ -6416,6 +6416,574 @@ def p_tb_crystal(spec, lod):
     return m.out()
 
 
+# ============================================================ boîte à outils, lot C2
+# Décors de donjon, deuxième lot : prison, supplices, macabre (demande du propriétaire du
+# 07/12/2026, arbitrage Q1 a : tous les objets violents sont admis). `ref` du registre =
+# « GD boîte à outils C2 ». Face avant vers +Y, origine au sol, au centre.
+def _tb2_chain(fe, a, b, lod, sag=0.0):
+    """Chaîne de a à b, pendante de `sag` m au milieu. LOD0 : maillons alternés ; au-delà : un fil."""
+    a, b = Vector(a), Vector(b)
+
+    def at(t):
+        return a.lerp(b, t) - Vector((0, 0, sag * 4 * t * (1 - t)))
+    if lod > 0:
+        API["tube"](fe, [at(0.0), at(0.5), at(1.0)], [0.012] * 3, 3)
+        return
+    n = max(2, int((b - a).length / 0.07))
+    for k in range(n):
+        r = 0.017 if k % 2 else 0.01
+        API["tube"](fe, [at(k / n), at((k + 1) / n)], [r, r], 4)
+
+
+def _tb2_skull(b, dk, c, up, fwd, lod, r=0.1):
+    """Crâne centré en c, sommet vers `up`, face vers `fwd`. `dk` : matière sombre des orbites (LOD0)."""
+    c, up, fwd = Vector(c), Vector(up).normalized(), Vector(fwd).normalized()
+    sd = {0: 8, 1: 6, 2: 4}[lod]
+    side = up.cross(fwd).normalized()
+    fwd = side.cross(up).normalized()
+    API["tube"](b, [c - up * r * 0.8, c - up * r * 0.45, c + up * r * 0.1, c + up * r * 0.65, c + up * r * 0.95],
+                [r * 0.5, r * 0.86, r, r * 0.82, r * 0.38], sd, 0.5, True)
+    if lod < 2:                                                    # face et mâchoire
+        xf = Matrix(((side.x, fwd.x, up.x, c.x), (side.y, fwd.y, up.y, c.y), (side.z, fwd.z, up.z, c.z), (0, 0, 0, 1)))
+        box(b, (-r * 0.5, r * 0.35, -r * 1.25), (r * 0.5, r * 0.95, -r * 0.3), 1.0, xf)
+        if lod == 0 and dk is not None:
+            for s in (-1, 1):
+                box(dk, (s * r * 0.36 - r * 0.2, r * 0.9, -r * 0.2), (s * r * 0.36 + r * 0.2, r * 1.0, r * 0.2), 1.0, xf)
+            box(dk, (-r * 0.09, r * 0.95, -r * 0.6), (r * 0.09, r * 0.99, -r * 0.3), 1.0, xf)
+            box(dk, (-r * 0.4, r * 0.95, -r * 1.05), (r * 0.4, r * 0.97, -r * 0.95), 1.0, xf)
+
+
+def _tb2_skeleton(b, dk, J, lod):
+    """Squelette humain posé par articulations (m, repère de l'objet). J : neck, pelvis, fwd
+    (direction du ventre), head, et des paires (gauche, droite) elbow, hand, knee, foot."""
+    sd = {0: 5, 1: 4, 2: 3}[lod]
+    neck, pelvis = Vector(J["neck"]), Vector(J["pelvis"])
+    length = (pelvis - neck).length
+    spine = (pelvis - neck).normalized()
+    side = spine.cross(Vector(J["fwd"])).normalized()
+    fwd = side.cross(spine).normalized()
+    API["tube"](b, [neck, pelvis], [0.028, 0.035], sd)
+    if lod < 2:
+        seg = 8 if lod == 0 else 6
+        for k in range(4 if lod == 0 else 3):
+            c = neck + spine * length * (0.14 + 0.13 * k)
+            rx, ry = 0.15 + 0.012 * k, 0.085 + 0.008 * k
+            pts = [c + side * math.sin(2 * math.pi * j / seg) * rx + fwd * (1 - math.cos(2 * math.pi * j / seg)) * ry
+                   for j in range(seg + 1)]
+            API["tube"](b, pts, [0.016] * len(pts), 3)
+    else:
+        API["tube"](b, [neck + spine * length * 0.1 + fwd * 0.06, neck + spine * length * 0.55 + fwd * 0.06], [0.11, 0.12], 4, 0.5, True)
+    API["tube"](b, [pelvis - side * 0.14, pelvis + side * 0.14], [0.05, 0.05], sd, 0.5, True)
+    sh = neck + spine * length * 0.07
+    API["tube"](b, [sh - side * 0.18, sh + side * 0.18], [0.02, 0.02], sd)
+    for i, s in enumerate((-1, 1)):
+        a0 = sh + side * s * 0.18
+        API["tube"](b, [a0, Vector(J["elbow"][i]), Vector(J["hand"][i])], [0.024, 0.02, 0.016], sd)
+        h0 = pelvis + side * s * 0.1
+        API["tube"](b, [h0, Vector(J["knee"][i]), Vector(J["foot"][i])], [0.03, 0.026, 0.02], sd)
+    _tb2_skull(b, dk, J["head"], J.get("head_up", -spine), J.get("head_fwd", fwd), lod)
+
+
+def p_tb2_stocks(spec, lod):
+    """Carcan : deux poteaux, deux madriers percés de trois lunettes (tête et poignets),
+    ferrures et cadenas. Cote : 1,7 x 0,3 x 1,55 m."""
+    m = M()
+    wd, fe = m.p("Wood_Dark"), m.p("Iron")
+    for x in (-0.75, 0.75):
+        box(wd, (x - 0.08, -0.08, 0.0), (x + 0.08, 0.08, 1.55))
+        box(wd, (x - 0.14, -0.15, 0.0), (x + 0.14, 0.15, 0.1))
+    box(wd, (-0.85, -0.045, 0.95), (0.85, 0.045, 1.15))
+    box(wd, (-0.85, -0.045, 1.16), (0.85, 0.045, 1.36))
+    for x, r in ((-0.42, 0.06), (0.0, 0.11), (0.42, 0.06)):      # lunettes
+        cyl(fe, (x, -0.048, 1.155), (x, 0.048, 1.155), r, r, S(lod, 10))
+    if lod < 2:
+        for x in (-0.84, 0.84):
+            box(fe, (x - 0.02, -0.055, 0.93), (x + 0.02, 0.055, 1.38))
+        box(fe, (0.86, -0.03, 1.1), (0.92, 0.03, 1.22))
+    return m.out()
+
+
+def p_tb2_whipping_post(spec, lod):
+    """Poteau de flagellation : fût équarri sur dé de pierre, anneau de fer en tête, deux
+    chaînes à bracelets. Cote : 0,7 x 0,7 x 2,35 m."""
+    m = M()
+    st, wd, fe = m.p("Stone_Wall"), m.p("Wood_Dark"), m.p("Iron")
+    box(st, (-0.35, -0.35, 0.0), (0.35, 0.35, 0.22), 0.6)
+    box(wd, (-0.11, -0.11, 0.22), (0.11, 0.11, 2.3))
+    box(fe, (-0.13, -0.13, 2.05), (0.13, 0.13, 2.13))
+    _tb_ring(fe, (0.0, 0.16, 2.09), 0.06, 0.012, S(lod, 8), "x")
+    for s in (-1, 1):
+        _tb2_chain(fe, (s * 0.02, 0.17, 2.03), (s * 0.2, 0.2, 1.42), lod, 0.03)
+        _tb_ring(fe, (s * 0.2, 0.2, 1.37), 0.05, 0.012, S(lod, 8), "y")
+    return m.out()
+
+
+def p_tb2_shackle_block(spec, lod):
+    """Bloc d'attache : dé de pierre scellé, anneau, chaîne traînant au sol, deux fers ouverts.
+    Cote : 1,3 x 0,9 x 0,5 m environ."""
+    m = M()
+    st, fe = m.p("Stone_Carved"), m.p("Iron")
+    box(st, (-0.6, -0.25, 0.0), (-0.1, 0.25, 0.42), 0.6)
+    _tb_ring(fe, (-0.35, 0.0, 0.47), 0.06, 0.014, S(lod, 8), "y")
+    _tb2_chain(fe, (-0.3, 0.0, 0.44), (0.0, 0.1, 0.03), lod, 0.0)
+    _tb2_chain(fe, (0.0, 0.1, 0.03), (0.5, 0.3, 0.03), lod, 0.0)
+    _tb2_chain(fe, (0.0, 0.1, 0.03), (0.55, -0.2, 0.03), lod, 0.0)
+    for (x, y) in ((0.58, 0.32), (0.63, -0.22)):
+        _tb_ring(fe, (x, y, 0.05), 0.05, 0.013, S(lod, 8), "x")
+    return m.out()
+
+
+def p_tb2_ball_chain(spec, lod):
+    """Boulet de forçat : sphère de fer, chaîne et fer de cheville. Cote : 1,0 x 0,35 x 0,27 m."""
+    m = M()
+    fe = m.p("Iron")
+    r = 0.13
+    n = {0: 6, 1: 4, 2: 3}[lod]
+    lathe_at(fe, -0.35, 0.0, [(max(0.004, r * math.sin(math.pi * k / n)), r - r * math.cos(math.pi * k / n)) for k in range(n + 1)], S(lod, 10))
+    _tb_ring(fe, (-0.35, 0.0, 0.27), 0.03, 0.01, 6, "y")
+    _tb2_chain(fe, (-0.3, 0.02, 0.24), (-0.1, 0.06, 0.03), lod, 0.0)
+    _tb2_chain(fe, (-0.1, 0.06, 0.03), (0.42, -0.05, 0.03), lod, 0.0)
+    _tb_ring(fe, (0.5, -0.06, 0.06), 0.055, 0.014, S(lod, 8), "x")
+    return m.out()
+
+
+def p_tb2_cell_bars(spec, lod):
+    """Grille de cellule : lisses haute et basse, barreaux ronds, deux traverses plates.
+    Se pose en file pour fermer une geôle. Cote : 2,0 x 0,12 x 2,6 m."""
+    m = M()
+    fe = m.p("Iron")
+    box(fe, (-1.0, -0.06, 0.0), (1.0, 0.06, 0.1))
+    box(fe, (-1.0, -0.06, 2.5), (1.0, 0.06, 2.6))
+    n = {0: 11, 1: 7, 2: 5}[lod]
+    for k in range(n):
+        x = -0.92 + 1.84 * k / (n - 1)
+        cyl(fe, (x, 0, 0.1), (x, 0, 2.5), 0.022, 0.022, {0: 6, 1: 4, 2: 3}[lod], False)
+    for z in (0.9, 1.75):
+        box(fe, (-1.0, -0.03, z - 0.03), (1.0, 0.03, z + 0.03))
+    return m.out()
+
+
+def p_tb2_cell_door(spec, lod):
+    """Porte de cellule : dormant de fer, vantail à barreaux, plaque de serrure, deux gonds.
+    Cote : 1,3 x 0,14 x 2,35 m."""
+    m = M()
+    fe, dk = m.p("Iron"), m.p("Wood_Charred")
+    for x in (-0.65, 0.57):
+        box(fe, (x, -0.07, 0.0), (x + 0.08, 0.07, 2.35))
+    box(fe, (-0.57, -0.07, 2.27), (0.57, 0.07, 2.35))
+    box(fe, (-0.55, -0.03, 0.06), (0.55, 0.03, 0.14))
+    box(fe, (-0.55, -0.03, 2.14), (0.55, 0.03, 2.22))
+    n = {0: 7, 1: 5, 2: 3}[lod]
+    for k in range(n):
+        x = -0.5 + 1.0 * k / (n - 1)
+        cyl(fe, (x, 0, 0.14), (x, 0, 2.14), 0.02, 0.02, {0: 6, 1: 4, 2: 3}[lod], False)
+    box(fe, (-0.55, -0.025, 1.05), (0.55, 0.025, 1.15))
+    box(fe, (0.3, -0.05, 0.98), (0.55, 0.05, 1.24))                 # serrure
+    if lod < 2:
+        box(dk, (0.4, 0.05, 1.07), (0.45, 0.056, 1.15))
+        for z in (0.45, 1.85):
+            cyl(fe, (-0.57, 0.0, z - 0.08), (-0.57, 0.0, z + 0.08), 0.035, 0.035, 6)
+    return m.out()
+
+
+def p_tb2_prison_cot(spec, lod):
+    """Bat-flanc : planches sur deux tréteaux bas, paillasse et couverture roulée.
+    Cote : 1,95 x 0,8 x 0,5 m."""
+    m = M()
+    wd, sw, cl = m.p("Wood_Dark"), m.p("Straw"), m.p("Cloth_White")
+    for y in (-0.7, 0.7):
+        box(wd, (-0.36, y - 0.05, 0.0), (0.36, y + 0.05, 0.28))
+        box(wd, (-0.4, y - 0.07, 0.0), (-0.3, y + 0.07, 0.05))
+        box(wd, (0.3, y - 0.07, 0.0), (0.4, y + 0.07, 0.05))
+    plank_row(wd, -0.4, 0.4, -0.97, 0.97, 0.28, 0.33, {0: 4, 1: 2, 2: 1}[lod], "x", 0.008)
+    box(sw, (-0.36, -0.9, 0.33), (0.36, 0.9, 0.41), 1.2)
+    cyl(cl, (-0.3, -0.72, 0.47), (0.3, -0.72, 0.47), 0.085, 0.085, S(lod, 8))
+    return m.out()
+
+
+def p_tb2_straw_pile(spec, lod):
+    """Litière de paille : monticule bas et bottes défaites. Dimension normalisée par le registre."""
+    m = M()
+    sw = m.p("Straw")
+    rng = random.Random(spec["seed"])
+    lathe(sw, [(1.0, 0.0), (0.85, 0.12), (0.5, 0.26), (0.001, 0.32)], S(lod, 12), 1.2)
+    for k in range({0: 9, 1: 5, 2: 0}[lod]):
+        a = rng.uniform(0, 6.28)
+        d = rng.uniform(0.2, 0.85)
+        c = Vector((math.cos(a) * d, math.sin(a) * d, 0.12 + 0.18 * (1 - d)))
+        t = rng.uniform(0, 3.14)
+        u = Vector((math.cos(t), math.sin(t), rng.uniform(-0.15, 0.25))) * rng.uniform(0.25, 0.45)
+        API["tube"](sw, [c - u, c + u], [0.07, 0.05], 5, 1.2, True)
+    return m.out()
+
+
+def p_tb2_bucket(spec, lod):
+    """Seau de geôle : douves, deux cercles de fer, anse. Cote : 0,36 x 0,36 x 0,42 m."""
+    m = M()
+    wd, fe = m.p("Wood_Weathered"), m.p("Iron")
+    sides = S(lod, 10)
+    lathe(wd, [(0.14, 0.0), (0.17, 0.3), (0.15, 0.3), (0.125, 0.03), (0.001, 0.03)], sides)
+    cyl(wd, (0, 0, 0.0), (0, 0, 0.0), 0.14, 0.14, sides)
+    for z in (0.07, 0.24):
+        rr = 0.143 + 0.1 * z
+        cyl(fe, (0, 0, z), (0, 0, z + 0.025), rr, rr + 0.003, sides, False)
+    if lod < 2:
+        pts = [Vector((math.cos(t) * 0.17, 0, 0.28 + math.sin(t) * 0.14)) for t in [math.pi * k / 6 for k in range(7)]]
+        API["tube"](fe, pts, [0.008] * 7, 4)
+    return m.out()
+
+
+def p_tb2_gibbet_cage(spec, lod):
+    """Cage de gibet : potence à jambe de force, chaîne, cage de fer en forme de corps où
+    reste un squelette recroquevillé. Cote : 1,9 x 0,7 x 3,7 m."""
+    m = M()
+    wd, fe, bn, dk = m.p("Wood_Dark"), m.p("Iron"), m.p("Bone"), m.p("Wood_Charred")
+    box(wd, (-0.85, -0.1, 0.0), (-0.65, 0.1, 3.7))
+    box(wd, (-1.0, -0.22, 0.0), (-0.5, 0.22, 0.14))
+    box(wd, (-0.85, -0.08, 3.4), (0.75, 0.08, 3.56))
+    xf = Matrix.Translation((-0.65, 0, 2.7)) @ Matrix.Rotation(math.radians(45), 4, "Y")
+    box(wd, (-0.05, -0.06, 0.0), (0.05, 0.06, 0.95), 1.0, xf)
+    cx, top, bot = 0.45, 2.75, 1.25
+    _tb2_chain(fe, (cx, 0, 3.4), (cx, 0, top + 0.12), lod, 0.0)
+    rings = [(0.08, top + 0.1), (0.24, top - 0.15), (0.3, top - 0.6), (0.3, bot + 0.3), (0.22, bot)]
+    seg = S(lod, 10)
+    for r, z in (rings[1:] if lod < 2 else rings[2::2]):
+        pts = [Vector((cx + math.cos(2 * math.pi * k / seg) * r, math.sin(2 * math.pi * k / seg) * r, z)) for k in range(seg + 1)]
+        API["tube"](fe, pts, [0.012] * (seg + 1), 3)
+    bars = {0: 8, 1: 6, 2: 3}[lod]
+    for k in range(bars):
+        a = 2 * math.pi * k / bars
+        API["tube"](fe, [Vector((cx + math.cos(a) * r, math.sin(a) * r, z)) for r, z in rings], [0.011] * len(rings), 3)
+    cyl(fe, (cx, 0, bot - 0.02), (cx, 0, bot), 0.22, 0.22, seg)
+    if lod < 2:
+        J = {"neck": (cx, -0.05, 2.25), "pelvis": (cx, -0.08, 1.4), "fwd": (0, 1, 0), "head": (cx + 0.03, 0.03, 2.33),
+             "head_up": (0.2, 0.3, 1), "head_fwd": (0, 1, -0.5),
+             "elbow": ((cx - 0.22, 0.05, 1.85), (cx + 0.22, 0.05, 1.85)), "hand": ((cx - 0.12, 0.2, 1.55), (cx + 0.16, 0.2, 1.6)),
+             "knee": ((cx - 0.13, 0.22, 1.65), (cx + 0.13, 0.22, 1.62)), "foot": ((cx - 0.1, 0.1, 1.3), (cx + 0.1, 0.12, 1.3))}
+        _tb2_skeleton(bn, dk, J, lod)
+    return m.out()
+
+
+def p_tb2_torture_rack(spec, lod):
+    """Chevalet : cadre sur quatre pieds, lit de planches, deux rouleaux à leviers, cordes et
+    bracelets. Cote : 0,95 x 2,7 x 1,1 m (tête vers -Y)."""
+    m = M()
+    wd, rp, fe = m.p("Wood_Dark"), m.p("Rope"), m.p("Iron")
+    for x in (-0.42, 0.42):
+        box(wd, (x - 0.05, -1.25, 0.6), (x + 0.05, 1.25, 0.74))
+        for y in (-1.1, 1.1):
+            box(wd, (x - 0.05, y - 0.05, 0.0), (x + 0.05, y + 0.05, 0.6))
+    plank_row(wd, -0.37, 0.37, -0.85, 0.85, 0.66, 0.7, {0: 5, 1: 3, 2: 1}[lod], "x", 0.008)
+    sd = S(lod, 10)
+    for y in (-1.1, 1.1):
+        cyl(wd, (-0.47, y, 0.84), (0.47, y, 0.84), 0.09, 0.09, sd)
+        if lod < 2:
+            for a in (0.5, 2.1):
+                d = Vector((0, math.cos(a), math.sin(a))) * 0.38
+                cyl(wd, Vector((0.45, y, 0.84)) - d, Vector((0.45, y, 0.84)) + d, 0.02, 0.02, 5)
+        for s in (-1, 1):
+            cyl(rp, (s * 0.14, y, 0.93), (s * 0.14, y * 0.62, 0.72), 0.014, 0.014, 4, False)
+            if lod < 2:
+                _tb_ring(fe, (s * 0.14, y * 0.58, 0.74), 0.045, 0.012, 8, "x")
+    return m.out()
+
+
+def p_tb2_torture_table(spec, lod):
+    """Table de question : plateau épais sur piétement, quatre sangles de cuir, bracelets de
+    fer, plateau d'outils (pinces, lame, maillet). Cote : 2,1 x 1,0 x 0,95 m."""
+    m = M()
+    wd, lt, fe = m.p("Wood_Dark"), m.p("Leather"), m.p("Iron")
+    for x in (-0.85, 0.85):
+        for y in (-0.36, 0.36):
+            box(wd, (x - 0.06, y - 0.06, 0.0), (x + 0.06, y + 0.06, 0.78))
+        box(wd, (x - 0.04, -0.36, 0.2), (x + 0.04, 0.36, 0.28))
+    box(wd, (-0.85, -0.04, 0.2), (0.85, 0.04, 0.28))
+    plank_row(wd, -1.05, 1.05, -0.48, 0.48, 0.78, 0.86, {0: 4, 1: 2, 2: 1}[lod], "y", 0.008)
+    for x in (-0.7, -0.25, 0.3, 0.72):
+        box(lt, (x - 0.045, -0.5, 0.76), (x + 0.045, 0.5, 0.875))
+        if lod < 2:
+            box(fe, (x - 0.035, 0.49, 0.78), (x + 0.035, 0.51, 0.84))
+    if lod < 2:
+        for s in (-1, 1):
+            _tb_ring(fe, (-0.98, s * 0.28, 0.9), 0.05, 0.012, 8, "x")
+        box(wd, (0.82, -0.3, 0.86), (1.04, 0.3, 0.88))                        # plateau d'outils
+        box(fe, (0.86, -0.24, 0.88), (0.89, 0.02, 0.895))
+        box(fe, (0.93, -0.2, 0.88), (0.98, 0.1, 0.89))
+        cyl(wd, (0.9, 0.1, 0.9), (0.9, 0.28, 0.9), 0.016, 0.016, 5)
+        box(fe, (0.86, 0.2, 0.88), (0.94, 0.27, 0.93))
+    return m.out()
+
+
+def p_tb2_iron_maiden(spec, lod):
+    """Vierge de fer : caisse de fer à silhouette humaine, vantail entrouvert hérissé de
+    pointes, masque et rivets. Cote : 1,2 x 0,95 x 2,15 m."""
+    m = M()
+    fe, br = m.p("Iron"), m.p("Brass")
+    prof = [(0.0, 0.3, 0.26), (0.5, 0.36, 0.3), (1.35, 0.4, 0.32), (1.7, 0.3, 0.26), (1.95, 0.2, 0.2), (2.15, 0.08, 0.1)]
+    box(fe, (-0.36, -0.34, 0.0), (0.36, 0.34, 0.08))
+    for k in range(len(prof) - 1):                                     # dos et flancs
+        (z0, w0, d0), (z1, w1, d1) = prof[k], prof[k + 1]
+        _quad(fe, (w0, -d0, z0), (-w0, -d0, z0), (-w1, -d1, z1), (w1, -d1, z1))
+        _quad(fe, (-w0, -d0 + 0.02, z0), (w0, -d0 + 0.02, z0), (w1, -d1 + 0.02, z1), (-w1, -d1 + 0.02, z1))
+        for s in (-1, 1):
+            p = [(s * w0, -d0, z0), (s * w0, 0.0, z0), (s * w1, 0.0, z1), (s * w1, -d1, z1)]
+            if s < 0:
+                p.reverse()
+            _quad(fe, *p)
+    hinge = Matrix.Translation((-0.4, 0.0, 0.0)) @ Matrix.Rotation(math.radians(48), 4, "Z") @ Matrix.Translation((0.4, 0.0, 0.0))
+    for k in range(len(prof) - 1):                                     # vantail, ouvert sur son gond gauche
+        (z0, w0, d0), (z1, w1, d1) = prof[k], prof[k + 1]
+        for y, rev in ((0.07, False), (0.02, True)):                   # deux faces, 5 cm d'épaisseur
+            q = [hinge @ Vector(v) for v in ((-w0, y, z0), (w0, y, z0), (w1, y, z1), (-w1, y, z1))]
+            if rev:
+                q.reverse()
+            _quad(fe, *q)
+        if lod < 2:
+            for sx in (-1, 1):                                          # chants
+                q = [hinge @ Vector(v) for v in ((sx * w0, 0.02, z0), (sx * w0, 0.07, z0), (sx * w1, 0.07, z1), (sx * w1, 0.02, z1))]
+                if sx > 0:
+                    q.reverse()
+                _quad(fe, *q)
+    n = {0: (3, 6), 1: (2, 4), 2: (0, 0)}[lod]
+    for i in range(n[0]):
+        for j in range(n[1]):
+            x = -0.2 + 0.4 * i / max(1, n[0] - 1)
+            z = 0.4 + 1.2 * j / max(1, n[1] - 1)
+            API["tube"](fe, [hinge @ Vector((x, 0.02, z)), hinge @ Vector((x, -0.2, z))], [0.022, 0.004], 4)
+    if lod < 2:
+        cyl(br, hinge @ Vector((0.0, 0.07, 1.86)), hinge @ Vector((0.0, 0.11, 1.86)), 0.11, 0.08, S(lod, 8))   # masque
+        for z in (0.5, 1.5):
+            cyl(fe, (-0.42, 0.0, z - 0.1), (-0.42, 0.0, z + 0.1), 0.03, 0.03, 6)
+    return m.out()
+
+
+def p_tb2_guillotine(spec, lod):
+    """Guillotine : deux montants à rainure sur semelle, chapeau, couperet oblique lesté en
+    haut de course, lunette, bascule et panier. Cote : 1,5 x 2,6 x 3,6 m."""
+    m = M()
+    wd, fe, rp, sw = m.p("Wood_Dark"), m.p("Iron"), m.p("Rope"), m.p("Straw")
+    for x in (-0.36, 0.36):
+        box(wd, (x - 0.07, -0.09, 0.0), (x + 0.07, 0.09, 3.5))
+        box(wd, (x - 0.09, -0.7, 0.0), (x + 0.09, 0.7, 0.14))
+        for sy in (-1, 1):
+            xf = Matrix.Translation((x, sy * 0.62, 0.12)) @ Matrix.Rotation(math.radians(sy * 28), 4, "X")
+            box(wd, (-0.045, -0.045, 0.0), (0.045, 0.045, 1.25), 1.0, xf)
+    box(wd, (-0.5, -0.11, 3.46), (0.5, 0.11, 3.6))
+    box(wd, (-0.29, -0.05, 2.75), (0.29, 0.05, 3.0))                   # mouton
+    for y, flip in ((-0.012, False), (0.012, True)):                   # couperet oblique
+        p = [(-0.29, y, 2.75), (0.29, y, 2.75), (0.29, y, 2.3), (-0.29, y, 2.55)]
+        if flip:
+            p.reverse()
+        _quad(fe, *p)
+    cyl(rp, (0.0, 0.0, 3.0), (0.0, 0.0, 3.46), 0.012, 0.012, 4, False)
+    box(wd, (-0.29, -0.04, 0.85), (0.29, 0.04, 1.05))                  # lunette (deux demi-lunes)
+    box(wd, (-0.29, -0.04, 1.06), (0.29, 0.04, 1.26))
+    cyl(m.p("Wood_Charred"), (0, -0.045, 1.055), (0, 0.045, 1.055), 0.095, 0.095, S(lod, 10))
+    box(wd, (-0.25, -1.9, 0.86), (0.25, -0.1, 0.92))                   # bascule
+    for y in (-1.75, -0.45):
+        box(wd, (-0.22, y - 0.04, 0.0), (0.22, y + 0.04, 0.86))
+    lathe_at(sw, 0.0, 0.5, [(0.24, 0.0), (0.3, 0.34), (0.27, 0.34), (0.22, 0.04), (0.001, 0.04)], S(lod, 10))   # panier
+    return m.out()
+
+
+def p_tb2_execution_block(spec, lod):
+    """Billot : souche entaillée, hache de bourreau plantée, panier d'osier. Cote : 1,5 x 0,8 x 1,1 m."""
+    m = M()
+    wd, fe, sw = m.p("Wood_Weathered"), m.p("Iron"), m.p("Straw")
+    sd = S(lod, 12)
+    lathe(wd, [(0.36, 0.0), (0.33, 0.5), (0.001, 0.5)], sd)
+    cyl(wd, (0, 0, 0.0), (0, 0, 0.0), 0.36, 0.36, sd)
+    box(m.p("Wood_Charred"), (-0.14, 0.2, 0.44), (0.14, 0.34, 0.505))   # entaille du cou
+    tilt = Matrix.Translation((-0.1, -0.05, 0.5)) @ Matrix.Rotation(math.radians(28), 4, "Y")
+    cyl(m.p("Wood_Dark"), tilt @ Vector((0, 0, -0.02)), tilt @ Vector((0, 0, 0.95)), 0.022, 0.02, S(lod, 6))
+    for y, flip in ((-0.012, False), (0.012, True)):
+        p = [tilt @ Vector(q) for q in ((0.0, y, 0.22), (0.3, y, 0.3), (0.34, y, -0.04), (0.0, y, 0.02))]
+        if flip:
+            p.reverse()
+        _quad(fe, *p)
+    lathe_at(sw, 0.7, 0.15, [(0.2, 0.0), (0.26, 0.3), (0.23, 0.3), (0.18, 0.04), (0.001, 0.04)], S(lod, 10))
+    return m.out()
+
+
+def p_tb2_breaking_wheel(spec, lod):
+    """Roue de supplice : roue de charrette couchée en tête de mât, liens de corde, ossements
+    restés pris dans les rais. Inclinée de 52° vers l'avant pour être lue de loin. Cote : 1,7 x 1,3 x 3,3 m."""
+    m = M()
+    wd, fe, rp, bn = m.p("Wood_Weathered"), m.p("Iron"), m.p("Rope"), m.p("Bone")
+    box(m.p("Stone_Wall"), (-0.3, -0.3, 0.0), (0.3, 0.3, 0.18), 0.6)
+    cyl(m.p("Wood_Dark"), (0, 0, 0.18), (0, 0, 2.6), 0.09, 0.075, S(lod, 8))
+    tilt = Matrix.Translation((0, 0, 2.6)) @ Matrix.Rotation(math.radians(-52), 4, "X")
+    seg = S(lod, 14)
+    rim = [tilt @ Vector((math.cos(2 * math.pi * k / seg) * 0.8, math.sin(2 * math.pi * k / seg) * 0.8, 0.0)) for k in range(seg + 1)]
+    API["tube"](wd, rim, [0.05] * (seg + 1), {0: 5, 1: 4, 2: 3}[lod])
+    cyl(wd, tilt @ Vector((0, 0, -0.08)), tilt @ Vector((0, 0, 0.1)), 0.13, 0.11, S(lod, 8))
+    n = {0: 10, 1: 8, 2: 4}[lod]
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        cyl(wd, tilt @ Vector((0, 0, 0)), tilt @ Vector((math.cos(a) * 0.78, math.sin(a) * 0.78, 0)), 0.025, 0.02, 4, False)
+    if lod < 2:
+        for a0, a1 in ((0.3, 1.9), (2.6, 4.1), (4.6, 5.8)):
+            p0 = tilt @ Vector((math.cos(a0) * 0.3, math.sin(a0) * 0.3, 0.06))
+            p1 = tilt @ Vector((math.cos(a1) * 0.7, math.sin(a1) * 0.7, 0.07))
+            API["tube"](bn, [p0, p1], [0.026, 0.02], 5, 0.5, True)
+        for a in (0.9, 3.3, 5.2):
+            c = tilt @ Vector((math.cos(a) * 0.8, math.sin(a) * 0.8, 0.0))
+            _tb_ring(rp, c, 0.07, 0.012, 6, "x")
+        _tb2_skull(bn, fe if lod == 0 else None, tilt @ Vector((0.25, -0.2, 0.14)), tilt.to_3x3() @ Vector((0.3, 0, 1)), (0.4, 1, 0), lod, 0.095)
+    return m.out()
+
+
+def p_tb2_brazier_irons(spec, lod):
+    """Brasero de bourreau : vasque de fer sur trépied, lit de braises, trois fers à marquer
+    plongés dedans. Cote : 0,9 x 0,9 x 1,25 m."""
+    m = M()
+    fe, co, wd = m.p("Iron"), m.p("Wood_Charred"), m.p("Wood_Dark")
+    sd = S(lod, 10)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.5
+        cyl(fe, (math.cos(a) * 0.36, math.sin(a) * 0.36, 0.0), (math.cos(a) * 0.14, math.sin(a) * 0.14, 0.62), 0.022, 0.022, 4)
+    lathe(fe, [(0.12, 0.58), (0.3, 0.74), (0.36, 0.9), (0.33, 0.9), (0.27, 0.76), (0.001, 0.68)], sd)
+    lathe(co, [(0.3, 0.84), (0.16, 0.9), (0.001, 0.92)], sd, 1.5)
+    if lod < 2:
+        rng = random.Random(spec["seed"])
+        for k in range(6):
+            a = rng.uniform(0, 6.28)
+            d = rng.uniform(0.05, 0.22)
+            s = rng.uniform(0.04, 0.07)
+            box(co, (math.cos(a) * d - s, math.sin(a) * d - s, 0.87), (math.cos(a) * d + s, math.sin(a) * d + s, 0.87 + s * 1.4), 1.5)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 1.6
+        p0 = Vector((math.cos(a) * 0.08, math.sin(a) * 0.08, 0.88))
+        p1 = Vector((math.cos(a) * 0.42, math.sin(a) * 0.42, 1.14))
+        cyl(fe, p0, p1, 0.012, 0.012, 4)
+        cyl(wd, p1, p1 + (p1 - p0).normalized() * 0.14, 0.022, 0.02, 5)
+    return m.out()
+
+
+def p_tb2_skull_pile(spec, lod):
+    """Tas de crânes : pyramide d'une quinzaine de crânes, tournés au hasard.
+    Dimension normalisée par le registre."""
+    m = M()
+    bn, dk = m.p("Bone"), m.p("Wood_Charred")
+    rng = random.Random(spec["seed"])
+    layers = [(8, 0.36, 0.1), (5, 0.2, 0.27), (1, 0.0, 0.44)] if lod < 2 else [(5, 0.3, 0.1), (1, 0.0, 0.3)]
+    for n, d, z in layers:
+        for k in range(n):
+            a = 2 * math.pi * k / n + rng.uniform(-0.2, 0.2)
+            c = Vector((math.cos(a) * d, math.sin(a) * d, z))
+            look = Vector((math.cos(a + rng.uniform(-0.8, 0.8)), math.sin(a + rng.uniform(-0.8, 0.8)), rng.uniform(-0.3, 0.2)))
+            up = Vector((rng.uniform(-0.25, 0.25), rng.uniform(-0.25, 0.25), 1))
+            _tb2_skull(bn, dk if n < 8 else None, c, up, look, min(2, lod + (1 if n == 8 else 0)), 0.1)
+    return m.out()
+
+
+def p_tb2_skeleton_lying(spec, lod):
+    """Squelette gisant sur le dos, un bras replié sur la poitrine, tête vers -Y.
+    Cote : 0,9 x 1,8 x 0,25 m."""
+    m = M()
+    bn, dk = m.p("Bone"), m.p("Wood_Charred")
+    J = {"neck": (0, -0.55, 0.06), "pelvis": (0, 0.05, 0.06), "fwd": (0, 0, 1), "head": (0.02, -0.7, 0.1),
+         "head_up": (0.15, -1, 0.1), "head_fwd": (0.2, 0, 1),
+         "elbow": ((-0.36, -0.3, 0.04), (0.3, -0.28, 0.06)), "hand": ((-0.42, -0.02, 0.03), (0.05, -0.2, 0.2)),
+         "knee": ((-0.14, 0.5, 0.05), (0.2, 0.45, 0.14)), "foot": ((-0.16, 0.93, 0.04), (0.14, 0.88, 0.04))}
+    _tb2_skeleton(bn, dk, J, lod)
+    return m.out()
+
+
+def p_tb2_skeleton_chained(spec, lod):
+    """Squelette enchaîné : pilier de pierre, deux fers scellés en hauteur, squelette pendu
+    par les poignets, genoux fléchis. Cote : 1,0 x 0,75 x 2,3 m."""
+    m = M()
+    st, fe, bn, dk = m.p("Stone_Wall"), m.p("Iron"), m.p("Bone"), m.p("Wood_Charred")
+    box(st, (-0.3, -0.5, 0.0), (0.3, -0.1, 2.3), 0.6)
+    box(st, (-0.36, -0.56, 0.0), (0.36, -0.04, 0.2), 0.6)
+    hands = ((-0.42, -0.02, 1.86), (0.42, -0.02, 1.86))
+    for s, h in zip((-1, 1), hands):
+        _tb_ring(fe, (s * 0.2, -0.08, 2.1), 0.045, 0.012, 6, "x")
+        _tb2_chain(fe, (s * 0.2, -0.06, 2.08), h, lod, 0.02)
+        _tb_ring(fe, h, 0.04, 0.012, 6, "y")
+    J = {"neck": (0, 0.02, 1.42), "pelvis": (0, 0.06, 0.82), "fwd": (0, 1, 0), "head": (0.03, 0.12, 1.47),
+         "head_up": (0.1, 0.5, 1), "head_fwd": (0, 1, -0.8),
+         "elbow": ((-0.33, 0.0, 1.58), (0.33, 0.0, 1.58)), "hand": hands,
+         "knee": ((-0.13, 0.3, 0.5), (0.14, 0.26, 0.48)), "foot": ((-0.14, 0.08, 0.05), (0.15, 0.1, 0.05))}
+    _tb2_skeleton(bn, dk, J, lod)
+    return m.out()
+
+
+def p_tb2_impaled(spec, lod):
+    """Empalé : pal de bois épointé fiché dans un tas de pierres, squelette embroché par le
+    tronc, membres pendants. Cote : 1,0 x 0,9 x 3,0 m."""
+    m = M()
+    rk, wd, bn, dk = m.p("Rock_Grey"), m.p("Wood_Weathered"), m.p("Bone"), m.p("Wood_Charred")
+    lathe(rk, [(0.45, 0.0), (0.36, 0.16), (0.16, 0.26), (0.001, 0.28)], S(lod, 10), 0.6)
+    API["tube"](wd, [Vector((0, 0, 0.1)), Vector((0.02, 0, 2.6)), Vector((0.03, 0, 3.0))], [0.06, 0.045, 0.006], S(lod, 6))
+    J = {"neck": (0.03, 0.04, 2.5), "pelvis": (0.0, 0.03, 1.85), "fwd": (0, 1, 0), "head": (0.06, 0.16, 2.52),
+         "head_up": (0.2, 0.7, 0.7), "head_fwd": (0, 0.6, -1),
+         "elbow": ((-0.3, 0.05, 2.2), (0.32, 0.03, 2.22)), "hand": ((-0.34, 0.1, 1.9), (0.36, 0.08, 1.92)),
+         "knee": ((-0.14, 0.12, 1.42), (0.15, 0.1, 1.4)), "foot": ((-0.16, 0.02, 0.98), (0.17, 0.0, 0.96))}
+    _tb2_skeleton(bn, dk, J, lod)
+    return m.out()
+
+
+def p_tb2_head_pikes(spec, lod):
+    """Têtes sur piques : trois hampes ferrées de hauteurs inégales plantées dans un cairn,
+    un crâne fiché sur chacune. Cote : 1,3 x 0,8 x 2,7 m."""
+    m = M()
+    rk, wd, fe, bn, dk = m.p("Rock_Grey"), m.p("Wood_Dark"), m.p("Iron"), m.p("Bone"), m.p("Wood_Charred")
+    lathe(rk, [(0.6, 0.0), (0.48, 0.14), (0.2, 0.24), (0.001, 0.26)], S(lod, 10), 0.6)
+    for x, y, h, lean, look in ((-0.3, 0.05, 2.1, -0.1, (-0.3, 1, -0.2)), (0.02, -0.1, 2.6, 0.02, (0.1, 1, -0.3)), (0.33, 0.1, 1.8, 0.12, (0.4, 1, -0.1))):
+        top = Vector((x + lean * h, y, h))
+        cyl(wd, (x, y, 0.1), top, 0.028, 0.022, S(lod, 6))
+        API["tube"](fe, [top, top + Vector((lean, 0, 1)).normalized() * 0.22], [0.02, 0.004], 4)
+        _tb2_skull(bn, dk, top + Vector((lean * 0.05, 0, 0.02)), (lean, 0, 1), look, lod, 0.105)
+    return m.out()
+
+
+def p_tb2_corpse_shroud(spec, lod):
+    """Corps sous linceul : forme allongée cousue dans un drap, trois liens de corde, tête
+    vers -Y. Cote : 0,6 x 1,9 x 0,32 m."""
+    m = M()
+    cl, rp = m.p("Cloth_White"), m.p("Rope")
+    prof = [(-0.95, 0.03, 0.1), (-0.85, 0.12, 0.13), (-0.68, 0.13, 0.14), (-0.58, 0.1, 0.11), (-0.4, 0.26, 0.15),
+            (-0.1, 0.25, 0.15), (0.2, 0.2, 0.13), (0.6, 0.15, 0.1), (0.82, 0.12, 0.1), (0.95, 0.04, 0.12)]
+    if lod == 2:
+        prof = prof[::2] + [prof[-1]]
+    seg = {0: 10, 1: 7, 2: 5}[lod]
+    rings = []
+    for (y, w, h) in prof:
+        rings.append([Vector((math.cos(2 * math.pi * k / seg) * w, y, h + math.sin(2 * math.pi * k / seg) * h)) for k in range(seg)])
+    for a, b in zip(rings[:-1], rings[1:]):
+        for k in range(seg):
+            _quad(cl, a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k])
+    for ring, rev in ((rings[0], True), (rings[-1], False)):
+        i = len(cl.v)
+        cl.v += list(reversed(ring)) if rev else list(ring)
+        cl.f.append(tuple(range(i, i + seg)))
+        cl.uv.append([(0.5, 0.5)] * seg)
+        cl.cn.append(None)
+    if lod < 2:
+        for y, w, h in ((-0.58, 0.105, 0.115), (0.0, 0.245, 0.15), (0.62, 0.155, 0.105)):
+            pts = [Vector((math.cos(2 * math.pi * k / 8) * w, y, h + math.sin(2 * math.pi * k / 8) * h)) for k in range(9)]
+            API["tube"](rp, pts, [0.012] * 9, 3)
+    return m.out()
+
+
+def p_tb2_organ_jars(spec, lod):
+    """Bocaux d'organes : trois bocaux de verre bouchés à la cire, une masse sombre dans
+    chacun, sur une planchette. Cote : 0,75 x 0,3 x 0,45 m."""
+    m = M()
+    wd, gl, wx, lt = m.p("Wood_Dark"), m.p("Glass_Green", True), m.p("Wax"), m.p("Leather")
+    box(wd, (-0.37, -0.15, 0.0), (0.37, 0.15, 0.03))
+    sd = S(lod, 10)
+    for x, r, h in ((-0.23, 0.1, 0.36), (0.02, 0.075, 0.26), (0.24, 0.09, 0.3)):
+        lathe_at(gl, x, 0.0, [(r * 0.9, 0.03), (r, 0.06), (r, 0.03 + h * 0.8), (r * 0.55, 0.03 + h)], sd)
+        cyl(wx, (x, 0, 0.03 + h), (x, 0, 0.03 + h + 0.035), r * 0.6, r * 0.5, sd)
+        if lod < 2:
+            API["tube"](lt, [Vector((x, 0, 0.07)), Vector((x + r * 0.2, 0.01, 0.05 + h * 0.35)), Vector((x - r * 0.1, 0, 0.04 + h * 0.6))],
+                        [r * 0.3, r * 0.55, r * 0.25], 6, 0.5, True)
+    return m.out()
+
+
 def register(api):
     API.update(api)
     out = {}

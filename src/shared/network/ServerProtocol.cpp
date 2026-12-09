@@ -1303,6 +1303,95 @@ namespace engine::server
 		return true;
 	}
 
+	std::vector<std::byte> EncodeLootRollOffer(const LootRollOfferMessage& message)
+	{
+		std::vector<std::byte> packet = BeginPacket(MessageKind::LootRollOffer, 48u);
+		WriteU64(packet, message.rollId);
+		WriteU32(packet, message.itemId);
+		WriteU32(packet, message.quantity);
+		WriteU16(packet, message.durationSec);
+		WriteSizedString(packet, TruncateUtf8(message.itemName, 96u));
+		return packet;
+	}
+
+	bool DecodeLootRollOffer(std::span<const std::byte> packet, LootRollOfferMessage& outMessage)
+	{
+		std::span<const std::byte> payload;
+		if (!DecodeHeader(packet, MessageKind::LootRollOffer, payload) || payload.size() < 18u)
+			return false;
+		LootRollOfferMessage message{};
+		message.rollId = ReadU64(payload, 0);
+		message.itemId = ReadU32(payload, 8);
+		message.quantity = ReadU32(payload, 12);
+		message.durationSec = ReadU16(payload, 16);
+		size_t offset = 18u;
+		if (message.rollId == 0u || message.itemId == 0u || message.quantity == 0u
+			|| !ReadSizedString(payload, offset, message.itemName) || offset != payload.size())
+			return false;
+		outMessage = std::move(message);
+		return true;
+	}
+
+	std::vector<std::byte> EncodeLootRollResult(const LootRollResultMessage& message)
+	{
+		std::vector<std::byte> packet = BeginPacket(MessageKind::LootRollResult, 64u);
+		WriteU64(packet, message.rollId);
+		WriteU32(packet, message.itemId);
+		WriteU32(packet, message.quantity);
+		WriteU8(packet, message.winnerChoice);
+		WriteU8(packet, message.winnerDraw);
+		WriteSizedString(packet, TruncateUtf8(message.winnerName, 64u));
+		WriteSizedString(packet, TruncateUtf8(message.itemName, 96u));
+		return packet;
+	}
+
+	bool DecodeLootRollResult(std::span<const std::byte> packet, LootRollResultMessage& outMessage)
+	{
+		std::span<const std::byte> payload;
+		if (!DecodeHeader(packet, MessageKind::LootRollResult, payload) || payload.size() < 18u)
+			return false;
+		LootRollResultMessage message{};
+		message.rollId = ReadU64(payload, 0);
+		message.itemId = ReadU32(payload, 8);
+		message.quantity = ReadU32(payload, 12);
+		message.winnerChoice = ReadU8(payload, 16);
+		message.winnerDraw = ReadU8(payload, 17);
+		size_t offset = 18u;
+		if (message.rollId == 0u || message.winnerChoice > 2u || message.winnerDraw > 100u
+			|| !ReadSizedString(payload, offset, message.winnerName)
+			|| !ReadSizedString(payload, offset, message.itemName) || offset != payload.size())
+			return false;
+		outMessage = std::move(message);
+		return true;
+	}
+
+	std::string MakeLootRollTalkTarget(uint64_t rollId, uint8_t choice)
+	{
+		return std::string(kLootRollTalkPrefix) + std::to_string(rollId) + ":" + std::to_string(static_cast<unsigned>(choice));
+	}
+
+	bool ParseLootRollTalkTarget(std::string_view afterPrefix, uint64_t& outRollId, uint8_t& outChoice)
+	{
+		// « <rollId>:<choix> » : chiffres seulement, rollId ≤ 19 chiffres (pas de débordement).
+		const size_t colon = afterPrefix.find(':');
+		if (colon == std::string_view::npos || colon == 0u || colon > 19u || colon + 2u != afterPrefix.size())
+			return false;
+		uint64_t rollId = 0;
+		for (size_t i = 0; i < colon; ++i)
+		{
+			const char ch = afterPrefix[i];
+			if (ch < '0' || ch > '9')
+				return false;
+			rollId = rollId * 10u + static_cast<uint64_t>(ch - '0');
+		}
+		const char choice = afterPrefix[colon + 1u];
+		if (rollId == 0u || choice < '0' || choice > '2')
+			return false;
+		outRollId = rollId;
+		outChoice = static_cast<uint8_t>(choice - '0');
+		return true;
+	}
+
 	std::vector<std::byte> EncodeMoveCorrection(const MoveCorrectionMessage& message)
 	{
 		// ETAPE3.3 — payload fixe : clientId (4) + moveEpoch (2) + inputSequence (4)

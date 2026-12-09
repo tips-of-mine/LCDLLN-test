@@ -519,7 +519,8 @@ namespace tools::world_gen
 			tb::MechanismSpec chest;
 			chest.id = c.id + "_coffre_enigme"; chest.name = "Coffre de l'Antichambre";
 			chest.p = s + Vec2{ -6.0, -5.0 }; chest.groundY = kAnteY; chest.yawDeg = tb::YawFacing(Vec2{ 0.7, 0.7 });
-			tb::PlaceLootChest(w, chest, kLootRiddle);
+			// Récompense de l'énigme : GROS coffre, butin tiré entre les joueurs du groupe.
+			tb::PlaceLootChest(w, chest, kLootRiddle, tb::LootShare::Roll);
 			// Raccourci : le levier ouvre un passage dans les deux sens entre l'Antichambre et le
 			// Seuil (retour rapide au Gardien après une défaite).
 			tb::MechanismSpec lever;

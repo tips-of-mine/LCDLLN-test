@@ -99,6 +99,19 @@ namespace engine::client
 		/// Doit etre appele avant tout Choose / SimulateRoll.
 		void SetSendCallback(SendCallback cb) { m_send = std::move(cb); }
 
+		/// Butin des gros coffres (08/12/2026) — les tirages viennent désormais du SHARD
+		/// (LootRollOffer 113) : ce callback envoie le choix du joueur au shard (TalkRequest
+		/// « lootroll:<tirage>:<choix> »). Câblé, il remplace l'envoi au master dans Choose.
+		/// \return false si l'envoi a échoué.
+		using ChoiceCallback = std::function<bool(uint64_t rollId, uint8_t choice)>;
+		void SetChoiceCallback(ChoiceCallback cb) { m_sendChoice = std::move(cb); }
+
+		/// Vrai s'il reste au moins un tirage auquel le joueur n'a pas répondu.
+		bool HasUnansweredRoll() const;
+		/// Retire les tirages échus depuis plus de \p graceMs (le résultat du shard les
+		/// retire normalement ; garde-fou si le joueur a quitté la carte entre-temps).
+		void PruneExpired(uint64_t graceMs = 10000u);
+
 		/// Envoie LOOT_ROLL_CHOICE_REQUEST (opcode 183). Marque la pending
 		/// roll \p rollId comme "myChoice set" pour griser les boutons cote
 		/// renderer. Reponse via OnChoiceResponse.
@@ -146,5 +159,6 @@ namespace engine::client
 		bool             m_initialized = false;
 		LootRollState    m_state{};
 		SendCallback     m_send;
+		ChoiceCallback   m_sendChoice; ///< envoi du choix au shard (prioritaire sur m_send)
 	};
 }

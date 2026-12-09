@@ -1582,6 +1582,11 @@ namespace engine
 		/// shard (UIModel::mechanismOpen) : pose visible, herse franchissable ou non.
 		/// \param firstIndex premier interactible à traiter (0 = tous). Main thread.
 		void SyncMechanismVisuals(size_t firstIndex = 0);
+		/// Butin des gros coffres (08/12/2026) — remet à la fenêtre de tirage les propositions
+		/// (LootRollOffer 113) et résultats (LootRollResult 114) reçus du shard. Ouvre la
+		/// fenêtre à l'arrivée d'un tirage et la referme quand il n'en reste plus, si c'est
+		/// elle qui l'a ouverte (m_lootRollAutoOpened). Thread principal, une fois par image.
+		void SyncLootRolls();
 		/// Collision d'une pièce de bâtiment posée par `worldM` (catalogue
 		/// building_pieces.json, sinon cylindre « mur ») dans \p target. Cf. Engine.cpp.
 		void RegisterBuildingPieceCollision(const std::string& meshPath, const engine::math::Mat4& worldM,
@@ -2504,6 +2509,9 @@ namespace engine
 		/// (toggle via slash command \c /loot ou touche L). Faux par defaut.
 		/// Le toast 5s sur dernier RollResult reçu est rendu independamment.
 		bool                                  m_lootRollVisible = false;
+		/// Butin des gros coffres (08/12/2026) — vrai si la fenêtre a été ouverte par
+		/// l'arrivée d'un tirage (et non par le joueur) : elle se referme alors seule.
+		bool                                  m_lootRollAutoOpened = false;
 		/// Phase 3.5 — Bannière "Bienvenue, X" affichée transitoirement après EnterWorld.
 		/// Vide quand inactive. Comparée à \c steady_clock::now() chaque frame.
 		std::string                                  m_enterWorldBannerText;

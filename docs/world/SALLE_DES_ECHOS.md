@@ -80,12 +80,14 @@ Identifiants dans `world/interieurs/mechanisms.json` (généré), préfixe `sall
 | `herse_archives` | herse à suite | se lève quand les quatre leviers sont abaissés dans l'ordre des lueurs ; une erreur remet tout à zéro ; événement `salle_echos:enigme` |
 | `trappe_puits` | trappe (rampe, bord extérieur) | ouverte, elle mène au fond du Puits (passage `trappe_descente`) |
 | `levier_raccourci` | levier (Antichambre) | ouvre les passages `raccourci_aller` (Seuil → Antichambre) et `raccourci_retour` |
-| `coffre_alcove`, `coffre_puits`, `coffre_niche` | coffres des secrets | butin 9001, 9002, 9003 ; événement `salle_echos:secret` |
-| `coffre_enigme` | coffre (Antichambre) | butin 9004 |
+| `coffre_alcove`, `coffre_puits`, `coffre_niche` | petits coffres des secrets | butin 9001, 9002, 9003 ; événement `salle_echos:secret` |
+| `coffre_enigme` | gros coffre (Antichambre) | butin 9004, tiré entre les joueurs du groupe (besoin / envie / passe) |
 | `zone_arene` | zone de 7 m à l'entrée de l'arène | événement `enter:arene` : départ de la minuterie, message d'éveil du Gardien |
 
-Les deux herses ferment une baie de 8 m entre deux pans de paroi sculptée. Un coffre donne son tirage à chaque
-joueur vivant présent dans l'exemplaire.
+Les deux herses ferment une baie de 8 m entre deux pans de paroi sculptée. Un petit coffre donne son propre
+butin à chaque joueur vivant présent dans l'exemplaire. Le gros coffre de l'Antichambre met chaque objet au tirage
+entre les joueurs présents (règle : `docs/world/BOITE_A_OUTILS.md` §8, « Petit coffre, gros coffre ») ; joué seul,
+il donne son butin sans question.
 
 ## 4. Secrets et raccourci
 

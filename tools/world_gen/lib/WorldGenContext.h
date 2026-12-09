@@ -225,6 +225,7 @@ namespace tools::world_gen
 		std::vector<std::string> opens;    ///< levier : mécanismes ouverts avec lui
 		std::vector<std::string> sequence; ///< herse / trappe : leviers exigés dans cet ordre (énigme)
 		uint32_t lootSource = 0;           ///< coffre : source dans loot/loot_tables.txt (0 = aucun)
+		bool lootRoll = false;             ///< coffre : vrai = gros coffre, butin tiré en groupe ("loot_share": "roll")
 		std::string event;                 ///< événement signalé à la carte instanciée à l'ouverture
 		uint32_t resetSeconds = 0;         ///< monde persistant : refermé après ce délai (s), 0 = jamais
 		std::string notice;                ///< message aux joueurs présents à l'ouverture

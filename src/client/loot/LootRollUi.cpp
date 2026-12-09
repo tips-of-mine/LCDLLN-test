@@ -30,9 +30,9 @@ namespace engine::client
 	{
 		switch (choice)
 		{
-		case 0u: return "Passer";
-		case 1u: return "Cupidite";
-		case 2u: return "Besoin";
+		case 0u: return "Je passe";
+		case 1u: return "J'ai envie";
+		case 2u: return "J'ai besoin";
 		default: return "?";
 		}
 	}
@@ -72,8 +72,50 @@ namespace engine::client
 	// Outgoing requests
 	// -------------------------------------------------------------------------
 
+	bool LootRollUiPresenter::HasUnansweredRoll() const
+	{
+		for (const auto& p : m_state.pendingRolls)
+			if (!p.myChoice.has_value())
+				return true;
+		return false;
+	}
+
+	void LootRollUiPresenter::PruneExpired(uint64_t graceMs)
+	{
+		const uint64_t now = SteadyMs();
+		for (auto it = m_state.pendingRolls.begin(); it != m_state.pendingRolls.end();)
+		{
+			if (now > it->expiresAtMs + graceMs)
+				it = m_state.pendingRolls.erase(it);
+			else
+				++it;
+		}
+	}
+
 	void LootRollUiPresenter::Choose(uint64_t rollId, uint8_t choice)
 	{
+		// Tirage tenu par le shard (gros coffres, 08/12/2026) : envoi direct du choix.
+		if (m_sendChoice)
+		{
+			if (!m_sendChoice(rollId, choice))
+			{
+				m_state.lastErrorText = "Envoi du choix impossible.";
+				LOG_WARN(Net, "[LootRollUiPresenter] Choose: shard send failed rollId={}", rollId);
+				return;
+			}
+			m_state.lastErrorText.clear();
+			for (auto& p : m_state.pendingRolls)
+			{
+				if (p.rollId == rollId)
+				{
+					p.myChoice = choice;
+					break;
+				}
+			}
+			LOG_INFO(Net, "[LootRollUiPresenter] Choice sent to shard rollId={} choice={}",
+				rollId, static_cast<unsigned>(choice));
+			return;
+		}
 		if (!m_send)
 		{
 			LOG_WARN(Net, "[LootRollUiPresenter] Choose: no send callback");

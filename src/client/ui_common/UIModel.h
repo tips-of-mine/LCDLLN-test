@@ -554,6 +554,11 @@ namespace engine::client
 		/// l'affichage et les collisions (Engine::SyncMechanismVisuals).
 		std::unordered_map<std::string, bool> mechanismOpen;
 		uint32_t mechanismRevision = 0;
+		/// Butin des gros coffres (08/12/2026) — tirages proposés (LootRollOffer 113) et
+		/// résultats (LootRollResult 114) reçus du shard, en attente d'être remis à la
+		/// fenêtre de tirage (UIModelBinding::TakeLootRollOffers / TakeLootRollResults).
+		std::vector<engine::server::LootRollOfferMessage> lootRollOffers;
+		std::vector<engine::server::LootRollResultMessage> lootRollResults;
 		/// ETAPE3.3 — dernière position officielle reçue (MoveCorrection), à appliquer.
 		UIMoveCorrection moveCorrection{};
 		/// Validation v12 — fenêtre de butin automatique (LootNotify cumulés).
@@ -696,6 +701,11 @@ namespace engine::client
 		void ClearInstanceProgress() { m_model.instanceProgress = engine::server::InstanceProgressMessage{}; }
 		/// Oublie l'état des objets à deux états (nouvelle session : le shard le renvoie).
 		void ClearMechanismStates() { m_model.mechanismOpen.clear(); ++m_model.mechanismRevision; }
+		/// Butin des gros coffres (08/12/2026) — retire et rend les tirages proposés reçus
+		/// depuis le dernier appel (Engine les remet à la fenêtre de tirage). Thread principal.
+		std::vector<engine::server::LootRollOfferMessage> TakeLootRollOffers();
+		/// Idem pour les résultats de tirage.
+		std::vector<engine::server::LootRollResultMessage> TakeLootRollResults();
 		/// Lore v1.0.114 — retire et rend les événements d'exploration reçus depuis le
 		/// dernier appel (Engine en fait des lignes de chat). Thread principal.
 		std::vector<engine::server::DiscoveryEventMessage> TakeDiscoveryEvents();
@@ -794,6 +804,11 @@ namespace engine::client
 		/// Boîte à outils (07/12/2026) — MechanismState : état complet (remplace tout) ou
 		/// changements. \return false si le paquet est mal formé (état conservé).
 		bool ApplyMechanismState(std::span<const std::byte> packet);
+		/// Butin des gros coffres (08/12/2026) — LootRollOffer / LootRollResult : mis en file
+		/// (au plus kMaxPendingLootRollEvents, les plus anciens sont perdus au-delà).
+		/// \return false si le paquet est mal formé (file inchangée).
+		bool ApplyLootRollOffer(std::span<const std::byte> packet);
+		bool ApplyLootRollResult(std::span<const std::byte> packet);
 		/// Lore v1.0.114 — DiscoveryEvent : compteur, lieu ajouté à la liste, événement mis
 		/// en file pour TakeDiscoveryEvents (au plus 64 en attente).
 		bool ApplyDiscoveryEvent(std::span<const std::byte> packet);

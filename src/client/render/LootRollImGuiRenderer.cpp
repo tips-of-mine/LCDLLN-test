@@ -96,15 +96,11 @@ namespace engine::render
 				ImGui::Separator();
 			}
 
-			// Top : bouton Simulate (V1 debug).
-			ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.95f, 0.85f, 0.45f, 1.f));
-			ImGui::TextUnformatted("DEBOGAGE (V1) :");
+			// Rappel de la règle (décision du propriétaire du 08/12/2026). Le bouton de
+			// simulation V1 (outil de mise au point adressé au master, fonction retirée) a été ôté.
+			ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.75f, 0.75f, 0.78f, 1.f));
+			ImGui::TextWrapped("Besoin passe avant envie. A choix egal, le plus petit tirage l'emporte.");
 			ImGui::PopStyleColor();
-			if (ImGui::Button("Simuler un tirage", ImVec2(-FLT_MIN, 28.f)))
-			{
-				m_presenter->SimulateRoll();
-			}
-
 			ImGui::Separator();
 
 			// Liste des pending rolls.
@@ -152,21 +148,21 @@ namespace engine::render
 							// Need (violet).
 							ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.45f, 0.20f, 0.55f, 1.f));
 							ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.55f, 0.30f, 0.65f, 1.f));
-							if (ImGui::Button("Besoin", ImVec2(120.f, 26.f)))
+							if (ImGui::Button("J'ai besoin", ImVec2(120.f, 26.f)))
 								m_presenter->Choose(p.rollId, 2u);
 							ImGui::PopStyleColor(2);
 							ImGui::SameLine();
 							// Greed (vert).
 							ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.55f, 0.20f, 1.f));
 							ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.30f, 0.65f, 0.30f, 1.f));
-							if (ImGui::Button("Cupidite", ImVec2(120.f, 26.f)))
+							if (ImGui::Button("J'ai envie", ImVec2(120.f, 26.f)))
 								m_presenter->Choose(p.rollId, 1u);
 							ImGui::PopStyleColor(2);
 							ImGui::SameLine();
 							// Pass (gris).
 							ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.40f, 0.40f, 0.45f, 1.f));
 							ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.50f, 0.50f, 0.55f, 1.f));
-							if (ImGui::Button("Passer", ImVec2(120.f, 26.f)))
+							if (ImGui::Button("Je passe", ImVec2(120.f, 26.f)))
 								m_presenter->Choose(p.rollId, 0u);
 							ImGui::PopStyleColor(2);
 						}
@@ -201,14 +197,14 @@ namespace engine::render
 		if (state.lastResultWinnerName.empty())
 		{
 			std::snprintf(buf, sizeof(buf),
-				"Personne n'a remporte %s x%u (tous Pass)",
+				"Personne n'a voulu de %s x%u",
 				state.lastResultItemName.c_str(),
 				static_cast<unsigned>(state.lastResultCount));
 		}
 		else
 		{
 			std::snprintf(buf, sizeof(buf),
-				"%s a gagne %s x%u (%s avec roll %u)",
+				"%s remporte %s x%u (%s, tirage %u)",
 				state.lastResultWinnerName.c_str(),
 				state.lastResultItemName.c_str(),
 				static_cast<unsigned>(state.lastResultCount),

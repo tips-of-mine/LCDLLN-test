@@ -82,6 +82,7 @@ namespace engine::server
 			m.opens = ReadList(c, b, "opens");
 			m.sequence = ReadList(c, b, "sequence");
 			m.lootSource = static_cast<uint32_t>(std::clamp<int64_t>(c.GetInt(b + "loot_source", 0), 0, 0x7FFFFFFF));
+			m.lootRoll = c.GetString(b + "loot_share", "") == "roll";
 			m.event = c.GetString(b + "event", "");
 			m.resetSeconds = static_cast<uint32_t>(std::clamp<int64_t>(c.GetInt(b + "reset_seconds", 0), 0, 7 * 24 * 3600));
 			m.notice = c.GetString(b + "notice", "");

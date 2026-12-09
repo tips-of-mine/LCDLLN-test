@@ -343,13 +343,20 @@ namespace tools::world_gen::toolbox
 		w.interactables.push_back(std::move(d));
 	}
 
-	void PlaceLootChest(World& w, const MechanismSpec& spec, uint32_t lootSource)
+	double LootChestScale(LootShare share)
+	{
+		return share == LootShare::Roll ? 1.0 : 0.7;
+	}
+
+	void PlaceLootChest(World& w, const MechanismSpec& spec, uint32_t lootSource, LootShare share)
 	{
 		MechanismGenDef m = MakeMechanism(spec, "chest", 2.2);
 		m.lootSource = lootSource;
+		m.lootRoll = share == LootShare::Roll;
 		w.mechanisms.push_back(std::move(m));
-		// Couvercle : pivot de 100° autour de X, charnière (0 ; 0,5 ; 0,34).
-		InteractableDef d = MakeMechanismInteractable(spec, "Chest_Locked_1_Base", "Chest_Locked_1_Lid", 2.2, 1.0);
+		// Couvercle : pivot de 100° autour de X, charnière (0 ; 0,5 ; 0,34) — dans le repère
+		// du mesh : l'échelle du coffre s'y applique côté client.
+		InteractableDef d = MakeMechanismInteractable(spec, "Chest_Locked_1_Base", "Chest_Locked_1_Lid", 2.2, LootChestScale(share));
 		d.mechanismUsable = true;
 		d.hingeY = 0.5; d.hingeZ = 0.34; d.hingeAxis = 'x'; d.travel = 100.0;
 		w.interactables.push_back(std::move(d));

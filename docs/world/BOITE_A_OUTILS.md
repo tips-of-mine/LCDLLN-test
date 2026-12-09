@@ -324,7 +324,7 @@ joueurs présents) et `resetSeconds` (monde persistant : refermé après ce dél
 | `PlaceLever(w, spec, opens)` | levier au sol | par le joueur (E) ; ouvre aussi chaque mécanisme de `opens` |
 | `PlaceGate(w, spec, largeur, sequence)` | herse en travers d'un passage ; fermée, elle bloque sur `largeur` mètres | par un levier, par une suite ordonnée de leviers (`sequence`, énigme : une erreur remet tout à zéro), ou par le joueur si rien ne la commande |
 | `PlaceTrapdoor(w, spec)` | trappe au sol, marchable | par un levier ou par le joueur ; rend franchissable le passage qui l'exige |
-| `PlaceLootChest(w, spec, source)` | coffre | par le joueur, une fois ; donne le butin de `source` (`loot/loot_tables.txt`) — dans une carte instanciée, à chaque joueur vivant présent |
+| `PlaceLootChest(w, spec, source, partage)` | coffre | par le joueur, une fois ; donne le butin de `source` (`loot/loot_tables.txt`) selon le partage (voir « Petit coffre, gros coffre ») |
 | `PlaceTriggerZone(w, spec, rayon)` | rien de visible | seule, au premier joueur vivant entré dans `rayon` |
 | `PassageSpec::requiresMechanism` | — | le passage n'est franchi que si ce mécanisme est ouvert (descente d'une trappe, raccourci derrière un levier) |
 
@@ -350,6 +350,7 @@ Règles de pose :
 | `opens` | levier : mécanismes ouverts avec lui |
 | `sequence` | herse ou trappe : leviers exigés dans cet ordre |
 | `loot_source` | coffre : source de `loot/loot_tables.txt` |
+| `loot_share` | coffre : `"roll"` = gros coffre (butin tiré en groupe) ; absent = petit coffre (butin personnel) |
 | `event`, `notice`, `reset_seconds` | événement, message, délai de fermeture |
 
 `zone.json`, `world.interactables.<i>` — généré, lu par le client seul :
@@ -404,6 +405,31 @@ Les boss à phases et les groupes liés ne se posent pas dans le générateur : 
 `game/data/encounters/encounters.json` décrit leur comportement par archétype (phases par seuil de vie, renforts,
 bouclier, incantation à interrompre, vagues, groupe lié). Format dans l'en-tête de
 `src/shardd/gameplay/encounter/EncounterRuntime.h` ; exemple dans [`SALLE_DES_ECHOS.md`](SALLE_DES_ECHOS.md) §2.
+
+### Petit coffre, gros coffre (décision du propriétaire du 08/12/2026)
+
+| Situation | Partage | Ce que fait le shard |
+|---|---|---|
+| Quête jouée seul, ou coffre du monde persistant | — | pas de question : le butin va au joueur qui ouvre |
+| Groupe, petit coffre (`LootShare::Personal`, défaut, échelle 0,7) | à chacun le sien | la table est tirée une fois par joueur vivant présent |
+| Groupe, gros coffre (`LootShare::Roll`, échelle 1) | tirage | la table est tirée une fois ; chaque objet est proposé à tous les joueurs vivants présents |
+
+Tirage d'un objet de gros coffre (`src/shardd/loot/LootRolls.h`, `src/shardd/app/ServerAppLootRolls.cpp`) :
+
+1. Chaque joueur répond « J'ai besoin », « J'ai envie » ou « Je passe » (fenêtre de tirage, 60 s).
+2. Ceux qui ont besoin sont prioritaires. S'ils sont plusieurs, le shard tire un nombre de 1 à 100
+   pour chacun : le plus petit nombre l'emporte (ex æquo : nouveau tirage entre eux).
+3. Si personne n'a besoin, ceux qui ont envie deviennent prioritaires, avec le même tirage.
+4. Si tout le monde passe, personne ne reçoit l'objet.
+5. Un joueur qui ne répond pas à temps, se déconnecte ou quitte la carte passe.
+
+Messages : `LootRollOffer` (113) et `LootRollResult` (114), shard → client ; la réponse du joueur
+est un `TalkRequest` « `lootroll:<tirage>:<choix>` » (0 passe, 1 envie, 2 besoin).
+
+```cpp
+tb::PlaceLootChest(w, coffre, 9010);                         // petit coffre : à chacun le sien
+tb::PlaceLootChest(w, tresor, 9011, tb::LootShare::Roll);    // gros coffre : butin tiré
+```
 
 ## 9. Faire évoluer la boîte
 

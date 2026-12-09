@@ -5259,7 +5259,7 @@ namespace
 			for (const MechanismGenDef& m : w->mechanisms) if (m.id == id) return &m;
 			return nullptr;
 		};
-		int levers = 0, gates = 0, chests = 0, traps = 0, zones = 0, secrets = 0;
+		int levers = 0, gates = 0, chests = 0, traps = 0, zones = 0, secrets = 0, bigChests = 0;
 		std::set<std::string> mechIds;
 		bool uniqueIds = true, chestsHaveLoot = true;
 		for (const MechanismGenDef& m : w->mechanisms)
@@ -5269,10 +5269,18 @@ namespace
 			traps += m.kind == "trapdoor"; zones += m.kind == "zone";
 			secrets += (m.kind == "chest" && m.event == "salle_echos:secret") ? 1 : 0;
 			if (m.kind == "chest" && m.lootSource == 0u) chestsHaveLoot = false;
+			bigChests += (m.kind == "chest" && m.lootRoll) ? 1 : 0;
 		}
 		Check(uniqueIds && levers == 6 && gates == 2 && chests == 4 && traps == 1 && zones == 1,
 			"donjon des Echos : 6 leviers, 2 herses, 4 coffres, 1 trappe, 1 zone (identifiants uniques)");
 		Check(secrets == 3 && chestsHaveLoot, "donjon des Echos : trois coffres de secret, chaque coffre a sa source de butin");
+		{
+			// Décision du propriétaire du 08/12/2026 : les coffres de secret sont de PETITS coffres
+			// (à chacun le sien) ; la récompense de l'énigme est un GROS coffre (butin tiré).
+			const MechanismGenDef* big = Mech("salle_echos_coffre_enigme");
+			Check(bigChests == 1 && big != nullptr && big->lootRoll,
+				"donjon des Echos : un seul gros coffre (recompense de l'enigme), butin tire entre les joueurs");
+		}
 		const MechanismGenDef* riddle = Mech("salle_echos_herse_archives");
 		bool riddleOk = riddle && riddle->sequence.size() == 4 && riddle->event == "salle_echos:enigme";
 		if (riddleOk)
@@ -6141,6 +6149,7 @@ namespace
 					mech = lever.kind == "lever" && lever.opens.size() == 1 && lever.event == "essai:levier" && lever.notice == "clac"
 						&& gate.kind == "gate" && gate.sequence.empty() && riddle.sequence.size() == 2
 						&& w.mechanisms[m0 + 3].kind == "trapdoor" && chest.kind == "chest" && chest.lootSource == 9001u
+						&& !chest.lootRoll // petit coffre par défaut : à chacun le sien
 						&& zone.kind == "zone" && std::fabs(zone.radiusM - 6.0) < 1e-9 && zone.event == "enter:essai";
 					const auto& leverI = w.interactables[i0];
 					const auto& gateI = w.interactables[i0 + 1];
@@ -6162,6 +6171,20 @@ namespace
 						&& w.interactables[i0 + 3].mechanismUsable;
 				}
 				Check(mech, "boite a outils : objets a deux etats (levier, herse, herse a suite, trappe, coffre, zone) : mecanisme du shard et interactible du client");
+				{
+					// Décision du propriétaire du 08/12/2026 : petit coffre (à chacun le sien) et
+					// gros coffre (butin tiré : besoin / envie / passe), distingués par l'échelle.
+					const size_t mBig = w.mechanisms.size(), iBig = w.interactables.size();
+					tb::MechanismSpec bigSpec;
+					bigSpec.id = "essai_gros_coffre"; bigSpec.name = "Gros coffre d'essai"; bigSpec.p = { 46.0, 20.0 };
+					tb::PlaceLootChest(w, bigSpec, 9004u, tb::LootShare::Roll);
+					const bool shares = w.mechanisms.size() == mBig + 1 && w.interactables.size() == iBig + 1
+						&& w.mechanisms[mBig].lootRoll && w.mechanisms[mBig].lootSource == 9004u
+						&& std::fabs(w.interactables[iBig].scale - 1.0) < 1e-9
+						&& std::fabs(w.interactables[i0 + 4].scale - 0.7) < 1e-9
+						&& tb::LootChestScale(tb::LootShare::Personal) < tb::LootChestScale(tb::LootShare::Roll);
+					Check(shares, "boite a outils : petit coffre (echelle 0,7, butin personnel) et gros coffre (echelle 1, butin tire)");
+				}
 				tb::PassageSpec guarded;
 				guarded.id = "essai_passage_garde"; guarded.from = { 34.0, 20.0 }; guarded.to = { 34.0, 40.0 };
 				guarded.requiresMechanism = "essai_trappe";

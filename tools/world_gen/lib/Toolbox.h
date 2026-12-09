@@ -181,10 +181,20 @@ namespace tools::world_gen::toolbox
 	/// Sans levier, le joueur l'ouvre lui-même. Effet de bord : w.mechanisms, w.interactables.
 	void PlaceTrapdoor(World& w, const MechanismSpec& spec);
 
+	/// Partage du butin d'un coffre dans une carte instanciée (décision du propriétaire du
+	/// 08/12/2026). Joué seul, ou dans le monde persistant : le butin va toujours au joueur.
+	enum class LootShare : uint8_t
+	{
+		Personal = 0, ///< PETIT coffre (échelle 0,7) : à chaque joueur vivant présent son propre butin
+		Roll = 1,     ///< GROS coffre (échelle 1) : chaque objet est tiré entre les joueurs — besoin / envie / passe
+	};
+	/// Échelle du modèle Chest_Locked_1 selon le partage : le joueur distingue les deux à l'œil.
+	double LootChestScale(LootShare share);
+
 	/// Coffre à butin : s'ouvre une fois ; le shard donne le butin de la source \p lootSource
-	/// de loot/loot_tables.txt (dans une carte instanciée : à chaque joueur vivant présent).
+	/// de loot/loot_tables.txt, selon \p share (petit coffre par défaut).
 	/// Effet de bord : w.mechanisms, w.interactables.
-	void PlaceLootChest(World& w, const MechanismSpec& spec, uint32_t lootSource);
+	void PlaceLootChest(World& w, const MechanismSpec& spec, uint32_t lootSource, LootShare share = LootShare::Personal);
 
 	/// Marque non actionnables par le joueur les herses et trappes qu'un levier de la cellule
 	/// commande (l'invite d'interaction ne leur est alors pas proposée). À appeler UNE fois,

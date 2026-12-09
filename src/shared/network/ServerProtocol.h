@@ -403,7 +403,14 @@ namespace engine::server
 		MechanismState = 111,
 		/// Lot 3 (08/12/2026) — le joueur abandonne une quête en cours (client→serveur). Le
 		/// shard répond par un QuestDelta (quête de nouveau proposée).
-		QuestAbandonRequest = 112
+		QuestAbandonRequest = 112,
+		/// Butin des gros coffres (08/12/2026) — shard → client : un objet est proposé au
+		/// tirage (besoin / envie / passe). Le client répond par un TalkRequest
+		/// « lootroll:<tirage>:<choix> ». Ajout rétro-additif (pas de bump de kProtocolVersion).
+		LootRollOffer = 113,
+		/// Butin des gros coffres (08/12/2026) — shard → client : résultat d'un tirage
+		/// (gagnant, son choix, le nombre tiré), envoyé à tous les participants.
+		LootRollResult = 114
 	};
 
 	/// Initial client handshake sent before any other message.
@@ -831,6 +838,40 @@ namespace engine::server
 	/// Préfixe de la cible d'un TalkRequest qui actionne un objet à deux états.
 	inline constexpr std::string_view kMechanismTalkPrefix = "mechanism:";
 
+	/// Butin des gros coffres (08/12/2026) — LootRollOffer (113), shard → client. Charge
+	/// utile : rollId u64, itemId u32, quantity u32, durationSec u16 (temps de réponse),
+	/// itemName (u16 + UTF-8, ≤ 96 octets, peut être vide).
+	struct LootRollOfferMessage
+	{
+		uint64_t rollId = 0;
+		uint32_t itemId = 0;
+		uint32_t quantity = 0;
+		uint16_t durationSec = 0;
+		std::string itemName;
+	};
+
+	/// Butin des gros coffres (08/12/2026) — LootRollResult (114), shard → client. Charge
+	/// utile : rollId u64, itemId u32, quantity u32, winnerChoice u8 (0 passe, 1 envie,
+	/// 2 besoin), winnerDraw u8 (1..100, 0 si personne), winnerName (u16 + UTF-8, vide :
+	/// tout le monde a passé), itemName (u16 + UTF-8).
+	struct LootRollResultMessage
+	{
+		uint64_t rollId = 0;
+		uint32_t itemId = 0;
+		uint32_t quantity = 0;
+		uint8_t winnerChoice = 0;
+		uint8_t winnerDraw = 0;
+		std::string winnerName;
+		std::string itemName;
+	};
+	/// Préfixe de la cible d'un TalkRequest qui répond à un tirage :
+	/// « lootroll:<rollId décimal>:<choix 0|1|2> ».
+	inline constexpr std::string_view kLootRollTalkPrefix = "lootroll:";
+	/// Compose la cible d'un TalkRequest de réponse à un tirage.
+	std::string MakeLootRollTalkTarget(uint64_t rollId, uint8_t choice);
+	/// Lit la suite du préfixe (« <rollId>:<choix> »). \return false si mal formé ou choix > 2.
+	bool ParseLootRollTalkTarget(std::string_view afterPrefix, uint64_t& outRollId, uint8_t& outChoice);
+
 	/// Client request asking the authoritative server to pick up one loot bag entity.
 	struct PickupRequestMessage
 	{
@@ -1120,6 +1161,14 @@ namespace engine::server
 	/// \return false si le paquet est mal formé (taille, drapeau > 1, trop d'entrées,
 	///         identifiant vide).
 	bool DecodeMechanismState(std::span<const std::byte> packet, MechanismStateMessage& outMessage);
+	/// Butin des gros coffres (08/12/2026) — proposition de tirage (shard → client).
+	std::vector<std::byte> EncodeLootRollOffer(const LootRollOfferMessage& message);
+	/// \return false si le paquet est mal formé (taille, tirage ou objet nul, quantité nulle).
+	bool DecodeLootRollOffer(std::span<const std::byte> packet, LootRollOfferMessage& outMessage);
+	/// Butin des gros coffres (08/12/2026) — résultat de tirage (shard → client).
+	std::vector<std::byte> EncodeLootRollResult(const LootRollResultMessage& message);
+	/// \return false si le paquet est mal formé (taille, tirage nul, choix > 2, nombre > 100).
+	bool DecodeLootRollResult(std::span<const std::byte> packet, LootRollResultMessage& outMessage);
 	/// Lore v1.0.114 — un événement d'exploration (shard → client).
 	std::vector<std::byte> EncodeDiscoveryEvent(const DiscoveryEventMessage& message);
 	/// \return false si le paquet est mal formé ou de genre inconnu.

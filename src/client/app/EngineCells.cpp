@@ -1299,6 +1299,51 @@ namespace engine
 		stored.mechanismOpen = false;
 	}
 
+	void Engine::SyncLootRolls()
+	{
+		if (!m_lootRollUi.IsInitialized())
+			return;
+		// Propositions : une carte par objet dans la fenêtre de tirage, qui s'ouvre d'elle-même.
+		for (const engine::server::LootRollOfferMessage& offer : m_uiModelBinding.TakeLootRollOffers())
+		{
+			engine::network::LootRollNotificationPayload note{};
+			note.rollId = offer.rollId;
+			note.itemTemplateId = offer.itemId;
+			note.itemName = offer.itemName;
+			note.count = offer.quantity;
+			note.durationSec = offer.durationSec;
+			m_lootRollUi.OnRollNotification(note);
+			if (!m_lootRollVisible)
+			{
+				m_lootRollVisible = true;
+				m_lootRollAutoOpened = true;
+			}
+		}
+		// Résultats : la carte disparaît, le bandeau de résultat s'affiche 5 s.
+		for (const engine::server::LootRollResultMessage& result : m_uiModelBinding.TakeLootRollResults())
+		{
+			engine::network::LootRollResultNotificationPayload note{};
+			note.rollId = result.rollId;
+			note.winnerName = result.winnerName;
+			note.winnerChoice = result.winnerChoice;
+			note.winnerRoll = result.winnerDraw;
+			note.itemTemplateId = result.itemId;
+			note.itemName = result.itemName;
+			note.count = result.quantity;
+			m_lootRollUi.OnRollResultNotification(note);
+		}
+		m_lootRollUi.PruneExpired();
+		// Plus aucun tirage : la fenêtre ouverte par un tirage se referme (celle que le
+		// joueur a ouverte lui-même reste).
+		if (m_lootRollAutoOpened && m_lootRollUi.GetState().pendingRolls.empty())
+		{
+			m_lootRollVisible = false;
+			m_lootRollAutoOpened = false;
+		}
+		if (!m_lootRollVisible)
+			m_lootRollAutoOpened = false;
+	}
+
 	void Engine::SyncMechanismVisuals(size_t firstIndex)
 	{
 		const engine::client::UIModel& model = m_uiModelBinding.GetModel();

@@ -634,6 +634,8 @@ namespace engine::server
 		}
 		// Boîte à outils (07/12/2026) — objets à deux états (monde et exemplaires).
 		TickMechanisms(nowMs);
+		// Butin des gros coffres (08/12/2026) — tirages besoin / envie / passe.
+		TickLootRolls(nowMs);
 		if (m_instances.LiveCount() == 0u && m_instanceMobs.empty())
 			return;
 		// Rencontres : avant le relevé des morts (les renforts posés ici sont suivis dès ce tick).

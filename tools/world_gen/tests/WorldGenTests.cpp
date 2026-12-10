@@ -4732,6 +4732,12 @@ namespace
 			"ville-tour v1.0.148 : ponton de bois d'environ 170 m, gibets et poteau indicateur");
 		Check(count("Dungeon_Vault_1") == 5 && count("Dungeon_Grate_1") == 15 && count("Dungeon_Pillar_1") == 8 && count("Sign_Service_prison") == 1,
 			"ville-tour v1.0.143 : geoles voutees au socle (prison)");
+		// 10/12/2026 : kit d'ambiance « geôle » posé en plus (cellules meublées, poste de question).
+		Check(count("Prison_Cot_1") == 5 && count("Straw_Pile_1") == 5 && count("Bucket_Slop_1") == 5
+			&& count("Shackle_Block_1") == 1 && count("Skeleton_Lying_1") == 1 && count("Skeleton_Chained_1") == 1
+			&& count("Iron_Maiden_1") == 1 && count("Torture_Table_1") == 1 && count("Torture_Rack_1") == 1
+			&& count("Brazier_Irons_1") == 1 && count("Stocks_1") == 1 && count("Whipping_Post_1") == 1,
+			"ville-tour : kit geole (cinq cellules meublees, poste de question, carcan et poteau)");
 		Check(count("Column_Twisted_Giant_1") == 8 && count("Throne_Wood_1") == 1 && count("Table_Stone_1") == 1 && count("Portal_Gothic_1") == 1,
 			"ville-tour v1.0.143 : palais du Magister (colonnes torsadees, trone, laboratoire, portail)");
 		double throneY = -1e9;
@@ -6202,6 +6208,56 @@ namespace
 				&& std::fabs(w.blockers[0].along.x - 0.6) < 1e-9 && std::fabs(w.blockers[0].along.z - 0.8) < 1e-9
 				&& std::fabs(w.blockers[0].center.x - 3.0) < 1e-9 && std::fabs(w.blockers[0].halfThickM - 0.15) < 1e-9;
 			Check(wall, "boite a outils : mur invisible entre deux points (segment nul ignore)");
+
+			// Kits d'ambiance (10/12/2026) : plans purs, puis pose dans le repère d'une pièce.
+			{
+				bool plans = tb::GeoleCellKit(3.0, 4.0, tb::CellMood::Occupied).empty()
+					&& tb::GeoleCellKit(4.0, 3.5, tb::CellMood::Chained).empty();
+				const size_t expected[4] = { 3, 5, 4, 4 };
+				for (int mood = 0; mood < 4; ++mood)
+					for (double width : { 3.6, 4.0, 6.0 })
+						for (double depth : { 3.6, 4.0, 5.5 })
+						{
+							const std::vector<tb::KitItem> cell = tb::GeoleCellKit(width, depth, static_cast<tb::CellMood>(mood));
+							plans = plans && cell.size() == expected[mood];
+							for (const tb::KitItem& it : cell)
+								// Outil connu, dans la cellule, bande du fond (banc, anneaux) laissée libre.
+								plans = plans && tb::FindTool(it.tool) != nullptr && it.u >= 1.3 && it.u <= depth - 0.5
+									&& std::fabs(it.v) <= width * 0.5 - 0.25;
+						}
+				const std::vector<tb::KitItem> post = tb::QuestionPostKit();
+				plans = plans && post.size() == 4;
+				for (const tb::KitItem& it : post)
+					plans = plans && tb::FindTool(it.tool) != nullptr && it.u >= 0.5 && it.u <= 3.5 && std::fabs(it.v) <= 3.0;
+				Check(plans, "boite a outils : kit geole (cellule de 3,6 m au moins, fond libre, 4 occupations) et poste de question (7 x 4 m)");
+
+				// Pose : repère tourné (salle vers +X, v positifs vers -Z), sur un plancher à 40 m.
+				const size_t s0 = w.scatter.size();
+				tb::KitFrame frame;
+				frame.origin = { 200.0, 300.0 }; frame.into = { 2.0, 0.0 }; frame.right = { 0.0, -3.0 };
+				frame.onFloor = true; frame.floorY = 40.0;
+				const tb::KitItem two[] = { { "bat_flanc", 2.0, 1.0, 0.0, 1.0 }, { "outil_inconnu", 1.0, 0.0, 0.0, 1.0 },
+					{ "seau_geole", 3.0, -1.5, 90.0, 0.5 } };
+				const size_t placed = tb::PlaceKit(w, frame, two, "essai_kit");
+				bool posed = placed == 2 && w.scatter.size() == s0 + 2;
+				if (posed)
+				{
+					const auto& cot = w.scatter[s0];
+					const auto& bucket = w.scatter[s0 + 1];
+					posed = cot.mesh == "meshes/props/Prison_Cot_1.gltf" && bucket.mesh == "meshes/props/Bucket_Slop_1.gltf"
+						&& std::fabs(cot.position.x - 202.0) < 1e-9 && std::fabs(cot.position.z - 299.0) < 1e-9
+						&& std::fabs(bucket.position.x - 203.0) < 1e-9 && std::fabs(bucket.position.z - 301.5) < 1e-9
+						&& std::fabs(cot.yOffset - (40.0 - w.HeightAt(cot.position))) < 1e-9
+						&& std::fabs(cot.yawDeg - tb::YawFacing({ 1.0, 0.0 })) < 1e-9
+						&& std::fabs(bucket.yawDeg - tb::YawFacing({ 0.0, -1.0 })) < 1e-9
+						&& std::fabs(bucket.scale - 0.5) < 1e-9 && (cot.flags & tb::kPiece) != 0;
+				}
+				// Sur le terrain (onFloor faux) : même plan, aucun décalage vertical.
+				frame.onFloor = false;
+				const tb::KitItem one[] = { { "litiere_paille", 1.0, 0.0, 0.0, 0.7 } };
+				posed = posed && tb::PlaceKit(w, frame, one) == 1 && std::fabs(w.scatter.back().yOffset) < 1e-12;
+				Check(posed, "boite a outils : pose d'un kit (repere tourne, plancher ou terrain, outil inconnu ignore)");
+			}
 
 			// Objets à deux états (07/12/2026) : chaque outil pose le mécanisme du shard ET
 			// l'interactible du client, de même identifiant.

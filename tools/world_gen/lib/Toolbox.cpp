@@ -153,6 +153,30 @@ namespace tools::world_gen::toolbox
 			{ "tetes_piques", "donjon", "Head_Pikes_1", SP, kCullFar, 0.0, kNone, 0.0, "Trois cranes sur piques : porte de camp, rempart, carrefour." },
 			{ "corps_linceul", "donjon", "Corpse_Shroud_1", SP, kCullNear, 0.0, kNone, 0.0, "Corps cousu dans un drap : morgue, crypte, charnier. Marchable." },
 			{ "bocaux_organes", "donjon", "Organ_Jars_1", SP, kCullNear, 0.0, kNone, 0.0, "Trois bocaux sur planchette : etagere, table de laboratoire." },
+			// Lot C3 (10/12/2026) : rituel et magie.
+			{ "cercle_rituel", "donjon", "Ritual_Circle_1", SP, kCullMedium, 0.0, kNone, 0.0, "Cercle grave de 4 m et ses cinq bougies : salle de rite, antre de mage. Marchable." },
+			{ "pierre_runique", "donjon", "Rune_Stone_1", SP, kCullMedium, 0.0, kNone, 0.0, "Dalle dressee aux signes lumineux : seuil, carrefour de galeries, lieu ancien." },
+			{ "obelisque_runique", "donjon", "Rune_Obelisk_1", SP, kCullFar, 0.0, kNone, 0.0, "Obelisque de 4 m a pointe de cristal : centre de salle haute, parvis." },
+			{ "orbe_socle", "donjon", "Orb_Pedestal_1", SP, kCullMedium, 0.0, kNone, 0.0, "Orbe lumineuse sur colonne a griffes : cabinet de mage, salle d'enigme." },
+			{ "pylone_cristal", "donjon", "Crystal_Pylon_1", SP, kCullMedium, 0.0, kNone, 0.0, "Pile maconnee portant un cristal : par paires ou en cercle autour d'un rite." },
+			{ "lutrin_grimoire", "donjon", "Lectern_Grimoire_1", SP, kCullNear, 0.0, kNone, 0.0, "Lutrin et grand livre ouvert : bibliotheque, autel, laboratoire." },
+			{ "chaudron", "donjon", "Cauldron_Witch_1", SP, kCullMedium, 0.0, kNone, 0.0, "Chaudron sur son feu : laboratoire, antre de sorciere, cuisine sombre." },
+			{ "idole_pierre", "donjon", "Idol_Stone_1", SP, kCullMedium, 0.0, kNone, 0.0, "Figure assise a cornes, yeux de cristal : niche, fond de temple. Aucune figure du lore." },
+			{ "coupe_offrandes", "donjon", "Offering_Bowl_1", SP, kCullNear, 0.0, kNone, 0.0, "Vasque d'offrandes sur pied : devant une idole, un autel." },
+			{ "encensoir", "donjon", "Incense_Burner_1", SP, kCullNear, 0.0, kNone, 0.0, "Encensoir pendu a son trepied : temple, crypte, chambre de rite." },
+			{ "totem_os", "donjon", "Bone_Totem_1", SP, kCullMedium, 0.0, kNone, 0.0, "Mat aux cranes et os lies : camp sauvage, antre, seuil interdit." },
+			{ "bassin_divination", "donjon", "Scrying_Basin_1", SP, kCullMedium, 0.0, kNone, 0.0, "Bassin d'eau calme cercle de laiton : salle d'oracle, cabinet de mage." },
+			{ "arche_runique", "donjon", "Rune_Arch_1", SP, kCullFar, 0.0, kNone, 0.0, "Arche de pierre gravee, passage libre de 2 m : seuil d'une salle de rite." },
+			{ "bougies_sol", "donjon", "Candle_Cluster_1", 0, kCullNear, 0.0, kNone, 0.0, "Bougies fondues au sol : coin de rite, pied d'autel. Sans collision." },
+			{ "crane_bougeoir", "donjon", "Skull_Candle_1", 0, kCullNear, 0.0, kNone, 0.0, "Crane coiffe d'une bougie : table, autel, rebord. Sans collision." },
+			{ "coffret_reliquaire", "donjon", "Relic_Casket_1", SP, kCullNear, 0.0, kNone, 0.0, "Coffret d'or sur coussin et socle : tresor de chapelle, salle de relique." },
+			{ "banniere_rite", "donjon", "Ritual_Banner_1", SP, kCullMedium, 0.0, kNone, 0.0, "Banniere rouge a motif neutre sur hampe : de part et d'autre d'un autel." },
+			{ "rouleaux_sorts", "donjon", "Spell_Scrolls_1", 0, kCullNear, 0.0, kNone, 0.0, "Rouleaux epars au sol : cabinet fouille, bibliotheque. Sans collision." },
+			{ "pierres_invocation", "donjon", "Summoning_Stones_1", SP, kCullMedium, 0.0, kNone, 0.0, "Cinq pierres levees en cercle de 3,6 m : lieu d'invocation ; on passe entre elles." },
+			{ "brasero_froid", "donjon", "Magic_Brazier_1", SP, kCullMedium, 0.0, kNone, 0.0, "Coupe de pierre a flamme froide : allee de temple, salle de garde magique." },
+			{ "table_astrale", "donjon", "Star_Table_1", SP, kCullMedium, 0.0, kNone, 0.0, "Table ronde a carte du ciel : observatoire, cabinet de mage." },
+			{ "borne_garde", "donjon", "Ward_Stone_1", SP, kCullNear, 0.0, kNone, 0.0, "Borne a signe lumineux : en cercle pour delimiter un lieu protege." },
+			{ "oratoire", "donjon", "Shrine_Stone_1", SP, kCullMedium, 0.0, kNone, 0.0, "Petit oratoire de pierre a fronton : bord de galerie, carrefour, cour." },
 
 			{ "escalier_module", "escalier", "Stairs_Exterior_Straight", SP, kCullFar, 0.0, kNone, 0.0, "Module de volee : passer par PlaceStairFlight, pas a la main." },
 			{ "escalier_colimacon", "escalier", "Stair_Spiral_1", S, kCullMedium, 0.0, kNone, 0.0, "Decor de tour (non gravissable aujourd'hui)." },
@@ -607,5 +631,89 @@ namespace tools::world_gen::toolbox
 				1.0, 0.55, 0.18, "torch", /*autoNight*/ true);
 		}
 		return index;
+	}
+
+	size_t PlaceOnFloor(World& w, std::string_view id, Vec2 p, double floorY, double yawDeg, double scale,
+		const std::string& lightId)
+	{
+		const ToolDef* t = FindTool(id);
+		if (!t) return std::numeric_limits<size_t>::max();
+		// Le client pose le bas du mesh sur le terrain puis ajoute yOffset : l'écart au terrain
+		// amène l'objet sur le plancher.
+		const size_t index = PlaceProp(w, t->mesh, p, yawDeg, scale, t->flags, t->cull, t->collisionR * scale,
+			floorY - w.HeightAt(p));
+		if (t->lightRadiusM > 0.0)
+		{
+			const MeshBoxYZ box = MeshLocalYZ(w, t->mesh);
+			PlaceLight(w, lightId.empty() ? std::string(t->id) : lightId, p,
+				floorY + (box.maxY - box.minY) * scale * 0.9, t->lightRadiusM, 1.6, 1.0, 0.55, 0.18, "torch", /*autoNight*/ true);
+		}
+		return index;
+	}
+
+	// ---------------------------------------------------------------------------------
+	// Kits d'ambiance
+	// ---------------------------------------------------------------------------------
+
+	std::vector<KitItem> GeoleCellKit(double widthM, double depthM, CellMood mood)
+	{
+		std::vector<KitItem> items;
+		if (widthM < 3.6 || depthM < 3.6) return items;
+		const double half = widthM * 0.5;
+		// Bat-flanc (0,8 × 1,95 m) le long du mur de gauche, pied vers la grille.
+		items.push_back({ "bat_flanc", depthM - 1.6, -(half - 0.45), 0.0, 1.0 });
+		// Paille (1,5 m à l'échelle 0,7) dans le coin de droite, côté grille.
+		items.push_back({ "litiere_paille", depthM - 1.4, half - 0.8, 0.0, 0.7 });
+		// Seau contre le mur de droite, derrière la paille.
+		items.push_back({ "seau_geole", depthM - 2.3, half - 0.28, 0.0, 1.0 });
+		switch (mood)
+		{
+		case CellMood::Occupied: break;
+		case CellMood::Shackled:
+			items.push_back({ "bloc_attache", depthM - 0.7, -0.5, 180.0, 1.0 });
+			items.push_back({ "boulet_forcat", depthM - 1.5, 0.1, 35.0, 1.0 });
+			break;
+		case CellMood::Forgotten:
+			items.push_back({ "squelette_gisant", depthM - 1.4, half - 0.8, 20.0, 1.0 });
+			break;
+		case CellMood::Chained:
+			items.push_back({ "squelette_enchaine", depthM - 0.75, -0.1, 0.0, 1.0 });
+			break;
+		}
+		return items;
+	}
+
+	std::vector<KitItem> QuestionPostKit()
+	{
+		return {
+			{ "vierge_fer", 0.6, -2.7, 0.0, 1.0 },        // contre le mur, face à la salle
+			{ "table_question", 0.65, 0.0, 0.0, 1.0 },    // contre le mur, long côté le long du mur
+			{ "brasero_bourreau", 0.7, 2.5, 0.0, 1.0 },   // contre le mur
+			{ "chevalet", 2.7, -0.3, 90.0, 1.0 },         // devant la table, couché le long du mur (1 m de passage)
+		};
+	}
+
+	size_t PlaceKit(World& w, const KitFrame& frame, std::span<const KitItem> items, const std::string& idPrefix)
+	{
+		const Vec2 into = Normalized(frame.into, Vec2{ 0.0, 1.0 });
+		const Vec2 right = Normalized(frame.right, Vec2{ 1.0, 0.0 });
+		size_t placed = 0;
+		for (const KitItem& it : items)
+		{
+			const Vec2 p{ frame.origin.x + into.x * it.u + right.x * it.v, frame.origin.z + into.z * it.u + right.z * it.v };
+			const double a = it.faceDeg * kPi / 180.0;
+			const Vec2 face{ into.x * std::cos(a) + right.x * std::sin(a), into.z * std::cos(a) + right.z * std::sin(a) };
+			const std::string lightId = idPrefix + "_" + it.tool + "_" + std::to_string(placed);
+			const size_t index = frame.onFloor
+				? PlaceOnFloor(w, it.tool, p, frame.floorY, YawFacing(face), it.scale, lightId)
+				: Place(w, it.tool, p, YawFacing(face), it.scale, lightId);
+			if (index == std::numeric_limits<size_t>::max())
+			{
+				w.Warn(std::string("kit : outil inconnu du catalogue : ") + it.tool);
+				continue;
+			}
+			++placed;
+		}
+		return placed;
 	}
 }

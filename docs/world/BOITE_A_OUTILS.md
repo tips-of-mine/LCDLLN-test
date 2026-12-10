@@ -29,6 +29,8 @@ recommandée pour remplir ce `World` :
 | Outils composés | `PlaceQuestEntrance`, `PlaceRaidEntrance`, `PlaceInstanceExit`, `PlaceInstanceArrival` | passages + vortex + arrivées | client et shard |
 | | `PlaceStairFlight` (`PlanStairFlight` pour calculer sans poser) | modules d'escalier + garde-corps | client |
 | Catalogue | `Place(w, "identifiant", …)` | décor + lumière attachée | client |
+| | `PlaceOnFloor(w, "identifiant", p, floorY, …)` | même chose, sur un plancher d'altitude absolue | client |
+| Kits d'ambiance (§9) | `GeoleCellKit`, `QuestionPostKit` (plans), `PlaceKit` (pose) | décors du catalogue, dans le repère d'une pièce | client |
 
 Tout est en coordonnées GLOBALES (mètres). Les altitudes des décors sont relatives au
 sol (`yOffset`) ; celles des lumières, passages, vortex et bloqueurs sont absolues.
@@ -236,6 +238,29 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 | `tetes_piques` | `Head_Pikes_1` | oui (pièce) | — | — | Trois cranes sur piques : porte de camp, rempart, carrefour. |
 | `corps_linceul` | `Corpse_Shroud_1` | oui (pièce, marchable) | — | — | Corps cousu dans un drap : morgue, crypte, charnier. Marchable. |
 | `bocaux_organes` | `Organ_Jars_1` | oui (pièce) | — | — | Trois bocaux sur planchette : etagere, table de laboratoire. |
+| `cercle_rituel` | `Ritual_Circle_1` | oui (pièce, marchable) | — | — | Cercle grave de 4 m et ses cinq bougies : salle de rite, antre de mage. Marchable. |
+| `pierre_runique` | `Rune_Stone_1` | oui (pièce) | — | — | Dalle dressee aux signes lumineux : seuil, carrefour de galeries, lieu ancien. |
+| `obelisque_runique` | `Rune_Obelisk_1` | oui (pièce) | — | — | Obelisque de 4 m a pointe de cristal : centre de salle haute, parvis. |
+| `orbe_socle` | `Orb_Pedestal_1` | oui (pièce) | — | — | Orbe lumineuse sur colonne a griffes : cabinet de mage, salle d'enigme. |
+| `pylone_cristal` | `Crystal_Pylon_1` | oui (pièce) | — | — | Pile maconnee portant un cristal : par paires ou en cercle autour d'un rite. |
+| `lutrin_grimoire` | `Lectern_Grimoire_1` | oui (pièce) | — | — | Lutrin et grand livre ouvert : bibliotheque, autel, laboratoire. |
+| `chaudron` | `Cauldron_Witch_1` | oui (pièce) | — | — | Chaudron sur son feu : laboratoire, antre de sorciere, cuisine sombre. |
+| `idole_pierre` | `Idol_Stone_1` | oui (pièce) | — | — | Figure assise a cornes, yeux de cristal : niche, fond de temple. Aucune figure du lore. |
+| `coupe_offrandes` | `Offering_Bowl_1` | oui (pièce) | — | — | Vasque d'offrandes sur pied : devant une idole, un autel. |
+| `encensoir` | `Incense_Burner_1` | oui (pièce) | — | — | Encensoir pendu a son trepied : temple, crypte, chambre de rite. |
+| `totem_os` | `Bone_Totem_1` | oui (pièce) | — | — | Mat aux cranes et os lies : camp sauvage, antre, seuil interdit. |
+| `bassin_divination` | `Scrying_Basin_1` | oui (pièce) | — | — | Bassin d'eau calme cercle de laiton : salle d'oracle, cabinet de mage. |
+| `arche_runique` | `Rune_Arch_1` | oui (pièce) | — | — | Arche de pierre gravee, passage libre de 2 m : seuil d'une salle de rite. |
+| `bougies_sol` | `Candle_Cluster_1` | non | — | — | Bougies fondues au sol : coin de rite, pied d'autel. Sans collision. |
+| `crane_bougeoir` | `Skull_Candle_1` | non | — | — | Crane coiffe d'une bougie : table, autel, rebord. Sans collision. |
+| `coffret_reliquaire` | `Relic_Casket_1` | oui (pièce) | — | — | Coffret d'or sur coussin et socle : tresor de chapelle, salle de relique. |
+| `banniere_rite` | `Ritual_Banner_1` | oui (pièce) | — | — | Banniere rouge a motif neutre sur hampe : de part et d'autre d'un autel. |
+| `rouleaux_sorts` | `Spell_Scrolls_1` | non | — | — | Rouleaux epars au sol : cabinet fouille, bibliotheque. Sans collision. |
+| `pierres_invocation` | `Summoning_Stones_1` | oui (pièce) | — | — | Cinq pierres levees en cercle de 3,6 m : lieu d'invocation ; on passe entre elles. |
+| `brasero_froid` | `Magic_Brazier_1` | oui (pièce) | — | — | Coupe de pierre a flamme froide : allee de temple, salle de garde magique. |
+| `table_astrale` | `Star_Table_1` | oui (pièce) | — | — | Table ronde a carte du ciel : observatoire, cabinet de mage. |
+| `borne_garde` | `Ward_Stone_1` | oui (pièce) | — | — | Borne a signe lumineux : en cercle pour delimiter un lieu protege. |
+| `oratoire` | `Shrine_Stone_1` | oui (pièce) | — | — | Petit oratoire de pierre a fronton : bord de galerie, carrefour, cour. |
 
 ### Escaliers
 
@@ -458,7 +483,65 @@ tb::PlaceLootChest(w, coffre, 9010);                         // petit coffre : �
 tb::PlaceLootChest(w, tresor, 9011, tb::LootShare::Roll);    // gros coffre : butin tiré
 ```
 
-## 9. Faire évoluer la boîte
+## 9. Kits d'ambiance
+
+Un kit meuble une pièce d'un seul appel. C'est un **plan** : une liste d'outils du catalogue,
+placés dans le repère de la pièce. Le plan se calcule sans rien poser (fonction pure, testée),
+puis `PlaceKit` le pose. Un kit n'ajoute que du décor : ni murs, ni lumière, ni mécanisme. Il se
+pose **en plus** de ce que le lieu contient déjà.
+
+**Repère (`KitFrame`)**
+
+| Champ | Rôle |
+|---|---|
+| `origin` | milieu du mur du fond, au sol (position globale, m) |
+| `into` | direction du mur du fond vers la salle |
+| `right` | direction latérale des `v` positifs |
+| `onFloor`, `floorY` | `onFloor` vrai : pose sur un plancher d'altitude absolue `floorY` (étage, socle de ville-tour) ; faux : pose sur le terrain |
+
+Chaque objet (`KitItem`) donne : son identifiant de catalogue, `u` (distance au mur du fond, m),
+`v` (écart latéral, m), `faceDeg` (direction regardée par l'avant de l'objet : 0 = vers la
+salle, 90 = vers `right`) et son échelle.
+
+**Kits disponibles**
+
+| Fonction | Emprise | Contenu |
+|---|---|---|
+| `GeoleCellKit(largeur, profondeur, occupation)` | cellule de 3,6 m au moins dans chaque sens ; la bande du fond (1,3 m) reste libre pour un banc ou des anneaux | `bat_flanc` le long du mur de gauche, `litiere_paille` (échelle 0,7) et `seau_geole` à droite, plus l'occupation |
+| `QuestionPostKit()` | 7 m le long d'un mur × 4 m devant lui | `vierge_fer`, `table_question` et `brasero_bourreau` contre le mur, `chevalet` devant (1 m de passage) |
+
+Occupations d'une cellule (`CellMood`) :
+
+| Valeur | Ajoute |
+|---|---|
+| `Occupied` | rien (cellule simple) |
+| `Shackled` | `bloc_attache` et `boulet_forcat` |
+| `Forgotten` | `squelette_gisant` couché sur la paille |
+| `Chained` | `squelette_enchaine` face à la grille |
+
+**Exemple** (prison d'une ville-tour, `Settlements.cpp`) :
+
+```cpp
+namespace tb = tools::world_gen::toolbox;
+tb::KitFrame frame;
+frame.origin = milieuDuMurDuFond; frame.into = versLaGrille; frame.right = lateral;
+frame.onFloor = true; frame.floorY = socleY;
+const std::vector<tb::KitItem> cell = tb::GeoleCellKit(4.0, 4.0, tb::CellMood::Chained);
+tb::PlaceKit(w, frame, cell, "magistrya_geole_3");
+```
+
+**Où le voir en jeu** : prison de Magistrya (socle de la ville-tour, porte à l'enseigne de la
+prison). Cinq cellules meublées (occupations : simple, fers, oubliée, enchaînée, simple), poste
+de question contre le mur de gauche en entrant, carcan et poteau dans la moitié droite, tas de
+crânes dans le coin du fond.
+
+**Ajouter un kit** : une fonction qui renvoie un `std::vector<KitItem>` (commentaire `///` :
+emprise à garder libre), un cas dans `TestBoiteAOutils`, une ligne au tableau ci-dessus.
+
+`PlaceOnFloor(w, "identifiant", p, floorY, lacet)` pose un seul outil du catalogue sur un
+plancher (même règle que `Place`, altitude absolue).
+
+## 10. Faire évoluer la boîte
 
 **Ajouter un objet au catalogue**
 
@@ -487,13 +570,13 @@ paramètres avec unités, effet de bord), construite sur les primitives ; un cas
 `WorldGenContext.h`, écriture dans `Output.cpp` (clé additive, commentée), lecture côté
 client ou shard, test, puis §1 et §5 de ce document.
 
-## 10. Suite prévue
+## 11. Suite prévue
 
 | Lot | Contenu |
 |---|---|
 | Interactions (suite) | se coucher dans un lit (animation à créer), bloqueurs vérifiés par le shard, retrait des anciens systèmes inutilisés |
 | Objets à deux états (suite) | livrés (§8). À venir : animation entre les deux poses, son d'ouverture, porte secrète pivotante, dalle de pression, objet destructible, collision des herses vérifiée par le shard |
-| Assets (décors de donjon) | lots 1 et 2 livrés (§4, §8 ; lot 2 : prison, supplices, macabre). À venir : rituel et magie, nature de grotte, décor mural et objets suspendus (levier mural, poulie, stalactite), artisanat et alchimie, guerre, aquatique, remplissage de sol ; reprise des meubles jugés insuffisants |
+| Assets (décors de donjon) | lots 1 à 3 livrés (§4, §8 ; lot 2 : prison, supplices, macabre ; lot 3 : rituel et magie). À venir : nature de grotte, décor mural et objets suspendus (levier mural, poulie, stalactite), artisanat et alchimie, guerre, aquatique, remplissage de sol ; reprise des meubles jugés insuffisants |
 | Décalques (reporté) | taches de sang, griffures, impacts, flaques, poussière |
-| Kits d'ambiance | crypte, geôle, laboratoire, temple, grotte, caserne |
+| Kits d'ambiance | geôle livrée (§9). À venir : crypte, laboratoire, temple, grotte, caserne |
 | Mise en place | pose des nouveaux objets dans les lieux existants |

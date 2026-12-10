@@ -188,7 +188,7 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 186,
+   "count": 276,
    "max": [
     0.36910340189933777,
     1.1495323181152344,
@@ -204,13 +204,13 @@
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 186,
+   "count": 276,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 186,
+   "count": 276,
    "type": "VEC2"
   },
   {
@@ -291,74 +291,74 @@
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 2232,
+   "byteLength": 3312,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 2232,
-   "byteOffset": 2232,
+   "byteLength": 3312,
+   "byteOffset": 3312,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1488,
-   "byteOffset": 4464,
+   "byteLength": 2208,
+   "byteOffset": 6624,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 936,
-   "byteOffset": 5952,
+   "byteOffset": 8832,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 2304,
-   "byteOffset": 6888,
+   "byteOffset": 9768,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 2304,
-   "byteOffset": 9192,
+   "byteOffset": 12072,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1536,
-   "byteOffset": 11496,
+   "byteOffset": 14376,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 576,
-   "byteOffset": 13032,
+   "byteOffset": 15912,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 1044,
-   "byteOffset": 13608,
+   "byteOffset": 16488,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1044,
-   "byteOffset": 14652,
+   "byteOffset": 17532,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 696,
-   "byteOffset": 15696,
+   "byteOffset": 18576,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 360,
-   "byteOffset": 16392,
+   "byteOffset": 19272,
    "target": 34963
   }
  ],
@@ -370,7 +370,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 16752,
+   "byteLength": 19632,
    "uri": "Brazier_Irons_1_LOD1.bin"
   }
  ]

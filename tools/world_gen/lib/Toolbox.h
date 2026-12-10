@@ -13,6 +13,8 @@
 //   2. Outils composés : PlaceQuestEntrance / PlaceRaidEntrance / PlaceInstanceExit
 //                     (vortex + passage + arrivée en un appel), PlaceStairFlight (volée
 //                     d'escalier calculée entre deux altitudes, garde-corps invisibles).
+//   4. Kits         : plans d'ambiance (cellule de geôle, poste de question…) faits d'outils
+//                     du catalogue, posés d'un appel dans le repère d'une pièce.
 //   3. Catalogue    : objets nommés (« chaise », « fontaine », « brasero_colonne »…) avec
 //                     leurs réglages par défaut (mesh, collision, distance d'affichage,
 //                     lumière attachée). Place(w, "id", …) pose un objet du catalogue.
@@ -372,4 +374,62 @@ namespace tools::world_gen::toolbox
 	/// Effet de bord : w.scatter, w.pointLights.
 	size_t Place(World& w, std::string_view id, Vec2 p, double yawDeg, double scale = 1.0,
 		const std::string& lightId = std::string());
+
+	/// Comme Place, mais sur un PLANCHER d'altitude absolue \p floorY (m) au lieu du terrain :
+	/// étage, socle de ville-tour, salle bâtie au-dessus du sol. La lumière attachée suit.
+	/// \return indice dans w.scatter, ou SIZE_MAX si \p id est inconnu (rien n'est posé).
+	/// Effet de bord : w.scatter, w.pointLights.
+	size_t PlaceOnFloor(World& w, std::string_view id, Vec2 p, double floorY, double yawDeg, double scale = 1.0,
+		const std::string& lightId = std::string());
+
+	// ---------------------------------------------------------------------------------
+	// 4. Kits d'ambiance (10/12/2026) — docs/world/BOITE_A_OUTILS.md §9
+	// ---------------------------------------------------------------------------------
+	// Un kit est un PLAN : une liste d'outils du catalogue, placés dans le repère d'une pièce
+	// (u : distance au mur du fond, v : écart latéral). Le plan est calculé sans rien poser
+	// (fonction pure, testable), puis PlaceKit le pose dans le repère voulu. Un kit n'ajoute
+	// que du décor : ni murs, ni lumière, ni mécanisme. Il se pose en plus de l'existant.
+
+	/// Un objet d'un kit, dans le repère de la pièce.
+	struct KitItem
+	{
+		const char* tool = "";  ///< identifiant du catalogue
+		double u = 0.0;         ///< distance au mur du fond (m)
+		double v = 0.0;         ///< écart latéral (m), positif du côté de KitFrame::right
+		double faceDeg = 0.0;   ///< direction regardée par l'avant de l'objet : 0 = vers la salle, 90 = vers right
+		double scale = 1.0;     ///< échelle uniforme
+	};
+
+	/// Repère d'une pièce : où et dans quel sens poser un kit.
+	struct KitFrame
+	{
+		Vec2 origin;                 ///< milieu du mur du fond, au sol (GLOBAL, m)
+		Vec2 into{ 0.0, 1.0 };       ///< direction du mur du fond vers la salle (normalisée par PlaceKit)
+		Vec2 right{ 1.0, 0.0 };      ///< direction latérale des v positifs (normalisée par PlaceKit)
+		bool onFloor = false;        ///< vrai : poser sur le plancher d'altitude floorY ; faux : sur le terrain
+		double floorY = 0.0;         ///< altitude absolue du plancher (m), lue si onFloor
+	};
+
+	/// Occupation d'une cellule de geôle (kit « geôle »).
+	enum class CellMood : uint8_t
+	{
+		Occupied = 0, ///< bat-flanc, paille, seau
+		Shackled,     ///< + dé de pierre à fers et boulet
+		Forgotten,    ///< + squelette couché sur la paille
+		Chained,      ///< + pilier au squelette enchaîné, face à la grille
+	};
+
+	/// Plan d'une CELLULE de geôle de \p widthM × \p depthM (m, intérieur ; 3,6 m au moins
+	/// dans chaque sens, sinon plan vide). Le mur du fond est à u = 0, la grille à u = depthM.
+	/// La bande du fond (u < 1,3 m) reste libre : banc, anneaux ou porte y tiennent.
+	std::vector<KitItem> GeoleCellKit(double widthM, double depthM, CellMood mood);
+
+	/// Plan d'un POSTE DE QUESTION adossé à un mur : vierge de fer, table et brasero contre le
+	/// mur, chevalet devant. Emprise à garder libre : 7 m le long du mur × 4 m devant lui.
+	std::vector<KitItem> QuestionPostKit();
+
+	/// Pose un plan dans le repère \p frame. Un identifiant inconnu est ignoré (avertissement).
+	/// \param idPrefix préfixe des identifiants de lumière des objets qui en portent une
+	/// \return nombre d'objets posés. Effet de bord : w.scatter, w.pointLights.
+	size_t PlaceKit(World& w, const KitFrame& frame, std::span<const KitItem> items, const std::string& idPrefix = std::string());
 }

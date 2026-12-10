@@ -6414,8 +6414,34 @@ namespace
 					}
 				}
 				Check(seats, "boite a outils : sieges tires du decor (chaise 1, banc 3, table 0, meuble renverse 0)");
-				Check(tb::SeatLayoutOf(*tb::FindTool("lit")).count == 0 && tb::SeatLayoutOf(*tb::FindTool("trone_bois")).count == 1,
+				Check(tb::SeatLayoutOf(*tb::FindTool("table")).count == 0 && tb::SeatLayoutOf(*tb::FindTool("trone_bois")).count == 1,
 					"boite a outils : seuls les outils d'assise ont des places");
+
+				// Lits (10/12/2026) : places de couchage, tête vers l'oreiller, hauteur du matelas.
+				tools::world_gen::World bw;
+				bw.contentRoot = content.string();
+				tb::Place(bw, "lit", { 10.0, 20.0 }, 0.0);
+				tb::Place(bw, "lit_paillasse", { 30.0, 40.0 }, 0.0);
+				tb::Place(bw, "bat_flanc", { 50.0, 60.0 }, 90.0);
+				bool beds = tb::AppendSeatsFromScatter(bw) == 4 && bw.interactables.size() == 4;
+				if (beds)
+				{
+					const auto& left = bw.interactables[0];
+					const auto& right = bw.interactables[1];
+					const auto& pallet = bw.interactables[2];
+					const auto& cot = bw.interactables[3];
+					beds = left.seat && left.seatLie && right.seatLie && pallet.seatLie && cot.seatLie
+						// Lit double, lacet 0 : deux places à ±0,45 m sur X, ancrage 0,3 m vers +Z (pied du lit).
+						&& std::fabs(left.x - 9.55) < 1e-9 && std::fabs(right.x - 10.45) < 1e-9
+						&& std::fabs(left.z - 20.3) < 1e-9 && std::fabs(left.seatDirZ - 1.0) < 1e-9
+						&& std::fabs(left.seatYOffset - 0.58) < 1e-9 && left.label == "Lit"
+						// Paillasse en long sur X : on regarde +X, ancrage 0,4 m vers +X.
+						&& std::fabs(pallet.x - 30.4) < 1e-9 && std::fabs(pallet.z - 40.0) < 1e-9
+						&& std::fabs(pallet.seatDirX - 1.0) < 1e-9 && std::fabs(pallet.seatDirZ) < 1e-9
+						// Bat-flanc, lacet 90° : +Z local → +X monde.
+						&& std::fabs(cot.x - 50.4) < 1e-9 && std::fabs(cot.z - 60.0) < 1e-9 && std::fabs(cot.seatDirX - 1.0) < 1e-9;
+				}
+				Check(beds, "boite a outils : lits (deux places pour le lit double, une pour la paillasse et le bat-flanc)");
 			}
 
 			const size_t before = w.scatter.size();

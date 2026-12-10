@@ -82,10 +82,37 @@ namespace
         REQUIRE(Approx(clip.duration, 1.5f));
         REQUIRE(clip.tracks.size() == 3);
     }
+
+    void Test_MakeHeldPoseClip_KeepsLastPose()
+    {
+        AnimationClip fall;
+        fall.name = "Fall";
+        fall.duration = 2.4f;
+        fall.tracks.resize(2);
+        fall.tracks[0].translation = { { 0.0f, { 0.0f, 1.0f, 0.0f } }, { 2.4f, { 0.0f, 0.1f, 0.5f } } };
+        fall.tracks[0].scale = { { 0.0f, { 1.0f, 1.0f, 1.0f } } };
+        // Piste 1 vide : l'os garde sa pose de repos.
+        const AnimationClip held = MakeHeldPoseClip(fall, "Lie", 0.0f);
+        REQUIRE(held.name == "Lie");
+        REQUIRE(Approx(held.duration, 1.0f));
+        REQUIRE(held.tracks.size() == 2);
+        REQUIRE(held.tracks[0].translation.size() == 2);
+        REQUIRE(Approx(held.tracks[0].translation[0].time, 0.0f));
+        REQUIRE(Approx(held.tracks[0].translation[1].time, 1.0f));
+        REQUIRE(Approx(held.tracks[0].translation[0].value.y, 0.1f));
+        REQUIRE(Approx(held.tracks[0].translation[1].value.z, 0.5f));
+        REQUIRE(held.tracks[0].rotation.empty());
+        REQUIRE(held.tracks[0].scale.size() == 2);
+        REQUIRE(held.tracks[1].translation.empty());
+        // La pose est la même à tout instant.
+        const engine::math::Vec3 mid = InterpolateKeyframes(held.tracks[0].translation, 0.5f, { 9.0f, 9.0f, 9.0f });
+        REQUIRE(Approx(mid.y, 0.1f));
+    }
 }
 
 int main()
 {
+    Test_MakeHeldPoseClip_KeepsLastPose();
     Test_InterpolateVec3_BetweenTwoKeys();
     Test_InterpolateVec3_BeforeFirstKey_ClampsToFirst();
     Test_InterpolateVec3_AfterLastKey_ClampsToLast();

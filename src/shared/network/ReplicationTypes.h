@@ -145,8 +145,9 @@ namespace engine::server
 	/// jouée pour l'état générique Emote. Le shard relaie l'octet sans l'interpréter ; un
 	/// client plus ancien retombe sur Idle (borne défensive). Ordre FIGÉ : ajouter en fin.
 	inline constexpr uint8_t kAvatarAnimEmoteRoleBase = 32;
-	inline constexpr std::array<std::string_view, 7> kAvatarEmoteRoles = {
-		"Dance", "Sit", "Talk", "Torch", "Kneel", "SitTalk", "Push" };
+	/// « Lie » (10/12/2026) : allongé sur un lit ; un client plus ancien le montre debout (Idle).
+	inline constexpr std::array<std::string_view, 8> kAvatarEmoteRoles = {
+		"Dance", "Sit", "Talk", "Torch", "Kneel", "SitTalk", "Push", "Lie" };
 
 	/// Octet de fil d'une emote de rôle \p role ; rôle inconnu : état générique Emote.
 	inline constexpr uint8_t EmoteRoleToWire(std::string_view role)

@@ -135,7 +135,7 @@ namespace tools::world_gen::toolbox
 			{ "boulet_forcat", "donjon", "Ball_Chain_1", 0, kCullNear, 0.0, kNone, 0.0, "Boulet et chaine au sol : detail de cellule. Sans collision." },
 			{ "grille_cellule", "donjon", "Cell_Bars_1", SP, kCullMedium, 0.0, kNone, 0.0, "Panneau de barreaux de 2 m : en file pour fermer une geole." },
 			{ "porte_cellule", "donjon", "Cell_Door_1", SP, kCullMedium, 0.0, kNone, 0.0, "Porte a barreaux : dans l'alignement des grilles de cellule." },
-			{ "bat_flanc", "donjon", "Prison_Cot_1", SP, kCullNear, 0.0, kNone, 0.0, "Couchette de prisonnier : une par cellule, contre un mur." },
+			{ "bat_flanc", "donjon", "Prison_Cot_1", SP, kCullNear, 0.0, Interaction::Bed, 0.0, "Couchette de prisonnier : une par cellule, contre un mur." },
 			{ "litiere_paille", "donjon", "Straw_Pile_1", 0, kCullNear, 0.0, kNone, 0.0, "Paille au sol : cellule, ecurie, coin de dortoir. Sans collision." },
 			{ "seau_geole", "donjon", "Bucket_Slop_1", SP, kCullNear, 0.0, kNone, 0.0, "Seau : coin de cellule, pres d'un puits." },
 			{ "cage_gibet", "donjon", "Gibbet_Cage_1", SP, kCullFar, 0.0, kNone, 0.0, "Potence et cage a squelette : carrefour, entree de forteresse, cour." },
@@ -313,13 +313,13 @@ namespace tools::world_gen::toolbox
 		PlaceBlockerBox(w, id, (a + b) * 0.5, d, len * 0.5, thicknessM * 0.5, baseY, heightM);
 	}
 
-	void PlaceSeat(World& w, Vec2 p, Vec2 facing, double yOffsetM, double radiusM)
+	void PlaceSeat(World& w, Vec2 p, Vec2 facing, double yOffsetM, double radiusM, bool lie)
 	{
 		const Vec2 f = Normalized(facing, { 0.0, 1.0 });
 		InteractableDef d;
 		d.x = p.x; d.z = p.z; d.radius = radiusM; d.npc = false;
-		d.label = "Siège";
-		d.seat = true; d.seatDirX = f.x; d.seatDirZ = f.z; d.seatYOffset = yOffsetM;
+		d.label = lie ? "Lit" : "Siège";
+		d.seat = true; d.seatDirX = f.x; d.seatDirZ = f.z; d.seatYOffset = yOffsetM; d.seatLie = lie;
 		w.interactables.push_back(std::move(d));
 	}
 
@@ -495,9 +495,21 @@ namespace tools::world_gen::toolbox
 
 	SeatLayout SeatLayoutOf(const ToolDef& tool)
 	{
+		const std::string_view mesh(tool.mesh);
+		if (tool.interaction == Interaction::Bed)
+		{
+			// Le personnage couché (dernière pose de la chute) s'étend de 0,4 m devant son point
+			// d'ancrage (pieds) à 1,3 m derrière (tête) : le décalage amène la tête sur l'oreiller.
+			// Hauteurs : dessus du matelas ou de la couverture, mesuré sur le mesh.
+			if (mesh == "Bed_Twin1") return { 2, 0.9, true, false, 0.3, 0.58 };     // oreillers en -Z, 1,9 m de large
+			if (mesh == "Bed_Canopy_1") return { 2, 0.9, true, false, 0.4, 0.64 };  // chevet en -Z, 1,8 m de large
+			if (mesh == "Bed_Pallet_1") return { 1, 0.0, true, true, 0.4, 0.34 };   // paillasse en long sur X, couverture en +X
+			if (mesh == "Prison_Cot_1") return { 1, 0.0, true, false, 0.4, 0.42 };  // bat-flanc en long sur Z
+			return {};
+		}
 		if (tool.interaction != Interaction::Seat) return {};
 		// Banc de 2,8 m : trois places. Tout autre siège du catalogue : une place.
-		if (std::string_view(tool.mesh) == "Bench") return { 3, 0.85 };
+		if (mesh == "Bench") return { 3, 0.85 };
 		return { 1, 0.0 };
 	}
 
@@ -506,7 +518,7 @@ namespace tools::world_gen::toolbox
 		// Mesh (chemin de scatter.bin) → outil d'assise.
 		std::unordered_map<std::string, const ToolDef*> seatTools;
 		for (const ToolDef& t : kCatalog)
-			if (t.interaction == Interaction::Seat)
+			if (t.interaction == Interaction::Seat || t.interaction == Interaction::Bed)
 				seatTools.emplace("meshes/props/" + std::string(t.mesh) + ".gltf", &t);
 		size_t added = 0;
 		const size_t count = w.scatter.size(); // w.scatter n'est pas modifié ici
@@ -520,11 +532,15 @@ namespace tools::world_gen::toolbox
 			const double yaw = s.yawDeg * kPi / 180.0;
 			// Rotation de lacet du client : +X local → (cos, -sin), +Z local → (sin, cos).
 			const Vec2 axisX{ std::cos(yaw), -std::sin(yaw) };
-			const Vec2 forward{ std::sin(yaw), std::cos(yaw) };
+			const Vec2 axisZ{ std::sin(yaw), std::cos(yaw) };
+			// Direction regardée et axe des places côte à côte (lit en long sur X : inversés).
+			const Vec2 forward = layout.alongX ? axisX : axisZ;
+			const Vec2 side = layout.alongX ? axisZ : axisX;
 			for (int k = 0; k < layout.count; ++k)
 			{
-				const double along = (k - (layout.count - 1) * 0.5) * layout.spacingM * s.scale;
-				PlaceSeat(w, s.position + axisX * along, forward);
+				const double across = (k - (layout.count - 1) * 0.5) * layout.spacingM * s.scale;
+				PlaceSeat(w, s.position + side * across + forward * (layout.forwardM * s.scale), forward,
+					layout.yOffsetM * s.scale, layout.lie ? 1.6 : 1.2, layout.lie);
 				++added;
 			}
 		}

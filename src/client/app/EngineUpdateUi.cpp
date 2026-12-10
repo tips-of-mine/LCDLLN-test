@@ -470,6 +470,8 @@ namespace engine
 				|| m_weatherVisible;
 			RenderInteractableMarkersImGui(out, ivw, ivh, fg, worldOverlaysHidden);
 			RenderServiceSignTooltipImGui(out, ivw, ivh, fg, worldOverlaysHidden);
+			if (m_showBlockerDebug)
+				RenderBlockerDebugImGui(out, ivw, ivh, fg);
 			// TD.4 — Plaques de nom au-dessus des avatars joueurs distants.
 			// Source : `m_uiModelBinding.GetModel().remoteEntities` (peuple par
 			// ApplySnapshot, cf. TD.1) ; le serveur expose `playerClientId` ≠ 0
@@ -1873,6 +1875,52 @@ namespace engine
 		}
 	}
 
+
+	// Boîte à outils (10/12/2026) — contours des murs invisibles (débogage, commande `/murs`).
+	void Engine::RenderBlockerDebugImGui(engine::RenderState& out, int ivw, int ivh, ImDrawList* fg)
+	{
+		if (fg == nullptr)
+			return;
+		const engine::math::Vec3 player = m_characterController.GetPosition();
+		const double playerGx = m_renderFrame.ToGlobalX(player.x), playerGz = m_renderFrame.ToGlobalZ(player.z);
+		constexpr double kMaxDistM = 60.0;
+		// Hauteur à partir de laquelle le shard vérifie aussi le mur (WorldBlockers.h).
+		constexpr float kShardCheckedHeightM = 2.0f;
+		for (const CellRenderTile& tile : m_cellTiles)
+		{
+			for (const BlockerOutline& b : tile.blockerOutlines)
+			{
+				const double dx = b.gx - playerGx, dz = b.gz - playerGz;
+				const double reach = kMaxDistM + static_cast<double>(b.halfAlong);
+				if (dx * dx + dz * dz > reach * reach)
+					continue;
+				const ImU32 color = (b.hiY - b.loY) >= kShardCheckedHeightM
+					? IM_COL32(255, 70, 60, 230) : IM_COL32(255, 210, 60, 230);
+				// Huit coins : quatre en bas, quatre en haut (repère de rendu).
+				ImVec2 px[8];
+				bool ok[8];
+				for (int corner = 0; corner < 8; ++corner)
+				{
+					const float su = (corner & 1) ? 1.0f : -1.0f;
+					const float sv = (corner & 2) ? 1.0f : -1.0f;
+					const double gx = b.gx + static_cast<double>(su * b.halfAlong * b.axisX - sv * b.halfThick * b.axisZ);
+					const double gz = b.gz + static_cast<double>(su * b.halfAlong * b.axisZ + sv * b.halfThick * b.axisX);
+					const float y = (corner & 4) ? b.hiY : b.loY;
+					float sx = 0.0f, sy = 0.0f;
+					ok[corner] = WorldToScreenPx(out.viewProjMatrix.m, m_renderFrame.ToRenderX(gx), y,
+						m_renderFrame.ToRenderZ(gz), ivw, ivh, sx, sy);
+					px[corner] = ImVec2(sx, sy);
+				}
+				// Douze arêtes de la boîte : deux coins qui diffèrent d'un seul bit.
+				static constexpr int kEdges[12][2] = {
+					{ 0, 1 }, { 1, 3 }, { 3, 2 }, { 2, 0 }, { 4, 5 }, { 5, 7 }, { 7, 6 }, { 6, 4 },
+					{ 0, 4 }, { 1, 5 }, { 2, 6 }, { 3, 7 } };
+				for (const auto& edge : kEdges)
+					if (ok[edge[0]] && ok[edge[1]])
+						fg->AddLine(px[edge[0]], px[edge[1]], color, 2.0f);
+			}
+		}
+	}
 
 	// Sous-étape extraite de RenderInGameImGuiFrame — voir la documentation dans Engine.h.
 	void Engine::RenderServiceSignTooltipImGui(engine::RenderState& out, const int& ivw, const int& ivh, ImDrawList* fg, const bool& worldOverlaysHidden)

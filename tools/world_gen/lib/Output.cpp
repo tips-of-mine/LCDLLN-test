@@ -1355,6 +1355,7 @@ namespace tools::world_gen
 					e.objectValue["seat_dir_x"] = JNum(d.seatDirX);
 					e.objectValue["seat_dir_z"] = JNum(d.seatDirZ);
 					if (d.seatYOffset != 0.0) e.objectValue["seat_y_offset"] = JNum(d.seatYOffset);
+					if (d.seatLie) e.objectValue["seat_pose"] = JStr("lie");
 				}
 				// Lot 3 (08/12/2026) — objet de quête (clé additive, client seul).
 				if (!d.questObject.empty()) e.objectValue["quest_object"] = JStr(d.questObject);
@@ -2514,6 +2515,28 @@ namespace tools::world_gen
 			}
 			j += "  ]\n}\n";
 			if (!WriteFile(g.outputRoot, g.report, dir + "mechanisms.json", j, err)) return false;
+		}
+
+		// ---- blockers.json (boîte à outils, 10/12/2026) : murs invisibles de la carte, lus par
+		//      le shard seul (src/shardd/world/WorldBlockers.h), qui refuse de les traverser.
+		//      Mêmes rectangles que world.blockers de zone.json (client). Toujours écrit.
+		{
+			std::vector<const BlockerDef*> blockers;
+			for (const World* w : cells)
+				for (const BlockerDef& b : w->blockers) blockers.push_back(&b);
+			std::string j = "{\n  \"_comment\": \"GENERE par tools/world_gen — murs invisibles de la carte '" + wid + "' (positions GLOBALES) : rectangle au sol de centre (x, z), d'axe long (axis_x, axis_z), de demi-longueur half_along et de demi-epaisseur half_thick, du bas y sur la hauteur height. Le shard refuse tout deplacement qui les traverse (murs de 2 m et plus).\",\n";
+			j += "  \"schema_version\": 1,\n  \"world\": " + Q(wid) + ",\n  \"blocker_count\": " + std::to_string(blockers.size()) + ",\n  \"blockers\": [\n";
+			for (size_t k = 0; k < blockers.size(); ++k)
+			{
+				const BlockerDef& b = *blockers[k];
+				j += "    { \"id\": " + Q(b.id) + ", \"x\": " + Num(b.center.x) + ", \"z\": " + Num(b.center.z) +
+					", \"axis_x\": " + Num(b.along.x) + ", \"axis_z\": " + Num(b.along.z) +
+					", \"half_along\": " + Num(b.halfAlongM) + ", \"half_thick\": " + Num(b.halfThickM) +
+					", \"y\": " + Num(b.baseY) + ", \"height\": " + Num(b.heightM) +
+					" }" + (k + 1 < blockers.size() ? ",\n" : "\n");
+			}
+			j += "  ]\n}\n";
+			if (!WriteFile(g.outputRoot, g.report, dir + "blockers.json", j, err)) return false;
 		}
 
 		// ---- quest_spots.json (lot 3, 08/12/2026) : points et objets de quête de la carte, lus

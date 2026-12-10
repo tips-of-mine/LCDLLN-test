@@ -1514,11 +1514,35 @@ namespace engine::server
 		command.x = input.positionMetersX;
 		command.y = input.positionMetersY;
 		command.z = input.positionMetersZ;
-		const engine::movement::MoveResult result =
+		// Boîte à outils (10/12/2026) — position officielle AVANT la commande : si le
+		// déplacement franchit un mur invisible, le personnage y est ramené.
+		const float beforeX = client->movement.x, beforeY = client->movement.y, beforeZ = client->movement.z;
+		const bool hadPosition = client->movement.started;
+		engine::movement::MoveResult result =
 			engine::movement::ApplyMoveCommand(client->movement, command, client->maxMoveSpeed, nowMs);
 		if (result.verdict == engine::movement::MoveVerdict::Stale)
 		{
 			return; // en retard, en double ou rejouée
+		}
+		// Mur invisible (world/<carte>/blockers.json) : un client modifié ne le traverse pas.
+		// Un maître de jeu en vol passe (il se déplace librement pour ses contrôles).
+		if (hadPosition && !client->movement.verticalFree && m_worldBlockers.Count() != 0u
+			&& (engine::world::cells::IsCellZoneId(client->zoneId) || client->instanceId != 0))
+		{
+			const size_t wall = m_worldBlockers.FirstCrossed(ClientCellMap(*client), beforeX, beforeZ,
+				client->movement.x, client->movement.z, client->movement.y);
+			if (wall != WorldBlockers::kNone)
+			{
+				LOG_DEBUG(AntiCheat, "[ServerApp] Mur invisible '{}' : deplacement refuse (client_id={}, seq={})",
+					m_worldBlockers.At(wall).id, client->clientId, input.inputSequence);
+				client->movement.x = beforeX;
+				client->movement.y = beforeY;
+				client->movement.z = beforeZ;
+				result.verdict = engine::movement::MoveVerdict::Corrected;
+				result.velocityX = 0.0f;
+				result.velocityY = 0.0f;
+				result.velocityZ = 0.0f;
+			}
 		}
 
 		client->lastInputSequence = input.inputSequence;

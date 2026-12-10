@@ -687,7 +687,7 @@ namespace engine
 		tile.forestMask = assets.forestMask; // FORET.1 — forêt de remplissage (UpdateForestFiller)
 		const cells::CellPoint center = cells::CellCenter(cell);
 		// Boîte à outils (06/12/2026) — murs invisibles de la cellule (world.blockers).
-		AppendCellBlockers(assets.zoneOnly, center.x, center.z, *tile.collider, dir);
+		AppendCellBlockers(assets.zoneOnly, center.x, center.z, *tile.collider, dir, tile.blockerOutlines);
 		// Pose des instances différée : par tranches sur les frames suivantes
 		// (ContinueCellPlacement), ou tout de suite en chargement synchrone.
 		if (assets.hasScatter || !assets.buildings.empty())
@@ -1026,7 +1026,8 @@ namespace engine
 	}
 
 	void Engine::AppendCellBlockers(const engine::core::Config& cfg, double centerX, double centerZ,
-		engine::gameplay::CompositeWorldCollider& collider, const std::string& cellName) const
+		engine::gameplay::CompositeWorldCollider& collider, const std::string& cellName,
+		std::vector<BlockerOutline>& outlines) const
 	{
 		// Générateur (boîte à outils, 06/12/2026) : world.blockers.<i>.{x, z, axis_x, axis_z,
 		// half_along, half_thick, y, height}, positions GLOBALES. Le collisionneur d'une
@@ -1060,6 +1061,13 @@ namespace engine
 			box.hiY = box.loY + height;
 			box.wall = true; // barrière latérale pure : pas de dessus marchable
 			collider.AddBox(box);
+			BlockerOutline outline;
+			outline.gx = cfg.GetDouble(b + "x", 0.0);
+			outline.gz = cfg.GetDouble(b + "z", 0.0);
+			outline.axisX = ax; outline.axisZ = az;
+			outline.halfAlong = halfAlong; outline.halfThick = halfThick;
+			outline.loY = box.loY; outline.hiY = box.hiY;
+			outlines.push_back(outline);
 			++added;
 		}
 		if (added > 0)
@@ -1627,6 +1635,7 @@ namespace engine
 			e.seatDirX = static_cast<float>(cfg.GetDouble(base + "seat_dir_x", 0.0));
 			e.seatDirZ = static_cast<float>(cfg.GetDouble(base + "seat_dir_z", 1.0));
 			e.seatYOffset = static_cast<float>(cfg.GetDouble(base + "seat_y_offset", 0.0));
+			e.seatLie = cfg.GetString(base + "seat_pose", "") == "lie"; // lit : le joueur s'allonge
 			// Lot 3 (08/12/2026) — objet de quête (indice, cage…).
 			e.questObjectId = cfg.GetString(base + "quest_object", "");
 			// Boîte à outils (07/12/2026) — objet à deux états (levier, herse, trappe, coffre).

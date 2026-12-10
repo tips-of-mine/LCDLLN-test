@@ -140,11 +140,12 @@ namespace tools::world_gen::toolbox
 	/// d'interaction à moins de \p radiusM s'assoit en \p p, tourné vers \p facing.
 	/// \param yOffsetM décalage vertical du personnage assis par rapport à sa hauteur debout (m)
 	/// Effet de bord : w.interactables (zone.json, client seul).
-	void PlaceSeat(World& w, Vec2 p, Vec2 facing, double yOffsetM = 0.0, double radiusM = 1.2);
+	/// \param lie vrai : couchage (le joueur s'allonge, tête à l'opposé de \p facing)
+	void PlaceSeat(World& w, Vec2 p, Vec2 facing, double yOffsetM = 0.0, double radiusM = 1.2, bool lie = false);
 
-	/// Ajoute un siège pour chaque place de chaque meuble d'assise du catalogue présent dans
-	/// w.scatter (chaise, banc, tabouret… : outils d'interaction Seat), posé par n'importe
-	/// quel lieu. Un meuble couché (inclinaison non nulle) est ignoré. À appeler UNE fois,
+	/// Ajoute un siège pour chaque place de chaque meuble d'assise ou de couchage du catalogue
+	/// présent dans w.scatter (chaise, banc, tabouret… : interaction Seat ; lits : interaction
+	/// Bed), posé par n'importe quel lieu. Un meuble couché (inclinaison non nulle) est ignoré. À appeler UNE fois,
 	/// quand le décor de la cellule est complet (fait par l'écriture de la cellule).
 	/// \return nombre de sièges ajoutés. Effet de bord : w.interactables.
 	size_t AppendSeatsFromScatter(World& w);
@@ -336,7 +337,7 @@ namespace tools::world_gen::toolbox
 	// ---------------------------------------------------------------------------------
 
 	/// Interaction d'un outil. Seat : actif (le joueur s'assoit, cf. AppendSeatsFromScatter).
-	/// Bed et Container : prévus, sans effet en jeu aujourd'hui.
+	/// Bed (10/12/2026) : actif (le joueur s'allonge). Container : prévu, sans effet en jeu.
 	/// Lever et Hatch (07/12/2026) : objets à deux états (docs/world/BOITE_A_OUTILS.md,
 	/// « Objets à deux états »), prévus. Valeurs ajoutées en fin : l'ordre existant ne change pas.
 	enum class Interaction : uint8_t { None = 0, Seat, Bed, Container, Lever, Hatch };
@@ -350,17 +351,27 @@ namespace tools::world_gen::toolbox
 		uint8_t flags;            ///< kSolid | kPiece | kOccluder
 		uint8_t cull;             ///< kCullFar / kCullMedium / kCullNear
 		double collisionR;        ///< rayon de collision (m), 0 = empreinte automatique
-		Interaction interaction;  ///< interaction (Seat actif ; Bed, Container prévus)
+		Interaction interaction;  ///< interaction (Seat et Bed actifs ; Container prévu)
 		/// Lumière attachée : portée (m), 0 = aucune. Posée à 90 % de la hauteur du mesh,
 		/// flamme orangée, allumée la nuit seulement.
 		double lightRadiusM;
 		const char* usage;        ///< règle d'usage en une phrase
 	};
 
-	/// Places assises d'un outil d'interaction Seat : \p count places alignées sur l'axe X
-	/// local du mesh, espacées de \p spacingM (échelle 1) ; le joueur regarde vers +Z local
-	/// (le dossier des chaises du kit est en -Z). Outil sans assise : count = 0.
-	struct SeatLayout { int count = 0; double spacingM = 0.0; };
+	/// Places d'un outil d'interaction Seat ou Bed (échelle 1, repère local du mesh).
+	/// Seat : \p count places alignées sur l'axe X, espacées de \p spacingM ; le joueur regarde
+	/// vers +Z (le dossier des chaises du kit est en -Z). Bed : le joueur s'allonge sur le dos,
+	/// la tête à l'opposé de la direction donnée (qui va donc de l'oreiller au pied du lit).
+	/// Outil sans place : count = 0.
+	struct SeatLayout
+	{
+		int count = 0;            ///< nombre de places
+		double spacingM = 0.0;    ///< écart entre deux places, en travers de la direction regardée
+		bool lie = false;         ///< vrai : couchage (emote « Lie »)
+		bool alongX = false;      ///< vrai : la direction regardée est +X local (lit en long sur X) ; faux : +Z
+		double forwardM = 0.0;    ///< décalage du personnage le long de la direction regardée (m)
+		double yOffsetM = 0.0;    ///< hauteur de l'assise ou du matelas au-dessus du sol (m)
+	};
 	SeatLayout SeatLayoutOf(const ToolDef& tool);
 
 	/// Tous les outils du catalogue (ordre stable).

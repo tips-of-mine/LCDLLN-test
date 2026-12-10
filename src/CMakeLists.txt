@@ -165,6 +165,8 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/world/InstanceDirectory.cpp
     # Boîte à outils (07/12/2026) : objets à deux états (levier, herse, trappe, coffre, zone).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/Mechanisms.cpp
+    # Boîte à outils (10/12/2026) : murs invisibles vérifiés par le shard.
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/WorldBlockers.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/world/QuestSpots.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/world/QuestRoutes.cpp
     # v1.0.123 : lave mortelle des Enfers (mort en 3 s).
@@ -727,6 +729,12 @@ elseif(UNIX)
   lcdlln_add_simple_test(mechanisms_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/world/tests/MechanismsTests.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/world/Mechanisms.cpp
+    ${CMAKE_SOURCE_DIR}/src/shared/world/WorldCells.cpp)
+
+  # Boîte à outils (10/12/2026) — murs invisibles vérifiés par le shard (lecture, traversée).
+  lcdlln_add_simple_test(world_blockers_tests
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/tests/WorldBlockersTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/WorldBlockers.cpp
     ${CMAKE_SOURCE_DIR}/src/shared/world/WorldCells.cpp)
 
   # Lot 3 (08/12/2026) — points et objets de quête, déroulement d'une défense (modules purs).
@@ -1820,6 +1828,8 @@ lcdlln_add_simple_test(party_system_mirror_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/world/InstanceDirectory.cpp
     # Boîte à outils (07/12/2026) : objets à deux états (levier, herse, trappe, coffre, zone).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/Mechanisms.cpp
+    # Boîte à outils (10/12/2026) : murs invisibles vérifiés par le shard.
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/WorldBlockers.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/world/QuestSpots.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/world/QuestRoutes.cpp
     # v1.0.123 : lave mortelle des Enfers (mort en 3 s).

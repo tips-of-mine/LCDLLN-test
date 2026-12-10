@@ -349,8 +349,9 @@ add_library(engine_core
   src/client/render/ImGuiOverlay.cpp
   # M100.16 — Hazard volumes (simulateur client + outil editeur ; format header-only).
   src/client/world/hazard/HazardSimulator.cpp
-  # M100.32 — Interactive Props (simulateur d'animation pur + panneau editeur ;
-  # types/format/relais header-only ; payloads reseau partages).
+  # M100.32 — Interactive Props (simulateur d'animation pur ; types/format/relais
+  # header-only ; payloads reseau partages). Panneau editeur retire le 10/12/2026
+  # (jamais instancie ; docs/world/BOITE_A_OUTILS.md §11).
   src/client/world/interactive/InteractiveSimulator.cpp
   # M100.18 — Vegetation library + density painting (library JSON + Poisson-disk + outil).
   src/client/world/foliage/FoliageLibrary.cpp
@@ -594,7 +595,6 @@ add_library(engine_core
   src/shared/network/AuthRegisterPayloads.cpp
   src/shared/network/CharacterPayloads.cpp
   src/shared/network/ChatPayloads.cpp
-  src/shared/network/DungeonPayloads.cpp   # M100.43 — opcodes 197/198, réservés (handler M100.44)
   src/shared/network/IgnoreListPayloads.cpp
   src/shared/network/MailPayloads.cpp
   src/shared/network/GmTicketPayloads.cpp
@@ -725,7 +725,6 @@ add_library(engine_editor STATIC
   # M100.17 — Easy Placement Tool (geometrie pure + outil ; format/commande header-only).
   src/world_editor/PlacementGeometry.cpp
   src/world_editor/PlacementTool.cpp
-  src/world_editor/InteractivePanel.cpp
   # M100.34 — Selection/Layers/Minimap/Export zone (geometrie + calques + export
   # via Save*Bin header-only ; panneau minimap ImGui guarde).
   src/world_editor/SelectionTool.cpp
@@ -2091,18 +2090,9 @@ if(WIN32)
   add_test(NAME dungeon_portal_tests COMMAND dungeon_portal_tests)
 endif()
 
-# M100.43/.44 — Tests round-trip pour les payloads EnterDungeon{Request,
-# Response} (opcodes 197/198). M100.43 réserve les opcodes ; M100.44
-# câble le handler + ajoute BuildEnterDungeonResponsePacket.
-if(WIN32)
-  add_executable(dungeon_payloads_tests src/shared/network/DungeonPayloadsTests.cpp)
-  target_include_directories(dungeon_payloads_tests PRIVATE ${CMAKE_SOURCE_DIR})
-  target_link_libraries(dungeon_payloads_tests PRIVATE engine_core)
-  if(MSVC)
-    target_compile_options(dungeon_payloads_tests PRIVATE /W4 /permissive- /Zc:preprocessor)
-  endif()
-  add_test(NAME dungeon_payloads_tests COMMAND dungeon_payloads_tests)
-endif()
+# 10/12/2026 — tests des payloads EnterDungeon (opcodes 197/198) retires avec l'ancien
+# systeme « Dungeon Portal » cote serveur (doublon des passages + cartes instanciees ;
+# docs/world/BOITE_A_OUTILS.md §11).
 
 # M100.44 — Tests unitaires CPU pour VMap Bridge & Phase 11 Validation
 # (clôture Phase 11). TransformLocalAabbToWorld, VMapBridge::Build,

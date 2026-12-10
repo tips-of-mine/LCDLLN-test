@@ -22,7 +22,7 @@ recommandée pour remplir ce `World` :
 | | `PlaceLight` | `w.pointLights` → `zone.json` `world.point_lights` | client |
 | | `PlaceVortex` | `w.vortices` → `zone.json` `world.vortices` | client |
 | | `PlacePassage` | `w.passages` → `passages.json` | shard |
-| | `PlaceBlockerSegment`, `PlaceBlockerBox` | `w.blockers` → `zone.json` `world.blockers` | client |
+| | `PlaceBlockerSegment`, `PlaceBlockerBox` | `w.blockers` → `zone.json` `world.blockers` (client) et `blockers.json` (shard, §5) | client et shard |
 | | `PlaceLever`, `PlaceGate`, `PlaceTrapdoor`, `PlaceLootChest`, `PlaceTriggerZone` (§8) | `w.mechanisms` → `mechanisms.json` ; `w.interactables` → `zone.json` | shard et client |
 | | `PlaceEscortRoute`, `PlaceGuard` ([`QUETES.md`](QUETES.md) §13) | `w.questEscorts`, `w.questGuards` → `quest_routes.json` (shard seul) ; départ de l'escorte dans `quest_poi.json` |
 | | `PlaceQuestSpot`, `PlaceQuestObject` ([`QUETES.md`](QUETES.md) §5) | `w.questSpots` → `quest_spots.json` ; `w.interactables` → `zone.json` (clé `quest_object`) | shard et client |
@@ -30,7 +30,9 @@ recommandée pour remplir ce `World` :
 | | `PlaceStairFlight` (`PlanStairFlight` pour calculer sans poser) | modules d'escalier + garde-corps | client |
 | Catalogue | `Place(w, "identifiant", …)` | décor + lumière attachée | client |
 | | `PlaceOnFloor(w, "identifiant", p, floorY, …)` | même chose, sur un plancher d'altitude absolue | client |
-| Kits d'ambiance (§9) | `GeoleCellKit`, `QuestionPostKit` (plans), `PlaceKit` (pose) | décors du catalogue, dans le repère d'une pièce | client |
+| | `PlaceHanging(w, "identifiant", p, ceilingY, lacet)` | objet suspendu : son sommet touche la voûte d'altitude absolue `ceilingY` | client |
+| | `PlaceOnWall(w, "identifiant", pointDuMur, versLaSalle, baseY)` | objet mural : dos plaqué au mur, bas à l'altitude absolue `baseY` | client |
+| Kits d'ambiance (§9) | `GeoleCellKit`, `QuestionPostKit`, `CryptKit`, `LaboratoryKit`, `TempleKit`, `CaveKit`, `BarracksKit` (plans), `PlaceKit` (pose) | décors du catalogue, dans le repère d'une pièce | client |
 
 Tout est en coordonnées GLOBALES (mètres). Les altitudes des décors sont relatives au
 sol (`yOffset`) ; celles des lumières, passages, vortex et bloqueurs sont absolues.
@@ -133,9 +135,9 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 | `table_nappe` | `Table_Large_Cloth` | oui | — | — | Table dressee : auberges, banquets. |
 | `table_longue` | `Table_Carved_Long_1` | oui | — | — | Table de banquet ou de conseil. |
 | `table_pierre` | `Table_Stone_1` | oui | — | — | Table d'exterieur, d'autel ou de donjon. |
-| `lit` | `Bed_Twin1` | oui | — | lit | Lit simple : chambres d'auberge, maisons. |
-| `lit_paillasse` | `Bed_Pallet_1` | oui | — | lit | Couchage pauvre : casernes, geoles, camps. |
-| `lit_baldaquin` | `Bed_Canopy_1` | oui | — | lit | Lit de notable : palais, chambres de maitre. |
+| `lit` | `Bed_Twin1` | oui | — | lit (2 places) | Lit simple : chambres d'auberge, maisons. |
+| `lit_paillasse` | `Bed_Pallet_1` | oui | — | lit (1 place) | Couchage pauvre : casernes, geoles, camps. |
+| `lit_baldaquin` | `Bed_Canopy_1` | oui | — | lit (2 places) | Lit de notable : palais, chambres de maitre. |
 | `armoire` | `Wardrobe_Painted_1` | oui | — | — | Rangement haut, dos au mur. |
 | `bibliotheque` | `Bookcase_Tall_1` | oui | — | — | Rayonnage de livres, dos au mur. |
 | `coffre` | `Chest_Wood` | oui | — | coffre | Coffre : recompense de curiosite, jamais en plein passage. |
@@ -220,7 +222,7 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 | `boulet_forcat` | `Ball_Chain_1` | non | — | — | Boulet et chaine au sol : detail de cellule. Sans collision. |
 | `grille_cellule` | `Cell_Bars_1` | oui (pièce) | — | — | Panneau de barreaux de 2 m : en file pour fermer une geole. |
 | `porte_cellule` | `Cell_Door_1` | oui (pièce) | — | — | Porte a barreaux : dans l'alignement des grilles de cellule. |
-| `bat_flanc` | `Prison_Cot_1` | oui (pièce) | — | — | Couchette de prisonnier : une par cellule, contre un mur. |
+| `bat_flanc` | `Prison_Cot_1` | oui (pièce) | — | lit (1 place) | Couchette de prisonnier : une par cellule, contre un mur. |
 | `litiere_paille` | `Straw_Pile_1` | non | — | — | Paille au sol : cellule, ecurie, coin de dortoir. Sans collision. |
 | `seau_geole` | `Bucket_Slop_1` | oui (pièce) | — | — | Seau : coin de cellule, pres d'un puits. |
 | `cage_gibet` | `Gibbet_Cage_1` | oui (pièce : mât et cage) | — | — | Potence et cage a squelette : carrefour, entree de forteresse, cour. |
@@ -238,7 +240,7 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 | `tetes_piques` | `Head_Pikes_1` | oui (pièce) | — | — | Trois cranes sur piques : porte de camp, rempart, carrefour. |
 | `corps_linceul` | `Corpse_Shroud_1` | oui (pièce, marchable) | — | — | Corps cousu dans un drap : morgue, crypte, charnier. Marchable. |
 | `bocaux_organes` | `Organ_Jars_1` | oui (pièce) | — | — | Trois bocaux sur planchette : etagere, table de laboratoire. |
-| `cercle_rituel` | `Ritual_Circle_1` | oui (pièce, marchable) | — | — | Cercle grave de 4 m et ses cinq bougies : salle de rite, antre de mage. Marchable. |
+| `cercle_rituel` | `Ritual_Circle_1` | non (dalle de 5 cm) | — | — | Cercle grave de 4 m et ses cinq bougies : salle de rite, antre de mage. Marchable. |
 | `pierre_runique` | `Rune_Stone_1` | oui (pièce) | — | — | Dalle dressee aux signes lumineux : seuil, carrefour de galeries, lieu ancien. |
 | `obelisque_runique` | `Rune_Obelisk_1` | oui (pièce) | — | — | Obelisque de 4 m a pointe de cristal : centre de salle haute, parvis. |
 | `orbe_socle` | `Orb_Pedestal_1` | oui (pièce) | — | — | Orbe lumineuse sur colonne a griffes : cabinet de mage, salle d'enigme. |
@@ -261,6 +263,104 @@ Un outil = un décor de `game/data/meshes/props/` avec ses réglages par défaut
 | `table_astrale` | `Star_Table_1` | oui (pièce) | — | — | Table ronde a carte du ciel : observatoire, cabinet de mage. |
 | `borne_garde` | `Ward_Stone_1` | oui (pièce) | — | — | Borne a signe lumineux : en cercle pour delimiter un lieu protege. |
 | `oratoire` | `Shrine_Stone_1` | oui (pièce) | — | — | Petit oratoire de pierre a fronton : bord de galerie, carrefour, cour. |
+
+### Nature de grotte (lot C4)
+
+| Identifiant | Mesh | Collision | Lumière | Interaction | Règle d'usage |
+|---|---|---|---|---|---|
+| `stalactite` | `Stalactite_1` | non (suspendu) | — | — | Concretion pendue a la voute : grottes, galeries naturelles. Suspendue (PlaceHanging). |
+| `rideau_stalactites` | `Stalactite_Cluster_1` | non (suspendu) | — | — | Rideau de stalactites sous 2,4 m de voute. Suspendu (PlaceHanging). |
+| `colonne_brisee` | `Cave_Column_Broken_1` | oui (pièce) | — | — | Souche de colonne de grotte et ses morceaux : salle naturelle, eboulement. |
+| `rocher_moussu` | `Boulder_Moss_1` | oui (pièce) | — | — | Gros bloc coiffe de mousse : grotte humide, bord d'eau souterraine. |
+| `champignon_geant` | `Mushroom_Giant_1` | oui (pièce) | — | — | Champignon de 2 m a pastilles lumineuses : grotte profonde ; on passe sous le chapeau. |
+| `champignons_lumineux` | `Mushroom_Glow_Cluster_1` | non | — | — | Touffe de petits champignons lumineux : balise douce d'un chemin de grotte. Sans collision. |
+| `racines_pendantes` | `Roots_Hanging_1` | non (suspendu) | — | — | Racines qui percent la voute : galerie sous une foret. Suspendues (PlaceHanging). |
+| `vasque_grotte` | `Cave_Pool_1` | non | — | — | Flaque d'eau claire de 3 m dans son bourrelet de calcite. Marchable, sans collision. |
+| `cocon_suspendu` | `Cocoon_Hanging_1` | non (suspendu) | — | — | Proie emmaillotee pendue a la voute : antre d'araignees. Suspendu (PlaceHanging). |
+| `nid_geant` | `Nest_Giant_1` | oui (pièce) | — | — | Nid de 2,3 m et ses trois oeufs : aire de creature, corniche, fond de grotte. |
+
+### Décor mural et objets suspendus (lot C5)
+
+| Identifiant | Mesh | Collision | Lumière | Interaction | Règle d'usage |
+|---|---|---|---|---|---|
+| `levier_mural` | `Wall_Lever_1` | non (mural) | — | — | Levier de decor fixe au mur (non actionnable ; le levier actionnable est PlaceLever). Mural (PlaceOnWall). |
+| `poulie` | `Pulley_Hanging_1` | non (suspendu) | — | — | Poulie et sa corde : au-dessus d'un puits, d'une trappe, d'un monte-charge. Suspendue (PlaceHanging). |
+| `anneau_mural` | `Wall_Ring_1` | non (mural) | — | — | Anneau de fer scelle : geole, ecurie, quai. Mural (PlaceOnWall). |
+| `fers_muraux` | `Wall_Shackles_1` | non (mural) | — | — | Deux chaines a bracelets : geole, salle de question. Muraux (PlaceOnWall). |
+| `torchere_murale` | `Wall_Torch_Bracket_1` | non (mural) | 6 m | — | Torche dans sa bague de fer, avec sa lumiere : couloirs, salles. Murale (PlaceOnWall). |
+| `banniere_murale` | `Wall_Banner_1` | non (mural) | — | — | Banniere rouge a losange neutre : salle de garde, temple. Murale (PlaceOnWall). |
+| `tapisserie` | `Wall_Tapestry_1` | non (mural) | — | — | Grande tapisserie a losanges : salle noble, chambre. Murale (PlaceOnWall). |
+| `panoplie` | `Wall_Shield_Arms_1` | non (mural) | — | — | Bouclier et deux epees croisees : caserne, salle d'armes. Murale (PlaceOnWall). |
+| `chaine_pendante` | `Hanging_Chain_1` | non (suspendu) | — | — | Chaine de 2,4 m a crochet : boucherie, geole, salle de question. Suspendue (PlaceHanging). |
+| `cage_suspendue` | `Hanging_Cage_1` | non (suspendu) | — | — | Cage ronde au bout de sa chaine : geole, repaire. Suspendue (PlaceHanging). |
+
+### Artisanat et alchimie (lot C6)
+
+| Identifiant | Mesh | Collision | Lumière | Interaction | Règle d'usage |
+|---|---|---|---|---|---|
+| `table_alchimie` | `Alchemy_Table_1` | oui (pièce) | — | — | Table chargee de fioles et d'un rechaud : laboratoire, officine. |
+| `mortier` | `Mortar_Pestle_1` | oui (pièce) | — | — | Grand mortier de pierre et son pilon : laboratoire, herboristerie. |
+| `etagere_fioles` | `Potion_Shelf_1` | oui (pièce) | — | — | Meuble a quatre tablettes de fioles et de livres : contre un mur de laboratoire. |
+| `sechoir_herbes` | `Herb_Rack_1` | oui (pièce) | — | — | Bottes d'herbes pendues a secher : herboristerie, cuisine, laboratoire. |
+| `athanor` | `Athanor_1` | oui (pièce) | — | — | Fourneau d'alchimiste en brique : piece maitresse d'un laboratoire. |
+| `cuve_specimen` | `Specimen_Tank_1` | oui (pièce) | — | — | Cuve de verre a specimen : laboratoire interdit, cabinet de curiosites. |
+| `meule` | `Grindstone_1` | oui (pièce) | — | — | Meule a aiguiser sur chevalet : forge, caserne, atelier. |
+| `soufflet` | `Bellows_1` | oui (pièce) | — | — | Soufflet de forge sur chevalet : pres d'un foyer ou d'un athanor. |
+| `creuset` | `Crucible_Stand_1` | oui (pièce) | — | — | Creuset rougeoyant sur trepied : laboratoire, fonderie. |
+| `caisse_reactifs` | `Reagent_Crate_1` | oui (pièce) | — | — | Caisse ouverte de fioles et de sachets : reserve de laboratoire. |
+| `alambic` | `Alembic_1` | non | — | — | Alambic du kit : a poser sur une table de laboratoire. Sans collision. |
+| `etabli` | `Workbench` | oui | — | — | Etabli du kit : atelier, forge, caserne. |
+| `enclume` | `Anvil` | oui | — | — | Enclume du kit : forge, atelier d'armurier. |
+
+### Guerre (lot C7)
+
+| Identifiant | Mesh | Collision | Lumière | Interaction | Règle d'usage |
+|---|---|---|---|---|---|
+| `ratelier_armes` | `Weapon_Rack_Floor_1` | oui (pièce) | — | — | Ratelier garni de lances et d'epees : caserne, salle de garde. |
+| `pile_boucliers` | `Shield_Stack_1` | oui (pièce) | — | — | Boucliers ronds appuyes sur un chevalet : caserne, armurerie. |
+| `baril_fleches` | `Arrow_Barrel_1` | oui (pièce) | — | — | Tonnelet de fleches : rempart, pas de tir, caserne. |
+| `cible_tir` | `Archery_Target_1` | oui (pièce) | — | — | Cible de paille sur trepied : cour d'exercice. |
+| `table_guerre` | `War_Table_1` | oui (pièce) | — | — | Table de guerre a carte et pions : salle du commandement. |
+| `etendard` | `War_Standard_1` | oui (pièce) | — | — | Haut etendard raye (motif neutre) : entree de camp, cour de caserne. |
+| `faisceau_lances` | `Spear_Bundle_1` | oui (pièce) | — | — | Gerbe de sept lances dressees : camp, poste de garde. |
+| `porte_armure` | `ArmorStand_1` | oui | — | — | Porte-armure du kit : armurerie, chambre d'officier. |
+| `mannequin` | `Dummy` | oui | — | — | Mannequin d'exercice du kit : cour d'entrainement. |
+| `tambour_guerre` | `WarDrum_1` | oui | — | — | Tambour de guerre du kit : camp, place d'armes. |
+| `baliste` | `Ballista_1` | oui | — | — | Baliste du kit (3,6 m) : rempart, camp de siege. |
+| `mantelet` | `Mantlet_1` | oui | — | — | Mantelet de siege du kit : camp, abords d'un rempart. |
+
+### Aquatique (lot C8)
+
+| Identifiant | Mesh | Collision | Lumière | Interaction | Règle d'usage |
+|---|---|---|---|---|---|
+| `grille_egout` | `Sewer_Grate_1` | non | — | — | Grille au ras du sol sur une eau noire : egouts, cours, geoles. Marchable, sans collision. |
+| `bouche_evacuation` | `Drain_Pipe_1` | non (mural) | — | — | Gueule de tuyau qui deverse un filet d'eau : egouts, citernes. Murale (PlaceOnWall, a 0 m du sol). |
+| `citerne` | `Cistern_1` | oui (pièce) | — | — | Grande cuve ronde pleine d'eau, a demi couverte : cave, cour de forteresse. |
+| `vanne` | `Sluice_Gate_1` | oui (pièce) | — | — | Vanne de bois a volant : canal, egout, entree d'eau. |
+| `barque_echouee` | `Rowboat_Wreck_1` | oui (pièce) | — | — | Barque eventree et sa rame : rive souterraine, greve. |
+| `pieu_amarrage` | `Mooring_Post_1` | oui (pièce) | — | — | Pieu a cordage et anneau : quai, ponton, rive. |
+| `ancre` | `Anchor_1` | oui (pièce) | — | — | Grande ancre plantee debout : quai, epave, decor de port. |
+| `corail` | `Coral_Cluster_1` | oui (pièce) | — | — | Massif de corail rouge sur son rocher : grotte marine, fond noye. |
+| `coquillage_geant` | `Shell_Giant_1` | oui (pièce) | — | — | Benitier geant entrouvert sur sa perle : grotte marine, tresor. |
+| `passerelle_planches` | `Plank_Bridge_1` | oui (pièce, marchable) | — | — | Passerelle de 3,2 m, marchable : par-dessus un canal, une faille, une eau basse. |
+
+### Remplissage de sol (lot C9)
+
+| Identifiant | Mesh | Collision | Lumière | Interaction | Règle d'usage |
+|---|---|---|---|---|---|
+| `planches_brisees` | `Debris_Planks_1` | non | — | — | Planches cassees en tas : remplissage de sol. Sans collision. |
+| `poterie_brisee` | `Broken_Pottery_1` | non | — | — | Fond de jarre et tessons : remplissage de sol. Sans collision. |
+| `gravats` | `Rubble_Small_1` | non | — | — | Pierres et eclats de maconnerie : pied de mur, salle effondree. Sans collision. |
+| `tas_chiffons` | `Rags_Pile_1` | non | — | — | Hardes entassees : geole, taudis, campement. Sans collision. |
+| `caisse_eventree` | `Broken_Crate_1` | oui (pièce) | — | — | Caisse defoncee et ses planches : reserve pillee, cave. |
+| `tonneau_eventre` | `Broken_Barrel_1` | oui (pièce) | — | — | Fut couche ouvert et ses douves : cave, taverne ravagee. |
+| `poutre_tombee` | `Fallen_Beam_1` | oui (pièce) | — | — | Poutre calcinee tombee sur des gravats : ruine, salle incendiee. |
+| `tas_chaines` | `Chain_Pile_1` | non | — | — | Chaine lovee au sol : geole, quai, forge. Sans collision. |
+| `tas_pieces` | `Coin_Pile` | non | — | — | Petit tas de pieces du kit : sur une table, un coffre, un autel. Sans collision. |
+
+Objet **suspendu** : son mesh a le sommet en haut ; `PlaceHanging` l'accroche à la voûte.
+Objet **mural** : son dos est du côté du mur ; `PlaceOnWall` le plaque et le tourne vers la salle.
+Dans un kit, ces deux poses s'écrivent avec `KitMount::Ceiling` et `KitMount::Wall` (§9).
 
 ### Escaliers
 
@@ -292,6 +392,23 @@ Clé additive, lue par le client seul ; absente = aucun bloqueur.
 
 Le client en fait une boîte de collision orientée, barrière latérale pure, dans le
 collisionneur de la cellule (`Engine::AppendCellBlockers`, `src/client/app/EngineCells.cpp`).
+
+**Vérification par le shard (10/12/2026).** Les mêmes rectangles sont écrits, pour toute la
+carte, dans `world/<monde>/blockers.json` (fichier du shard seul : `schema_version`, `world`,
+`blocker_count`, `blockers[]` avec les champs ci-dessus). Le shard refuse tout déplacement qui
+entre dans un mur ou le traverse et ramène le personnage à sa dernière position valide
+(`src/shardd/world/WorldBlockers.h`, branché dans `ServerApp::HandleInput`).
+
+| Règle | Détail |
+|---|---|
+| Murs vérifiés | hauteur de 2 m ou plus. Un garde-corps bas (franchissable en sautant) reste tenu par le client seul |
+| Départ dans un mur | jamais refusé (réapparition, téléport : on peut toujours en sortir) |
+| Maître de jeu en vol | non vérifié |
+| Fichier absent | aucun mur vérifié (non bloquant au démarrage) |
+
+**Débogage.** La commande locale `/murs` affiche ou masque le contour des murs invisibles à
+moins de 60 m : rouge pour un mur vérifié par le shard, jaune pour un garde-corps bas
+(`Engine::RenderBlockerDebugImGui`). Rien n'est envoyé au serveur.
 
 ## 6. Décompte de donjon (objectifs d'une carte instanciée)
 
@@ -360,6 +477,28 @@ emotes tapées (`/sit`, `/kneel`, `/talk`…), jusque-là montrées aux autres c
 
 Ajouter un meuble d'assise : une ligne au catalogue avec l'interaction `Seat` ; s'il a
 plusieurs places, les déclarer dans `SeatLayoutOf` (`Toolbox.cpp`).
+
+### Lits (s'allonger)
+
+Les lits du catalogue (`lit`, `lit_paillasse`, `lit_baldaquin`, `bat_flanc`) reçoivent leurs
+places de la même façon : l'écriture de la cellule parcourt le décor.
+
+| Lit | Places | Tête |
+|---|---|---|
+| `lit`, `lit_baldaquin` | 2, côte à côte | côté oreillers / chevet (-Z local) |
+| `lit_paillasse` | 1 | à l'opposé de la couverture (-X local) |
+| `bat_flanc` | 1 | -Z local |
+
+- En jeu : près d'un lit, E allonge le personnage sur le matelas ; il se relève au premier
+  déplacement ou saut. Une place occupée est refusée. Commande libre : `/lie` ou `/allonge`.
+- Données : même interactible que le siège, avec `seat_pose` = `"lie"` et `seat_y_offset` =
+  hauteur du matelas. `seat_dir_x`, `seat_dir_z` vont de l'oreiller au pied du lit.
+- Animation : la bibliothèque n'a pas de pose couchée ; le rôle « Lie » tient la dernière pose
+  de la chute, sur le dos (`MakeHeldPoseClip`, `src/client/render/skinned/AnimationClip.h`).
+- Les autres joueurs voient le personnage allongé (rôle « Lie » ajouté en fin de
+  `kAvatarEmoteRoles`) ; un client plus ancien le voit debout.
+- Ajouter un lit : une ligne au catalogue avec l'interaction `Bed`, et ses places dans
+  `SeatLayoutOf` (nombre, écart, direction, décalage vers le pied, hauteur du matelas).
 
 ## 8. Objets à deux états (levier, herse, trappe, coffre, zone)
 
@@ -530,7 +669,27 @@ const std::vector<tb::KitItem> cell = tb::GeoleCellKit(4.0, 4.0, tb::CellMood::C
 tb::PlaceKit(w, frame, cell, "magistrya_geole_3");
 ```
 
-**Où le voir en jeu** : prison de Magistrya (socle de la ville-tour, porte à l'enseigne de la
+| `CryptKit()` | 6 m le long d'un mur × 3,5 m | `sarcophage` le long du mur, `cercueil`, `tas_cranes`, `bougies_sol`, `crane_bougeoir`, `ossements` |
+| `LaboratoryKit(largeur, profondeur)` | pièce de 12 × 10 m au moins ; le centre (4 × 5 m) reste libre pour une table | `athanor`, `soufflet`, `cuve_specimen` au fond ; `creuset`, `mortier`, `sechoir_herbes` le long des murs ; `table_alchimie`, `lutrin_grimoire`, `caisse_reactifs` |
+| `TempleKit(avecIdole)` | 9 m de large × 8 m | `idole_pierre` (ou place laissée à un autel existant), `brasero_froid`, `banniere_rite`, `coupe_offrandes`, `encensoir`, `cercle_rituel`, `bougies_sol` |
+| `CaveKit(variante, hauteurDeVoute)` | 8 m le long d'une paroi × 4 m | variante 0 : champignons et rocher ; 1 : colonne brisée et vasque ; 2 : stalagmites et nid. Avec une voûte : `rideau_stalactites`, `stalactite`, `racines_pendantes` suspendus |
+| `BarracksKit(avecLits)` | 10 m de large × 7 m | `ratelier_armes`, `pile_boucliers`, `faisceau_lances`, deux `etendard`, `table_guerre`, `baril_fleches`, deux `cible_tir` ; quatre `lit_paillasse` en option |
+
+Un objet de kit peut être posé au sol (défaut), au mur (`KitMount::Wall`, `heightM` = hauteur
+de son bas) ou à la voûte (`KitMount::Ceiling`, `heightM` = hauteur de la voûte).
+
+**Où les voir en jeu**
+
+| Kit | Lieu |
+|---|---|
+| Geôle | prison de Magistrya (détail ci-dessous) |
+| Laboratoire | laboratoire du palais de Magistrya, derrière la salle du trône : en plus de la table de pierre et des étagères |
+| Grotte | couloirs de la salle des Échos (donjon de l'Oracle) : un coin de grotte face à chaque éclat de cristal, stalactites sous la voûte |
+| Crypte | fond secret du Puits des Questions (salle des Échos), côté ouest |
+| Caserne | quartier des légions de la Lune (camps complets, pas les avant-postes) : adossé à la palissade nord |
+| Temple | obélisques de prière de la Lune : autour de la pierre levée |
+
+Prison de Magistrya (socle de la ville-tour, porte à l'enseigne de la
 prison). Cinq cellules meublées (occupations : simple, fers, oubliée, enchaînée, simple), poste
 de question contre le mur de gauche en entrant, carcan et poteau dans la moitié droite, tas de
 crânes dans le coin du fond.
@@ -574,9 +733,19 @@ client ou shard, test, puis §1 et §5 de ce document.
 
 | Lot | Contenu |
 |---|---|
-| Interactions (suite) | se coucher dans un lit (animation à créer), bloqueurs vérifiés par le shard, retrait des anciens systèmes inutilisés |
+| Interactions | livrées : sièges (§7), lits (§7), murs invisibles vérifiés par le shard et affichage `/murs` (§5) |
 | Objets à deux états (suite) | livrés (§8). À venir : animation entre les deux poses, son d'ouverture, porte secrète pivotante, dalle de pression, objet destructible, collision des herses vérifiée par le shard |
-| Assets (décors de donjon) | lots 1 à 3 livrés (§4, §8 ; lot 2 : prison, supplices, macabre ; lot 3 : rituel et magie). À venir : nature de grotte, décor mural et objets suspendus (levier mural, poulie, stalactite), artisanat et alchimie, guerre, aquatique, remplissage de sol ; reprise des meubles jugés insuffisants |
+| Assets (décors de donjon) | lots 1 à 9 livrés (§4, §8). À venir : reprise des meubles jugés insuffisants |
 | Décalques (reporté) | taches de sang, griffures, impacts, flaques, poussière |
-| Kits d'ambiance | geôle livrée (§9). À venir : crypte, laboratoire, temple, grotte, caserne |
-| Mise en place | pose des nouveaux objets dans les lieux existants |
+| Kits d'ambiance | livrés (§9) : geôle, crypte, laboratoire, temple, grotte, caserne |
+| Mise en place | faite pour les six kits (§9). À venir : pose des objets muraux et suspendus dans les lieux bâtis existants |
+
+### Anciens systèmes en doublon (décision du propriétaire, 07/12/2026)
+
+| Système | État au 10/12/2026 |
+|---|---|
+| « Dungeon Portal » (M100.43) : entrée de donjon par le master | **partie serveur retirée** : handler du master (`EnterDungeonHandler`), payloads (`DungeonPayloads`), opcodes 197/198 (valeurs réservées). Remplacé par les passages et cartes instanciées du shard |
+| « Dungeon Portal » : outil de l'éditeur, fichier `dungeon_portals.bin` | **conservé** (outil d'édition seul, non lu par le jeu). Le retirer touche une quarantaine de fichiers de l'éditeur (outil, panneaux, scène, préréglages de zone, tests) : chantier à part |
+| Objets interactifs M100.32 : panneau de l'éditeur (`InteractivePanel`) | **retiré** (jamais instancié) |
+| Objets interactifs M100.32 : format `interactives.bin`, simulateur, tests | **conservés** : le format est écrit par l'export de l'éditeur et couvert par ses tests d'aller-retour |
+| Table SQL `dungeon_instances` (migration 0063) | **conservée**, plus écrite par personne (aucune migration destructive) |

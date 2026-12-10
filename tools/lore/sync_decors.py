@@ -47,6 +47,15 @@ TOOL_MESHES = {
     "GeoleCellKit": ["Prison_Cot_1", "Straw_Pile_1", "Bucket_Slop_1", "Shackle_Block_1", "Ball_Chain_1",
                      "Skeleton_Lying_1", "Skeleton_Chained_1"],
     "QuestionPostKit": ["Iron_Maiden_1", "Torture_Table_1", "Brazier_Irons_1", "Torture_Rack_1"],
+    "CryptKit": ["Sarcophagus_1", "Coffin_Wood_1", "Skull_Pile_1", "Candle_Cluster_1", "Skull_Candle_1", "Bones_Scatter_1"],
+    "LaboratoryKit": ["Athanor_1", "Bellows_1", "Specimen_Tank_1", "Crucible_Stand_1", "Mortar_Pestle_1", "Herb_Rack_1",
+                      "Alchemy_Table_1", "Lectern_Grimoire_1", "Reagent_Crate_1"],
+    "TempleKit": ["Idol_Stone_1", "Magic_Brazier_1", "Ritual_Banner_1", "Offering_Bowl_1", "Incense_Burner_1",
+                  "Candle_Cluster_1", "Ritual_Circle_1"],
+    "CaveKit": ["Mushroom_Giant_1", "Mushroom_Glow_Cluster_1", "Boulder_Moss_1", "Cave_Column_Broken_1", "Cave_Pool_1",
+                "Nest_Giant_1", "Rubble_Small_1", "Stalactite_1", "Stalactite_Cluster_1", "Roots_Hanging_1"],
+    "BarracksKit": ["Weapon_Rack_Floor_1", "Shield_Stack_1", "Spear_Bundle_1", "War_Standard_1", "War_Table_1",
+                    "Arrow_Barrel_1", "Archery_Target_1", "Bed_Pallet_1"],
 }
 GEN_SOURCES = [p for p in glob.glob(os.path.join(REPO, "tools", "world_gen", "lib", "*.cpp"))
                if os.path.basename(p) != "Toolbox.cpp"] + \

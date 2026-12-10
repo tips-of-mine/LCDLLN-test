@@ -281,7 +281,6 @@ elseif(UNIX)
     ${CMAKE_SOURCE_DIR}/src/masterd/characters/CharacterOwnershipStore.cpp
     # ETAPE2.6 : instantanés restaurables (lecture + demande de restauration, MJ).
     ${CMAKE_SOURCE_DIR}/src/masterd/characters/CharacterSnapshotStore.cpp
-    ${CMAKE_SOURCE_DIR}/src/masterd/handlers/dungeon/EnterDungeonHandler.cpp
     ${CMAKE_SOURCE_DIR}/src/masterd/session/SessionCharacterMap.cpp
     ${CMAKE_SOURCE_DIR}/src/masterd/handlers/chat/ChatRelayHandler.cpp
     ${CMAKE_SOURCE_DIR}/src/masterd/handlers/mail/MailHandler.cpp
@@ -305,7 +304,6 @@ elseif(UNIX)
     ${CMAKE_SOURCE_DIR}/src/masterd/admin/MasterGmServer.cpp
     ${CMAKE_SOURCE_DIR}/src/masterd/chat/CommandHelp.cpp
     ${CMAKE_SOURCE_DIR}/src/shared/network/IgnoreListPayloads.cpp
-    ${CMAKE_SOURCE_DIR}/src/shared/network/DungeonPayloads.cpp
     ${CMAKE_SOURCE_DIR}/src/shared/network/MailPayloads.cpp
     ${CMAKE_SOURCE_DIR}/src/shared/network/GmTicketPayloads.cpp
     ${CMAKE_SOURCE_DIR}/src/shared/network/ReputationPayloads.cpp

@@ -54,6 +54,7 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppLootRolls.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/loot/LootRolls.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppQuestWorld.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppQuestRoutes.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppGroups.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppCombat.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppBoats.cpp
@@ -124,6 +125,8 @@ if(WIN32)
     # Moteur de rencontre (07/12/2026) : boss à phases, groupes liés.
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/encounter/EncounterRuntime.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestDefense.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestEscort.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestStealth.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/spawner/SpawnerRuntime.cpp
     # Monde vivant (chantier « Royaumes ») — routines des PNJ d'ambiance (pur).
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/ambient/AmbientRoutine.cpp
@@ -163,6 +166,7 @@ if(WIN32)
     # Boîte à outils (07/12/2026) : objets à deux états (levier, herse, trappe, coffre, zone).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/Mechanisms.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/world/QuestSpots.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/QuestRoutes.cpp
     # v1.0.123 : lave mortelle des Enfers (mort en 3 s).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/LavaHazard.cpp
     # v1.0.148 : dégâts de chute (l'eau amortit) et défis de saut (plongeoir de Magistrya).
@@ -733,6 +737,17 @@ elseif(UNIX)
   lcdlln_add_simple_test(quest_defense_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestDefenseTests.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestDefense.cpp)
+  # Lot 3 bis (09/12/2026) — escortes et infiltrations : modules purs.
+  lcdlln_add_simple_test(quest_escort_tests
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestEscortTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestEscort.cpp)
+  lcdlln_add_simple_test(quest_stealth_tests
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestStealthTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestStealth.cpp)
+  lcdlln_add_simple_test(quest_routes_tests
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/tests/QuestRoutesTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/QuestRoutes.cpp
+    ${CMAKE_SOURCE_DIR}/src/shared/world/WorldCells.cpp)
 
   # Moteur de rencontre (07/12/2026) — boss à phases (renforts, bouclier, incantation
   # interrompue ou aboutie, vagues) et groupes liés.
@@ -1751,6 +1766,7 @@ lcdlln_add_simple_test(party_system_mirror_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppLootRolls.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/loot/LootRolls.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppQuestWorld.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppQuestRoutes.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppGroups.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppCombat.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppBoats.cpp
@@ -1805,6 +1821,7 @@ lcdlln_add_simple_test(party_system_mirror_tests
     # Boîte à outils (07/12/2026) : objets à deux états (levier, herse, trappe, coffre, zone).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/Mechanisms.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/world/QuestSpots.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/world/QuestRoutes.cpp
     # v1.0.123 : lave mortelle des Enfers (mort en 3 s).
     ${CMAKE_SOURCE_DIR}/src/shardd/world/LavaHazard.cpp
     # v1.0.148 : dégâts de chute (l'eau amortit) et défis de saut (plongeoir de Magistrya).
@@ -1851,6 +1868,8 @@ lcdlln_add_simple_test(party_system_mirror_tests
     # Moteur de rencontre (07/12/2026) : boss à phases, groupes liés.
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/encounter/EncounterRuntime.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestDefense.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestEscort.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestStealth.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/spawner/SpawnerRuntime.cpp
     # Monde vivant (chantier « Royaumes ») — routines des PNJ d'ambiance (pur).
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/ambient/AmbientRoutine.cpp

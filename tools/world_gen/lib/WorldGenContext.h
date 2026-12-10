@@ -245,6 +245,52 @@ namespace tools::world_gen
 		double radiusM = 3.0; ///< rayon du disque, ou portée d'interaction (m)
 	};
 
+	/// Lot 3 bis (09/12/2026) — point d'un trajet de quête (GLOBAL, m).
+	struct QuestRoutePointGen
+	{
+		Vec2   position;
+		double y = 0.0;
+	};
+
+	/// Lot 3 bis — embuscade d'une escorte : créatures qui surgissent quand le PNJ escorté
+	/// atteint le point \ref atPoint du trajet (≥ 1 : pas au départ).
+	struct QuestAmbushGen
+	{
+		uint32_t atPoint = 1;
+		uint32_t archetypeId = 0;
+		uint32_t count = 1;
+	};
+
+	/// Lot 3 bis — escorte : un PNJ (et, s'il y en a un, son chariot) qui suit un trajet, visée
+	/// par l'objectif « escorter » sous `escort:<id>`. Écrit dans world/<monde>/quest_routes.json,
+	/// lu par le shard seul (src/shardd/world/QuestRoutes.h).
+	struct QuestEscortGenDef
+	{
+		std::string id;                  ///< identifiant stable, unique dans la carte
+		std::string name;                ///< nom affiché dans les messages (« Protégez <nom> »)
+		uint32_t archetypeId = 0;        ///< PNJ escorté
+		uint32_t wagonArchetypeId = 0;   ///< chariot qui le suit ; 0 = aucun
+		double speedMps = 1.8;
+		std::vector<QuestRoutePointGen> points;   ///< au moins 2 ; le PNJ apparaît au premier
+		std::vector<QuestAmbushGen> ambushes;
+	};
+
+	/// Lot 3 bis — garde d'une zone d'infiltration (`zone` = `alertZone` des étapes
+	/// « s'infiltrer »). Un point : garde posté, tourné vers yawDeg ; plusieurs : ronde en
+	/// aller-retour. Il voit dans un cône de visionDeg degrés, à rangeM mètres (moitié pour un
+	/// joueur accroupi). Écrit dans world/<monde>/quest_routes.json.
+	struct QuestGuardGenDef
+	{
+		std::string id;
+		std::string zone;
+		uint32_t archetypeId = 0;
+		double visionDeg = 120.0;
+		double rangeM = 14.0;
+		double yawDeg = 0.0;             ///< garde posté : regard (0 = +Z, 90 = +X)
+		double speedMps = 1.4;
+		std::vector<QuestRoutePointGen> points;
+	};
+
 	/// 06/12/2026 — vortex de portail (repère visuel d'une entrée de quête ou de raid, et de
 	/// la sortie d'une quête non terminée) : écrit dans le zone.json de la cellule
 	/// (world.vortices), lu par le client seul (src/client/render/VortexPass.h). Le vortex
@@ -780,6 +826,8 @@ namespace tools::world_gen
 		std::vector<InstanceEntryDef> instanceEntries; ///< arrivées des cartes instanciées (v1.0.146, shard)
 		std::vector<MechanismGenDef> mechanisms;    ///< objets à deux états (07/12/2026, shard)
 		std::vector<QuestSpotGenDef> questSpots;    ///< points et objets de quête (lot 3, shard)
+		std::vector<QuestEscortGenDef> questEscorts; ///< escortes (lot 3 bis, shard)
+		std::vector<QuestGuardGenDef> questGuards;   ///< gardes d'infiltration (lot 3 bis, shard)
 		/// v1.0.141 — le canal A (neige) du splat de la cellule est rendu en cristal bleu
 		/// là où la roche domine aussi (rocher de l'Oracle) : zone.json
 		/// `render.terrain.crystal_layer` (terrain.frag, client).

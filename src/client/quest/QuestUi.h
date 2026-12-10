@@ -118,6 +118,19 @@ namespace engine::client
 	InstanceTrackerAnchor ComputeInstanceTrackerAnchor(const RadarScreenRect& radar, float displayW,
 		bool trackerVisible, float trackerW, float trackerH);
 
+	/// Lot 3 bis (09/12/2026) — ce que la jauge d'alerte d'une infiltration affiche.
+	struct StealthGaugeView
+	{
+		bool visible = false;   ///< faux : rien à dessiner (aucun garde ne voit le joueur)
+		float fill = 0.0f;      ///< remplissage de la barre, 0 à 1
+		int tone = 0;           ///< 0 = vu (jaune), 1 = repéré (orange), 2 = alerte générale (rouge)
+		std::string text;       ///< libellé au-dessus de la barre
+	};
+
+	/// Traduit un StealthAlert (niveau 0-100, état 0-3 de StealthAlertState, secondes avant
+	/// l'alarme) en affichage. Pure, testable. Un état inconnu est traité comme « caché ».
+	StealthGaugeView ComputeStealthGaugeView(uint8_t level, uint8_t state, uint8_t secondsToAlarm);
+
 	/// Point écran (pixels).
 	struct ScreenPoint
 	{

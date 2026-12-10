@@ -226,6 +226,32 @@ namespace tools::world_gen::toolbox
 	void PlaceQuestObject(World& w, const std::string& id, const std::string& label, const std::string& message,
 		Vec2 p, double groundY, double yawDeg = 0.0, const std::string& mesh = "", double reachM = 2.5);
 
+	// --- Escortes et infiltrations (lot 3 bis du 09/12/2026, docs/world/QUETES.md §13) ---
+
+	/// Escorte : un PNJ qui suit le trajet \p path (points GLOBAUX, au moins 2 ; l'altitude de
+	/// chaque point est celle du terrain) et que l'objectif « escorter » vise sous
+	/// `escort:<id>`. Le PNJ n'existe que pendant une escorte : rien n'est posé dans le monde.
+	/// \param archetypeId PNJ escorté (non attaquable par les joueurs ; ses points de vie sont
+	///        ceux de l'archétype). \param wagonArchetypeId chariot qui le suit, 0 = aucun.
+	/// \param ambushes créatures qui surgissent à un point du trajet (atPoint ≥ 1).
+	/// Une escorte à moins de 2 points ou sans archétype est refusée (avertissement).
+	/// Effet de bord : w.questEscorts.
+	void PlaceEscortRoute(World& w, const std::string& id, const std::string& name, uint32_t archetypeId,
+		const std::vector<Vec2>& path, std::vector<QuestAmbushGen> ambushes = {}, double speedMps = 1.8,
+		uint32_t wagonArchetypeId = 0);
+
+	/// Garde d'infiltration de la zone gardée \p zone (`alertZone` des étapes « s'infiltrer »).
+	/// \param path un point : garde posté tourné vers \p yawDeg (0 = +Z, 90 = +X) ; plusieurs :
+	///        ronde en aller-retour. \param visionDeg ouverture totale du cône de vision.
+	/// \param rangeM portée de vue sur un joueur debout (moitié s'il est accroupi).
+	/// Les gardes n'existent que tant qu'un joueur s'infiltre dans la zone : rien n'est posé
+	/// dans le monde. Règle d'usage : le shard ne connaît pas les murs, un garde voit donc à
+	/// travers ; garder des portées courtes et ne pas adosser un garde à une cloison que le
+	/// joueur longe. Effet de bord : w.questGuards.
+	void PlaceGuard(World& w, const std::string& id, const std::string& zone, uint32_t archetypeId,
+		const std::vector<Vec2>& path, double yawDeg = 0.0, double visionDeg = 120.0, double rangeM = 14.0,
+		double speedMps = 1.4);
+
 	// ---------------------------------------------------------------------------------
 	// 2. Outils composés
 	// ---------------------------------------------------------------------------------

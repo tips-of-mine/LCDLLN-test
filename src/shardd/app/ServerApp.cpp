@@ -1162,6 +1162,7 @@ namespace engine::server
 		TickFalls(); // v1.0.148 — dégâts de chute (l'eau amortit), défis de saut
 		TickInstances(); // v1.0.146 — cartes instanciées (issues, renvois, destructions)
 		TickQuests(NowMonotonicMs()); // lot 3 — délais, mort, points atteints, survie, défenses (1 Hz)
+		TickQuestRoutes(NowMonotonicMs()); // lot 3 bis — escortes, rondes et vision des gardes (5 Hz)
 		TickBoats(); // v1.0.125 — bateaux et passagers
 		// Anniversaires SP3 (2026-07-18) — buffs de gâteau (entretien 1 Hz) +
 		// purge de minuit UTC des gâteaux expirés.

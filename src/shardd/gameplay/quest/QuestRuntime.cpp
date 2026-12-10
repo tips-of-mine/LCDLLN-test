@@ -419,6 +419,8 @@ namespace engine::server
 				{ "deliver", QuestStepType::Deliver }, { "craft", QuestStepType::Craft },
 				{ "investigate", QuestStepType::Investigate }, { "rescue", QuestStepType::Rescue },
 				{ "survive", QuestStepType::Survive }, { "defend", QuestStepType::Defend },
+				// Lot 3 bis.
+				{ "escort", QuestStepType::Escort }, { "infiltrate", QuestStepType::Infiltrate },
 			};
 			for (const auto& entry : kLot3Types)
 			{
@@ -580,6 +582,10 @@ namespace engine::server
 			return "survive";
 		case QuestStepType::Defend:
 			return "defend";
+		case QuestStepType::Escort:
+			return "escort";
+		case QuestStepType::Infiltrate:
+			return "infiltrate";
 		default:
 			return "kill";
 		}
@@ -1213,6 +1219,101 @@ namespace engine::server
 		return true;
 	}
 
+	bool QuestRuntime::HasOpenInfiltration(const std::vector<QuestState>& states, std::string_view alertZone) const
+	{
+		for (const QuestState& state : states)
+		{
+			if (state.status != QuestStatus::Active)
+			{
+				continue;
+			}
+			const QuestDefinition* def = FindQuestDefinition(state.questId);
+			if (def == nullptr || def->steps.size() != state.stepProgressCounts.size())
+			{
+				continue;
+			}
+			for (size_t stepIndex = 0; stepIndex < def->steps.size(); ++stepIndex)
+			{
+				const QuestStepDefinition& step = def->steps[stepIndex];
+				if (step.type == QuestStepType::Infiltrate && step.alertZone == alertZone
+					&& state.stepProgressCounts[stepIndex] < step.requiredCount)
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	bool QuestRuntime::FailInfiltrations(std::vector<QuestState>& states, std::string_view alertZone, uint64_t nowMs,
+		std::vector<QuestProgressDelta>& outDeltas) const
+	{
+		// Identifiants d'abord : FailQuest modifie les états pendant le parcours.
+		std::vector<std::string> toFail;
+		for (const QuestState& state : states)
+		{
+			if (state.status != QuestStatus::Active)
+			{
+				continue;
+			}
+			const QuestDefinition* def = FindQuestDefinition(state.questId);
+			if (def == nullptr || def->steps.size() != state.stepProgressCounts.size())
+			{
+				continue;
+			}
+			for (size_t stepIndex = 0; stepIndex < def->steps.size(); ++stepIndex)
+			{
+				const QuestStepDefinition& step = def->steps[stepIndex];
+				if (step.type == QuestStepType::Infiltrate && step.alertZone == alertZone
+					&& state.stepProgressCounts[stepIndex] < step.requiredCount)
+				{
+					toFail.push_back(state.questId);
+					break;
+				}
+			}
+		}
+		bool any = false;
+		for (const std::string& questId : toFail)
+		{
+			any = FailQuest(states, questId, nowMs, outDeltas) || any;
+		}
+		return any;
+	}
+
+	bool QuestRuntime::FailQuestsWithOpenStep(std::vector<QuestState>& states, QuestStepType stepType,
+		std::string_view targetId, uint64_t nowMs, std::vector<QuestProgressDelta>& outDeltas) const
+	{
+		std::vector<std::string> toFail;
+		for (const QuestState& state : states)
+		{
+			if (state.status != QuestStatus::Active)
+			{
+				continue;
+			}
+			const QuestDefinition* def = FindQuestDefinition(state.questId);
+			if (def == nullptr || def->steps.size() != state.stepProgressCounts.size())
+			{
+				continue;
+			}
+			for (size_t stepIndex = 0; stepIndex < def->steps.size(); ++stepIndex)
+			{
+				const QuestStepDefinition& step = def->steps[stepIndex];
+				if (step.type == stepType && step.targetId == targetId
+					&& state.stepProgressCounts[stepIndex] < step.requiredCount)
+				{
+					toFail.push_back(state.questId);
+					break;
+				}
+			}
+		}
+		bool any = false;
+		for (const std::string& questId : toFail)
+		{
+			any = FailQuest(states, questId, nowMs, outDeltas) || any;
+		}
+		return any;
+	}
+
 	bool QuestRuntime::HasOpenStep(const std::vector<QuestState>& states, QuestStepType stepType,
 		std::string_view targetId) const
 	{
@@ -1284,18 +1385,29 @@ namespace engine::server
 			}
 
 			const QuestDefinition* def = FindQuestDefinition(state.questId);
-			if (def == nullptr || def->repeatMode == QuestRepeatMode::None)
+			if (def == nullptr)
 			{
-				// Quête one-shot (ou définition disparue) : reste Completed.
-				continue;
+				continue; // définition disparue : l'état reste tel quel
 			}
-
-			// Borne : la dernière fin de la quête, réussite ou échec.
-			const uint64_t endedAtMs = state.status == QuestStatus::Failed
-				? state.failedAtEpochMs : state.completedAtEpochMs;
-			if (!ShouldRepeatReset(def->repeatMode, def->cooldownHours, endedAtMs, nowMs))
+			// Lot 3 bis — nouvelle tentative : une quête échouée à `retrySeconds` redevient
+			// proposée ce délai écoulé, qu'elle soit périodique ou non.
+			const bool retryDue = state.status == QuestStatus::Failed && def->retrySeconds > 0u
+				&& nowMs >= state.failedAtEpochMs
+				&& nowMs - state.failedAtEpochMs >= static_cast<uint64_t>(def->retrySeconds) * 1000ull;
+			if (!retryDue)
 			{
-				continue;
+				if (def->repeatMode == QuestRepeatMode::None)
+				{
+					// Quête one-shot : reste Completed (ou échouée pour de bon).
+					continue;
+				}
+				// Borne : la dernière fin de la quête, réussite ou échec.
+				const uint64_t endedAtMs = state.status == QuestStatus::Failed
+					? state.failedAtEpochMs : state.completedAtEpochMs;
+				if (!ShouldRepeatReset(def->repeatMode, def->cooldownHours, endedAtMs, nowMs))
+				{
+					continue;
+				}
 			}
 
 			// Reset : Completed → Locked, compteurs d'étapes remis à zéro. La passe
@@ -1594,6 +1706,19 @@ namespace engine::server
 				{
 					return FailStep("deliver needs a positive 'item'");
 				}
+				// Lot 3 bis — zone gardée d'une infiltration.
+				if (const JsonValue* zoneValue = FindObjectMember(stepValue, "alertZone"); zoneValue != nullptr)
+				{
+					if (zoneValue->type != JsonType::String)
+					{
+						return FailStep("alertZone must be a string");
+					}
+					step.alertZone = zoneValue->stringValue;
+				}
+				if (step.type == QuestStepType::Infiltrate && step.alertZone.empty())
+				{
+					return FailStep("infiltrate needs a non-empty 'alertZone'");
+				}
 				if (const JsonValue* intervalValue = FindObjectMember(stepValue, "waveIntervalSeconds"); intervalValue != nullptr)
 				{
 					if (!TryGetUint(*intervalValue, step.waveIntervalSeconds) || step.waveIntervalSeconds == 0)
@@ -1830,6 +1955,14 @@ namespace engine::server
 				if (!TryGetUint(*limitValue, definition.timeLimitSeconds))
 				{
 					return FailQuestKey("timeLimitSeconds must be a non-negative integer");
+				}
+			}
+			// Lot 3 bis — nouvelle tentative après un échec.
+			if (const JsonValue* retryValue = FindObjectMember(questValue, "retrySeconds"); retryValue != nullptr)
+			{
+				if (!TryGetUint(*retryValue, definition.retrySeconds))
+				{
+					return FailQuestKey("retrySeconds must be a non-negative integer");
 				}
 			}
 			if (const JsonValue* deathValue = FindObjectMember(questValue, "failOnDeath"); deathValue != nullptr)

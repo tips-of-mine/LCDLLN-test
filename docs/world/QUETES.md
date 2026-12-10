@@ -10,6 +10,7 @@ Lot 3 de l'atelier du 07/12/2026 (`QUETES_DONJONS.md` §8), réponses du propri�
 | `game/data/quests/quest_givers.json` | quêtes proposées et rendues par PNJ | client |
 | `game/data/dialogues/<id>.json` | conversation du PNJ | client |
 | `world/<carte>/quest_spots.json` (généré) | points et objets de quête | shard |
+| `world/<carte>/quest_routes.json` (généré, lot 3 bis) | trajets d'escorte, gardes d'infiltration | shard |
 | `world/<carte>/quest_poi.json` (généré) | repères de la minicarte | client |
 
 ## 1. Décisions du propriétaire (08/12/2026)
@@ -192,6 +193,7 @@ personnages en place. Le script liste les écarts ; la clé `factions` s'écrit 
 | `QuestGiverList` (92) | + raison du refus par entrée |
 | `QuestAbandonRequest` (112) | nouveau, client → shard |
 | `TalkRequest` (12) | cible `object:<id>` pour un objet de quête |
+| `StealthAlert` (115) | lot 3 bis, shard → client : jauge d'alerte ; ajout additif, sans changement de version |
 
 ## 11. Tests
 
@@ -200,6 +202,9 @@ personnages en place. Le script liste les écarts ; la clé `factions` s'écrit 
 | `quest_runtime_tests` | clés, conditions, nouveaux objectifs, remise, délai, mort, abandon, échec définitif, remise à zéro d'une périodique, aide, exclusion |
 | `quest_defense_tests` | vagues, intervalle, défense tenue, défense perdue, délai de grâce |
 | `quest_spots_tests` | lecture de `quest_spots.json`, disque, portée |
+| `quest_escort_tests` | marche, attente, abandon, mort du PNJ, arrivée |
+| `quest_stealth_tests` | cône de vision, mi-portée accroupi, jauge, alerte et délai de l'alarme |
+| `quest_routes_tests` | lecture de `quest_routes.json`, entrées invalides, bornes |
 | `character_persistence_quest_compat_tests` | format 3, compatibilité des formats 1 et 2 |
 | `server_protocol_tests` | messages de quête étendus, abandon |
 | `ui_model_quest_giver_tests`, `quest_ui_radar_tests` | modèle du client, libellés, décompte |
@@ -208,8 +213,83 @@ personnages en place. Le script liste les écarts ; la clé `factions` s'écrit 
 
 ## 12. Limites
 
-- Escorte et infiltration : lot 3 bis.
+- Escorte et infiltration : §13.
 - Les étapes d'une quête ne sont pas ordonnées.
 - Le shard ne vérifie pas la distance au PNJ pour accepter, rendre ou remettre (comme avant ce lot).
 - Deux quêtes qui défendent le même point partagent les vagues de la première.
 - Le délai d'une quête court aussi quand le joueur est déconnecté.
+
+## 13. Escorte et infiltration (lot 3 bis)
+
+Décisions du propriétaire du 09/12/2026.
+
+| N° | Décision |
+|---|---|
+| Q1 a | le personnage escorté peut mourir : sa mort fait échouer l'escorte |
+| Q2 a | il suit seul un trajet fixe et s'arrête si aucun participant n'est à moins de 25 m |
+| Q3 a | une escorte ou une infiltration ratée se retente après un délai (`retrySeconds`, 600 s pour les épreuves) |
+| Q4 a | un garde voit dans un cône devant lui (120°) ; les gardes déjà en jeu gardent leur cercle |
+| Q5 a | accroupi (Ctrl), le joueur n'est vu qu'à la moitié de la portée |
+| Q6 a, C2 | jauge d'alerte : vu 3 s, le joueur est repéré et attaqué, il peut se défendre ; la quête n'échoue qu'à l'alerte générale (garde encore vivant 8 s après, ou second garde qui repère) |
+| Q7 a | deux épreuves de plus chez le Maître des épreuves |
+| Q8 b | chariot : prévu par le moteur (`wagon_archetype`), affichage reporté (voir Limites) |
+
+### Clés et objectifs
+
+| Élément | Rôle |
+|---|---|
+| `retrySeconds` (quête) | délai après un échec au bout duquel la quête est de nouveau proposée ; 0 = échec définitif |
+| étape `escort`, `target` `escort:<id>` | créditée quand le PNJ de l'escorte `<id>` arrive au bout de son trajet |
+| étape `infiltrate`, `target` `spot:<id>`, `alertZone` | créditée quand le point est atteint ; l'alerte générale de la zone gardée `alertZone` fait échouer la quête tant que l'étape n'est pas remplie |
+
+### Escorte
+
+| Moment | Ce qui se passe |
+|---|---|
+| Ouverture | un participant vivant, la quête en cours, à moins de 25 m du départ : le PNJ apparaît |
+| Marche | le PNJ va de point en point ; sans participant à 25 m, il attend |
+| Embuscade | à un point du trajet, des créatures surgissent autour du PNJ et le frappent ; elles se retournent contre le joueur qui les attaque |
+| Blessure | les participants sont prévenus quand le PNJ perd la moitié, puis les trois quarts de sa vie |
+| Arrivée | crédit à chaque participant à moins de 40 m |
+| Échec | PNJ mort, ou laissé seul 90 s : la quête échoue pour les participants |
+
+Le PNJ escorté n'est pas attaquable par les joueurs. PNJ, chariot et créatures d'embuscade quittent le monde à la fin.
+
+### Infiltration
+
+| Élément | Règle |
+|---|---|
+| Gardes | n'existent que tant qu'un joueur s'infiltre dans la zone, à moins de 250 m ; retirés 60 s après |
+| Ronde | un point : garde posté, tourné vers `yaw_deg` ; plusieurs : aller-retour |
+| Vision | cône de `vision_deg` degrés, portée `range_m`, moitié pour un joueur accroupi ; au contact, toujours vu |
+| Jauge | monte en 3 s dans le cône, retombe en 3 s hors du cône ; visible à l'écran quand un garde regarde le joueur |
+| Repéré | le garde attaque ; la zone a 8 s avant l'alarme |
+| Garde abattu à temps | retour au calme, les jauges repartent de zéro ; il revient 45 s plus tard |
+| Alerte générale | garde encore vivant après 8 s, ou second garde qui repère : les infiltrations de la zone échouent |
+| Autres joueurs | un joueur sans la quête n'est ni vu ni attaqué par ces gardes |
+
+### Outils et fichiers
+
+| Élément | Rôle |
+|---|---|
+| `PlaceEscortRoute` | trajet, PNJ, embuscades → `quest_routes.json` |
+| `PlaceGuard` | garde posté ou en ronde d'une zone → `quest_routes.json` |
+| `quest_poi.json` | départ de l'escorte (`escort:<id>`) ; les gardes n'y figurent pas (fichier livré au client) |
+| `src/shardd/gameplay/quest/QuestEscort.h`, `QuestStealth.h` | règles pures |
+| `src/shardd/world/QuestRoutes.h` | lecture de `quest_routes.json` |
+| `src/shardd/app/ServerAppQuestRoutes.cpp` | PNJ escorté, embuscades, gardes, alerte |
+
+### Épreuves
+
+| Quête | Objectif | Lieu |
+|---|---|---|
+| `epreuve_escorte` — Le pas du pèlerin | `escort:epreuve_pelerin`, trois pillards au point 2 | de la borne de départ à la borne des pèlerins, au-delà du pré |
+| `epreuve_ombre` — L'ombre de l'enclos | `spot:epreuve_enclos`, zone `epreuve_enclos` | enclos gardé : deux gardes postés, deux en ronde |
+
+### Limites
+
+- Chariot : le shard sait faire suivre un second élément (`wagon_archetype`), mais le client n'a pas encore de rendu pour un objet mobile ; aucune escorte du contenu n'en déclare.
+- Le shard ne connaît pas les murs : un garde voit à travers. Portées courtes, pas de cloison que le joueur longe.
+- Escortes et gardes ne vivent que dans le monde persistant, pas dans un exemplaire de carte instanciée.
+- La plaque du PNJ escorté ne montre pas ses points de vie ; des messages préviennent de ses blessures.
+- Le délai de nouvelle tentative s'applique quand le joueur reparle au PNJ ou se reconnecte.

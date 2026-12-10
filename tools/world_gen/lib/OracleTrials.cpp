@@ -41,6 +41,7 @@
 
 #include <cmath>
 #include <string>
+#include <vector>
 
 namespace tools::world_gen
 {
@@ -54,6 +55,14 @@ namespace tools::world_gen
 		constexpr double kMeadowR = 745.0;    ///< pré des épreuves (fosse, autel) : hors du lieu neutre (> 700 m)
 		constexpr double kMeadowSide = 22.0;  ///< fosse et autel : écart de part et d'autre de l'axe (m)
 		constexpr double kMeadowClear = 16.0; ///< rayon libre exigé autour de la fosse et de l'autel (m)
+		// --- Lot 3 bis (09/12/2026) : escorte et infiltration, plus loin sur le pré (hors du lieu neutre).
+		constexpr uint32_t kPilgrimArchetype = 178u;   ///< Pèlerin de la plaine (PNJ escorté)
+		constexpr uint32_t kEnclosGuardArchetype = 179u; ///< Garde de l'enclos (infiltration)
+		constexpr uint32_t kAmbushArchetype = 162u;    ///< Gobelin pillard (embuscade de l'escorte)
+		constexpr double kEscortStart = 50.0;  ///< départ de l'escorte : m au-delà du pré, sur l'axe
+		constexpr double kEnclosAlong = 110.0; ///< enclos gardé : m au-delà du pré, le long de l'axe
+		constexpr double kEnclosSide = 120.0;  ///< enclos gardé : m à gauche de l'axe
+		constexpr double kEnclosHalf = 18.0;   ///< demi-côté de l'enclos (m)
 
 		Vec2 Dir(double a) { return { std::cos(a), std::sin(a) }; }
 
@@ -211,6 +220,78 @@ namespace tools::world_gen
 			tb::Place(w, "brasero_colonne", altar + s * 4.0, 0.0, 1.0, id + "_brasero_autel_g");
 			tb::Place(w, "brasero_colonne", altar - s * 4.0, 0.0, 1.0, id + "_brasero_autel_d");
 			tb::PlaceQuestSpot(w, id + "_autel", "Autel de pierre", altar, Ground(altar), 12.0);
+		}
+
+		// --- Lot 3 bis — Escorter : le pèlerin attend à la borne de départ et gagne la borne des
+		//     pèlerins, 185 m plus loin ; des pillards lui tombent dessus à mi-chemin. Le PNJ
+		//     n'existe que pendant une escorte (rien n'est posé, sauf les deux bornes).
+		{
+			const Vec2 start = o + u * (kMeadowR + kEscortStart);
+			const std::vector<Vec2> path = {
+				start,
+				start + u * 60.0 + s * 18.0,
+				start + u * 120.0 - s * 14.0,
+				start + u * 185.0,
+			};
+			bool dry = true;
+			for (const Vec2& p : path) dry = dry && !w.IsWater(p);
+			if (!dry)
+			{
+				w.Warn("camp de l'Oracle : trajet de l'escorte dans l'eau (quete epreuve_escorte injouable)");
+			}
+			else
+			{
+				tb::PlaceProp(w, "Signpost_1", start - s * 2.5, tb::YawFacing(u), 1.0, tb::kSolid, tb::kCullMedium, 0.3);
+				tb::Place(w, "torche_perche", start + s * 2.5, 0.0, 1.0, id + "_torche_escorte");
+				tb::Place(w, "brasero_perche", path.back() + s * 3.0, 0.0, 1.0, id + "_brasero_borne");
+				tb::PlaceProp(w, "Arena_Post_Brazier_1", path.back() - s * 3.0, 0.0, 1.0, tb::kSolid, tb::kCullMedium, 0.35);
+				tb::PlaceEscortRoute(w, id + "_pelerin", "le pèlerin", kPilgrimArchetype, path,
+					{ QuestAmbushGen{ 2u, kAmbushArchetype, 3u } }, 1.8);
+				for (const Vec2& p : path) w.Occupy(p, 5.0);
+			}
+		}
+
+		// --- Lot 3 bis — S'infiltrer : l'enclos gardé. Quatre gardes (deux postés devant, deux en
+		//     ronde sur les flancs et l'arrière) ; le but est le coffre au centre. Les gardes
+		//     n'existent que tant qu'un joueur s'y infiltre. Décor bas : le shard ne connaît pas
+		//     les murs, rien ne doit laisser croire qu'on est caché derrière une cloison.
+		{
+			const Vec2 e = o + u * (kMeadowR + kEnclosAlong) + s * kEnclosSide;
+			bool dry = !w.IsWater(e);
+			for (int q = 0; q < 4 && dry; ++q)
+				dry = !w.IsWater(e + Dir(q * 1.5707963267948966) * (kEnclosHalf + 4.0));
+			if (!dry)
+			{
+				w.Warn("camp de l'Oracle : enclos garde dans l'eau (quete epreuve_ombre injouable)");
+			}
+			else
+			{
+				auto E = [&](double along, double side) { return e + u * along + s * side; };
+				// Coins balisés (torches), caisses et tonneaux bas, coffre du but au centre.
+				for (int ca = -1; ca <= 1; ca += 2)
+					for (int cs = -1; cs <= 1; cs += 2)
+						tb::Place(w, "torche_perche", E(ca * kEnclosHalf, cs * kEnclosHalf), 0.0, 1.0,
+							id + "_torche_enclos_" + std::to_string((ca + 1) + (cs + 1) / 2));
+				tb::Place(w, "caisse", E(-6.0, 7.0), 20.0);
+				tb::Place(w, "caisse", E(7.5, -6.0), 65.0);
+				tb::Place(w, "tonneau", E(6.0, 8.5), 0.0);
+				tb::Place(w, "tonneau", E(-8.0, -7.5), 0.0);
+				tb::PlaceProp(w, "Chest_Wood", E(0.0, 0.0), tb::YawFacing(u * -1.0), 1.0, tb::kSolid, tb::kCullNear, 0.6);
+				tb::PlaceLight(w, id + "_enclos", e, Ground(e) + 2.5, 9.0, 1.2, 1.0, 0.6, 0.25, "torch");
+				tb::PlaceQuestSpot(w, id + "_enclos", "Coffre de l'enclos", e, Ground(e), 3.0);
+				// Regard d'un garde posté : degrés, 0 = +Z, 90 = +X (convention de quest_routes.json).
+				auto Yaw = [](Vec2 d) { return std::atan2(d.x, d.z) * 180.0 / 3.14159265358979323846; };
+				const std::string zone = id + "_enclos";
+				// Deux gardes postés devant (côté camp), regard vers le camp.
+				tb::PlaceGuard(w, zone + "_garde_1", zone, kEnclosGuardArchetype, { E(-kEnclosHalf, -6.0) }, Yaw(u * -1.0));
+				tb::PlaceGuard(w, zone + "_garde_2", zone, kEnclosGuardArchetype, { E(-kEnclosHalf, 6.0) }, Yaw(u * -1.0));
+				// Deux rondes : flanc gauche, puis arrière et flanc droit.
+				tb::PlaceGuard(w, zone + "_garde_3", zone, kEnclosGuardArchetype,
+					{ E(-10.0, kEnclosHalf), E(14.0, kEnclosHalf) });
+				tb::PlaceGuard(w, zone + "_garde_4", zone, kEnclosGuardArchetype,
+					{ E(kEnclosHalf, 10.0), E(kEnclosHalf, -kEnclosHalf), E(-10.0, -kEnclosHalf) });
+				w.Occupy(e, kEnclosHalf + 6.0);
+			}
 		}
 
 		// Les terrains restent dégagés : rien d'autre ne s'y pose ensuite.

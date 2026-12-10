@@ -151,6 +151,36 @@ namespace engine::client
 		return a;
 	}
 
+	StealthGaugeView ComputeStealthGaugeView(uint8_t level, uint8_t state, uint8_t secondsToAlarm)
+	{
+		StealthGaugeView view{};
+		const float fill = static_cast<float>(level > 100u ? 100u : level) / 100.0f;
+		switch (state)
+		{
+		case 1: // Watched : un garde voit le joueur, la jauge monte
+			view.visible = level > 0u;
+			view.fill = fill;
+			view.tone = 0;
+			view.text = "Un garde vous regarde";
+			break;
+		case 2: // Spotted : repéré, le garde va donner l'alarme
+			view.visible = true;
+			view.fill = 1.0f;
+			view.tone = 1;
+			view.text = "Repéré ! Alarme dans " + std::to_string(secondsToAlarm) + " s";
+			break;
+		case 3: // General : alerte générale
+			view.visible = true;
+			view.fill = 1.0f;
+			view.tone = 2;
+			view.text = "Alarme donnée";
+			break;
+		default: // Hidden ou état inconnu
+			break;
+		}
+		return view;
+	}
+
 	ScreenPoint RadarZoomTickPos(const RadarScreenRect& rect, int tickIndex)
 	{
 		const int k = ClampZoomIndex(tickIndex);

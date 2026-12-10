@@ -55,6 +55,9 @@
 #include "src/shardd/loot/LootRolls.h"
 #include "src/shardd/world/QuestSpots.h"
 #include "src/shardd/gameplay/quest/QuestDefense.h"
+#include "src/shardd/gameplay/quest/QuestEscort.h"
+#include "src/shardd/gameplay/quest/QuestStealth.h"
+#include "src/shardd/world/QuestRoutes.h"
 #include "src/shardd/gameplay/encounter/EncounterRuntime.h"
 #include "src/shardd/world/LavaHazard.h"
 #include "src/shardd/world/FallTracker.h"
@@ -334,6 +337,14 @@ namespace engine::server
 		/// Lot 3 (08/12/2026) — la mort en cours a déjà été signalée au moteur de quêtes
 		/// (échec des quêtes « failOnDeath ») ; remis à faux quand le joueur revit.
 		bool questDeathSeen = false;
+		/// Lot 3 bis — dernière jauge d'alerte envoyée (StealthAlert) : niveau, état, secondes.
+		/// Sert à n'envoyer le message qu'au changement.
+		uint8_t stealthSentLevel = 0;
+		uint8_t stealthSentState = 0;
+		uint8_t stealthSentSeconds = 0;
+		/// Lot 3 bis — instant (ms monotones) jusqu'auquel la jauge reste sur « alarme donnée »
+		/// après un échec d'infiltration (aucun autre StealthAlert n'est envoyé d'ici là).
+		uint64_t stealthGeneralUntilMs = 0;
 		/// v1.0.123 — temps passé dans la lave des Enfers (mort à 3 s, LavaHazard).
 		LavaExposureState lavaExposure;
 		/// v1.0.125 — bateau à bord duquel est le joueur (index BoatFleet), -1 = à terre.
@@ -467,6 +478,21 @@ namespace engine::server
 		/// Rencontres (07/12/2026) — ni butin ni expérience à sa mort : membre relevé d'un groupe
 		/// lié ou renfort périodique d'un boss (sinon ces mobs sans fin seraient une source de gains).
 		bool noRewards = false;
+		/// Lot 3 bis (09/12/2026) — PNJ escorté ou chariot : ne mène aucune IA, il marche vers
+		/// (questMoveX, questMoveZ) tant que questMoving est vrai (ServerAppQuestRoutes.cpp).
+		bool questScripted = false;
+		/// Lot 3 bis — garde d'infiltration : hors combat, il suit sa ronde comme un PNJ
+		/// escorté (questMoving / questMove*) au lieu d'errer ; en combat, IA ordinaire.
+		bool questGuard = false;
+		bool questMoving = false;
+		float questMoveX = 0.0f;
+		float questMoveZ = 0.0f;
+		/// Altitude (m) de la cible de marche : le shard ne connaît pas le relief, l'altitude
+		/// du marcheur est donc interpolée jusqu'à celle du point visé (StepQuestScriptedMob).
+		float questMoveY = 0.0f;
+		/// Lot 3 bis — créature d'embuscade : sans joueur à combattre, elle s'en prend à cette
+		/// créature (le PNJ escorté). 0 = aucune.
+		EntityId questPreyEntityId = 0;
 		/// POP.1 — classe de population (A interactif, B combat, C figurant), fixée
 		/// au spawn. Classification seule : aucun comportement n'en dépend encore
 		/// (journaux, métriques lcdlln_shard_population). Défaut B : mobs
@@ -1626,6 +1652,36 @@ namespace engine::server
 		/// Abandonne les défenses de l'exemplaire \p instanceId (exemplaire détruit).
 		void DestroyInstanceQuestDefenses(uint32_t instanceId);
 
+		// --- Lot 3 bis (09/12/2026) : escortes et infiltrations (ServerAppQuestRoutes.cpp).
+
+		/// Charge world/<monde>/quest_routes.json (escortes, gardes). Signale les étapes de
+		/// quête qui visent une escorte ou une zone gardée inconnue. \return faux si un fichier
+		/// est invalide.
+		bool InitQuestRoutes();
+
+		/// Tick des escortes et des gardes (5 Hz). \param nowMs horloge monotone (ms).
+		void TickQuestRoutes(uint64_t nowMs);
+
+		/// Ouvre une escorte quand un participant est près de son départ, fait avancer celles
+		/// en cours (ordres de marche, embuscades, crédit, échec).
+		void TickQuestEscorts(uint64_t nowMs);
+
+		/// Fait apparaître les gardes d'une zone quand un joueur s'y infiltre, les retire quand
+		/// plus personne ne s'y infiltre, mène rondes, détection (cône de vision) et alerte.
+		/// \param dtMs temps écoulé depuis le tick précédent (ms).
+		void TickQuestGuards(uint64_t nowMs, uint32_t dtMs);
+
+		/// IA d'un PNJ escorté, d'un chariot ou d'un garde en ronde : un pas vers sa cible.
+		/// Appelé par UpdateMobAi à la place de l'IA ordinaire.
+		void StepQuestScriptedMob(MobEntity& mob);
+
+		/// IA d'une créature d'embuscade sans joueur à combattre : elle rejoint et frappe sa
+		/// proie (le PNJ escorté). \return faux si la proie n'existe plus (IA ordinaire).
+		bool UpdateQuestPredator(MobEntity& mob);
+
+		/// Envoie au client sa jauge d'alerte si elle a changé depuis le dernier envoi.
+		void SendStealthAlert(ConnectedClient& client, uint8_t level, StealthAlertState state, uint8_t seconds);
+
 		/// EXT-2 quêtes — verse la récompense d'une quête terminée à \p client :
 		/// XP (avec montées de niveau), or (wallet) et objets (inventaire), puis
 		/// réplique les deltas inventaire/wallet. Partagé par le turn-in explicite
@@ -2292,6 +2348,46 @@ namespace engine::server
 		std::vector<QuestDefenseRunState> m_questDefenses;
 		/// Lot 3 — prochain tick des quêtes (ms monotones).
 		uint64_t m_nextQuestTickMs = 0;
+		/// Lot 3 bis (09/12/2026) — escortes et gardes (world/<monde>/quest_routes.json).
+		QuestRoutes m_questRoutes;
+		/// Lot 3 bis — une escorte en cours (monde persistant).
+		struct QuestEscortRunState
+		{
+			size_t routeIndex = QuestRoutes::kNone;  ///< indice dans m_questRoutes.Escorts()
+			EntityId npc = 0;                        ///< PNJ escorté
+			EntityId wagon = 0;                      ///< chariot (0 = aucun)
+			QuestEscortRun run;
+			std::vector<EntityId> attackers;         ///< créatures des embuscades encore suivies
+			std::vector<uint32_t> participants;      ///< clientId de tous ceux qui y ont pris part
+			/// Dernier seuil de vie du PNJ annoncé aux participants : 0 aucun, 1 la moitié,
+			/// 2 le quart (la plaque d'un PNJ d'ambiance ne montre pas ses points de vie).
+			uint8_t healthNotice = 0;
+		};
+		std::vector<QuestEscortRunState> m_questEscorts;
+		/// Lot 3 bis — un garde d'infiltration (présent tant qu'un joueur s'infiltre dans sa zone).
+		struct QuestGuardRunState
+		{
+			size_t guardIndex = QuestRoutes::kNone;  ///< indice dans m_questRoutes.Guards()
+			EntityId entity = 0;                     ///< 0 = pas en jeu (zone vide ou garde abattu)
+			size_t nextPoint = 0;                    ///< prochain point de la ronde
+			bool forward = true;                     ///< sens de l'aller-retour
+			uint64_t deadSinceMs = 0;                ///< instant de sa mort (0 = vivant ou jamais apparu)
+			/// Jauge d'alerte de chaque joueur auprès de ce garde (clé : clientId).
+			std::unordered_map<uint32_t, StealthGauge> gauges;
+		};
+		std::vector<QuestGuardRunState> m_questGuards;
+		/// Lot 3 bis — état d'une zone gardée (une par zone et par carte).
+		struct QuestGuardZoneState
+		{
+			std::string zone;
+			engine::world::cells::CellMap map = engine::world::cells::CellMap::Royaumes;
+			bool spawned = false;                    ///< ses gardes sont en jeu
+			uint64_t emptySinceMs = 0;               ///< instant depuis lequel plus personne ne s'y infiltre
+			ZoneAlert alert;
+		};
+		std::vector<QuestGuardZoneState> m_questGuardZones;
+		/// Lot 3 bis — tick précédent des escortes et des gardes (ms monotones ; 0 = jamais).
+		uint64_t m_lastQuestRouteTickMs = 0;
 		/// v1.0.146 — spawners des modèles (carte des Intérieurs), recopiés dans chaque exemplaire.
 		struct InstanceTemplateSpawner
 		{

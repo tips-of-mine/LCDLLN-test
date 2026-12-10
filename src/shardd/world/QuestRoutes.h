@@ -1,6 +1,6 @@
 #pragma once
 
-// Trajets d'escorte et gardes d'infiltration (lot 3 bis du 09/12/2026, docs/world/QUETES.md §8).
+// Trajets d'escorte et gardes d'infiltration (lot 3 bis du 09/12/2026, docs/world/QUETES.md §13).
 //
 // Une ESCORTE (`escort`) est un PNJ — et, s'il y en a un, son chariot — qui suit un trajet à
 // points de passage ; l'objectif « escorter » la vise par `escort:<id>`. Des EMBUSCADES

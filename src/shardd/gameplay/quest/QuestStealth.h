@@ -1,6 +1,6 @@
 #pragma once
 
-// Règles de l'infiltration (lot 3 bis du 09/12/2026, docs/world/QUETES.md §8).
+// Règles de l'infiltration (lot 3 bis du 09/12/2026, docs/world/QUETES.md §13).
 //
 // Décisions du propriétaire (09/12/2026) :
 //   - un garde voit dans un CÔNE devant lui (Q4 a), pas dans un cercle ;

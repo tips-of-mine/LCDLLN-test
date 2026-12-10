@@ -101,6 +101,10 @@
     {"questId": "epreuve_serment_ombre", "role": 0},
     {"questId": "epreuve_serment_ombre", "role": 1},
     {"questId": "epreuve_serment_lumiere", "role": 0},
-    {"questId": "epreuve_serment_lumiere", "role": 1}
+    {"questId": "epreuve_serment_lumiere", "role": 1},
+    {"questId": "epreuve_escorte", "role": 0},
+    {"questId": "epreuve_escorte", "role": 1},
+    {"questId": "epreuve_ombre", "role": 0},
+    {"questId": "epreuve_ombre", "role": 1}
   ]
 }

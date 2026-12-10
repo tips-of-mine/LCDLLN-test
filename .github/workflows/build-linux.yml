@@ -484,6 +484,17 @@ jobs:
           grep -q '"spot:epreuve_fosse"' "$GITHUB_WORKSPACE/game/data/world/royaumes/quest_poi.json" \
             || { echo "[FAIL] reperes des points de quete absents (world/royaumes/quest_poi.json)"; exit 1; }
           test -s "$GITHUB_WORKSPACE/game/data/dialogues/oracle_maitre_epreuves.json" || { echo "[FAIL] dialogue du Maitre des epreuves absent"; exit 1; }
+          # Lot 3 bis (09/12/2026) : escorte du pèlerin et enclos gardé (trajets et gardes, shard seul).
+          QR="$GITHUB_WORKSPACE/game/data/world/royaumes/quest_routes.json"
+          test -s "$QR" || { echo "[FAIL] $QR absent"; exit 1; }
+          python3 -c "import json,sys; d=json.load(open(sys.argv[1], encoding='utf-8')); e=[x for x in d['escorts'] if x['id']=='epreuve_pelerin']; g=[x for x in d['guards'] if x['zone']=='epreuve_enclos']; ok = d['escort_count']==len(d['escorts']) and d['guard_count']==len(d['guards']) and len(e)==1 and e[0]['archetype']==178 and e[0]['point_count']==len(e[0]['points'])==4 and len(e[0]['ambushes'])==1 and len(g)==4 and all(x['archetype']==179 and x['point_count']==len(x['points'])>=1 for x in g); sys.exit(0 if ok else 1)" "$QR" \
+            || { echo "[FAIL] escorte du pelerin ou gardes de l'enclos absents ou mal formes ($QR)"; exit 1; }
+          grep -q '"spot:epreuve_enclos"' "$GITHUB_WORKSPACE/game/data/world/royaumes/quest_poi.json" \
+            && grep -q '"escort:epreuve_pelerin"' "$GITHUB_WORKSPACE/game/data/world/royaumes/quest_poi.json" \
+            || { echo "[FAIL] reperes de l'escorte ou de l'enclos absents (world/royaumes/quest_poi.json)"; exit 1; }
+          if grep -q 'garde' "$GITHUB_WORKSPACE/game/data/world/royaumes/quest_poi.json"; then
+            echo "[FAIL] quest_poi.json (livre au client) revele les gardes de l'enclos"; exit 1
+          fi
           echo "[OK] champ des epreuves du camp de l'Oracle"
           # v1.0.149 : carte de la Lune (base de la Lune Noire, docs/world/PORTAILS.md) : départ de
           # la faction lune_noire, arche reliée à la Tour Carrée, aucun lieu secret sur l'affiche.

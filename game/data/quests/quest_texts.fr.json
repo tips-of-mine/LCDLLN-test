@@ -214,5 +214,17 @@
     "description": "Réservé à ceux qui servent la Lumière, la Justice, les Dragons, l'Empire, les Elfes ou les Nains. Va dire ton allégeance au veilleur : il note tout.",
     "completion": "C'est noté. La lumière n'oublie pas ceux qui se déclarent.",
     "steps": ["Allégeance dite au veilleur : {current}/{required}"]
+  },
+  "epreuve_escorte": {
+    "title": "Le pas du pèlerin",
+    "description": "Un pèlerin attend à la borne de départ, au-delà du pré des épreuves. Rejoignez-le : il se mettra en route vers la borne des pèlerins. Restez à ses côtés — il s'arrête dès que plus personne n'est à vingt-cinq mètres de lui. Des pillards l'attendent à mi-chemin : abattez-les avant qu'ils ne le tuent. S'il tombe, ou si vous l'abandonnez, l'épreuve est manquée ; vous pourrez la retenter dix minutes plus tard.",
+    "completion": "Il est arrivé entier. Marcher au pas d'un autre, c'est plus dur que de courir seul.",
+    "steps": ["Pèlerin mené à la borne des pèlerins : {current}/{required}"]
+  },
+  "epreuve_ombre": {
+    "title": "L'ombre de l'enclos",
+    "description": "Plus loin sur le pré, quatre gardes tiennent un enclos. Atteignez le coffre en son centre sans que l'alarme soit donnée. Un garde ne voit que devant lui, et moins loin celui qui avance accroupi (touche Ctrl). La jauge monte tant qu'il vous regarde : pleine, il vous a repéré et vous attaque. Vous avez alors huit secondes pour le faire taire. S'il tient jusque-là, ou si un second garde vous repère, l'alarme est donnée et l'épreuve est manquée ; vous pourrez la retenter dix minutes plus tard.",
+    "completion": "Personne n'a crié. C'est tout ce qu'on demande à une ombre.",
+    "steps": ["Coffre de l'enclos atteint sans alarme : {current}/{required}"]
   }
 }

@@ -2,7 +2,7 @@
 // monde pour les objectifs « escorter » et « s'infiltrer ». Règles pures dans
 // src/shardd/gameplay/quest/QuestEscort.h (déroulement d'une escorte),
 // src/shardd/gameplay/quest/QuestStealth.h (cône de vision, jauge, alerte) et
-// src/shardd/world/QuestRoutes.h (trajets et gardes). Voir docs/world/QUETES.md §8.
+// src/shardd/world/QuestRoutes.h (trajets et gardes). Voir docs/world/QUETES.md §13.
 //
 //   Escorte (décisions du propriétaire du 09/12/2026 : Q1 a, Q2 a, Q3 a, Q8 b)
 //     - le PNJ apparaît quand un participant est près du départ ; il suit SEUL son trajet et
@@ -58,6 +58,8 @@ namespace engine::server
 		constexpr uint64_t kGuardSleepMs = 60000;
 		/// Délai (ms) de retour d'un garde abattu, zone redevenue calme.
 		constexpr uint64_t kGuardRespawnMs = 45000;
+		/// Durée (ms) pendant laquelle la jauge reste sur « alarme donnée » après un échec.
+		constexpr uint64_t kGeneralShownMs = 4000;
 		/// Distance (m) à laquelle un point de ronde est tenu pour atteint.
 		constexpr float kPatrolArriveM = 0.8f;
 
@@ -179,7 +181,19 @@ namespace engine::server
 			mob.velocityMetersPerSecondZ = 0.0f;
 			return;
 		}
+		const float beforeX = mob.questMoveX - mob.positionMetersX;
+		const float beforeZ = mob.questMoveZ - mob.positionMetersZ;
+		const float before = std::sqrt(beforeX * beforeX + beforeZ * beforeZ);
 		(void)MoveMobTowards(mob, mob.questMoveX, mob.questMoveZ);
+		// Altitude : interpolée le long du tronçon jusqu'à celle du point visé (le shard ne
+		// connaît pas le relief ; les points du trajet portent l'altitude du terrain).
+		if (before > 0.01f)
+		{
+			const float afterX = mob.questMoveX - mob.positionMetersX;
+			const float afterZ = mob.questMoveZ - mob.positionMetersZ;
+			const float ratio = std::clamp(std::sqrt(afterX * afterX + afterZ * afterZ) / before, 0.0f, 1.0f);
+			mob.positionMetersY = mob.questMoveY + (mob.positionMetersY - mob.questMoveY) * ratio;
+		}
 		// Le poste suit la marche : un garde qui revient de combat regagne l'endroit où il
 		// en était, et la laisse d'une créature escortée n'a pas d'objet.
 		mob.homePositionMetersX = mob.positionMetersX;
@@ -391,6 +405,7 @@ namespace engine::server
 					npc->questMoving = true;
 					npc->questMoveX = result.targetX;
 					npc->questMoveZ = result.targetZ;
+					npc->questMoveY = static_cast<float>(route.points[escort.run.NextPoint()].y);
 				}
 				break;
 			case QuestEscortOrder::Hold:
@@ -441,6 +456,7 @@ namespace engine::server
 				wagon->questMoving = npcAlive && far;
 				wagon->questMoveX = behindX;
 				wagon->questMoveZ = behindZ;
+				wagon->questMoveY = npc->positionMetersY;
 			}
 
 			// Fin de l'escorte : PNJ, chariot et créatures d'embuscade quittent le monde.
@@ -597,6 +613,7 @@ namespace engine::server
 						mob->questMoving = true;
 						mob->questMoveX = static_cast<float>(go.x);
 						mob->questMoveZ = static_cast<float>(go.z);
+						mob->questMoveY = static_cast<float>(go.y);
 					}
 					else
 					{
@@ -607,6 +624,7 @@ namespace engine::server
 						mob->questMoving = away;
 						mob->questMoveX = static_cast<float>(post.x);
 						mob->questMoveZ = static_cast<float>(post.z);
+						mob->questMoveY = static_cast<float>(post.y);
 						if (!away)
 							mob->yawRadians = def.yawDegrees * std::numbers::pi_v<float> / 180.0f;
 					}
@@ -656,8 +674,10 @@ namespace engine::server
 						continue;
 					SendChatSystemNotice(*client, "L'alarme est donnée : l'infiltration a échoué.");
 					FinalizeQuestDeltas(*client, deltas, "quest_infiltration_failed");
-					// Dernière image de la jauge : alerte générale (le client la masquera ensuite).
+					// Dernière image de la jauge : alerte générale, laissée quelques secondes à
+					// l'écran (aucun autre état n'est envoyé d'ici là).
 					SendStealthAlert(*client, 100, StealthAlertState::General, 0);
+					client->stealthGeneralUntilMs = nowMs + kGeneralShownMs;
 					shown.erase(client->clientId);
 				}
 				LOG_INFO(Net, "[ServerApp] Infiltration : alerte generale (zone={})", zone.zone);
@@ -701,6 +721,8 @@ namespace engine::server
 		// 5. Envoi : la jauge de chaque joueur en infiltration ; zéro à ceux qui ne le sont plus.
 		for (ConnectedClient& client : m_clients)
 		{
+			if (nowMs < client.stealthGeneralUntilMs)
+				continue; // « alarme donnée » reste affichée
 			const auto it = shown.find(client.clientId);
 			if (it != shown.end())
 				SendStealthAlert(client, it->second.level, it->second.state, it->second.secondsToAlarm);

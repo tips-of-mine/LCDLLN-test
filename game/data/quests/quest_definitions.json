@@ -322,6 +322,25 @@
       "factions": ["lumiere", "justice", "dragons", "empire_hynn", "elfe", "naine"],
       "steps": [{"type": "talk", "target": "npc:oracle_veilleur"}],
       "rewards": {"xp": 120, "gold": 5, "items": []}
+    },
+    {
+      "_comment": "Lot 3 bis (09/12/2026) — escorte et infiltration (docs/world/QUETES.md §13, world/royaumes/quest_routes.json). Cles : retrySeconds (delai apres un echec au bout duquel la quete est de nouveau proposee ; 0 = echec definitif) ; types d'etape escort (target escort:<id> : le PNJ escorte arrive au bout de son trajet) et infiltrate (target spot:<id> a atteindre ; alertZone = zone gardee dont l'alerte generale fait echouer la quete tant que le but n'est pas atteint).",
+      "id": "epreuve_escorte",
+      "giver": "npc:oracle_maitre_epreuves",
+      "turnIn": "npc:oracle_maitre_epreuves",
+      "prereqs": ["epreuve_reperage"],
+      "retrySeconds": 600,
+      "steps": [{"type": "escort", "target": "escort:epreuve_pelerin"}],
+      "rewards": {"xp": 380, "gold": 18, "items": [{"itemId": 2003, "quantity": 1}]}
+    },
+    {
+      "id": "epreuve_ombre",
+      "giver": "npc:oracle_maitre_epreuves",
+      "turnIn": "npc:oracle_maitre_epreuves",
+      "prereqs": ["epreuve_reperage"],
+      "retrySeconds": 600,
+      "steps": [{"type": "infiltrate", "target": "spot:epreuve_enclos", "alertZone": "epreuve_enclos"}],
+      "rewards": {"xp": 420, "gold": 20, "items": [{"itemId": 2003, "quantity": 1}]}
     }
   ]
 }

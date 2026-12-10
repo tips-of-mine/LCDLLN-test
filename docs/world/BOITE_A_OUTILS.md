@@ -24,6 +24,7 @@ recommandée pour remplir ce `World` :
 | | `PlacePassage` | `w.passages` → `passages.json` | shard |
 | | `PlaceBlockerSegment`, `PlaceBlockerBox` | `w.blockers` → `zone.json` `world.blockers` | client |
 | | `PlaceLever`, `PlaceGate`, `PlaceTrapdoor`, `PlaceLootChest`, `PlaceTriggerZone` (§8) | `w.mechanisms` → `mechanisms.json` ; `w.interactables` → `zone.json` | shard et client |
+| | `PlaceEscortRoute`, `PlaceGuard` ([`QUETES.md`](QUETES.md) §13) | `w.questEscorts`, `w.questGuards` → `quest_routes.json` (shard seul) ; départ de l'escorte dans `quest_poi.json` |
 | | `PlaceQuestSpot`, `PlaceQuestObject` ([`QUETES.md`](QUETES.md) §5) | `w.questSpots` → `quest_spots.json` ; `w.interactables` → `zone.json` (clé `quest_object`) | shard et client |
 | Outils composés | `PlaceQuestEntrance`, `PlaceRaidEntrance`, `PlaceInstanceExit`, `PlaceInstanceArrival` | passages + vortex + arrivées | client et shard |
 | | `PlaceStairFlight` (`PlanStairFlight` pour calculer sans poser) | modules d'escalier + garde-corps | client |

@@ -342,6 +342,9 @@ namespace engine::server
 		uint8_t stealthSentLevel = 0;
 		uint8_t stealthSentState = 0;
 		uint8_t stealthSentSeconds = 0;
+		/// Lot 3 bis — instant (ms monotones) jusqu'auquel la jauge reste sur « alarme donnée »
+		/// après un échec d'infiltration (aucun autre StealthAlert n'est envoyé d'ici là).
+		uint64_t stealthGeneralUntilMs = 0;
 		/// v1.0.123 — temps passé dans la lave des Enfers (mort à 3 s, LavaHazard).
 		LavaExposureState lavaExposure;
 		/// v1.0.125 — bateau à bord duquel est le joueur (index BoatFleet), -1 = à terre.
@@ -484,6 +487,9 @@ namespace engine::server
 		bool questMoving = false;
 		float questMoveX = 0.0f;
 		float questMoveZ = 0.0f;
+		/// Altitude (m) de la cible de marche : le shard ne connaît pas le relief, l'altitude
+		/// du marcheur est donc interpolée jusqu'à celle du point visé (StepQuestScriptedMob).
+		float questMoveY = 0.0f;
 		/// Lot 3 bis — créature d'embuscade : sans joueur à combattre, elle s'en prend à cette
 		/// créature (le PNJ escorté). 0 = aucune.
 		EntityId questPreyEntityId = 0;

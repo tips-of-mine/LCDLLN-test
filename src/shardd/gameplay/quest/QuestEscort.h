@@ -1,6 +1,6 @@
 #pragma once
 
-// Déroulement d'une escorte de quête (lot 3 bis du 09/12/2026, docs/world/QUETES.md §8).
+// Déroulement d'une escorte de quête (lot 3 bis du 09/12/2026, docs/world/QUETES.md §13).
 //
 // Décisions du propriétaire (09/12/2026) : le PNJ escorté suit SEUL un trajet fixe et s'arrête
 // dès qu'aucun participant n'est près de lui (Q2 a) ; il peut mourir, sa mort fait échouer

@@ -1090,6 +1090,7 @@ scripts : [`OUTILS_LORE.md`](OUTILS_LORE.md) ; index : [`README.md`](README.md).
 | [16.77](#1677-la-salle-des-échos-devient-un-donjon-v10151) | v1.0.151 | Salle des Échos en donjon | Six sections puis l'arène, deux rencontres pivots, Gardien en trois phases, énigme de quatre leviers, trois secrets, raccourci, minuterie à l'arène, 5 joueurs ; objets à deux états et moteur de rencontre ; SALLE_DES_ECHOS.md |
 | [16.78](#1678-moteur-de-quêtes-et-champ-des-épreuves-v10152) | v1.0.152 | Moteur de quêtes | Types, conditions de faction / classe / niveau, échec définitif, abandon, historique, aide après réussite, huit nouveaux objectifs ; Champ des épreuves du camp de l'Oracle (9 quêtes) ; QUETES.md |
 | [16.79](#1679-portes-et-portails-de-loracle-v10153) | v1.0.153 | Portes et portails de l'Oracle | Grande porte SO ouverte à tous, sans portail ; plus de cercle au sol ; portail dans le plan de sa porte ; portail d'un levier caché tant que le levier est fermé ; décompte de donjon à droite |
+| [16.80](#1680-escorte-et-infiltration-v10154) | v1.0.154 | Escorte et infiltration | PNJ escorté mortel sur trajet fixe ; cône de vision, mi-portée accroupi, jauge de 3 s ; échec à l'alerte générale seulement ; nouvelle tentative après 10 min ; deux épreuves de plus |
 
 ### 16.1 Corrections v1.0.72
 
@@ -6092,6 +6093,28 @@ affiche le texte des étapes (il montrait l'identifiant de la cible). Règles d'
 
 **Lore** : v1.0.152 → v1.0.153 ; notes de `lieu_oracle`, de `ville_oracle_camp` et de `quest_oracle_appel` ;
 3 entrées au registre des décisions.
+
+### 16.80 Escorte et infiltration (v1.0.154)
+
+**Lot 3 bis** de l'atelier « quêtes, donjons, raids » ; réponses du propriétaire du 09/12/2026.
+
+| Sujet | Décision |
+|---|---|
+| Personnage escorté | il peut mourir, sa mort fait échouer l'escorte ; il suit seul un trajet fixe et s'arrête si aucun joueur n'est à moins de 25 m |
+| Échec | une escorte ou une infiltration ratée se retente après dix minutes ; les autres échecs restent définitifs (§16.78) |
+| Vue des gardes | cône de 120° devant le garde ; à mi-portée seulement si le joueur est accroupi |
+| Être vu | jauge d'alerte : pleine au bout de trois secondes, le garde attaque et le joueur peut se défendre |
+| Alerte | « tant qu'il n'y a pas une alerte générale, ce n'est pas perdu » : l'échec ne vient que si ce garde est encore debout huit secondes plus tard, ou si un second garde repère quelqu'un |
+| Chariot | voulu par le propriétaire ; le moteur le prévoit, son affichage est reporté à un lot dédié |
+
+**Épreuves** ajoutées au Champ des épreuves du camp de l'Oracle, au-delà du pré : « Le pas du pèlerin » (escorte,
+trois pillards en embuscade) et « L'ombre de l'enclos » (infiltration, quatre gardes). Pèlerin, pillards et gardes
+n'apparaissent que le temps de l'épreuve : le camp reste un lieu neutre.
+
+**En jeu** : [`QUETES.md`](QUETES.md) §13.
+
+**Lore** : v1.0.153 → v1.0.154 ; fiches `quest_epreuve_escorte` et `quest_epreuve_ombre` ; notes de `lieu_oracle` et de
+`regle_quetes_donjons_operations` ; 4 entrées au registre des décisions.
 
 ## 17. Questions ouvertes
 

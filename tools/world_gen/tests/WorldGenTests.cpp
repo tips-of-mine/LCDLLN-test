@@ -5863,9 +5863,12 @@ namespace
 				(q.object ? objects : spots) += 1;
 				// Le camp est un lieu neutre : la fosse et l'autel, où l'on se bat, sont au-delà de 700 m.
 				const bool fight = q.id == "epreuve_fosse" || q.id == "epreuve_autel";
+				// Lot 3 bis : l'enclos gardé (infiltration) est plus loin encore sur le pré.
+				const bool far = q.id == "epreuve_enclos";
 				placed = placed && ids.insert((q.object ? "object:" : "spot:") + q.id).second
 					&& std::fabs(w->HeightAt(q.position) - q.y) < 0.3 && !w->IsWater(q.position)
-					&& (fight ? dist(q.position) > 715.0 && dist(q.position) < 800.0
+					&& (far ? dist(q.position) > 800.0 && dist(q.position) < 960.0
+						: fight ? dist(q.position) > 715.0 && dist(q.position) < 800.0
 						: dist(q.position) > 440.0 && dist(q.position) < 580.0);
 				// Deux points ne se recouvrent pas (un joueur n'est jamais dans deux à la fois).
 				for (size_t j = i + 1; j < w->questSpots.size(); ++j)
@@ -5875,7 +5878,7 @@ namespace
 					apart = apart && std::hypot(q.position.x - r.position.x, q.position.z - r.position.z) > q.radiusM + r.radiusM + 4.0;
 				}
 			}
-			Check(spots == 6 && objects == 4 && placed, "champ des epreuves : 6 points et 4 objets de quete, hors des tentes ; fosse et autel hors du lieu neutre");
+			Check(spots == 7 && objects == 4 && placed, "champ des epreuves : 7 points et 4 objets de quete, hors des tentes ; fosse, autel et enclos hors du lieu neutre");
 			Check(apart, "champ des epreuves : les points de quete ne se recouvrent pas");
 			const MechanismGenDef* lever = nullptr; const MechanismGenDef* chest = nullptr;
 			for (const MechanismGenDef& m : w->mechanisms)
@@ -5907,6 +5910,56 @@ namespace
 					scorpions += sp.count;
 			Check(scorpions == 4, "champ des epreuves : quatre scorpions dans la fosse");
 
+			// Lot 3 bis (09/12/2026) — escorte : un trajet de 4 points au sec, hors du lieu neutre
+			// (on s'y bat), une embuscade à mi-chemin ; ni l'avertissement « dans l'eau ».
+			{
+				const bool wet = std::any_of(w->report.warnings.begin(), w->report.warnings.end(),
+					[](const std::string& t) { return t.find("epreuve_escorte") != std::string::npos || t.find("epreuve_ombre") != std::string::npos; });
+				Check(!wet, "lot 3 bis : trajet de l'escorte et enclos garde au sec");
+				const QuestEscortGenDef* escort = nullptr;
+				for (const QuestEscortGenDef& e : w->questEscorts)
+					if (e.id == "epreuve_pelerin") escort = &e;
+				bool ok = escort != nullptr && escort->archetypeId == 178u && escort->wagonArchetypeId == 0u
+					&& escort->points.size() == 4 && escort->ambushes.size() == 1 && escort->ambushes[0].atPoint == 2u
+					&& escort->ambushes[0].archetypeId == 162u && escort->ambushes[0].count == 3u;
+				double length = 0.0;
+				if (ok)
+				{
+					ids.insert("escort:" + escort->id);
+					for (size_t k = 0; k < escort->points.size(); ++k)
+					{
+						const QuestRoutePointGen& pt = escort->points[k];
+						ok = ok && dist(pt.position) > 715.0 && !w->IsWater(pt.position) && std::fabs(w->HeightAt(pt.position) - pt.y) < 0.3;
+						if (k > 0)
+							length += std::hypot(pt.position.x - escort->points[k - 1].position.x, pt.position.z - escort->points[k - 1].position.z);
+					}
+				}
+				Check(ok && length > 150.0 && length < 260.0,
+					"lot 3 bis : escorte du pelerin (4 points hors du lieu neutre, 150 a 260 m, embuscade au point 2)");
+			}
+			// Lot 3 bis — infiltration : quatre gardes de la zone « epreuve_enclos » autour du
+			// coffre (deux postés, deux en ronde), hors du lieu neutre ; aucun n'est posé sur le but.
+			{
+				const QuestSpotGenDef* goal = nullptr;
+				for (const QuestSpotGenDef& q : w->questSpots)
+					if (q.id == "epreuve_enclos") goal = &q;
+				int guards = 0, posted = 0, patrols = 0;
+				bool ok = goal != nullptr;
+				for (const QuestGuardGenDef& gd : w->questGuards)
+				{
+					if (gd.zone != "epreuve_enclos") continue;
+					++guards;
+					(gd.points.size() == 1 ? posted : patrols) += 1;
+					ok = ok && gd.archetypeId == 179u && std::fabs(gd.visionDeg - 120.0) < 1e-9 && std::fabs(gd.rangeM - 14.0) < 1e-9;
+					for (const QuestRoutePointGen& pt : gd.points)
+						ok = ok && goal != nullptr && dist(pt.position) > 715.0 && !w->IsWater(pt.position)
+							&& std::hypot(pt.position.x - goal->position.x, pt.position.z - goal->position.z) > 9.0
+							&& std::hypot(pt.position.x - goal->position.x, pt.position.z - goal->position.z) < 40.0;
+				}
+				Check(ok && guards == 4 && posted == 2 && patrols == 2,
+					"lot 3 bis : enclos garde (4 gardes de la zone epreuve_enclos, 2 postes et 2 rondes, autour du coffre)");
+			}
+
 			// Chaque cible citée par une quête `epreuve_*` existe dans la cellule.
 			std::ifstream defs(std::filesystem::path(LCDLLN_CONTENT_DIR) / "quests" / "quest_definitions.json", std::ios::binary);
 			std::stringstream text; text << defs.rdbuf();
@@ -5927,7 +5980,7 @@ namespace
 				}
 				block = json.find("\"id\": \"epreuve_", block + 8);
 			}
-			Check(targets >= 15 && missing == 0, "champ des epreuves : chaque cible des quetes epreuve_* existe dans la cellule");
+			Check(targets >= 17 && missing == 0, "champ des epreuves : chaque cible des quetes epreuve_* existe dans la cellule");
 		}
 	}
 
@@ -6247,6 +6300,36 @@ namespace
 						&& w.interactables[i0 + 1].questObject == "essai_objet_nu" && w.interactables[i0 + 1].mesh.empty();
 				}
 				Check(quest, "boite a outils : point de quete (shard) et objet de quete (shard et interactible du client)");
+			}
+
+			// Escortes et infiltrations (lot 3 bis, 09/12/2026) : trajets et gardes (shard seul).
+			{
+				const size_t e0 = w.questEscorts.size(), g0 = w.questGuards.size(), w0 = w.report.warnings.size();
+				tb::PlaceEscortRoute(w, "essai_escorte", "le marchand", 178u, { { 60.0, 40.0 }, { 80.0, 40.0 }, { 80.0, 60.0 } },
+					{ tools::world_gen::QuestAmbushGen{ 1u, 162u, 2u }, tools::world_gen::QuestAmbushGen{ 0u, 162u, 2u },
+					  tools::world_gen::QuestAmbushGen{ 7u, 162u, 2u } }, 2.0, 179u);
+				tb::PlaceEscortRoute(w, "essai_trop_court", "x", 178u, { { 60.0, 40.0 } });   // refusée : 1 point
+				tb::PlaceEscortRoute(w, "essai_sans_pnj", "x", 0u, { { 60.0, 40.0 }, { 61.0, 40.0 } }); // refusée : pas d'archétype
+				tb::PlaceGuard(w, "essai_garde_poste", "essai_zone", 179u, { { 70.0, 50.0 } }, 90.0, 100.0, 12.0);
+				tb::PlaceGuard(w, "essai_garde_ronde", "essai_zone", 179u, { { 70.0, 55.0 }, { 76.0, 55.0 } });
+				tb::PlaceGuard(w, "essai_garde_sans_zone", "", 179u, { { 70.0, 50.0 } });      // refusé : pas de zone
+				bool routes = w.questEscorts.size() == e0 + 1 && w.questGuards.size() == g0 + 2
+					&& w.report.warnings.size() == w0 + 5; // 2 embuscades ignorées, 2 escortes et 1 garde refusés
+				if (routes)
+				{
+					const tools::world_gen::QuestEscortGenDef& e = w.questEscorts[e0];
+					const tools::world_gen::QuestGuardGenDef& posted = w.questGuards[g0];
+					const tools::world_gen::QuestGuardGenDef& patrol = w.questGuards[g0 + 1];
+					routes = e.id == "essai_escorte" && e.name == "le marchand" && e.archetypeId == 178u && e.wagonArchetypeId == 179u
+						&& std::fabs(e.speedMps - 2.0) < 1e-9 && e.points.size() == 3
+						&& std::fabs(e.points[2].y - w.HeightAt({ 80.0, 60.0 })) < 1e-9
+						&& e.ambushes.size() == 1 && e.ambushes[0].atPoint == 1u && e.ambushes[0].count == 2u
+						&& posted.zone == "essai_zone" && posted.points.size() == 1 && std::fabs(posted.yawDeg - 90.0) < 1e-9
+						&& std::fabs(posted.visionDeg - 100.0) < 1e-9 && std::fabs(posted.rangeM - 12.0) < 1e-9
+						&& patrol.points.size() == 2 && std::fabs(patrol.visionDeg - 120.0) < 1e-9 && std::fabs(patrol.rangeM - 14.0) < 1e-9
+						&& std::fabs(patrol.speedMps - 1.4) < 1e-9;
+				}
+				Check(routes, "boite a outils : escorte (trajet, embuscades valides) et gardes (poste, ronde) ; entrees invalides refusees");
 			}
 
 			// Sièges (07/12/2026) : une place par chaise, trois par banc, direction du lacet,

@@ -226,7 +226,7 @@ namespace tools::world_gen::toolbox
 	void PlaceQuestObject(World& w, const std::string& id, const std::string& label, const std::string& message,
 		Vec2 p, double groundY, double yawDeg = 0.0, const std::string& mesh = "", double reachM = 2.5);
 
-	// --- Escortes et infiltrations (lot 3 bis du 09/12/2026, docs/world/QUETES.md §8) ---
+	// --- Escortes et infiltrations (lot 3 bis du 09/12/2026, docs/world/QUETES.md §13) ---
 
 	/// Escorte : un PNJ qui suit le trajet \p path (points GLOBAUX, au moins 2 ; l'altitude de
 	/// chaque point est celle du terrain) et que l'objectif « escorter » vise sous

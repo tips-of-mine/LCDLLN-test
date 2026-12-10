@@ -1,0 +1,35 @@
+{
+  "_comment": "GÉNÉRÉ par tools/asset_pipeline/entity_props/build_entity_props.py à partir du décor meshes/props/Prop_Wagon_Loaded.gltf — ne pas modifier à la main. Textures de chaque matériau du .glb voisin, chemins relatifs à game/data ; bounds = sphère englobante (m) au-dessus de l'origine de l'objet (lu par le client : src/client/world/EntityPropCatalog.h).",
+  "schema_version": 1,
+  "source": "meshes/props/Prop_Wagon_Loaded.gltf",
+  "bounds": {
+    "center_y": 0.7,
+    "radius": 2.35
+  },
+  "materials": [
+    {
+      "name": "MI_Decor_Wood_Plank",
+      "base_color": "meshes/props/T_Decor_Wood_Plank_BaseColor.png",
+      "normal": "meshes/props/T_Decor_Wood_Plank_Normal.png",
+      "orm": "meshes/props/T_Decor_Wood_Plank_ORM.png"
+    },
+    {
+      "name": "MI_Decor_Iron",
+      "base_color": "meshes/props/T_Decor_Iron_BaseColor.png",
+      "normal": "meshes/props/T_Decor_Iron_Normal.png",
+      "orm": "meshes/props/T_Decor_Iron_ORM.png"
+    },
+    {
+      "name": "MI_Decor_Wood_Dark",
+      "base_color": "meshes/props/T_Decor_Wood_Dark_BaseColor.png",
+      "normal": "meshes/props/T_Decor_Wood_Dark_Normal.png",
+      "orm": "meshes/props/T_Decor_Wood_Dark_ORM.png"
+    },
+    {
+      "name": "MI_Decor_Canvas",
+      "base_color": "meshes/props/T_Decor_Canvas_BaseColor.png",
+      "normal": "meshes/props/T_Decor_Canvas_Normal.png",
+      "orm": "meshes/props/T_Decor_Canvas_ORM.png"
+    }
+  ]
+}

@@ -32,7 +32,11 @@ namespace engine::server
 		Escort = 13,
 		/// Lot 3 bis — atteindre `spot:<id>` sans que l'alerte générale de la zone gardée
 		/// `alertZone` soit donnée (gardes à cône de vision, quest_routes.json).
-		Infiltrate = 14
+		Infiltrate = 14,
+		/// Lot 4 (10/12/2026) — mission d'une opération multifactions : cible
+		/// `operation:<opération>:<mission>` (operations/operations.json). Créditée quand la
+		/// mission réussit, la quête échoue quand elle est manquée (ServerAppOperations.cpp).
+		Operation = 15
 	};
 
 	/// Vrai si une étape de type \p stepType est créditée par un événement de type

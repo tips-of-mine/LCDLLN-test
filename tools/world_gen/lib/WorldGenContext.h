@@ -828,6 +828,10 @@ namespace tools::world_gen
 		std::vector<QuestSpotGenDef> questSpots;    ///< points et objets de quête (lot 3, shard)
 		std::vector<QuestEscortGenDef> questEscorts; ///< escortes (lot 3 bis, shard)
 		std::vector<QuestGuardGenDef> questGuards;   ///< gardes d'infiltration (lot 3 bis, shard)
+		/// Lot 4 (10/12/2026) — repères de quête supplémentaires livrés au client
+		/// (quest_poi.json) : clé = cible d'étape (ex. "operation:<opération>:<mission>"),
+		/// valeur = position où le suivi doit mener le joueur. Rien de secret ne s'y met.
+		std::vector<std::pair<std::string, Vec2>> questPoiExtras;
 		/// v1.0.141 — le canal A (neige) du splat de la cellule est rendu en cristal bleu
 		/// là où la roche domine aussi (rocher de l'Oracle) : zone.json
 		/// `render.terrain.crystal_layer` (terrain.frag, client).

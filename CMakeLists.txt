@@ -351,7 +351,7 @@ add_library(engine_core
   src/client/world/hazard/HazardSimulator.cpp
   # M100.32 — Interactive Props (simulateur d'animation pur ; types/format/relais
   # header-only ; payloads reseau partages). Panneau editeur retire le 10/12/2026
-  # (jamais instancie ; docs/world/BOITE_A_OUTILS.md §11).
+  # (jamais instancie ; docs/world/BOITE_A_OUTILS.md §12).
   src/client/world/interactive/InteractiveSimulator.cpp
   # M100.18 — Vegetation library + density painting (library JSON + Poisson-disk + outil).
   src/client/world/foliage/FoliageLibrary.cpp
@@ -548,6 +548,8 @@ add_library(engine_core
   src/shared/world/ProbeData.cpp
   # Combat SP1 — apparences d'archétypes de créatures (rendu des mobs).
   src/client/world/CreatureCatalog.cpp
+  # 10/12/2026 — objets mobiles (chariot d'escorte, reliquaire) : fichier voisin des .glb.
+  src/client/world/EntityPropCatalog.cpp
   src/client/world/PakReader.cpp
   src/shared/world/ChunkPackageLayout.cpp
   src/client/world/StreamingScheduler.cpp
@@ -2092,7 +2094,7 @@ endif()
 
 # 10/12/2026 — tests des payloads EnterDungeon (opcodes 197/198) retires avec l'ancien
 # systeme « Dungeon Portal » cote serveur (doublon des passages + cartes instanciees ;
-# docs/world/BOITE_A_OUTILS.md §11).
+# docs/world/BOITE_A_OUTILS.md §12).
 
 # M100.44 — Tests unitaires CPU pour VMap Bridge & Phase 11 Validation
 # (clôture Phase 11). TransformLocalAabbToWorld, VMapBridge::Build,

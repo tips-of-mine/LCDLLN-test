@@ -600,6 +600,9 @@ namespace engine::server
 		// Lot 3 bis (09/12/2026) — escortes et gardes d'infiltration.
 		if (!InitQuestRoutes())
 			return false;
+		// Lot 4 (10/12/2026) — opérations multifactions (après les points de quête).
+		if (!InitOperations())
+			return false;
 		// v1.0.146 — cartes instanciées (modèles + arrivées générées), avant les spawners.
 		return InitInstances();
 	}

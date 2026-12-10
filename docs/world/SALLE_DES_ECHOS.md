@@ -117,13 +117,23 @@ entré dans l'arène ; avant, le groupe explore sans limite de temps.
 Butin (`game/data/loot/loot_tables.txt`) : sources 170, 172, 174, 176, 177 pour les créatures, 9001 à 9004 pour les
 coffres. Aucun objet nouveau : potions, gâteaux et pièces d'équipement existants.
 
+**Difficultés** (lot 5, 10/12/2026) : la salle se joue aussi en héroïque (niveau 22) et en mythique (niveau 25),
+sans changer de lieu. Le premier joueur entré fixe celle de l'exemplaire de son groupe (`/difficulte`).
+Coefficients, exploits et règles : [`OPERATIONS.md`](OPERATIONS.md) §7.
+
+| Difficulté | Vie | Dégâts | Expérience | Minuterie de l'arène | Tirages de butin en plus par coffre |
+|---|---|---|---|---|---|
+| normale | 100 % | 100 % | 100 % | 10 min | 0 |
+| héroïque | 160 % | 135 % | 150 % | 9 min | 1 |
+| mythique | 240 % | 180 % | 220 % | 8 min | 2 |
+
 ## 6. Régler le donjon
 
 | Pour changer | Modifier |
 |---|---|
 | vie, dégâts, niveau d'une créature | `game/data/creatures/archetypes.json` (170 à 177) |
 | seuils de phase, renforts, durée du chant, fenêtre du Chœur | `game/data/encounters/encounters.json` |
-| capacité, durée de la minuterie, objectifs | `game/data/world/instances/instance_templates.json` |
+| capacité, durée de la minuterie, objectifs, difficultés (clé `difficulties`) | `game/data/world/instances/instance_templates.json` |
 | butin | `game/data/loot/loot_tables.txt` |
 | plan, positions, ordre de l'énigme, décor | `tools/world_gen/lib/OracleEchoHall.cpp` (constantes en tête de fichier), puis régénérer la carte `interieurs` |
 

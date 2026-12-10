@@ -980,6 +980,45 @@ int main()
 		Check(!runtime.Init() || runtime.FindQuestDefinition("x") == nullptr, "lot 3 bis : infiltration sans alertZone refusée");
 	}
 
+	// Lot 4 (10/12/2026) — mission d'opération : étape `operation`, créditée par l'événement
+	// de sa cible ; la mission manquée fait échouer la quête, la mission d'un autre non.
+	{
+		QuestRuntime runtime = MakeRuntimeWithFixture(R"JSON({ "quests": [
+          { "id": "aube", "giver": "npc:a", "turnIn": "npc:a", "retrySeconds": 600, "factions": [ "lumiere" ],
+            "steps": [ { "type": "operation", "target": "operation:reliquaire:aube" } ] },
+          { "id": "veille", "giver": "npc:a", "turnIn": "npc:a", "retrySeconds": 600,
+            "steps": [ { "type": "operation", "target": "operation:reliquaire:veille" } ] } ] })JSON");
+		Check(runtime.Init(), "lot 4 : définitions chargées");
+		const engine::server::QuestDefinition* aube = runtime.FindQuestDefinition("aube");
+		const engine::server::QuestDefinition* veille = runtime.FindQuestDefinition("veille");
+		Check(aube && veille && aube->steps[0].type == QuestStepType::Operation
+			&& aube->steps[0].targetId == "operation:reliquaire:aube", "lot 4 : étape d'opération lue");
+		if (aube && veille)
+		{
+			std::vector<QuestState> states;
+			std::vector<QuestProgressDelta> deltas;
+			(void)runtime.SyncQuestStates(states, deltas);
+			auto find = [&states](const char* id) -> QuestState* {
+				for (QuestState& st : states) if (st.questId == id) return &st;
+				return nullptr;
+			};
+			const uint64_t t0 = 1000000;
+			runtime.MarkAccepted(*find("aube"), *aube, t0);
+			runtime.MarkAccepted(*find("veille"), *veille, t0);
+			Check(runtime.HasOpenStep(states, QuestStepType::Operation, "operation:reliquaire:aube")
+				&& !runtime.HasOpenStep(states, QuestStepType::Operation, "operation:reliquaire:crepuscule"),
+				"lot 4 : mission ouverte reconnue par sa cible");
+			deltas.clear();
+			Check(runtime.FailQuestsWithOpenStep(states, QuestStepType::Operation, "operation:reliquaire:aube", t0 + 1000, deltas)
+				&& find("aube")->status == QuestStatus::Failed && find("veille")->status == QuestStatus::Active,
+				"lot 4 : mission manquée : sa quête échoue, pas celle d'une autre mission");
+			deltas.clear();
+			runtime.ApplyEvent(states, QuestStepType::Operation, "operation:reliquaire:veille", 1, deltas);
+			Check(find("veille")->status != QuestStatus::Active && find("veille")->status != QuestStatus::Failed,
+				"lot 4 : mission réussie : étape créditée");
+		}
+	}
+
 	if (g_failures != 0)
 	{
 		std::cerr << g_failures << " assertion(s) échouée(s)\n";

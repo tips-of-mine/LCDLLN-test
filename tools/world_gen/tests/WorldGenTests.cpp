@@ -5875,9 +5875,14 @@ namespace
 				const bool fight = q.id == "epreuve_fosse" || q.id == "epreuve_autel";
 				// Lot 3 bis : l'enclos gardé (infiltration) est plus loin encore sur le pré.
 				const bool far = q.id == "epreuve_enclos";
+				// Lot 4 : la lice du reliquaire (aire de l'opération) et ses deux cairns de livraison,
+				// à droite de l'axe, hors du lieu neutre.
+				const bool lice = q.id == "epreuve_reliquaire" || q.id.rfind("epreuve_cairn_aube", 0) == 0
+					|| q.id.rfind("epreuve_cairn_crepuscule", 0) == 0;
 				placed = placed && ids.insert((q.object ? "object:" : "spot:") + q.id).second
 					&& std::fabs(w->HeightAt(q.position) - q.y) < 0.3 && !w->IsWater(q.position)
-					&& (far ? dist(q.position) > 800.0 && dist(q.position) < 960.0
+					&& (lice ? dist(q.position) > 715.0 && dist(q.position) < 1200.0
+						: far ? dist(q.position) > 800.0 && dist(q.position) < 960.0
 						: fight ? dist(q.position) > 715.0 && dist(q.position) < 800.0
 						: dist(q.position) > 440.0 && dist(q.position) < 580.0);
 				// Deux points ne se recouvrent pas (un joueur n'est jamais dans deux à la fois).
@@ -5885,10 +5890,12 @@ namespace
 				{
 					const QuestSpotGenDef& r = w->questSpots[j];
 					if (q.object || r.object) continue;
+					// L'aire de l'opération (210 m) englobe ses cairns : ce n'est pas un point où l'on agit.
+					if (q.id == "epreuve_reliquaire" || r.id == "epreuve_reliquaire") continue;
 					apart = apart && std::hypot(q.position.x - r.position.x, q.position.z - r.position.z) > q.radiusM + r.radiusM + 4.0;
 				}
 			}
-			Check(spots == 7 && objects == 4 && placed, "champ des epreuves : 7 points et 4 objets de quete, hors des tentes ; fosse, autel et enclos hors du lieu neutre");
+			Check(spots == 10 && objects == 4 && placed, "champ des epreuves : 10 points et 4 objets de quete, hors des tentes ; fosse, autel, enclos et lice hors du lieu neutre");
 			Check(apart, "champ des epreuves : les points de quete ne se recouvrent pas");
 			const MechanismGenDef* lever = nullptr; const MechanismGenDef* chest = nullptr;
 			for (const MechanismGenDef& m : w->mechanisms)
@@ -5929,7 +5936,7 @@ namespace
 				const QuestEscortGenDef* escort = nullptr;
 				for (const QuestEscortGenDef& e : w->questEscorts)
 					if (e.id == "epreuve_pelerin") escort = &e;
-				bool ok = escort != nullptr && escort->archetypeId == 178u && escort->wagonArchetypeId == 0u
+				bool ok = escort != nullptr && escort->archetypeId == 178u && escort->wagonArchetypeId == 183u
 					&& escort->points.size() == 4 && escort->ambushes.size() == 1 && escort->ambushes[0].atPoint == 2u
 					&& escort->ambushes[0].archetypeId == 162u && escort->ambushes[0].count == 3u;
 				double length = 0.0;
@@ -5968,6 +5975,43 @@ namespace
 				}
 				Check(ok && guards == 4 && posted == 2 && patrols == 2,
 					"lot 3 bis : enclos garde (4 gardes de la zone epreuve_enclos, 2 postes et 2 rondes, autour du coffre)");
+			}
+
+			// Lot 4 (10/12/2026) — lice du reliquaire (opération multifactions) : l'aire et les deux
+			// zones de livraison sont des points de quête au sec, hors du lieu neutre ; les cairns
+			// sont à 170 m du reliquaire, dans l'aire ; un repère par mission mène au reliquaire.
+			{
+				const QuestSpotGenDef* lice = nullptr;
+				const QuestSpotGenDef* dawn = nullptr;
+				const QuestSpotGenDef* dusk = nullptr;
+				for (const QuestSpotGenDef& q : w->questSpots)
+				{
+					if (q.id == "epreuve_reliquaire") lice = &q;
+					if (q.id == "epreuve_cairn_aube") dawn = &q;
+					if (q.id == "epreuve_cairn_crepuscule") dusk = &q;
+				}
+				bool ok = lice != nullptr && dawn != nullptr && dusk != nullptr;
+				if (ok)
+				{
+					ok = !lice->object && std::fabs(lice->radiusM - 210.0) < 1e-9 && dist(lice->position) > 715.0 && !w->IsWater(lice->position)
+						&& std::fabs(w->HeightAt(lice->position) - lice->y) < 0.3;
+					for (const QuestSpotGenDef* goal : { dawn, dusk })
+					{
+						const double d = std::hypot(goal->position.x - lice->position.x, goal->position.z - lice->position.z);
+						ok = ok && !goal->object && std::fabs(goal->radiusM - 6.0) < 1e-9 && std::fabs(d - 170.0) < 0.5 && d < lice->radiusM
+							&& dist(goal->position) > 715.0 && !w->IsWater(goal->position);
+					}
+					ok = ok && std::hypot(dawn->position.x - dusk->position.x, dawn->position.z - dusk->position.z) > 300.0;
+				}
+				int pois = 0;
+				for (const auto& extra : w->questPoiExtras)
+				{
+					ids.insert(extra.first);
+					if (extra.first.rfind("operation:epreuve_reliquaire:", 0) == 0 && lice != nullptr
+						&& std::hypot(extra.second.x - lice->position.x, extra.second.z - lice->position.z) < 0.01)
+						++pois;
+				}
+				Check(ok && pois == 3, "lot 4 : lice du reliquaire (aire de 210 m, deux cairns de livraison a 170 m, trois reperes de mission)");
 			}
 
 			// Chaque cible citée par une quête `epreuve_*` existe dans la cellule.
@@ -6487,6 +6531,15 @@ namespace
 						&& std::fabs(patrol.speedMps - 1.4) < 1e-9;
 				}
 				Check(routes, "boite a outils : escorte (trajet, embuscades valides) et gardes (poste, ronde) ; entrees invalides refusees");
+			}
+			// Repère de quête (lot 4, 10/12/2026) : cible d'étape libre -> position ; une cible vide est ignorée.
+			{
+				const size_t p0 = w.questPoiExtras.size();
+				tb::PlaceQuestPoi(w, "operation:essai:mission", { 64.0, 44.0 });
+				tb::PlaceQuestPoi(w, "", { 1.0, 1.0 });
+				Check(w.questPoiExtras.size() == p0 + 1 && w.questPoiExtras[p0].first == "operation:essai:mission"
+					&& std::fabs(w.questPoiExtras[p0].second.x - 64.0) < 1e-9 && std::fabs(w.questPoiExtras[p0].second.z - 44.0) < 1e-9,
+					"boite a outils : repere de quete (cible et position gardees, cible vide ignoree)");
 			}
 
 			// Sièges (07/12/2026) : une place par chaise, trois par banc, direction du lacet,

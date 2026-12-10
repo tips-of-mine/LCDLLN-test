@@ -553,7 +553,7 @@ int main(int argc, char** argv)
 
 	// 10/12/2026 — l'ancien handler des portails de donjon (opcodes 197/198, table
 	// dungeon_instances) est retiré : doublon des passages et des cartes instanciées tenus par
-	// le shard (docs/world/BOITE_A_OUTILS.md §11). Le master reste un pur relais.
+	// le shard (docs/world/BOITE_A_OUTILS.md §12). Le master reste un pur relais.
 
 	// Chat MVP — handler de relais des messages chat (broadcast à toutes les sessions actives).
 	engine::server::ChatRelayHandler chatRelayHandler;

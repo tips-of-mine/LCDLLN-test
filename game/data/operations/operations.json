@@ -1,0 +1,23 @@
+{
+  "_comment": "Lot 4 (10/12/2026) — OPERATIONS MULTIFACTIONS, lu par le shard seul (src/shardd/gameplay/operation/OperationRuntime.h ; mode d'emploi : docs/world/OPERATIONS.md). Une operation reunit les MISSIONS de plusieurs factions autour d'un OBJET UNIQUE suivi par le serveur. Chaque mission est jouee par les joueurs qui ont la quete dont l'etape, de type operation, vise operation:<id de l'operation>:<id de la mission> (quests/quest_definitions.json ; la cle factions de la quete dit quel camp la recoit). Cles : world (carte) ; area_spot = point de quete ou repose l'objet, son rayon est l'aire de l'operation ; object { archetype (objet mobile de creatures/archetypes.json, cle model.prop), name } ; duration_seconds (duree maximale) ; cooldown_seconds (repos avant la tenue suivante) ; carry_seconds (port continu au plus, puis l'objet tombe) ; repick_seconds (delai avant de le reprendre soi-meme) ; return_seconds (objet a terre : retour au repos). Missions : goal deliver (delivery_spot = point de quete de la zone de livraison ; la premiere livraison clot l'operation, les autres missions ouvertes echouent), hold (hold_seconds a cumuler en main entre les membres de la mission ; reussit aussitot, l'operation continue), deny (reussit si la duree s'ecoule sans livraison). Les points de quete sont GENERES par tools/world_gen (world/<carte>/quest_spots.json) : une operation dont un point manque est ecartee au chargement et signalee dans le journal du shard.",
+  "schema_version": 1,
+  "operations": [
+    {
+      "id": "epreuve_reliquaire",
+      "name": "Le reliquaire disputé",
+      "world": "royaumes",
+      "area_spot": "epreuve_reliquaire",
+      "object": { "archetype": 184, "name": "le reliquaire" },
+      "duration_seconds": 600,
+      "cooldown_seconds": 300,
+      "carry_seconds": 12,
+      "repick_seconds": 20,
+      "return_seconds": 45,
+      "missions": [
+        { "id": "aube", "label": "Porter le reliquaire au cairn de l'Aube", "goal": "deliver", "delivery_spot": "epreuve_cairn_aube" },
+        { "id": "crepuscule", "label": "Porter le reliquaire au cairn du Crépuscule", "goal": "deliver", "delivery_spot": "epreuve_cairn_crepuscule" },
+        { "id": "veille", "label": "Éprouver le reliquaire", "goal": "hold", "hold_seconds": 60 }
+      ]
+    }
+  ]
+}

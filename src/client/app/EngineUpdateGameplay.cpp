@@ -1400,8 +1400,9 @@ namespace engine
 							m_dialogueRemoteEntityId = ambientId;
 							m_currentDialogueNpcTargetId = ambientApp->talkTarget;
 						}
-						else
+						else if (!ambientApp->talkTarget.starts_with(engine::server::kOperationTalkPrefix))
 						{
+							// (Lot 4 : un objet d'opération ne parle pas ; le shard répond lui-même.)
 							pushInteractChat("[PNJ]", ambientApp->name + " : Approchez, voyez ce que j'ai !");
 						}
 						if (!ambientApp->talkTarget.empty() && m_gameplayNetInitialized)

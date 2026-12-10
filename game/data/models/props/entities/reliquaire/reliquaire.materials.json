@@ -1,0 +1,41 @@
+{
+  "_comment": "GÉNÉRÉ par tools/asset_pipeline/entity_props/build_entity_props.py à partir du décor meshes/props/Relic_Casket_1.gltf — ne pas modifier à la main. Textures de chaque matériau du .glb voisin, chemins relatifs à game/data ; bounds = sphère englobante (m) au-dessus de l'origine de l'objet (lu par le client : src/client/world/EntityPropCatalog.h).",
+  "schema_version": 1,
+  "source": "meshes/props/Relic_Casket_1.gltf",
+  "bounds": {
+    "center_y": 0.52,
+    "radius": 0.68
+  },
+  "materials": [
+    {
+      "name": "MI_Decor_Stone_Carved",
+      "base_color": "meshes/props/T_Decor_Stone_Carved_BaseColor.png",
+      "normal": "meshes/props/T_Decor_Stone_Carved_Normal.png",
+      "orm": "meshes/props/T_Decor_Stone_Carved_ORM.png"
+    },
+    {
+      "name": "MI_Decor_Cloth_Red",
+      "base_color": "meshes/props/T_Decor_Cloth_Red_BaseColor.png",
+      "normal": "meshes/props/T_Decor_Cloth_Red_Normal.png",
+      "orm": "meshes/props/T_Decor_Cloth_Red_ORM.png"
+    },
+    {
+      "name": "MI_Decor_Gold",
+      "base_color": "meshes/props/T_Decor_Gold_BaseColor.png",
+      "normal": "meshes/props/T_Decor_Gold_Normal.png",
+      "orm": "meshes/props/T_Decor_Gold_ORM.png"
+    },
+    {
+      "name": "MI_Decor_Brass",
+      "base_color": "meshes/props/T_Decor_Brass_BaseColor.png",
+      "normal": "meshes/props/T_Decor_Brass_Normal.png",
+      "orm": "meshes/props/T_Decor_Brass_ORM.png"
+    },
+    {
+      "name": "MI_Decor_Crystal_Tip",
+      "base_color": "meshes/props/T_Decor_Crystal_Tip_BaseColor.png",
+      "normal": "meshes/props/T_Decor_Crystal_Tip_Normal.png",
+      "orm": "meshes/props/T_Decor_Crystal_Tip_ORM.png"
+    }
+  ]
+}

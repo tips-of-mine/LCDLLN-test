@@ -55,6 +55,9 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/loot/LootRolls.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppQuestWorld.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppQuestRoutes.cpp
+    # Lot 4 (10/12/2026) : opérations multifactions (missions par faction, objet unique).
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppOperations.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/operation/OperationRuntime.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppGroups.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppCombat.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppBoats.cpp
@@ -750,6 +753,11 @@ elseif(UNIX)
   lcdlln_add_simple_test(quest_stealth_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestStealthTests.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/quest/QuestStealth.cpp)
+  # Lot 4 (10/12/2026) — opérations multifactions : module pur (lecture du fichier, objet
+  # unique, buts livrer / garder / empêcher, durée maximale, repos puis nouvelle tenue).
+  lcdlln_add_simple_test(operation_runtime_tests
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/operation/OperationRuntimeTests.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/operation/OperationRuntime.cpp)
   lcdlln_add_simple_test(quest_routes_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/world/tests/QuestRoutesTests.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/world/QuestRoutes.cpp
@@ -898,6 +906,13 @@ elseif(UNIX)
   # Carte du monde — libellés au survol et déroulé du parchemin (en-tête pur).
   lcdlln_add_simple_test(world_map_presentation_tests
     ${CMAKE_SOURCE_DIR}/src/client/world/places/WorldMapPresentationTests.cpp)
+
+  # 10/12/2026 — objets mobiles (chariot d'escorte, reliquaire d'opération) : identifiant,
+  # fichier voisin, et contrôle des fichiers livrés (chaque .glb se charge avec un os, chaque
+  # matériau a ses textures, chaque archétype "model.prop" a son objet).
+  # EntityPropCatalog.cpp et CreatureCatalog.cpp sont dans engine_core.
+  lcdlln_add_simple_test(entity_prop_catalog_tests
+    ${CMAKE_SOURCE_DIR}/src/client/world/tests/EntityPropCatalogTests.cpp)
 
   # Atelier décors — enseignes de service : clé du service, prise au curseur (en-tête pur).
   lcdlln_add_simple_test(service_signs_tests
@@ -1773,6 +1788,9 @@ lcdlln_add_simple_test(party_system_mirror_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/loot/LootRolls.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppQuestWorld.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppQuestRoutes.cpp
+    # Lot 4 (10/12/2026) : opérations multifactions (missions par faction, objet unique).
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppOperations.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/operation/OperationRuntime.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppGroups.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppCombat.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppBoats.cpp

@@ -217,7 +217,7 @@
   },
   "epreuve_escorte": {
     "title": "Le pas du pèlerin",
-    "description": "Un pèlerin attend à la borne de départ, au-delà du pré des épreuves. Rejoignez-le : il se mettra en route vers la borne des pèlerins. Restez à ses côtés — il s'arrête dès que plus personne n'est à vingt-cinq mètres de lui. Des pillards l'attendent à mi-chemin : abattez-les avant qu'ils ne le tuent. S'il tombe, ou si vous l'abandonnez, l'épreuve est manquée ; vous pourrez la retenter dix minutes plus tard.",
+    "description": "Un pèlerin attend à la borne de départ, au-delà du pré des épreuves, avec son chariot bâché. Rejoignez-le : il se mettra en route vers la borne des pèlerins, son chariot derrière lui. Restez à ses côtés — il s'arrête dès que plus personne n'est à vingt-cinq mètres de lui. Des pillards l'attendent à mi-chemin : abattez-les avant qu'ils ne le tuent. S'il tombe, ou si vous l'abandonnez, l'épreuve est manquée ; vous pourrez la retenter dix minutes plus tard.",
     "completion": "Il est arrivé entier. Marcher au pas d'un autre, c'est plus dur que de courir seul.",
     "steps": ["Pèlerin mené à la borne des pèlerins : {current}/{required}"]
   },
@@ -226,5 +226,23 @@
     "description": "Plus loin sur le pré, quatre gardes tiennent un enclos. Atteignez le coffre en son centre sans que l'alarme soit donnée. Un garde ne voit que devant lui, et moins loin celui qui avance accroupi (touche Ctrl). La jauge monte tant qu'il vous regarde : pleine, il vous a repéré et vous attaque. Vous avez alors huit secondes pour le faire taire. S'il tient jusque-là, ou si un second garde vous repère, l'alarme est donnée et l'épreuve est manquée ; vous pourrez la retenter dix minutes plus tard.",
     "completion": "Personne n'a crié. C'est tout ce qu'on demande à une ombre.",
     "steps": ["Coffre de l'enclos atteint sans alarme : {current}/{required}"]
+  },
+  "epreuve_reliquaire_aube": {
+    "title": "Le reliquaire disputé : l'Aube",
+    "description": "Opération à plusieurs factions, sur la lice au-delà du pré des épreuves. Un reliquaire repose au milieu du cercle de pierres : il n'y en a qu'un, et trois camps le veulent. Votre mission : le porter jusqu'au cairn de l'Aube, à cent soixante-dix mètres. Les serviteurs de l'ombre veulent le porter au cairn du Crépuscule ; d'autres ne veulent que l'éprouver entre leurs mains. L'opération dure dix minutes au plus et se tient de nouveau cinq minutes après sa fin. Près du reliquaire, la touche E le prend ; il échappe à qui le garde plus de douze secondes, et celui qui l'a lâché doit attendre vingt secondes avant de le reprendre : relayez-vous, ou ramassez-le là où un autre l'a laissé. /poser le lâche. Si votre mission est manquée, vous pourrez la retenter dix minutes plus tard.",
+    "completion": "Le reliquaire a vu l'aube. Ceux d'en face recommenceront : tiens-toi prêt.",
+    "steps": ["Reliquaire porté au cairn de l'Aube : {current}/{required}"]
+  },
+  "epreuve_reliquaire_crepuscule": {
+    "title": "Le reliquaire disputé : le Crépuscule",
+    "description": "Opération à plusieurs factions, sur la lice au-delà du pré des épreuves. Un reliquaire repose au milieu du cercle de pierres : il n'y en a qu'un, et trois camps le veulent. Votre mission : le porter jusqu'au cairn du Crépuscule, à cent soixante-dix mètres. Les serviteurs de la lumière veulent le porter au cairn de l'Aube ; d'autres ne veulent que l'éprouver entre leurs mains. L'opération dure dix minutes au plus et se tient de nouveau cinq minutes après sa fin. Près du reliquaire, la touche E le prend ; il échappe à qui le garde plus de douze secondes, et celui qui l'a lâché doit attendre vingt secondes avant de le reprendre : relayez-vous, ou ramassez-le là où un autre l'a laissé. /poser le lâche. Si votre mission est manquée, vous pourrez la retenter dix minutes plus tard.",
+    "completion": "Le reliquaire a vu le crépuscule. Ceux d'en face recommenceront : tiens-toi prêt.",
+    "steps": ["Reliquaire porté au cairn du Crépuscule : {current}/{required}"]
+  },
+  "epreuve_reliquaire_veille": {
+    "title": "Le reliquaire disputé : la Veille",
+    "description": "Opération à plusieurs factions, sur la lice au-delà du pré des épreuves. Un reliquaire repose au milieu du cercle de pierres : il n'y en a qu'un, et trois camps le veulent. Votre mission n'est pas de l'emporter : gardez-le en main soixante secondes en tout, à vous relayer entre veilleurs, le temps de l'éprouver. Deux autres camps veulent le porter chacun à son cairn : s'il est livré avant vos soixante secondes, votre mission est manquée. L'opération dure dix minutes au plus et se tient de nouveau cinq minutes après sa fin. Près du reliquaire, la touche E le prend ; il échappe à qui le garde plus de douze secondes, et celui qui l'a lâché doit attendre vingt secondes avant de le reprendre : relayez-vous, ou ramassez-le là où un autre l'a laissé. /poser le lâche. Si votre mission est manquée, vous pourrez la retenter dix minutes plus tard.",
+    "completion": "Soixante secondes entre vos mains, et il n'a rien cédé. Nous savons ce que nous voulions savoir.",
+    "steps": ["Reliquaire éprouvé, soixante secondes en main : {current}/{required}"]
   }
 }

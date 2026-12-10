@@ -491,6 +491,12 @@ namespace tools::world_gen::toolbox
 		w.questSpots.push_back(std::move(s));
 	}
 
+	void PlaceQuestPoi(World& w, const std::string& target, Vec2 p)
+	{
+		if (!target.empty())
+			w.questPoiExtras.emplace_back(target, p);
+	}
+
 	void PlaceQuestObject(World& w, const std::string& id, const std::string& label, const std::string& message,
 		Vec2 p, double groundY, double yawDeg, const std::string& mesh, double reachM)
 	{

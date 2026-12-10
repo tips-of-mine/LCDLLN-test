@@ -232,7 +232,7 @@ Décisions du propriétaire du 09/12/2026.
 | Q5 a | accroupi (Ctrl), le joueur n'est vu qu'à la moitié de la portée |
 | Q6 a, C2 | jauge d'alerte : vu 3 s, le joueur est repéré et attaqué, il peut se défendre ; la quête n'échoue qu'à l'alerte générale (garde encore vivant 8 s après, ou second garde qui repère) |
 | Q7 a | deux épreuves de plus chez le Maître des épreuves |
-| Q8 b | chariot : prévu par le moteur (`wagon_archetype`), affichage reporté (voir Limites) |
+| Q8 b | chariot : livré le 10/12/2026 — le pèlerin mène son chariot bâché (`wagon_archetype` 183, objet mobile : [`BOITE_A_OUTILS.md`](BOITE_A_OUTILS.md) §11) |
 
 ### Clés et objectifs
 
@@ -288,8 +288,16 @@ Le PNJ escorté n'est pas attaquable par les joueurs. PNJ, chariot et créatures
 
 ### Limites
 
-- Chariot : le shard sait faire suivre un second élément (`wagon_archetype`), mais le client n'a pas encore de rendu pour un objet mobile ; aucune escorte du contenu n'en déclare.
+- Chariot : il suit son conducteur à 4,5 m, sans attelage ni roues qui tournent, et sans collision (on le traverse). Les pillards ne s'en prennent qu'au pèlerin.
 - Le shard ne connaît pas les murs : un garde voit à travers. Portées courtes, pas de cloison que le joueur longe.
 - Escortes et gardes ne vivent que dans le monde persistant, pas dans un exemplaire de carte instanciée.
 - La plaque du PNJ escorté ne montre pas ses points de vie ; des messages préviennent de ses blessures.
 - Le délai de nouvelle tentative s'applique quand le joueur reparle au PNJ ou se reconnecte.
+
+## 14. Mission d'opération et quêtes réservées (10/12/2026)
+
+| Sujet | Règle |
+|---|---|
+| Étape `operation` | cible `operation:<opération>:<mission>` (`game/data/operations/operations.json`). Créditée quand la mission réussit ; la quête échoue quand la mission est manquée et se propose de nouveau après `retrySeconds`. Mode d'emploi : [`OPERATIONS.md`](OPERATIONS.md) |
+| Quêtes de la Lune | `lune_accueil`, `lune_vers`, `lune_mere` portent `"factions": ["lune_noire"]`, comme leurs fiches du lore. La condition se vérifie à l'acceptation : un personnage d'une autre faction qui avait déjà la quête la termine |
+| Difficulté d'un donjon | sans effet sur les quêtes : l'événement d'entrée reste `instance:<modèle>`, quelle que soit la difficulté |

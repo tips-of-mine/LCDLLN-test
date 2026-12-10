@@ -794,7 +794,7 @@ namespace engine::network
 	// Valeurs 197-198 : RÉSERVÉES, ne pas réutiliser.
 	// Anciens opcodes EnterDungeon{Request,Response} (M100.43, « Dungeon Portal »), retirés le
 	// 10/12/2026 : doublon des passages et des cartes instanciées tenus par le shard
-	// (docs/world/BOITE_A_OUTILS.md §11). Aucun client ne les a jamais émis.
+	// (docs/world/BOITE_A_OUTILS.md §12). Aucun client ne les a jamais émis.
 	// -------------------------------------------------------------------------
 
 	// -------------------------------------------------------------------------

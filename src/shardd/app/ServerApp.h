@@ -59,6 +59,7 @@
 #include "src/shardd/gameplay/quest/QuestEscort.h"
 #include "src/shardd/gameplay/quest/QuestStealth.h"
 #include "src/shardd/world/QuestRoutes.h"
+#include "src/shardd/gameplay/operation/OperationRuntime.h"
 #include "src/shardd/gameplay/encounter/EncounterRuntime.h"
 #include "src/shardd/world/LavaHazard.h"
 #include "src/shardd/world/FallTracker.h"
@@ -332,6 +333,10 @@ namespace engine::server
 		bool instanceReturnPending = false;
 		/// v1.0.146 — instant (ms monotones) de la dernière demande de transfert (0 = aucune).
 		uint64_t instanceTransferSentMs = 0;
+		/// Lot 5 (10/12/2026) — difficulté choisie pour les prochains donjons que ce joueur
+		/// OUVRE ("" ou "normal", "heroic", "mythic"). Vaut pour la session ; un exemplaire
+		/// déjà ouvert par son groupe garde la sienne.
+		std::string instanceDifficulty;
 		/// Boîte à outils (07/12/2026) — portée (exemplaire et carte) dont l'état complet des
 		/// objets à deux états a été envoyé à ce client (0 = jamais ; ServerAppMechanisms.cpp).
 		uint64_t mechanismScopeSent = 0;
@@ -1250,8 +1255,21 @@ namespace engine::server
 		/// Entrée dans un exemplaire joué sur ce shard (porte locale, renvoi du master faute de
 		/// shard d'instances, arrivée par transfert). \param sourceShardId shard d'origine
 		/// (0 = ce shard). \return false si refus (message système déjà envoyé).
+		/// \param difficulty lot 5 : indice de difficulté demandé (sert à l'ouverture seulement).
 		bool EnterInstanceLocal(ConnectedClient& client, const InstanceTemplate& tpl, uint64_t groupKey,
-			engine::world::cells::CellMap returnMap, float rx, float ry, float rz, uint32_t sourceShardId);
+			engine::world::cells::CellMap returnMap, float rx, float ry, float rz, uint32_t sourceShardId,
+			uint8_t difficulty = 0);
+		/// Lot 5 (10/12/2026) — modèle et difficulté d'un identifiant transporté entre shards
+		/// ("salle_echos@heroic"). \return nullptr si le modèle est inconnu.
+		const InstanceTemplate* ResolveInstanceWireId(std::string_view wireId, uint8_t& outDifficulty) const;
+		/// Lot 5 — applique à \p mob (créature attaquable d'un exemplaire) les coefficients
+		/// de vie, de dégâts et d'expérience de la difficulté de son exemplaire. Sans effet
+		/// hors exemplaire, en difficulté normale, ou sur un PNJ d'ambiance.
+		void ApplyInstanceDifficultyToMob(MobEntity& mob) const;
+		/// Lot 5 — réponse à « /difficulte [normale|héroïque|mythique] » (cible de dialogue
+		/// kDifficultyTalkPrefix) : fixe la difficulté des prochains lieux ouverts par ce
+		/// joueur ; sans argument, rappelle la difficulté en cours.
+		void HandleDifficultyChoice(ConnectedClient& client, std::string_view argument);
 		/// Dépose la demande de retour de \p client vers son shard d'origine (opcode 218).
 		void QueueInstanceReturn(ConnectedClient& client);
 		/// Traite les arrivées et renvois reçus du master (au tick).
@@ -1665,6 +1683,26 @@ namespace engine::server
 
 		/// Tick des escortes et des gardes (5 Hz). \param nowMs horloge monotone (ms).
 		void TickQuestRoutes(uint64_t nowMs);
+
+		// --- Lot 4 (10/12/2026) — opérations multifactions (ServerAppOperations.cpp) ---
+
+		struct OperationLive;
+		/// Charge operations/operations.json et résout ses points de quête (après
+		/// InitQuestSpots). Une opération dont un point manque est écartée et signalée.
+		/// \return faux si le fichier est présent mais invalide.
+		bool InitOperations();
+		/// Tick des opérations (2 Hz) : inscription des joueurs de l'aire, suivi du porteur
+		/// de l'objet unique, temps, issues des missions, suivi affiché.
+		void TickOperations(uint64_t nowMs);
+		/// Applique au monde les événements d'une opération : objet posé ou retiré, messages,
+		/// étape de quête créditée (mission réussie) ou quête échouée (mission manquée).
+		void ApplyOperationEvents(OperationLive& live, const std::vector<OperationEvent>& events, uint64_t nowMs);
+		/// Envoie à \p client le suivi de l'opération (message InstanceProgress réemployé
+		/// hors exemplaire) : sa mission, où est l'objet, le temps restant.
+		void SendOperationTracker(ConnectedClient& client, const OperationLive& live, uint64_t nowMs);
+		/// Cible de dialogue kOperationTalkPrefix : \p operationId non vide = prendre l'objet
+		/// de cette opération (touche E près de lui) ; vide = lâcher l'objet porté (/poser).
+		void HandleOperationObjectUse(ConnectedClient& client, std::string_view operationId);
 
 		/// Ouvre une escorte quand un participant est près de son départ, fait avancer celles
 		/// en cours (ordres de marche, embuscades, crédit, échec).
@@ -2395,6 +2433,25 @@ namespace engine::server
 		std::vector<QuestGuardZoneState> m_questGuardZones;
 		/// Lot 3 bis — tick précédent des escortes et des gardes (ms monotones ; 0 = jamais).
 		uint64_t m_lastQuestRouteTickMs = 0;
+		/// Lot 4 (10/12/2026) — opérations multifactions (operations/operations.json).
+		OperationCatalog m_operationCatalog;
+		/// Lot 4 — une opération sur ce shard : sa tenue (phases, objet unique, missions) et
+		/// ce qui la relie au monde.
+		struct OperationLive
+		{
+			explicit OperationLive(OperationRun r) : run(std::move(r)) {}
+			OperationRun run;                 ///< pointe sur une définition de m_operationCatalog
+			engine::world::cells::CellMap map = engine::world::cells::CellMap::Royaumes;
+			double areaX = 0.0, areaZ = 0.0;  ///< centre de l'aire (point de repos de l'objet)
+			float areaRadiusM = 0.0f;
+			EntityId objectEntity = 0;        ///< entité de l'objet posé (0 = porté ou absent)
+			uint64_t endedAtMs = 0;           ///< fin de la dernière tenue (suivi encore affiché un instant)
+			uint64_t lastTrackerMs = 0;
+			bool trackerDirty = false;        ///< un changement est à montrer au prochain tick
+			std::unordered_set<uint32_t> trackerClients; ///< clientId qui affichent le suivi
+		};
+		std::vector<OperationLive> m_operations;
+		uint64_t m_lastOperationTickMs = 0;
 		/// v1.0.146 — spawners des modèles (carte des Intérieurs), recopiés dans chaque exemplaire.
 		struct InstanceTemplateSpawner
 		{

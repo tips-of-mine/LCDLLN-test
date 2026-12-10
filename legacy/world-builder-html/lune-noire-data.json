@@ -1,8 +1,9 @@
 {
   "meta": {
     "source": "Chroniques de la Lune Noire -- Tomes 0-14 (Ledroit/Pontet/Froideval, Dargaud)",
-    "version": "1.0.152",
+    "version": "1.0.153",
     "notes": [
+      "v1.0.153 : [DÉCISION] Portes et portails de l'Oracle (retours du propriétaire du 09/12/2026, captures en jeu) : la salle de l'Oracle n'est ni une quête ni un raid, sa grande porte du sud-ouest est donc OUVERTE et se franchit à pied par tous, sans portail (remplace « porte SO ouverte seulement via une quête » du 25/11/2026 ; la quête « L'Appel de l'Oracle » reste, elle ne bloque plus l'entrée de la salle mais reste exigée par la porte de l'est) ; le cercle lumineux au sol des portails est retiré partout ; le portail de la porte de l'est est posé dans le plan de la porte ; un portail commandé par un levier n'apparaît qu'une fois le levier abaissé (raccourci de la salle des Échos) ; le décompte d'un donjon quitte le centre de l'écran pour la colonne de droite, sous le suivi de quêtes, repliable. LORE_BD §16.79.",
       "v1.0.152 : [DÉCISION] Moteur de quêtes (lot 3 de l'atelier du propriétaire du 07/12/2026, réponses du 08/12/2026 : aide après réussite = 25 % de l'expérience une fois par jour et par quête ; échec définitif ; quête grisée avec la raison quand les conditions ne sont pas remplies ; chaîne d'essai nouvelle au camp de l'Oracle ; escorte et infiltration en lot 3 bis). Le jeu sait désormais : type de quête, conditions de faction, de classe et de niveau, échec (délai, mort, défense perdue), abandon, historique de participation, et les objectifs interagir, explorer, remettre, fabriquer, enquêter, sauver, survivre, défendre. Exception décidée le 08/12/2026 : une quête périodique échouée revient à sa remise à zéro. Le Champ des épreuves du camp de l'Oracle (Maître des épreuves, 9 quêtes) met chaque objectif en jeu ; le camp restant un lieu neutre, la fosse et l'autel où l'on se bat sont sur un pré, hors du camp. LORE_BD §16.78.",
       "v1.0.151 : [DÉCISION] La salle des Échos devient un donjon (lot 2 de l'atelier du propriétaire du 07/12/2026, réponses « objets à deux états dans ce lot », « modèle provisoire du Gardien », « 5 joueurs ») : six sections creusées dans la roche (Seuil, salle du Chœur fêlé, Palier, Puits des Questions, Archives, Antichambre) puis l'arène du Gardien ; deux rencontres pivots (les trois Voix du Chœur fêlé, liées ; l'Archiviste des Échos et ses porteurs de mémoire) ; Gardien des Échos en trois phases (éclats, chant à interrompre) ; énigme des quatre leviers ; trois secrets (alcôve de la galerie, fond du Puits, niche des Archives) ; raccourci du Seuil à l'Antichambre ; minuterie de dix minutes lancée à l'entrée de l'arène ; exemplaire de 5 joueurs. Objets à deux états (levier, herse, trappe, coffre, zone) et moteur de rencontre livrés avec lui. Le golem de cristal du Gardien reste à créer (modèle provisoire). LORE_BD §16.77.",
       "v1.0.150 : [DÉCISION] Quêtes, donjons, raids et opérations multifactions (document de conception et atelier du propriétaire du 07/12/2026, Q1 à Q13) : règle regle_quetes_donjons_operations (le besoin d'un donjon dépend du lieu et du scénario, pas de la catégorie ; opérations à plusieurs factions) ; champs environnement et lieu_hote_id sur les 208 quêtes et les 39 raids (49 quêtes et 31 raids renseignés ; vide : non précisé, monde ouvert par défaut) ; salle des Échos promise à un vrai donjon de salles et de couloirs, minuterie à partir de l'arène ; raids à plusieurs équipes en carte instanciée ; raid du palais de Lhynn ; batailles antérieures à l'époque du jeu rejouées comme échos de l'Oracle ; minimum de trois joueurs retiré de l'Épreuve des Échos. Données seules : aucun changement en jeu. LORE_BD §16.76.",
@@ -6956,7 +6957,7 @@
         "[GD] (v1.0.86) Balisage (LORE_BD §16.15) — avertisseur : au Camp de l'Oracle, caravaniers et devins mettent en garde contre « les falaises de grès du nord-est » et leur feu doré (premier-né de Xygga, 66-70, N002_E004) ; ils ignorent où le dragon gîte.",
         "[GD] (v1.0.113) Escaliers de l'Oracle : la rampe et l'escalier de briques du T2 (approche par le chemin des échoppes) et les huit escaliers blancs du T3 (tour du rocher) coexistent — deux vues du même site. Les « lacs du destin » (T11), la colline à sanctuaire (T12) et l'antre où il est enchaîné (T14) sont postérieurs à l'époque du jeu : hors de l'état du lieu (arbitrage demandé par le propriétaire, 13/11/2026).",
         "[DÉCISION] (v1.0.141) Demande du propriétaire (25/11/2026) : visuel du camp encore amélioré d'après T1 p.3-5 (intérieur), T2 p.44 (camp), p.45 (escalier), p.46 (porte), T3 p.5 (camp de nuit), p.6-7 (intérieur). Le rocher est rendu en cristal bleu (couche de cristal du terrain et dalles de cristal), les huit portes sont des vantaux peints (phases de lune, rosace, croissant) réinterprétés sans le visage de la BD, posés sur un socle de brique rouge sombre ; escaliers de 6 m.",
-        "[DÉCISION] (v1.0.141) Salle de l'Oracle creusée au cœur du rocher, au niveau des portes : parois sculptées à niches, seize colonnes, dais gravé à gradins, colonne de brume figée et de lumière (la figure de l'Oracle n'est pas représentée), chaînes, voûte de cristal. On y entre par la grande porte du sud-ouest une fois la quête « L'Appel de l'Oracle » acceptée (veilleur au pied de l'escalier) ; la prêtresse du dais y reçoit les appelés. Les autres portes restent closes, sauf celle de l'est.",
+        "[DÉCISION] (v1.0.141) Salle de l'Oracle creusée au cœur du rocher, au niveau des portes : parois sculptées à niches, seize colonnes, dais gravé à gradins, colonne de brume figée et de lumière (la figure de l'Oracle n'est pas représentée), chaînes, voûte de cristal. On y entre à pied par la grande porte du sud-ouest, ouverte à tous depuis la v1.0.153 (le veilleur, au pied de l'escalier, y envoie les appelés) ; la prêtresse du dais y reçoit les appelés. Les autres portes restent closes, sauf celle de l'est.",
         "[DÉCISION] (v1.0.141) Salle des Échos sous la facette est : raid « L'Épreuve des Échos » (Gardien des Échos et quatre échos de cristal), porte de l'est ouverte à un groupe d'au moins trois compagnons engagés dans la quête. Choix du propriétaire, prioritaire sur la BD : la règle « pas de combat à l'Oracle » vaut pour le camp et la salle de l'Oracle, le combat est confiné à la salle des Échos ; la salle de l'Oracle reçoit plusieurs joueurs à la fois (jeu en ligne), contrairement à la BD (« un être à la fois »).",
         "[DÉCISION] (v1.0.141) Camp extérieur : tentes de pèlerins agrandies (environ 2,7 à 3,3 m au faîte : les pèlerins s'y tiennent debout, retour du propriétaire), toiles de couleur (rouge sombre, bleu-gris) en plus des toiles écrues, mâts à longs fanions jaunes, feux de familles éclairés la nuit, quatre bassins des pèlerins dans la plaine et abreuvoirs le long de l'allée, menhirs bleus ramenés à 3-5 m (T2 p.44). LORE_BD §16.67.",
         "[DÉCISION] (v1.0.145) Arbitrage Q6 b du propriétaire (27/11/2026, capture : « le camp de l'Oracle ne ressemble pas à cela par rapport à la forme du caillou central, la disposition des menhirs ne se trouve pas sur le grand caillou », BD-T2 p.44 case 1 ; « inclure ce qu'il y a autour ») : forme BD stricte. Le rocher n'est plus un octogone à parois planes et couronne à facettes mais un bloc arrondi et irrégulier d'environ 300 m (grand axe SE-NO, vu en travers depuis le chemin du sud-ouest, ≈ 100 à 114 m de haut, plus haut côté SE) ; rien n'est posé dessus (dalles de cristal retirées) ; seules deux portes restent visibles (grande porte du SO : quête « L'Appel de l'Oracle » ; porte de l'E : salle des Échos, quête et raid), les six autres escaliers et portes sont retirés ; les menhirs bleus sont épars dans la plaine (430 à 860 m, sans cercle) ; les deux tentes pyramidales qui encadrent la grande porte sont grandes (≈ 20 m) avec un fanion ; plaine de terre craquelée autour du camp ; cristal du rocher d'un bleu plus franc. Remplace, pour les portes, la note v1.0.113 sur les huit escaliers blancs du T3. LORE_BD §16.71.",
@@ -45213,7 +45214,7 @@
     {
       "id": "quest_oracle_appel",
       "name": "L'Appel de l'Oracle",
-      "description": "Le veilleur de la grande porte reconnaît un appelé : la grande porte du sud-ouest s'ouvre devant lui, la prêtresse du dais le reçoit dans la salle de l'Oracle.",
+      "description": "Le veilleur de la grande porte reconnaît un appelé : il l'envoie, par la grande porte ouverte du sud-ouest, vers la prêtresse du dais qui le reçoit dans la salle de l'Oracle.",
       "category": "histoire",
       "tags": [
         "[GD]",
@@ -45225,7 +45226,7 @@
       "type": "[GD] Quête du Camp de l'Oracle (v1.0.141)",
       "steps": [
         "Parler au veilleur de la grande porte, au pied de l'escalier du sud-ouest.",
-        "Monter l'escalier : la grande porte s'ouvre devant l'appelé.",
+        "Monter l'escalier et franchir la grande porte ouverte.",
         "Parler à la prêtresse du dais, dans la salle de l'Oracle."
       ],
       "etapes_struct": [
@@ -45257,7 +45258,8 @@
       "counter_quest_factions": [],
       "counter_quest_races": [],
       "notes": [
-        "[DÉCISION] (v1.0.141) Accès à la salle de l'Oracle par la porte SO (passage conditionnel du shard). Jeu : quest_definitions.json, id oracle_appel."
+        "[DÉCISION] (v1.0.141) Accès à la salle de l'Oracle par la porte SO (passage conditionnel du shard). Jeu : quest_definitions.json, id oracle_appel.",
+        "[DÉCISION] (v1.0.153) La porte SO est ouverte à tous (09/12/2026) : la quête ne commande plus l'entrée de la salle de l'Oracle ; elle reste le préalable de « L'Épreuve des Échos » et de la porte E."
       ],
       "quest_kind": "",
       "has_counter_quest": false,
@@ -249729,6 +249731,27 @@
           "nom": "Moteur de quêtes : lot 3",
           "decision": "Types, conditions, échec définitif, abandon, historique, aide après réussite, huit nouveaux objectifs. LORE_BD §16.78.",
           "version": "1.0.152"
+        },
+        {
+          "collection": "lieux",
+          "id": "lieu_oracle",
+          "nom": "Grande porte SO ouverte",
+          "decision": "La salle de l'Oracle n'est ni une quête ni un raid : porte SO ouverte à tous, franchie à pied, sans portail (remplace la décision du 25/11/2026). LORE_BD §16.79.",
+          "version": "1.0.153"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_oracle_appel",
+          "nom": "L'Appel de l'Oracle",
+          "decision": "Ne commande plus l'entrée de la salle de l'Oracle ; reste exigée par la porte E. LORE_BD §16.79.",
+          "version": "1.0.153"
+        },
+        {
+          "collection": "regles_transverses",
+          "id": "regle_quetes_donjons_operations",
+          "nom": "Portails : affichage",
+          "decision": "Pas de cercle au sol ; portail dans le plan de sa porte ; portail d'un passage à levier invisible tant que le levier est fermé ; décompte de donjon dans la colonne de droite, repliable. LORE_BD §16.79.",
+          "version": "1.0.153"
         }
       ]
     },
@@ -358031,7 +358054,8 @@
         "[DÉCISION] (v1.0.145) Forme BD stricte (arbitrage Q6 b du propriétaire, BD-T2 p.44 case 1) : bloc de cristal bleu arrondi et allongé, deux portes visibles (SO et E), rien sur le rocher, menhirs épars dans la plaine autour du camp. LORE_BD §16.71.",
         "[DÉCISION] (v1.0.146) Salle de l'Oracle d'après BD-T3 p.6-7 (arbitrage Q5 b du 02/12/2026 : « la forme de l'oracle à l'extérieur ne doit pas être bougée, mais comme tu peux descendre grâce aux escaliers, profites-en ») : derrière la grande porte SO, un couloir de cristal de 14 m de large mène au palier d'un grand escalier qui descend de 12 m dans une salle circulaire de 200 m de diamètre sous une voûte de cristal ; au centre, le « puits » devient un bassin de 100 m de diamètre et 6 m de profondeur, la colonne de lumière de l'Oracle au-dessus d'un dais au fond. La salle reste dans le monde ouvert (ce n'est pas une carte instanciée).",
         "[DÉCISION] (v1.0.147) Règle du propriétaire (05/12/2026) : « en aucun cas la condition du nombre doit bloquer » ; la porte E s'ouvre à tout joueur ayant « L'Appel de l'Oracle » et « L'Épreuve des Échos », seul ou en groupe (remplace « groupe d'au moins 3 », v1.0.141). LORE_BD §16.73.",
-        "[DÉCISION] (v1.0.152) Champ des épreuves : terrain de quêtes sur la plaine, au-delà des tentes (Maître des épreuves, cairns, réserve, cage) ; le camp restant un lieu neutre, la fosse aux scorpions et l'autel de pierre sont sur un pré, hors du camp (plus de 700 m du rocher). tools/world_gen/lib/OracleTrials.cpp, LORE_BD §16.78."
+        "[DÉCISION] (v1.0.152) Champ des épreuves : terrain de quêtes sur la plaine, au-delà des tentes (Maître des épreuves, cairns, réserve, cage) ; le camp restant un lieu neutre, la fosse aux scorpions et l'autel de pierre sont sur un pré, hors du camp (plus de 700 m du rocher). tools/world_gen/lib/OracleTrials.cpp, LORE_BD §16.78.",
+        "[DÉCISION] (v1.0.153) Retour du propriétaire du 09/12/2026 : « il faut juste la porte, mais la mettre ouverte, car ce n'est pas une quête ni un raid ». La grande porte SO est ouverte à tous et franchie à pied (vantaux rabattus vers l'intérieur, couloir de cristal de plain-pied derrière elle) ; plus de portail ni de condition de quête pour entrer dans la salle de l'Oracle. La porte E garde son portail violet (raid), posé dans le plan de la porte. LORE_BD §16.79."
       ]
     },
     {
@@ -365235,12 +365259,15 @@
       "tome": 2,
       "family": "religieux",
       "meshes": [
-        "Oracle_Door_Grand"
+        "Oracle_Door_Grand",
+        "Oracle_Gate_Grand_Open"
       ],
       "replaces": [],
       "references_bd": [
         "T2-P046-C1 (réinterprétation : emblème abstrait, sans visage",
-        "décision du propriétaire du 25/11/2026)"
+        "décision du propriétaire du 25/11/2026)",
+        "T2-P046-C1, T3-P006 (porte ouverte",
+        "décision du propriétaire du 09/12/2026 : la porte sud-ouest de l'Oracle se franchit à pied)"
       ],
       "placement": "Camp de l'Oracle : huit portes du rocher",
       "generated": true,

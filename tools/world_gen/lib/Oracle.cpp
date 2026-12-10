@@ -29,8 +29,9 @@
 //     visage) sur socle de brique (Oracle_Door_Podium) ; escaliers ramenés à 6 m de large ;
 //   - SALLE DE L'ORACLE creusée au cœur du rocher (sol au niveau des portes) : parois
 //     sculptées, colonnes, dais gravé, colonne de brume figée et de lumière, chaînes, voûte
-//     de cristal ; on y entre par la porte SO (passage conditionnel : quête
-//     « L'Appel de l'Oracle ») ;
+//     de cristal ; on y entre à pied par la porte SO, OUVERTE à tous depuis le 09/12/2026
+//     (Oracle_Gate_Grand_Open ; la salle n'est ni une quête ni un raid : ni passage, ni
+//     vortex — décision du propriétaire, LORE_BD §16.79) ;
 //   - SALLE DES ÉCHOS sous la facette est : raid (Gardien des Échos et échos de cristal),
 //     entrée par la porte E (quête « L'Épreuve des Échos », seul ou en groupe : v1.0.147) ;
 //   - PNJ de quête : veilleur de la grande porte (dehors), prêtresse du dais (dedans) ;
@@ -95,6 +96,15 @@ namespace tools::world_gen
 		constexpr double kPodiumS = -3.0;    ///< centre du socle de brique (s, m ; 12 m de profondeur)
 		constexpr double kPassInS = -6.5;    ///< déclencheur du passage d'entrée, devant la porte (s, m)
 		constexpr double kPassOutS = 0.5;    ///< arrivée du passage de sortie, sur le palier (s, m)
+		/// 09/12/2026 — vortex d'une porte : dans le plan de la porte, 1 m devant les vantaux
+		/// (s, m). Le déclencheur reste en kPassInS (rayon 2,5 m : il couvre le vortex).
+		constexpr double kDoorVortexS = kDoorS + 1.0;
+		/// 09/12/2026 — porte sud-ouest OUVERTE (Oracle_Gate_Grand_Open). Le modèle est centré
+		/// sur son emprise (encadrement + vantaux rabattus) : son encadrement est 1,875 m en
+		/// avant de son origine.
+		constexpr double kOpenGateFrameOff = 1.875;
+		constexpr double kOpenGateSideSc = 0.6;   ///< piédroits du passage (Oracle_Hall_Wall : 10,8 m de long, 24 m de haut)
+		constexpr double kOpenGateSideL = 5.2;    ///< face des piédroits (m de l'axe ; la baie fait 7,8 m)
 		// --- Salle de l'Oracle (repère du rocher, m).
 		//     v1.0.141 : salle de 100 m sous les portes, salle des Échos sous la facette est.
 		//     v1.0.146 (décisions du propriétaire du 02/12/2026, BD-T3 p.6-7) : la salle passe à
@@ -554,11 +564,36 @@ namespace tools::world_gen
 			Prop(w, "Oracle_Door_Podium", podium, YawFacing(n), 1.0, 0, 0, 0.0, S.plainY + kDoorH - 1.0 - w.HeightAt(podium));
 			// Grande porte (face peinte vers l'extérieur), dos contre la paroi de cristal.
 			const Vec2 door = o + n * (S.r[k] + kDoorS);
-			Prop(w, "Oracle_Door_Grand", door, YawFacing(n), 1.0, kSolid, 0, 4.6, S.plainY + kDoorH + 0.2 - w.HeightAt(door));
-			// Paroi sculptée du fond de l'entaille, contre le dos de la porte (06/12/2026, kNotchClear).
 			const Vec2 back = o + n * (S.r[k] + kBackWallS);
-			Prop(w, "Oracle_Hall_Wall", back, YawFacing(n), kBackWallSc, static_cast<uint8_t>(kSolid | kPiece), 0, 0.0,
-				S.plainY + kDoorH - w.HeightAt(back));
+			if (k == kMainFacet)
+			{
+				// 09/12/2026 (décision du propriétaire) — la porte sud-ouest mène à la salle de
+				// l'Oracle, qui n'est ni une quête ni un raid : elle est OUVERTE et se franchit à
+				// pied (plus de vortex ni de téléportation). Vantaux rabattus vers l'intérieur ;
+				// collision des seuls jambages et vantaux (catalogue de pièces).
+				const Vec2 gate = o + n * (S.r[k] + kDoorS - kOpenGateFrameOff);
+				Prop(w, "Oracle_Gate_Grand_Open", gate, YawFacing(n), 1.0, static_cast<uint8_t>(kSolid | kPiece), 0, 0.0,
+					S.plainY + kDoorH + 0.05 - w.HeightAt(gate));
+				// La paroi du fond ne ferme plus que le dessus du linteau (sans collision : hors
+				// d'atteinte) ; le dégagement caché (kNotchClear) devient le passage vers le couloir.
+				Prop(w, "Oracle_Hall_Wall", back, YawFacing(n), kBackWallSc, 0, 0, 0.0,
+					S.plainY + kDoorH + 14.4 - w.HeightAt(back));
+				// Piédroits : ferment les côtés du passage entre la porte et le couloir.
+				for (int side = -1; side <= 1; side += 2)
+				{
+					const Vec2 wp = o + n * (S.r[k] + kDoorS - 0.6 - 5.4 * (kOpenGateSideSc / 0.6))
+						+ t * (side * (kOpenGateSideL + 1.84 * kOpenGateSideSc));
+					Prop(w, "Oracle_Hall_Wall", wp, YawFacing(t * static_cast<double>(-side)), kOpenGateSideSc,
+						static_cast<uint8_t>(kSolid | kPiece), 0, 0.0, S.plainY + kDoorH - w.HeightAt(wp));
+				}
+			}
+			else
+			{
+				Prop(w, "Oracle_Door_Grand", door, YawFacing(n), 1.0, kSolid, 0, 4.6, S.plainY + kDoorH + 0.2 - w.HeightAt(door));
+				// Paroi sculptée du fond de l'entaille, contre le dos de la porte (06/12/2026, kNotchClear).
+				Prop(w, "Oracle_Hall_Wall", back, YawFacing(n), kBackWallSc, static_cast<uint8_t>(kSolid | kPiece), 0, 0.0,
+					S.plainY + kDoorH - w.HeightAt(back));
+			}
 			// Amas de cristaux de part et d'autre de la porte, lueur bleue du palier.
 			for (int side = -1; side <= 1; side += 2)
 			{
@@ -1106,9 +1141,9 @@ namespace tools::world_gen
 						PivotYOffset(w, "Stairs_Exterior_Straight", 0.0, 1.5, S.plainY + h - 0.75 - w.HeightAt(p)));
 				}
 			}
-			// Porte intérieure au fond du couloir (sortie vers le palier SO).
+			// Haut du couloir. 09/12/2026 : plus de porte intérieure ni de paroi de fond, le
+			// couloir rejoint à pied la porte sud-ouest ouverte (voir la boucle des portes).
 			const Vec2 inDoor = o + nSO * (corrEnd - 0.8);
-			Prop(w, "Oracle_Door_Grand", inDoor, YawFacing(nSO * -1.0), 0.8, kSolid, 0, 3.8, doorY - w.HeightAt(inDoor));
 			// Parois sculptées des flancs du couloir (06/12/2026) : bords nets et solides, devant le
 			// dégagement caché (kNotchClear) ; une seule paroi par flanc, à la longueur du couloir.
 			{
@@ -1120,14 +1155,6 @@ namespace tools::world_gen
 					Prop(w, "Oracle_Hall_Wall", wp, YawFacing(tSO * static_cast<double>(-side)), sideSc,
 						static_cast<uint8_t>(kSolid | kPiece), 0, 0.0, doorY - w.HeightAt(wp));
 				}
-			}
-			// Paroi du fond du couloir, contre le dos de la porte intérieure (06/12/2026) : le palier
-			// SO prolongé (kNotchClear) rejoint le couloir ; cette paroi et celle du palier ferment
-			// le passage entre les deux (on ne traverse que par les vortex).
-			{
-				const Vec2 inBack = o + nSO * (corrEnd - 0.8 + 0.8 * 0.8 + 1.84 * 0.8 - 0.05);
-				Prop(w, "Oracle_Hall_Wall", inBack, YawFacing(nSO * -1.0), 0.8, static_cast<uint8_t>(kSolid | kPiece), 0, 0.0,
-					doorY - w.HeightAt(inBack));
 			}
 			Light(w, c.id + "_salle_porte", inDoor - nSO * 4.0, doorY + 6.0, 16.0, 1.8, 0.45, 0.6, 1.0);
 
@@ -1143,8 +1170,9 @@ namespace tools::world_gen
 				z.darkness = 0.85;
 				w.ambianceZones.push_back(z);
 			}
-			// Passages conditionnels (shard). Porte SO -> haut du couloir ; porte E -> exemplaire
-			// de la salle des Échos (carte instanciée ; to_* = retour devant la porte).
+			// Passage conditionnel (shard). Porte E -> exemplaire de la salle des Échos (carte
+			// instanciée ; to_* = retour devant la porte). 09/12/2026 : la porte SO n'a plus de
+			// passage, elle est ouverte et franchie à pied.
 			auto Pass = [&](const std::string& id, const std::string& name, Vec2 from, double fromY, double r, Vec2 to,
 					double toY, Vec2 face, std::vector<std::string> quests, uint32_t minGroup, const std::string& denied,
 					const std::string& toInstance) {
@@ -1155,21 +1183,13 @@ namespace tools::world_gen
 				p.toInstance = toInstance;
 				w.passages.push_back(std::move(p));
 			};
-			Pass(c.id + "_porte_so_entree", "Grande porte de l'Oracle (entree)", o + nSO * (S.r[kMainFacet] + kPassInS), doorY, 2.5,
-				o + nSO * (corrEnd - 6.0), doorY, nSO * -1.0, { "oracle_appel" }, 0,
-				"La grande porte reste close : l'Oracle ne vous a pas appelé. Le veilleur, au pied de l'escalier, en sait davantage.", "");
-			Pass(c.id + "_porte_so_sortie", "Grande porte de l'Oracle (sortie)", o + nSO * (corrEnd - 1.6), doorY, 1.8,
-				o + nSO * (S.r[kMainFacet] + kPassOutS), doorY, nSO, {}, 0, "", "");
 			Pass(c.id + "_porte_e_entree", "Porte de l'est (salle des Echos, exemplaire du groupe)", o + nE * (S.r[kEchoFacet] + kPassInS), doorY, 2.5,
 				o + nE * (S.r[kEchoFacet] + kPassOutS), doorY, nE, { "oracle_appel", "oracle_echos" }, 0,
 				"La porte de l'est reste close : il faut avoir accepté « L'Épreuve des Échos ».",
 				"salle_echos");
-			// Vortex de portail (06/12/2026) sur les déclencheurs : entrée de quête (porte SO, bleu),
-			// sortie de la salle par le couloir (bleu, toujours vif), entrée du raid (porte E,
-			// violet). Devant les grandes portes, le sol est le dessus du socle (+0,2 m).
-			Vortex(w, o + nSO * (S.r[kMainFacet] + kPassInS), doorY + 0.2, nSO, VortexDef::Kind::Quest, { "oracle_appel" });
-			Vortex(w, o + nSO * (corrEnd - 1.6), doorY, nSO * -1.0, VortexDef::Kind::Quest, {});
-			Vortex(w, o + nE * (S.r[kEchoFacet] + kPassInS), doorY + 0.2, nE, VortexDef::Kind::Raid, { "oracle_appel", "oracle_echos" });
+			// Vortex de portail de l'entrée du raid (porte E, violet). 09/12/2026 : posé dans le plan
+			// de la porte (kDoorVortexS) et non plus sur le déclencheur, 3 m devant.
+			Vortex(w, o + nE * (S.r[kEchoFacet] + kDoorVortexS), doorY + 0.2, nE, VortexDef::Kind::Raid, { "oracle_appel", "oracle_echos" });
 			// PNJ de quête : veilleur au pied de l'escalier SO, prêtresse au bord du bassin.
 			auto Npc = [&](Vec2 p, Vec2 face, const char* label, const char* role, const char* msg, const char* mesh,
 					const char* dialogue, const char* target) {

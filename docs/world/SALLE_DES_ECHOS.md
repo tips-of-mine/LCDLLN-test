@@ -138,8 +138,8 @@ la cellule : client et shard doivent recevoir la même génération.
   qu'une attaque de base.
 - Le Gardien garde son modèle provisoire ; le golem de cristal est reporté.
 - L'ouverture d'un mécanisme n'a pas de son.
-- Les vortex du raccourci sont visibles avant que le levier ne soit abaissé ; le passage refuse alors le joueur avec
-  un message.
+- Les vortex du raccourci n'apparaissent qu'une fois le levier abaissé (09/12/2026) : au Seuil, on ne voit d'abord
+  que le vortex violet de la sortie.
 - Aucun exploit n'est attaché au donjon.
 
 ## 8. Tests

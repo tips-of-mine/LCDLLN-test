@@ -9893,6 +9893,26 @@
       "ref": "T2-P046-C1 (réinterprétation : emblème abstrait, sans visage ; décision du propriétaire du 25/11/2026)"
     },
     {
+      "id": "Oracle_Gate_Grand_Open",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_gate_grand_open",
+      "seed": 21709,
+      "budget": "building",
+      "exact": true,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1, T3-P006 (porte ouverte ; décision du propriétaire du 09/12/2026 : la porte sud-ouest de l'Oracle se franchit à pied)"
+    },
+    {
       "id": "Oracle_Door_Podium",
       "num": 222,
       "family": "religieux",

@@ -364,14 +364,13 @@ namespace engine::render
 			pc.right[0] = d.right[0]; pc.right[1] = d.right[1]; pc.right[2] = d.right[2]; pc.right[3] = timeSeconds;
 			pc.color[0] = d.color[0]; pc.color[1] = d.color[1]; pc.color[2] = d.color[2]; pc.color[3] = d.glow;
 			pc.params[3] = d.groundY;
-			// Lueur au sol d'abord (addition pure), puis le disque qui la recouvre.
-			for (int mode = 1; mode >= 0; --mode)
-			{
-				pc.params[2] = static_cast<float>(mode);
-				vkCmdPushConstants(cmd, m_pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
-					sizeof(VortexPushConstants), &pc);
-				vkCmdDraw(cmd, 6, 1, 0, 0);
-			}
+			// 09/12/2026 (décision du propriétaire) : le cercle lumineux au sol n'est plus dessiné,
+			// il n'avait aucun rôle de jeu. Seul le disque (mode 0) reste ; le mode 1 du shader
+			// (lueur au sol) est conservé mais n'est plus appelé.
+			pc.params[2] = 0.0f;
+			vkCmdPushConstants(cmd, m_pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
+				sizeof(VortexPushConstants), &pc);
+			vkCmdDraw(cmd, 6, 1, 0, 0);
 		}
 		vkCmdEndRenderPass(cmd);
 	}

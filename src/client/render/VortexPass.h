@@ -3,7 +3,7 @@
 // Vortex de portail (06/12/2026) — repère visuel, compréhensible par tous les joueurs, d'une
 // entrée de quête ou de raid ; le même objet marque, à l'intérieur, la sortie d'une quête non
 // terminée. Disque vertical qui tourne devant la porte (spirale, cœur lumineux, étincelles,
-// scène derrière aspirée en tourbillon) et lueur au sol. Couleur selon le type (bleu quête,
+// scène derrière aspirée en tourbillon) ; la lueur au sol n'est plus dessinée (09/12/2026). Couleur selon le type (bleu quête,
 // violet raid, vert voyage entre cartes depuis la v1.0.149) ; terne et lent quand le joueur ne remplit pas les conditions, vif sinon.
 // Dessiné dans la passe « Water » (cible SceneColor_HDR_PostWater, source SceneColor_HDR +
 // profondeur), après l'eau et les décors transmissifs. Données : world.vortices du zone.json
@@ -61,7 +61,7 @@ namespace engine::render
 			uint32_t maxFrames = 2,
 			VkPipelineCache pipelineCache = VK_NULL_HANDLE);
 
-		/// Dessine \p drawCount vortex (lueur au sol puis disque) par-dessus \p idSceneColorOut
+		/// Dessine \p drawCount vortex (disque seul ; 09/12/2026 : plus de lueur au sol) par-dessus \p idSceneColorOut
 		/// (COLOR_ATTACHMENT_OPTIMAL), en lisant \p idSceneColorIn et \p idSceneDepth
 		/// (SHADER_READ_ONLY_OPTIMAL). Aucun effet si la passe est invalide ou sans vortex.
 		/// \param viewProj     Matrice vue-projection (16 floats, column-major).

@@ -1434,7 +1434,7 @@ namespace tools::world_gen
 			if (!w.vortices.empty())
 			{
 				JsonValue& vx = Child(world, "vortices");
-				vx.objectValue["_comment"] = JStr("06/12/2026 — vortex de portail (entree de quete ou de raid, sortie d'une quete non terminee) : disque tournant vertical de rayon radius_m pose au sol (x, y, z GLOBAUX), oriente par yaw_deg ; kind quest (bleu) ou raid (violet) ; vif si chaque quete de requires est acceptee, prete a rendre ou terminee (meme regle que passages.json), terne sinon. Lu par le client seul (VortexPass), sans collision.");
+				vx.objectValue["_comment"] = JStr("06/12/2026 — vortex de portail (entree de quete ou de raid, sortie d'une quete non terminee) : disque tournant vertical de rayon radius_m pose au sol (x, y, z GLOBAUX), oriente par yaw_deg ; kind quest (bleu) ou raid (violet) ; vif si chaque quete de requires est acceptee, prete a rendre ou terminee (meme regle que passages.json), terne sinon ; requires_mechanism (09/12/2026, facultatif) : identifiant d'un objet a deux etats, le vortex n'est pas dessine tant que cet objet est ferme. Lu par le client seul (VortexPass), sans collision.");
 				vx.objectValue["count"] = JNum(static_cast<double>(w.vortices.size()));
 				for (size_t k = 0; k < w.vortices.size(); ++k)
 				{
@@ -1459,6 +1459,9 @@ namespace tools::world_gen
 					rq.objectValue["count"] = JNum(static_cast<double>(d.requiredQuests.size()));
 					for (size_t q = 0; q < d.requiredQuests.size(); ++q) rq.objectValue[std::to_string(q)] = JStr(d.requiredQuests[q]);
 					e.objectValue["requires"] = rq;
+					// 09/12/2026 — vortex caché tant que ce mécanisme est fermé (clé absente = aucun).
+					if (!d.requiresMechanism.empty())
+						e.objectValue["requires_mechanism"] = JStr(d.requiresMechanism);
 					vx.objectValue[std::to_string(k)] = e;
 				}
 			}

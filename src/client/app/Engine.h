@@ -418,8 +418,10 @@ namespace engine
 		void RenderPlayerGaugesImGui(float& dw, float& dh, ImDrawList* fg, const engine::client::UIModel& uiModel);
 		/// Boîte à outils (06/12/2026) — suivi des objectifs de la carte instanciée (quête ou
 		/// raid) où se trouve le joueur : titre, une ligne « libellé  n / total » par objectif,
-		/// issue. Fenêtre ImGui sans interaction, centrée en haut de l'écran ; rien n'est
-		/// dessiné hors carte instanciée ou sans objectif.
+		/// issue. 09/12/2026 (décision du propriétaire) : plus au centre de la vue — colonne de
+		/// droite, sous le suivi de quêtes (ComputeInstanceTrackerAnchor), repliable d'un clic
+		/// sur son titre (m_instanceTrackerCollapsed : titre et « atteints / total » seuls).
+		/// Rien n'est dessiné hors carte instanciée ou sans objectif.
 		/// \param dw largeur de l'affichage (pixels).
 		/// Main thread, dans une frame ImGui ouverte.
 		void RenderInstanceTrackerImGui(float dw, const engine::client::UIModel& uiModel);
@@ -2512,6 +2514,9 @@ namespace engine
 		/// Butin des gros coffres (08/12/2026) — vrai si la fenêtre a été ouverte par
 		/// l'arrivée d'un tirage (et non par le joueur) : elle se referme alors seule.
 		bool                                  m_lootRollAutoOpened = false;
+		/// 09/12/2026 — décompte d'instance replié par le joueur (clic sur son titre). Remis à
+		/// faux à chaque nouvelle session de jeu (valeur par défaut) ; thread principal.
+		bool                                  m_instanceTrackerCollapsed = false;
 		/// Phase 3.5 — Bannière "Bienvenue, X" affichée transitoirement après EnterWorld.
 		/// Vide quand inactive. Comparée à \c steady_clock::now() chaque frame.
 		std::string                                  m_enterWorldBannerText;
@@ -2661,6 +2666,9 @@ namespace engine
 			std::vector<std::string> requiredQuests; ///< quêtes exigées (vide = toujours vif)
 			/// v1.0.149 — factions toujours admises (arche de la Tour Carrée : vif pour elles).
 			std::vector<std::string> freeFactions;
+			/// 09/12/2026 — objet à deux états qui commande le passage (`requires_mechanism`) :
+			/// tant qu'il est fermé, le vortex n'est ni dessiné ni éclairé. Vide = aucun.
+			std::string requiredMechanism;
 			float glow = -1.0f;                      ///< éclat lissé [0, 1] ; < 0 = pas encore évalué
 		};
 		std::vector<PortalVortex> m_portalVortices;

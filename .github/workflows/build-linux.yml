@@ -458,6 +458,14 @@ jobs:
           done
           grep -q '"event": "enter:arene"' "$INT/mechanisms.json" || { echo "[FAIL] zone d'entree de l'arene absente (minuterie du Gardien)"; exit 1; }
           grep -q '"requires_mechanism": "salle_echos_levier_raccourci"' "$INT/passages.json" || { echo "[FAIL] raccourci du Seuil sans levier ($INT/passages.json)"; exit 1; }
+          # 09/12/2026 : un portail affiché doit être utilisable — les vortex du raccourci portent
+          # la condition du levier (le client ne les dessine qu'une fois le levier abaissé) ; la
+          # porte sud-ouest de l'Oracle est ouverte et n'a plus de passage.
+          grep -q '"requires_mechanism": "salle_echos_levier_raccourci"' "$GITHUB_WORKSPACE/game/data/zones/interieurs_n000_e000/zone.json" \
+            || { echo "[FAIL] vortex du raccourci sans condition de levier (zones/interieurs_n000_e000/zone.json)"; exit 1; }
+          if grep -q 'porte_so' "$GITHUB_WORKSPACE/game/data/world/royaumes/passages.json"; then
+            echo "[FAIL] la porte sud-ouest de l'Oracle a encore un passage (world/royaumes/passages.json) : elle doit etre ouverte"; exit 1
+          fi
           grep -q '"after_event": "enter:arene"' "$GITHUB_WORKSPACE/game/data/world/instances/instance_templates.json" \
             || { echo "[FAIL] minuterie de la salle des Echos sans depart a l'arene (instance_templates.json)"; exit 1; }
           test -s "$GITHUB_WORKSPACE/game/data/encounters/encounters.json" || { echo "[FAIL] encounters/encounters.json absent"; exit 1; }

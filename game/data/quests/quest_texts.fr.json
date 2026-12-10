@@ -127,7 +127,7 @@
   },
   "oracle_appel": {
     "title": "L'Appel de l'Oracle",
-    "description": "Le veilleur de la grande porte a reconnu en vous un appelé. Montez l'escalier du sud-ouest : la porte de l'Oracle s'ouvrira devant vous. Parlez à la prêtresse du dais.",
+    "description": "Le veilleur de la grande porte a reconnu en vous un appelé. Montez l'escalier du sud-ouest, franchissez la grande porte ouverte et descendez dans la salle de l'Oracle. Parlez à la prêtresse du dais.",
     "completion": "Le nœud des probabilités t'a vu venir, voyageur. Écoute, puis va.",
     "steps": ["Parler à la prêtresse du dais : {current}/{required}"]
   },

@@ -1070,7 +1070,8 @@ namespace engine
 	{
 		// Générateur 06/12/2026 : world.vortices.<i>.{x, y, z, yaw_deg, radius_m, kind,
 		// requires.{count, <j>}}, positions GLOBALES ; v1.0.149 : kind « voyage » (vert) et
-		// free_factions.{count, <j>}.
+		// free_factions.{count, <j>} ; 09/12/2026 : requires_mechanism (vortex caché tant que
+		// cet objet à deux états est fermé).
 		const int count = static_cast<int>(cfg.GetInt("world.vortices.count", 0));
 		int added = 0;
 		for (int i = 0; i < count; ++i)
@@ -1102,6 +1103,7 @@ namespace engine
 				if (!q.empty())
 					v.requiredQuests.push_back(std::move(q));
 			}
+			v.requiredMechanism = cfg.GetString(b + "requires_mechanism", "");
 			m_portalVortices.push_back(std::move(v));
 			++added;
 		}
@@ -1127,8 +1129,17 @@ namespace engine
 		constexpr float kDrawRangeM = 200.0f;
 		constexpr float kFadePerSecond = 1.2f; // ≈ 0,8 s pour passer de terne à vif
 		const float camX = out.camera.position.x, camY = out.camera.position.y, camZ = out.camera.position.z;
+		// 09/12/2026 — objets à deux états ouverts (présents dans la table = ouverts, même
+		// lecture que Engine::SyncMechanismVisuals).
+		const std::unordered_map<std::string, bool>& mechanismOpen = m_uiModelBinding.GetModel().mechanismOpen;
 		for (PortalVortex& v : m_portalVortices)
 		{
+			// Passage commandé par un mécanisme encore fermé : aucun vortex (ni disque, ni lumière).
+			if (!v.requiredMechanism.empty() && mechanismOpen.find(v.requiredMechanism) == mechanismOpen.end())
+			{
+				v.glow = -1.0f; // réapparaîtra sans fondu parasite depuis un ancien état
+				continue;
+			}
 			bool lit = true;
 			for (const std::string& q : v.requiredQuests)
 				lit = lit && questOk(q);

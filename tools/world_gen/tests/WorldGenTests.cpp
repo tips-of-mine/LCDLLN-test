@@ -5350,6 +5350,23 @@ namespace
 			&& std::hypot(go->position.x - arrival.x, go->position.z - arrival.z) < 14.0
 			&& StepsTo(go->destination) > archivistSteps && !go->deniedMessage.empty(),
 			"donjon des Echos : raccourci Seuil <-> Antichambre garde par son levier, sans boucle de teleportation");
+		// 09/12/2026 — un portail affiché doit être utilisable : les deux vortex du raccourci
+		// portent la condition du levier (invisibles tant qu'il est fermé) ; tout autre vortex
+		// de la carte (sorties, remontée du Puits) reste sans condition de mécanisme.
+		{
+			int gated = 0, gatedOnPassage = 0, others = 0;
+			for (const VortexDef& v : w->vortices)
+			{
+				if (v.requiresMechanism.empty()) { ++others; continue; }
+				++gated;
+				for (const PassageDef* p : { go, back })
+					if (p != nullptr && v.requiresMechanism == p->requiresMechanism
+						&& std::hypot(v.position.x - p->position.x, v.position.z - p->position.z) < 0.1)
+						++gatedOnPassage;
+			}
+			Check(gated == 2 && gatedOnPassage == 2 && others >= 2,
+				"donjon des Echos 09/12/2026 : vortex du raccourci caches tant que le levier est ferme, les autres toujours visibles");
+		}
 		bool vortexOk = w->vortices.size() == 5;
 		int raidVortices = 0;
 		for (const VortexDef& v : w->vortices)
@@ -5592,7 +5609,10 @@ namespace
 			if (s.mesh.find("Stairs_Exterior_Straight") != std::string::npos && d < 240.0 && (s.flags & 3u) != 3u)
 				++stairsNoCollision;
 			// v1.0.141 : grandes portes peintes (8 dehors + 2 portes intérieures des salles).
-			if (s.mesh.find("Oracle_Door_Grand") != std::string::npos && d < 170.0) ++doors;
+			// 09/12/2026 : sept portes fermées (Oracle_Door_Grand) et la porte SO ouverte
+			// (Oracle_Gate_Grand_Open) ; plus de porte intérieure au fond du couloir.
+			if ((s.mesh.find("Oracle_Door_Grand") != std::string::npos || s.mesh.find("Oracle_Gate_Grand_Open") != std::string::npos)
+				&& d < 170.0) ++doors;
 			// v1.0.146 : une vingtaine de menhirs géants (≈ 40 m) mêlés aux tentes (BD-T2 p.44).
 			if (s.mesh.find("Oracle_Menhir_") != std::string::npos)
 			{
@@ -5625,7 +5645,7 @@ namespace
 		// propriétaire du 02/12/2026, lore v1.0.113) : huit escaliers et huit grandes portes
 		// dehors.
 		// + grand escalier intérieur (8 rangs de 4 pièces) et porte du couloir.
-		Check(stairs == 8 * 30 + 32 && doors == 9, "oracle v1.0.146 : 8 escaliers de 6 m, 8 grandes portes, grand escalier et porte du couloir");
+		Check(stairs == 8 * 30 + 32 && doors == 8, "oracle 09/12/2026 : 8 escaliers de 6 m, 8 grandes portes (7 fermees, SO ouverte), grand escalier");
 		// 06/12/2026 — aucune grande porte enterrée : le relief (≈ 4,9 m par point) lissait le fond
 		// des entailles sur ≈ 7 m et couvrait jusqu'à 26 m de roche les portes hors de l'axe des
 		// mailles. Sol sous toute l'empreinte de chaque porte au plus 0,5 m au-dessus de sa base ;
@@ -5636,7 +5656,8 @@ namespace
 			{
 				const double d = dist(s.position);
 				if (s.mesh.find("Oracle_Hall_Wall") != std::string::npos && d > 104.0 && d < 240.0) ++backWalls;
-				if (s.mesh.find("Oracle_Door_Grand") == std::string::npos || d > 240.0) continue;
+				if ((s.mesh.find("Oracle_Door_Grand") == std::string::npos && s.mesh.find("Oracle_Gate_Grand_Open") == std::string::npos)
+					|| d > 240.0) continue;
 				++doorsSeen;
 				const double base = w->HeightAt(s.position) + s.yOffset;
 				const Vec2 n{ (s.position.x - o.x) / d, (s.position.z - o.z) / d }, t{ -n.z, n.x };
@@ -5646,8 +5667,10 @@ namespace
 						worst = std::max(worst, w->HeightAt(Vec2{ s.position.x + t.x * u + n.x * v, s.position.z + t.z * u + n.z * v }) - base);
 				if (worst > 0.5) ++buried;
 			}
-			Check(doorsSeen == 9 && buried == 0, "oracle 06/12/2026 : aucune grande porte enterree dans le relief (8 portes du rocher, porte du couloir)");
-			Check(backWalls == 11, "oracle 06/12/2026 : parois sculptees au fond des 8 entailles, aux flancs et au fond du couloir");
+			Check(doorsSeen == 8 && buried == 0, "oracle 09/12/2026 : aucune grande porte enterree dans le relief (8 portes du rocher)");
+			// 8 parois de fond (celle du SO relevee au-dessus du linteau), 2 flancs du couloir,
+			// 2 piedroits du passage de la porte SO ouverte.
+			Check(backWalls == 12, "oracle 09/12/2026 : parois sculptees au fond des 8 entailles, aux flancs du couloir et du passage SO");
 		}
 		Check(stairsNoCollision == 0, "oracle 06/12/2026 : marches des escaliers solides (on ne s'y enfonce plus)");
 		Check(stones >= 18 && stones <= 22 && giantStones == stones && blueStones >= 9,
@@ -5770,37 +5793,44 @@ namespace
 		int ponds = 0;
 		for (const Lake& l : w->lakes) ponds += l.name.find(c->id + "_bassin_") == 0 ? 1 : 0;
 		Check(ponds >= 3 && troughs >= 10, "oracle v1.0.141 : bassins des pelerins et abreuvoirs");
-		// Passages conditionnels (shard). v1.0.146 : porte SO -> haut du couloir, sortie au fond
-		// du couloir ; porte E -> exemplaire de la salle des Échos (to_instance), retour au palier.
-		const PassageDef* soIn = nullptr; const PassageDef* soOut = nullptr; const PassageDef* eIn = nullptr;
+		// Passage conditionnel (shard) : porte E -> exemplaire de la salle des Échos (to_instance),
+		// retour au palier. 09/12/2026 (décision du propriétaire) : la porte SO est OUVERTE et
+		// franchie à pied — plus de passage ni de vortex pour elle.
+		const PassageDef* eIn = nullptr;
 		for (const PassageDef& p : w->passages)
-		{
-			if (p.id == c->id + "_porte_so_entree") soIn = &p;
-			if (p.id == c->id + "_porte_so_sortie") soOut = &p;
 			if (p.id == c->id + "_porte_e_entree") eIn = &p;
-		}
-		Check(w->passages.size() == 3, "oracle v1.0.146 : 3 passages (SO entree et sortie, E vers l'exemplaire)");
-		Check(soIn && soIn->requiredQuests == std::vector<std::string>{ "oracle_appel" } && soIn->minGroup == 0 && soIn->toInstance.empty()
-			&& std::fabs(w->HeightAt(soIn->destination) - doorY) < 0.6 && dist(soIn->destination) > 100.0,
-			"oracle v1.0.146 : porte SO -> haut du couloir (niveau des portes), quete L'Appel de l'Oracle");
-		Check(soOut && soOut->requiredQuests.empty() && std::fabs(w->HeightAt(soOut->destination) - doorY) < 0.6
-			&& dist(soOut->destination) > dist(soOut->position), "oracle v1.0.146 : sortie du couloir vers le palier SO");
+		Check(w->passages.size() == 1, "oracle 09/12/2026 : 1 passage (porte E vers l'exemplaire), aucun pour la porte SO");
 		Check(eIn && eIn->requiredQuests.size() == 2 && eIn->minGroup == 0 && eIn->toInstance == "salle_echos"
 			&& std::fabs(w->HeightAt(eIn->destination) - doorY) < 0.6,
 			"oracle : porte E -> exemplaire de la salle des Echos (quetes seules, aucune taille de groupe, retour au palier)");
-		// 06/12/2026 — un vortex par passage, posé sur son déclencheur, mêmes quêtes ; violet pour
-		// l'entrée du raid, bleu pour la quête et sa sortie.
+		// 09/12/2026 — un seul vortex (violet, entrée du raid) : dans le plan de la porte E, donc
+		// plus près du rocher que le déclencheur, et couvert par lui (on y entre en marchant).
 		{
-			auto vortexOn = [&](const PassageDef* p, VortexDef::Kind kind) {
-				if (p == nullptr) return false;
-				for (const VortexDef& v : w->vortices)
-					if (std::hypot(v.position.x - p->position.x, v.position.z - p->position.z) < 0.1
-						&& v.kind == kind && v.requiredQuests == p->requiredQuests && v.radiusM >= p->radiusM)
-						return true;
-				return false;
-			};
-			Check(w->vortices.size() == 3 && vortexOn(soIn, VortexDef::Kind::Quest) && vortexOn(soOut, VortexDef::Kind::Quest)
-				&& vortexOn(eIn, VortexDef::Kind::Raid), "oracle 06/12/2026 : vortex sur les trois passages (quete bleue, raid violet)");
+			bool ok = eIn != nullptr && w->vortices.size() == 1;
+			if (ok)
+			{
+				const VortexDef& v = w->vortices.front();
+				const double gap = std::hypot(v.position.x - eIn->position.x, v.position.z - eIn->position.z);
+				ok = v.kind == VortexDef::Kind::Raid && v.requiredQuests == eIn->requiredQuests
+					&& dist(v.position) < dist(eIn->position) && gap > 1.0 && gap < eIn->radiusM;
+			}
+			Check(ok, "oracle 09/12/2026 : vortex violet du raid dans le plan de la porte E, couvert par le declencheur");
+		}
+		// 09/12/2026 — porte SO ouverte : le sol est de plain-pied (niveau des portes) du palier
+		// au haut du couloir, sur l'axe de la porte ; aucun décor solide ne barre la baie.
+		{
+			const ScatterDef* gate = nullptr;
+			for (const ScatterDef& s : w->scatter)
+				if (s.mesh.find("Oracle_Gate_Grand_Open") != std::string::npos) gate = &s;
+			bool level = gate != nullptr;
+			if (gate != nullptr)
+			{
+				const double gd = dist(gate->position);
+				const Vec2 n{ (gate->position.x - o.x) / gd, (gate->position.z - o.z) / gd };
+				for (double a = -14.0; a <= 10.0 && level; a += 1.0)
+					level = std::fabs(w->HeightAt(Vec2{ gate->position.x + n.x * a, gate->position.z + n.z * a }) - doorY) < 0.6;
+			}
+			Check(level, "oracle 09/12/2026 : porte SO ouverte, sol de plain-pied du palier au couloir");
 		}
 		// PNJ de quête, raid, ambiances.
 		int npcs = 0, raid = 0;

@@ -250,11 +250,12 @@ namespace tools::world_gen::toolbox
 	}
 
 	void PlaceVortex(World& w, Vec2 p, double groundY, Vec2 facing, VortexDef::Kind kind,
-		std::vector<std::string> quests, double radiusM)
+		std::vector<std::string> quests, double radiusM, std::string requiresMechanism)
 	{
 		VortexDef v;
 		v.position = p; v.groundY = groundY; v.yawDeg = YawFacing(facing);
 		v.radiusM = radiusM; v.kind = kind; v.requiredQuests = std::move(quests);
+		v.requiresMechanism = std::move(requiresMechanism);
 		w.vortices.push_back(std::move(v));
 	}
 

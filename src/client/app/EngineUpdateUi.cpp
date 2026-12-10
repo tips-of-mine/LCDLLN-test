@@ -57,6 +57,8 @@
 
 #if defined(_WIN32)
 #include "imgui.h"
+// Conversions thème -> ImGui : inclut imgui.h, absent du build Linux (client Windows seul).
+#include "src/client/render/LnThemeImGui.h"
 #include "src/client/render/CompassHud.h"
 #endif
 
@@ -1098,7 +1100,7 @@ namespace engine
 				// maxHealth vaut 0 → on affiche la feuille de stats (pleine).
 				RenderPlayerGaugesImGui(dw, dh, fg, uiModel);
 
-				// --- Boîte à outils : suivi des objectifs d'une carte instanciée, haut-centre.
+				// --- Boîte à outils : suivi des objectifs d'une carte instanciée, colonne de droite (09/12/2026).
 				RenderInstanceTrackerImGui(dw, uiModel);
 
 				// --- Bourse : pièces or / argent / bronze du joueur, coin bas-droit.
@@ -1648,30 +1650,61 @@ namespace engine
 		const engine::server::InstanceProgressMessage& progress = uiModel.instanceProgress;
 		if (!progress.active || progress.objectives.empty())
 			return;
-		const float panelW = 320.0f;
-		ImGui::SetNextWindowPos(ImVec2((dw - panelW) * 0.5f, 64.0f), ImGuiCond_Always);
+		// Colonne de droite, sous le suivi de quêtes : la vue centrale reste libre.
+		const engine::client::QuestUiState& questState = m_questUi.GetState();
+		const bool trackerVisible = questState.layoutValid && !questState.trackerSteps.empty();
+		const engine::client::InstanceTrackerAnchor anchor = engine::client::ComputeInstanceTrackerAnchor(
+			engine::client::ComputeRadarScreenRect(m_cfg, dw, ImGui::GetIO().DisplaySize.y), dw, trackerVisible,
+			questState.trackerBounds.width, questState.trackerBounds.height);
+		const float panelW = anchor.width;
+		ImGui::SetNextWindowPos(ImVec2(anchor.x, anchor.y), ImGuiCond_Always);
 		ImGui::SetNextWindowSize(ImVec2(panelW, 0.0f), ImGuiCond_Always);
-		ImGui::SetNextWindowBgAlpha(0.72f);
+		ImGui::SetNextWindowBgAlpha(0.78f);
+		ImGui::PushStyleColor(ImGuiCol_WindowBg, LnTheme::ToImVec4(LnTheme::PanelBg(0.78f)));
+		ImGui::PushStyleColor(ImGuiCol_Border, LnTheme::ToImVec4(LnTheme::kBorder));
+		// Interactive (clic sur le titre pour replier) : pas de NoInputs.
 		if (ImGui::Begin("##ln_instance_tracker", nullptr,
 			ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove
 			| ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav
-			| ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_AlwaysAutoResize))
+			| ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus
+			| ImGuiWindowFlags_AlwaysAutoResize))
 		{
-			if (!progress.title.empty())
-			{
-				ImGui::TextUnformatted(progress.title.c_str());
-				ImGui::Separator();
-			}
+			uint32_t reached = 0;
 			for (const engine::server::InstanceObjectiveWire& o : progress.objectives)
+				reached += (o.required != 0u && o.current >= o.required) ? 1u : 0u;
+			// Titre cliquable : « v Titre  atteints / total » (replié : « > … »).
 			{
-				const bool done = o.required != 0u && o.current >= o.required;
-				// Objectif atteint : vert ; en cours : parchemin clair.
-				const ImVec4 color = done ? ImVec4(0.55f, 0.85f, 0.50f, 1.0f) : ImVec4(0.96f, 0.92f, 0.82f, 1.0f);
-				ImGui::TextColored(color, "%s", o.label.c_str());
-				char count[32];
-				std::snprintf(count, sizeof(count), "%u / %u", static_cast<unsigned>(o.current), static_cast<unsigned>(o.required));
-				ImGui::SameLine(panelW - ImGui::CalcTextSize(count).x - 16.0f);
-				ImGui::TextColored(color, "%s", count);
+				char head[160];
+				std::snprintf(head, sizeof(head), "%s %s  %u / %u##ln_instance_head", m_instanceTrackerCollapsed ? ">" : "v",
+					progress.title.empty() ? "Objectifs" : progress.title.c_str(), static_cast<unsigned>(reached),
+					static_cast<unsigned>(progress.objectives.size()));
+				ImGui::PushStyleColor(ImGuiCol_Text, LnTheme::ToImVec4(LnTheme::kMuted));
+				if (ImGui::Selectable(head, false, 0, ImVec2(panelW - 16.0f, 0.0f)))
+					m_instanceTrackerCollapsed = !m_instanceTrackerCollapsed;
+				ImGui::PopStyleColor();
+			}
+			if (!m_instanceTrackerCollapsed)
+			{
+				ImGui::Separator();
+				for (const engine::server::InstanceObjectiveWire& o : progress.objectives)
+				{
+					const bool done = o.required != 0u && o.current >= o.required;
+					// Objectif atteint : vert ; en cours : parchemin clair.
+					const ImVec4 color = done ? ImVec4(0.55f, 0.85f, 0.50f, 1.0f) : ImVec4(0.96f, 0.92f, 0.82f, 1.0f);
+					char count[32];
+					std::snprintf(count, sizeof(count), "%u / %u", static_cast<unsigned>(o.current), static_cast<unsigned>(o.required));
+					// Le libellé se replie à la ligne AVANT la colonne du compteur : plus de
+					// chevauchement entre un libellé long et son « n / total ».
+					const float countW = ImGui::CalcTextSize(count).x;
+					const float countX = panelW - countW - 12.0f;
+					ImGui::PushStyleColor(ImGuiCol_Text, color);
+					ImGui::PushTextWrapPos(countX - 8.0f);
+					ImGui::TextUnformatted(o.label.c_str());
+					ImGui::PopTextWrapPos();
+					ImGui::SameLine(countX);
+					ImGui::TextUnformatted(count);
+					ImGui::PopStyleColor();
+				}
 			}
 			if (progress.outcome == 1u)
 				ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.50f, 1.0f), "%s", "Épreuve réussie");
@@ -1679,6 +1712,7 @@ namespace engine
 				ImGui::TextColored(ImVec4(0.90f, 0.45f, 0.40f, 1.0f), "%s", "Épreuve manquée");
 		}
 		ImGui::End();
+		ImGui::PopStyleColor(2);
 	}
 
 	void Engine::RenderMainMenuBarImGui()

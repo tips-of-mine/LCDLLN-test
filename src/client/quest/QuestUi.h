@@ -99,6 +99,25 @@ namespace engine::client
 	RadarScreenRect ComputeRadarScreenRect(const engine::core::Config& cfg,
 		float displayW, float displayH);
 
+	/// 09/12/2026 — emplacement du décompte d'une carte instanciée (donjon, raid) : colonne
+	/// de droite, sous le suivi de quêtes (lui-même sous le radar), même largeur que lui.
+	/// Décision du propriétaire : ces informations ne doivent plus occuper le centre de la vue.
+	struct InstanceTrackerAnchor
+	{
+		float x = 0.0f;      ///< bord gauche (pixels)
+		float y = 0.0f;      ///< bord haut (pixels)
+		float width = 0.0f;  ///< largeur (pixels)
+	};
+
+	/// Calcule l'emplacement du décompte d'instance. Pure (aucune dépendance ImGui), testable.
+	/// \param radar          rectangle du radar (ComputeRadarScreenRect)
+	/// \param displayW       largeur de l'affichage (pixels)
+	/// \param trackerVisible le suivi de quêtes est affiché (une quête suivie a des étapes)
+	/// \param trackerW       largeur du suivi (pixels ; QuestUiState::trackerBounds.width)
+	/// \param trackerH       hauteur du suivi (pixels ; QuestUiState::trackerBounds.height)
+	InstanceTrackerAnchor ComputeInstanceTrackerAnchor(const RadarScreenRect& radar, float displayW,
+		bool trackerVisible, float trackerW, float trackerH);
+
 	/// Point écran (pixels).
 	struct ScreenPoint
 	{

@@ -176,6 +176,10 @@ namespace engine::server
 				{
 					if (!m_questRuntime.HasOpenStep(client.questStates, QuestStepType::Operation, OperationQuestTarget(def.id, def.missions[m].id)))
 						continue;
+					// Mission déjà jouée dans cette tenue (réussie ou manquée avant son arrivée) : il
+					// n'y prend pas part, sa quête reste ouverte pour la tenue suivante.
+					if (live.run.Phase() == OperationPhase::Running && live.run.Outcome(m) != OperationMissionOutcome::Open)
+						break;
 					if (live.run.Phase() == OperationPhase::Idle)
 						(void)live.run.Start(nowMs, events);
 					if (live.run.Enroll(client.persistenceCharacterKey, m))

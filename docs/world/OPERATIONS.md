@@ -175,6 +175,8 @@ Déploiement : serveurs et client (migrations 0134 et 0135, carte régénérée,
   par le suivi.
 - Une seule tenue à la fois par opération ; ses participants sont ceux qui sont passés dans l'aire pendant la tenue.
 - Un participant déconnecté au moment de l'issue garde sa quête ouverte pour la tenue suivante.
+- Un joueur qui arrive dans l'aire après que sa mission a été jouée (réussie ou manquée) ne prend pas part à cette
+  tenue : sa quête reste ouverte pour la suivante.
 - La difficulté choisie vaut pour la session : elle revient à normale à la reconnexion.
 - Les coefficients de difficulté touchent la vie, les coups et l'expérience des créatures ; ils ne changent pas
   les mécaniques d'une rencontre (phases, incantations).

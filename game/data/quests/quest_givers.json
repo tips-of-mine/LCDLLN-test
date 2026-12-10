@@ -105,6 +105,12 @@
     {"questId": "epreuve_escorte", "role": 0},
     {"questId": "epreuve_escorte", "role": 1},
     {"questId": "epreuve_ombre", "role": 0},
-    {"questId": "epreuve_ombre", "role": 1}
+    {"questId": "epreuve_ombre", "role": 1},
+    {"questId": "epreuve_reliquaire_aube", "role": 0},
+    {"questId": "epreuve_reliquaire_aube", "role": 1},
+    {"questId": "epreuve_reliquaire_crepuscule", "role": 0},
+    {"questId": "epreuve_reliquaire_crepuscule", "role": 1},
+    {"questId": "epreuve_reliquaire_veille", "role": 0},
+    {"questId": "epreuve_reliquaire_veille", "role": 1}
   ]
 }

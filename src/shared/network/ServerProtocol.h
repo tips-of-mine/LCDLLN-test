@@ -872,6 +872,18 @@ namespace engine::server
 	/// Préfixe de la cible d'un TalkRequest qui répond à un tirage :
 	/// « lootroll:<rollId décimal>:<choix 0|1|2> ».
 	inline constexpr std::string_view kLootRollTalkPrefix = "lootroll:";
+
+	/// Lot 4 (10/12/2026) — cible de dialogue de l'objet unique d'une opération
+	/// multifactions : « operation:<opération> » quand le joueur appuie sur E près de
+	/// l'objet posé (talkTarget de son archétype) ; « operation: » seul quand il tape
+	/// « /poser » pour le lâcher. Message existant (TalkRequest), aucun changement de protocole.
+	inline constexpr std::string_view kOperationTalkPrefix = "operation:";
+
+	/// Lot 5 (10/12/2026) — cible de dialogue du choix de difficulté d'un donjon : le
+	/// client envoie « difficulty:<mot> » quand le joueur tape « /difficulte <mot> » (mot
+	/// libre : normale, héroïque, mythique… ; vide = rappel de la difficulté en cours).
+	/// Message existant (TalkRequest) : aucun changement de protocole.
+	inline constexpr std::string_view kDifficultyTalkPrefix = "difficulty:";
 	/// Compose la cible d'un TalkRequest de réponse à un tirage.
 	std::string MakeLootRollTalkTarget(uint64_t rollId, uint8_t choice);
 	/// Lit la suite du préfixe (« <rollId>:<choix> »). \return false si mal formé ou choix > 2.

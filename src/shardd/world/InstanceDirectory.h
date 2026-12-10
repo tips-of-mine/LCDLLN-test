@@ -59,6 +59,26 @@ namespace engine::server
 		std::string label;   ///< libellé affiché au joueur (ex. "Spectres des Échos")
 	};
 
+	/// Lot 5 (10/12/2026) — difficulté d'un modèle (clé `difficulties` : [{ "id", "label",
+	/// "health", "damage", "xp", "timer", "loot_rolls", "min_level", "exploit": { "code",
+	/// "title" } }]). La difficulté « normal » (indice 0, tous coefficients à 1) existe
+	/// toujours sans être déclarée : le lieu, les créatures et les objectifs sont ceux du
+	/// modèle, seule leur force change.
+	struct InstanceDifficulty
+	{
+		std::string id = "normal";  ///< identifiant stable ("normal", "heroic", "mythic")
+		std::string label = "normale"; ///< libellé affiché au joueur ("héroïque")
+		float healthMult = 1.0f;    ///< vie des créatures de l'exemplaire (0,1 à 50)
+		float damageMult = 1.0f;    ///< dégâts de leurs coups (0,1 à 50)
+		float xpMult = 1.0f;        ///< expérience qu'elles donnent (0 à 50)
+		float timerMult = 1.0f;     ///< durée des minuteries d'échec (0,1 à 10)
+		uint32_t extraLootRolls = 0; ///< tirages de butin en plus à chaque coffre (0 à 5)
+		uint32_t minLevel = 0;      ///< niveau requis pour OUVRIR l'exemplaire (0 = aucun)
+		/// Exploit propre à cette difficulté (même règle que celui du modèle). Vide : aucun.
+		std::string exploitCode;
+		std::string exploitTitle;
+	};
+
 	/// Modèle d'instance (une entrée de world/instances/instance_templates.json).
 	struct InstanceTemplate
 	{
@@ -83,6 +103,12 @@ namespace engine::server
 		/// ses objectifs atteints (clés `exploit.code` et `exploit.title`). Vide : aucun.
 		std::string exploitCode;
 		std::string exploitTitle;
+		/// Lot 5 — difficultés jouables, « normal » en tête (jamais vide après lecture).
+		std::vector<InstanceDifficulty> difficulties{ InstanceDifficulty{} };
+		/// Lot 4 (10/12/2026) — clé `shared` : exemplaire PARTAGÉ. Tous les groupes, quelle
+		/// que soit leur faction, rejoignent le même exemplaire vivant (contre-donjon,
+		/// opération) au lieu d'en ouvrir un par groupe. La capacité reste celle du modèle.
+		bool shared = false;
 	};
 
 	/// Issue d'un exemplaire.
@@ -98,7 +124,10 @@ namespace engine::server
 	{
 		uint32_t instanceId = 0;   ///< 1..kMaxInstanceId, unique parmi les exemplaires vivants
 		std::string templateId;
-		uint64_t groupKey = 0;     ///< KeyForParty / KeyForSolo
+		uint64_t groupKey = 0;     ///< KeyForParty / KeyForSolo ; kSharedKey si modèle partagé
+		/// Lot 5 — indice de la difficulté dans InstanceTemplate::difficulties, fixé à
+		/// l'ouverture par le premier joueur (les suivants rejoignent sans la changer).
+		uint8_t difficulty = 0;
 		uint64_t startedAtMs = 0;
 		InstanceOutcome outcome = InstanceOutcome::Running;
 		std::string outcomeReason; ///< "success", "timer", "rival:<modèle>", "boss:<événement>"
@@ -171,6 +200,25 @@ namespace engine::server
 		/// en cellules (Royaumes [1 000 000, 2 000 000[, Enfers [2 000 000, 3 000 000[).
 		static constexpr uint32_t kInstanceZoneIdBase = 10'000'000u;
 
+		/// Lot 4 — clé unique des exemplaires partagés (aucun groupe ni joueur ne la porte :
+		/// un identifiant de groupe vaut au moins 1, une clé de joueur seul a le bit 63).
+		static constexpr uint64_t kSharedKey = 0u;
+		/// Lot 5 — séparateur de la difficulté dans un identifiant de modèle transporté
+		/// entre shards ("salle_echos@heroic") : le relais du master reste inchangé.
+		static constexpr char kDifficultySeparator = '@';
+		/// Compose l'identifiant transporté (modèle seul si \p difficultyId est vide ou "normal").
+		static std::string JoinDifficulty(std::string_view templateId, std::string_view difficultyId);
+		/// Découpe un identifiant transporté : rend le modèle, \p outDifficultyId reçoit la
+		/// difficulté ("" si absente).
+		static std::string_view SplitDifficulty(std::string_view wireId, std::string_view& outDifficultyId);
+		/// Indice de la difficulté \p difficultyId de \p tpl, ou 0 (normal) si elle est
+		/// vide ou inconnue du modèle.
+		static uint8_t DifficultyIndex(const InstanceTemplate& tpl, std::string_view difficultyId);
+		/// Difficulté d'indice \p index de \p tpl (repli sur « normal » si hors bornes).
+		static const InstanceDifficulty& DifficultyAt(const InstanceTemplate& tpl, uint8_t index);
+		/// Difficulté de l'exemplaire \p instanceId, ou nullptr s'il n'existe pas.
+		const InstanceDifficulty* DifficultyOfInstance(uint32_t instanceId) const;
+
 		/// Clé d'exemplaire d'un groupe (identifiant de groupe du serveur, > 0).
 		static uint64_t KeyForParty(uint64_t partyId) { return partyId; }
 		/// Clé d'exemplaire d'un joueur seul (bit 63 : jamais confondue avec un groupe).
@@ -206,7 +254,11 @@ namespace engine::server
 
 		/// Un joueur entre : rejoint l'exemplaire vivant de \p groupKey pour \p templateId, ou
 		/// en démarre un (modèle sans arrivée : UnknownTemplate). Un joueur déjà inscrit ailleurs en est d'abord retiré.
-		InstanceEnterResult Enter(std::string_view templateId, uint64_t groupKey, uint64_t characterId, uint64_t nowMs);
+		/// \p difficulty (lot 5) ne sert qu'à l'OUVERTURE : un exemplaire vivant du groupe est
+		/// rejoint tel quel, quelle que soit sa difficulté. Modèle partagé (lot 4) : \p groupKey
+		/// est ignoré, tous rejoignent le même exemplaire.
+		InstanceEnterResult Enter(std::string_view templateId, uint64_t groupKey, uint64_t characterId, uint64_t nowMs,
+			uint8_t difficulty = 0);
 		/// Un joueur sort (porte de sortie, déconnexion, renvoi) : l'exemplaire vide commence
 		/// son compte à rebours de kEmptyLifetimeMs. Sans effet si le joueur n'y est pas.
 		void Leave(uint32_t instanceId, uint64_t characterId, uint64_t nowMs);
@@ -221,6 +273,9 @@ namespace engine::server
 		InstanceTickResult Tick(uint64_t nowMs);
 
 		const InstanceInfo* Find(uint32_t instanceId) const;
+		/// Lot 5 — vrai si un exemplaire vivant de \p templateId existe pour \p groupKey
+		/// (kSharedKey pour un modèle partagé) : y entrer le REJOINT, sans rien ouvrir.
+		bool HasLive(std::string_view templateId, uint64_t groupKey) const;
 		/// Vrai si le modèle a au moins un objectif et que \p inst les a tous atteints.
 		static bool ObjectivesComplete(const InstanceTemplate& tpl, const InstanceInfo& inst);
 		/// Exemplaire où se trouve \p characterId, ou 0.

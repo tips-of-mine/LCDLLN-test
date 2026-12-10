@@ -421,6 +421,8 @@ namespace engine::server
 				{ "survive", QuestStepType::Survive }, { "defend", QuestStepType::Defend },
 				// Lot 3 bis.
 				{ "escort", QuestStepType::Escort }, { "infiltrate", QuestStepType::Infiltrate },
+				// Lot 4.
+				{ "operation", QuestStepType::Operation },
 			};
 			for (const auto& entry : kLot3Types)
 			{
@@ -586,6 +588,8 @@ namespace engine::server
 			return "escort";
 		case QuestStepType::Infiltrate:
 			return "infiltrate";
+		case QuestStepType::Operation:
+			return "operation";
 		default:
 			return "kill";
 		}

@@ -195,6 +195,7 @@
       "id": "lune_accueil",
       "giver": "npc:lune_vaeltharn",
       "turnIn": "npc:lune_morgwen",
+      "factions": ["lune_noire"],
       "prereqs": [],
       "steps": [{"type": "talk", "target": "npc:lune_morgwen", "requiredCount": 1}],
       "rewards": {"xp": 60, "gold": 10, "items": []}
@@ -203,6 +204,7 @@
       "id": "lune_vers",
       "giver": "npc:lune_morgwen",
       "turnIn": "npc:lune_morgwen",
+      "factions": ["lune_noire"],
       "prereqs": ["lune_accueil"],
       "steps": [{"type": "kill", "target": "mob:181", "requiredCount": 6}],
       "rewards": {"xp": 260, "gold": 55, "items": [{"itemId": 2003, "quantity": 1}]}
@@ -211,6 +213,7 @@
       "id": "lune_mere",
       "giver": "npc:lune_morgwen",
       "turnIn": "npc:lune_morgwen",
+      "factions": ["lune_noire"],
       "prereqs": ["lune_vers"],
       "steps": [{"type": "kill", "target": "mob:182", "requiredCount": 1}],
       "rewards": {"xp": 900, "gold": 140, "items": [{"itemId": 2003, "quantity": 3}]},
@@ -341,6 +344,43 @@
       "retrySeconds": 600,
       "steps": [{"type": "infiltrate", "target": "spot:epreuve_enclos", "alertZone": "epreuve_enclos"}],
       "rewards": {"xp": 420, "gold": 20, "items": [{"itemId": 2003, "quantity": 1}]}
+    },
+    {
+      "_comment": "Lot 4 (10/12/2026) — operation multifactions « Le reliquaire dispute » (operations/operations.json, operation epreuve_reliquaire ; docs/world/OPERATIONS.md). Une quete par MISSION : la cle factions dit quel camp la recoit, accepter la quete c'est accepter la mission (ne pas la prendre n'est pas un echec). Etape de type operation, cible operation:<operation>:<mission> : creditee quand la mission reussit ; la quete echoue quand la mission est manquee et se repropose apres retrySeconds. Journaliere : une reussite par jour.",
+      "id": "epreuve_reliquaire_aube",
+      "giver": "npc:oracle_maitre_epreuves",
+      "turnIn": "npc:oracle_maitre_epreuves",
+      "kind": "faction",
+      "factions": ["lumiere", "justice", "dragons"],
+      "prereqs": ["epreuve_reperage"],
+      "repeat": "daily",
+      "retrySeconds": 600,
+      "steps": [{"type": "operation", "target": "operation:epreuve_reliquaire:aube"}],
+      "rewards": {"xp": 520, "gold": 30, "items": [{"itemId": 2003, "quantity": 2}]}
+    },
+    {
+      "id": "epreuve_reliquaire_crepuscule",
+      "giver": "npc:oracle_maitre_epreuves",
+      "turnIn": "npc:oracle_maitre_epreuves",
+      "kind": "faction",
+      "factions": ["lune_noire", "legion", "serpent", "dzorak"],
+      "prereqs": ["epreuve_reperage"],
+      "repeat": "daily",
+      "retrySeconds": 600,
+      "steps": [{"type": "operation", "target": "operation:epreuve_reliquaire:crepuscule"}],
+      "rewards": {"xp": 520, "gold": 30, "items": [{"itemId": 2003, "quantity": 2}]}
+    },
+    {
+      "id": "epreuve_reliquaire_veille",
+      "giver": "npc:oracle_maitre_epreuves",
+      "turnIn": "npc:oracle_maitre_epreuves",
+      "kind": "faction",
+      "factions": ["empire_hynn", "elfe", "naine"],
+      "prereqs": ["epreuve_reperage"],
+      "repeat": "daily",
+      "retrySeconds": 600,
+      "steps": [{"type": "operation", "target": "operation:epreuve_reliquaire:veille"}],
+      "rewards": {"xp": 520, "gold": 30, "items": [{"itemId": 2003, "quantity": 2}]}
     }
   ]
 }

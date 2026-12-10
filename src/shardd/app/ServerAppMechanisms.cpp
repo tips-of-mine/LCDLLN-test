@@ -148,6 +148,11 @@ namespace engine::server
 				continue;
 			}
 			DistributeInstanceChestLoot(instanceId, def);
+			// Lot 5 (10/12/2026) — difficulté : tirages de butin en plus sur le même coffre
+			// (mêmes règles de partage : chacun le sien, ou besoin / envie / passe).
+			if (const InstanceDifficulty* d = m_instances.DifficultyOfInstance(instanceId); d != nullptr)
+				for (uint32_t extra = 0; extra < d->extraLootRolls; ++extra)
+					DistributeInstanceChestLoot(instanceId, def);
 		}
 		LOG_INFO(Net, "[ServerApp] Objets a deux etats : {} changement(s), {} evenement(s) (exemplaire={})",
 			change.changed.size(), change.events.size(), instanceId);

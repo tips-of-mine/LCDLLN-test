@@ -2633,6 +2633,9 @@ namespace tools::world_gen
 				// Lot 3 bis — départ d'une escorte (le trajet et les gardes restent au shard).
 				for (const QuestEscortGenDef& e : w->questEscorts)
 					if (!e.points.empty()) pois["escort:" + e.id].push_back(e.points.front().position);
+				// Lot 4 — repères posés à la main (missions d'opération).
+				for (const auto& extra : w->questPoiExtras)
+					pois[extra.first].push_back(extra.second);
 			}
 			std::string j = "{\n";
 			size_t k = 0;

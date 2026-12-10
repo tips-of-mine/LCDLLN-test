@@ -1155,6 +1155,53 @@
       },
       "xpReward": 40,
       "model": {"mesh": "humains", "scale": 1.05}
+    },
+    {
+      "_comment": "10/12/2026 — chariot du pelerin (decision Q8 b du lot 3 bis : chariot sans attelage ni roues animees, conducteur a pied). OBJET MOBILE : la cle model.prop designe game/data/models/props/entities/chariot/ (fabrique par tools/asset_pipeline/entity_props/build_entity_props.py a partir du decor Prop_Wagon_Loaded) ; model.mesh n'est que le repli d'un client plus ancien. Ni attaquable ni hostile, aucune recompense : il suit le pelerin a 4,5 m (wagon_archetype de l'escorte epreuve_pelerin, world/royaumes/quest_routes.json) et n'existe que pendant une escorte.",
+      "id": 183,
+      "name": "Chariot du pèlerin",
+      "level": 1,
+      "stats": {
+        "hp": 1000,
+        "damage": 0,
+        "accuracy": 0.0,
+        "rangeMeters": 2.0,
+        "critRate": 0.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 3000
+      },
+      "xpReward": 0,
+      "model": {"mesh": "humains", "scale": 1.0, "prop": "chariot"},
+      "behavior": {
+        "kind": "ambient",
+        "attackable": false,
+        "moveSpeed": 2.2,
+        "role": "Convoi"
+      }
+    },
+    {
+      "_comment": "Lot 4 (10/12/2026) — reliquaire dispute de l'operation du champ des epreuves (game/data/operations/operations.json, operation epreuve_reliquaire). OBJET MOBILE (model.prop reliquaire, fabrique a partir du decor Relic_Casket_1) et OBJET UNIQUE : le shard n'en pose jamais qu'un, la ou il repose ; il disparait quand un joueur le porte et reparait ou ce joueur le lache, tombe ou se deconnecte. Ni attaquable ni hostile.",
+      "id": 184,
+      "name": "Reliquaire des épreuves",
+      "level": 1,
+      "stats": {
+        "hp": 1000,
+        "damage": 0,
+        "accuracy": 0.0,
+        "rangeMeters": 2.0,
+        "critRate": 0.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 3000
+      },
+      "xpReward": 0,
+      "model": {"mesh": "humains", "scale": 1.4, "prop": "reliquaire"},
+      "behavior": {
+        "kind": "ambient",
+        "attackable": false,
+        "moveSpeed": 1.0,
+        "role": "Objet disputé",
+        "talkTarget": "operation:epreuve_reliquaire"
+      }
     }
   ]
 }

@@ -547,6 +547,8 @@ add_library(engine_core
   src/shared/world/ProbeData.cpp
   # Combat SP1 — apparences d'archétypes de créatures (rendu des mobs).
   src/client/world/CreatureCatalog.cpp
+  # 10/12/2026 — objets mobiles (chariot d'escorte, reliquaire) : fichier voisin des .glb.
+  src/client/world/EntityPropCatalog.cpp
   src/client/world/PakReader.cpp
   src/shared/world/ChunkPackageLayout.cpp
   src/client/world/StreamingScheduler.cpp

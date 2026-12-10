@@ -50,6 +50,20 @@ namespace engine::server
 			return;
 		}
 
+		// Lot 4 (10/12/2026) — objet unique d'une opération : le prendre (E) ou le lâcher (/poser).
+		if (targetId.starts_with(kOperationTalkPrefix))
+		{
+			HandleOperationObjectUse(*client, targetId.substr(kOperationTalkPrefix.size()));
+			return;
+		}
+
+		// Lot 5 (10/12/2026) — choix de la difficulté des donjons (/difficulte).
+		if (targetId.starts_with(kDifficultyTalkPrefix))
+		{
+			HandleDifficultyChoice(*client, targetId.substr(kDifficultyTalkPrefix.size()));
+			return;
+		}
+
 		// Lot 3 (08/12/2026) — objet de quête examiné ou actionné (indice, cage…).
 		if (targetId.starts_with(kQuestObjectTalkPrefix))
 		{

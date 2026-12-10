@@ -699,6 +699,11 @@ namespace engine::server
 		mob.positionMetersY = y;
 		mob.positionMetersZ = z;
 		ApplyArchetypeStatsToMob(mob, arch, m_tickHz);
+		mob.ambient = arch->ambient;
+		mob.attackable = arch->attackable;
+		// Lot 5 (10/12/2026) — créature d'un exemplaire : force de la difficulté jouée
+		// (renforts de rencontre compris, ils passent tous par ici).
+		ApplyInstanceDifficultyToMob(mob);
 		mob.homePositionMetersX = x;
 		mob.homePositionMetersY = y;
 		mob.homePositionMetersZ = z;

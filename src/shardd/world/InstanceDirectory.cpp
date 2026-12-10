@@ -52,6 +52,36 @@ namespace engine::server
 			t.objectivesRequired = c.GetBool(b + "objectives_required", false);
 			t.exploitCode = c.GetString(b + "exploit.code", "");
 			t.exploitTitle = c.GetString(b + "exploit.title", t.exploitCode);
+			t.shared = c.GetBool(b + "shared", false); // lot 4 : exemplaire partagé
+			// Lot 5 — difficultés déclarées (au plus 7, après « normal » toujours présent).
+			for (int k = 0; k < 7; ++k)
+			{
+				const std::string db = std::format("{}difficulties[{}].", b, k);
+				if (!c.Has(db + "id")) break;
+				InstanceDifficulty d;
+				d.id = c.GetString(db + "id", "");
+				d.label = c.GetString(db + "label", d.id);
+				auto mult = [&](const char* key, double lo, double hi) {
+					const double v = c.GetDouble(db + key, 1.0);
+					return static_cast<float>(std::isfinite(v) ? std::clamp(v, lo, hi) : 1.0);
+				};
+				d.healthMult = mult("health", 0.1, 50.0);
+				d.damageMult = mult("damage", 0.1, 50.0);
+				d.xpMult = mult("xp", 0.0, 50.0);
+				d.timerMult = mult("timer", 0.1, 10.0);
+				d.extraLootRolls = static_cast<uint32_t>(std::clamp<int64_t>(c.GetInt(db + "loot_rolls", 0), 0, 5));
+				d.minLevel = static_cast<uint32_t>(std::clamp<int64_t>(c.GetInt(db + "min_level", 0), 0, 1000));
+				d.exploitCode = c.GetString(db + "exploit.code", "");
+				d.exploitTitle = c.GetString(db + "exploit.title", d.exploitCode);
+				const bool duplicate = std::any_of(t.difficulties.begin(), t.difficulties.end(),
+					[&](const InstanceDifficulty& o) { return o.id == d.id; });
+				if (d.id.empty() || duplicate || d.id.find(kDifficultySeparator) != std::string::npos)
+				{
+					outWarning += std::format("instances: modèle '{}' : difficulté {} ignorée (identifiant vide, en double ou réservé) ; ", t.id, k);
+					continue;
+				}
+				t.difficulties.push_back(std::move(d));
+			}
 			for (int f = 0; f < 64; ++f)
 			{
 				const std::string fb = std::format("{}fail[{}].", b, f);
@@ -179,6 +209,57 @@ namespace engine::server
 		return nullptr;
 	}
 
+	std::string InstanceDirectory::JoinDifficulty(std::string_view templateId, std::string_view difficultyId)
+	{
+		std::string out(templateId);
+		if (!difficultyId.empty() && difficultyId != "normal")
+		{
+			out += kDifficultySeparator;
+			out += difficultyId;
+		}
+		return out;
+	}
+
+	std::string_view InstanceDirectory::SplitDifficulty(std::string_view wireId, std::string_view& outDifficultyId)
+	{
+		const size_t at = wireId.find(kDifficultySeparator);
+		if (at == std::string_view::npos)
+		{
+			outDifficultyId = {};
+			return wireId;
+		}
+		outDifficultyId = wireId.substr(at + 1);
+		return wireId.substr(0, at);
+	}
+
+	uint8_t InstanceDirectory::DifficultyIndex(const InstanceTemplate& tpl, std::string_view difficultyId)
+	{
+		for (size_t k = 0; k < tpl.difficulties.size() && k < 255u; ++k)
+			if (tpl.difficulties[k].id == difficultyId) return static_cast<uint8_t>(k);
+		return 0u;
+	}
+
+	const InstanceDifficulty& InstanceDirectory::DifficultyAt(const InstanceTemplate& tpl, uint8_t index)
+	{
+		static const InstanceDifficulty kNormal{};
+		if (index < tpl.difficulties.size()) return tpl.difficulties[index];
+		return tpl.difficulties.empty() ? kNormal : tpl.difficulties.front();
+	}
+
+	const InstanceDifficulty* InstanceDirectory::DifficultyOfInstance(uint32_t instanceId) const
+	{
+		const InstanceInfo* inst = Find(instanceId);
+		const InstanceTemplate* tpl = inst != nullptr ? FindTemplate(inst->templateId) : nullptr;
+		return tpl != nullptr ? &DifficultyAt(*tpl, inst->difficulty) : nullptr;
+	}
+
+	bool InstanceDirectory::HasLive(std::string_view templateId, uint64_t groupKey) const
+	{
+		for (const auto& [id, info] : m_live)
+			if (info.templateId == templateId && info.groupKey == groupKey) return true;
+		return false;
+	}
+
 	uint32_t InstanceDirectory::AllocateId()
 	{
 		for (uint32_t tries = 0; tries < kMaxInstanceId; ++tries)
@@ -191,11 +272,13 @@ namespace engine::server
 	}
 
 	InstanceEnterResult InstanceDirectory::Enter(std::string_view templateId, uint64_t groupKey, uint64_t characterId,
-		uint64_t nowMs)
+		uint64_t nowMs, uint8_t difficulty)
 	{
 		InstanceEnterResult r;
 		const InstanceTemplate* t = FindTemplate(templateId);
 		if (t == nullptr || !t->hasEntry) { r.outcome = InstanceEnterOutcome::UnknownTemplate; return r; }
+		// Lot 4 — modèle partagé : une seule clé pour tous les groupes et toutes les factions.
+		if (t->shared) groupKey = kSharedKey;
 
 		// Exemplaire vivant du groupe pour ce modèle (au plus un).
 		InstanceInfo* inst = nullptr;
@@ -216,6 +299,8 @@ namespace engine::server
 			fresh.instanceId = id;
 			fresh.templateId = std::string(templateId);
 			fresh.groupKey = groupKey;
+			// Lot 5 — la difficulté est celle du joueur qui ouvre l'exemplaire.
+			fresh.difficulty = difficulty < t->difficulties.size() ? difficulty : uint8_t{ 0 };
 			fresh.startedAtMs = nowMs;
 			fresh.objectiveProgress.assign(t->objectives.size(), 0u);
 			// Minuteries : parties tout de suite, sauf celles qui attendent un événement.
@@ -329,7 +414,8 @@ namespace engine::server
 					continue;
 				// Heure de départ : celle de l'exemplaire, ou celle de l'événement attendu (0 = pas partie).
 				const uint64_t start = k < inst.timerStartMs.size() ? inst.timerStartMs[k] : inst.startedAtMs;
-				if (start != 0u && nowMs >= start + static_cast<uint64_t>(f.seconds) * 1000u)
+				if (start != 0u && nowMs >= start + static_cast<uint64_t>(
+						std::llround(static_cast<double>(f.seconds) * 1000.0 * DifficultyAt(*t, inst.difficulty).timerMult)))
 				{
 					Decide(inst, InstanceOutcome::Failed, "timer", nowMs);
 					break;

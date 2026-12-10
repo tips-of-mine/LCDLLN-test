@@ -4362,6 +4362,8 @@ namespace engine
 		RecordAnimatedChest(cmd, reg, rs);
 		// v1.0.125 — bateaux des lignes maritimes.
 		RecordBoats(cmd, reg, rs);
+		// 10/12/2026 — objets mobiles (chariot d'escorte, reliquaire d'opération).
+		RecordEntityProps(cmd, reg, rs);
 
 		// M100 — Task 12 : drawcall terrain chunk (post-Phase-3a).
 		// Dessine les chunks visibles qui ont terrain.bin + splat.bin

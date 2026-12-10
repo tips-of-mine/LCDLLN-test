@@ -1,4 +1,5 @@
 #include "src/client/world/CreatureCatalog.h"
+#include "src/client/world/EntityPropCatalog.h"
 
 #include "src/shared/core/Log.h"
 #include "src/shared/platform/FileSystem.h"
@@ -518,6 +519,15 @@ namespace engine::client
 					m_appearances.clear();
 					return false;
 				}
+			}
+
+			// 10/12/2026 — objet mobile (chariot, reliquaire) : identifiant de dossier, donc
+			// strictement validé ; une valeur invalide est ignorée (repli sur model.mesh).
+			if (const JsonValue* propValue = FindObjectMember(*modelValue, "prop");
+				propValue != nullptr && propValue->type == JsonType::String
+				&& IsValidEntityPropId(propValue->stringValue))
+			{
+				appearance.propModel = propValue->stringValue;
 			}
 
 			// Monde vivant — genre du mesh (variante Female_ si chargée) et

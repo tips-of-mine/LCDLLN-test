@@ -264,6 +264,62 @@ int main()
 			"modele avec arrivee : entree admise");
 	}
 
+	// --- Lot 5 (10/12/2026) : difficultés d'un même modèle ; lot 4 : exemplaire partagé.
+	{
+		InstanceDirectory g;
+		std::string e5, w5;
+		Check(g.AddTemplatesFromText(R"({ "schema_version": 1, "templates": [
+		  { "id": "donjon", "world": "interieurs", "capacity": 5, "entry": { "x": 1, "y": 0, "z": 1 },
+		    "success_event": "kill:1", "fail": [ { "type": "timer", "seconds": 100 } ],
+		    "difficulties": [
+		      { "id": "heroic", "label": "héroïque", "health": 1.6, "damage": 1.35, "xp": 1.5, "timer": 0.5,
+		        "loot_rolls": 1, "min_level": 20, "exploit": { "code": "donjon_heroique", "title": "Héroïque" } },
+		      { "id": "mythic", "label": "mythique", "health": 999, "damage": 2 },
+		      { "id": "heroic", "label": "doublon" },
+		      { "id": "", "label": "vide" } ] },
+		  { "id": "tertre", "world": "interieurs", "capacity": 3, "shared": true, "entry": { "x": 1, "y": 0, "z": 1 } } ] })", e5, w5),
+			"modeles a difficultes lus");
+		const InstanceTemplate* t = g.FindTemplate("donjon");
+		Check(t && t->difficulties.size() == 3 && t->difficulties[0].id == "normal", "difficultes : normal en tete, doublon et vide ignores");
+		Check(!w5.empty(), "difficultes ignorees signalees");
+		Check(t && t->difficulties[1].healthMult == 1.6f && t->difficulties[1].extraLootRolls == 1 && t->difficulties[1].minLevel == 20
+			&& t->difficulties[1].exploitCode == "donjon_heroique", "difficulte : coefficients lus");
+		Check(t && t->difficulties[2].healthMult == 50.0f, "difficulte : coefficient borne");
+		Check(t && InstanceDirectory::DifficultyIndex(*t, "mythic") == 2 && InstanceDirectory::DifficultyIndex(*t, "inconnue") == 0
+			&& InstanceDirectory::DifficultyIndex(*t, "") == 0, "indice de difficulte");
+		Check(InstanceDirectory::JoinDifficulty("donjon", "heroic") == "donjon@heroic"
+			&& InstanceDirectory::JoinDifficulty("donjon", "normal") == "donjon"
+			&& InstanceDirectory::JoinDifficulty("donjon", "") == "donjon", "identifiant transporte compose");
+		std::string_view diff;
+		Check(InstanceDirectory::SplitDifficulty("donjon@heroic", diff) == "donjon" && diff == "heroic", "identifiant transporte decoupe");
+		Check(InstanceDirectory::SplitDifficulty("donjon", diff) == "donjon" && diff.empty(), "identifiant sans difficulte");
+
+		// Le premier joueur fixe la difficulté ; le second du même groupe rejoint sans la changer.
+		const uint64_t grp = InstanceDirectory::KeyForParty(77);
+		const InstanceEnterResult a = g.Enter("donjon", grp, 1, 1000, 1);
+		const InstanceEnterResult b2 = g.Enter("donjon", grp, 2, 2000, 2);
+		Check(a.created && !b2.created && a.instanceId == b2.instanceId, "difficulte : un seul exemplaire par groupe");
+		Check(g.Find(a.instanceId)->difficulty == 1 && g.DifficultyOfInstance(a.instanceId)->id == "heroic", "difficulte fixee a l'ouverture");
+		Check(g.DifficultyOfInstance(999) == nullptr, "difficulte d'un exemplaire inconnu");
+		// Indice hors bornes : repli sur normal.
+		const InstanceEnterResult c2 = g.Enter("donjon", InstanceDirectory::KeyForSolo(3), 3, 1000, 9);
+		Check(c2.created && g.Find(c2.instanceId)->difficulty == 0, "difficulte hors bornes : normale");
+		// Minuterie : 100 s en normal, 50 s en héroïque (coefficient 0,5).
+		(void)g.Tick(1000 + 60'000);
+		Check(g.Find(a.instanceId)->outcome == InstanceOutcome::Failed, "minuterie heroique raccourcie");
+		Check(g.Find(c2.instanceId)->outcome == InstanceOutcome::Running, "minuterie normale inchangee");
+
+		// Exemplaire partagé : deux groupes distincts et un joueur seul se retrouvent ensemble.
+		const InstanceEnterResult s1 = g.Enter("tertre", InstanceDirectory::KeyForParty(5), 10, 0);
+		const InstanceEnterResult s2 = g.Enter("tertre", InstanceDirectory::KeyForParty(6), 11, 0);
+		const InstanceEnterResult s3 = g.Enter("tertre", InstanceDirectory::KeyForSolo(12), 12, 0);
+		Check(s1.created && !s2.created && !s3.created && s1.instanceId == s2.instanceId && s2.instanceId == s3.instanceId,
+			"exemplaire partage : meme exemplaire pour tous");
+		Check(g.Find(s1.instanceId)->groupKey == InstanceDirectory::kSharedKey, "exemplaire partage : cle commune");
+		Check(g.Enter("tertre", InstanceDirectory::KeyForSolo(13), 13, 0).outcome == InstanceEnterOutcome::Full,
+			"exemplaire partage : capacite du modele");
+	}
+
 	if (g_fail == 0) std::printf("instance_directory_tests : OK\n");
 	return g_fail == 0 ? 0 : 1;
 }

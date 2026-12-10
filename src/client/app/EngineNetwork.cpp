@@ -13,6 +13,7 @@
 #include "src/shared/network/LunarPayloads.h"
 #include "src/shared/network/AdminCommandPayloads.h"
 #include "src/shared/network/ShardPayloads.h"
+#include "src/shared/network/ServerProtocol.h"
 #include "src/shared/network/UdpSecureChannel.h"
 #include "src/client/render/clouds/WeatherKindMap.h"
 #include "src/client/render/CharacterWindowImGuiRenderer.h"
@@ -1887,6 +1888,41 @@ namespace engine
 				engine::network::kOpcodeAdminCommandRequest, payload);
 			LOG_INFO(Core, "[Admin] /promote {} -> {} envoye au master (RBAC + audit)",
 				accIdStr, roleStr);
+			return true;
+		}
+		// Lot 5 (10/12/2026) — « /difficulte [normale|héroïque|mythique] » : difficulté des
+		// donjons que le joueur ouvrira. La commande concerne le shard (c'est lui qui ouvre
+		// les exemplaires) : elle part comme une cible de dialogue, message déjà existant.
+		// Sans argument, le shard rappelle la difficulté en cours.
+		for (const std::string_view command : { std::string_view("/difficulte"), std::string_view("/difficulté"),
+				std::string_view("/difficulty") })
+		{
+			if (text != command && !(text.starts_with(command) && text.size() > command.size()
+					&& (text[command.size()] == ' ' || text[command.size()] == '\t')))
+				continue;
+			std::string_view rest = std::string_view(text).substr(command.size());
+			while (!rest.empty() && (rest.front() == ' ' || rest.front() == '\t'))
+				rest.remove_prefix(1u);
+			const uint32_t udpClientId = m_gameplayUdp.ServerClientId();
+			if (m_gameplayNetInitialized && m_gameplayUdp.IsActive() && udpClientId != 0u)
+			{
+				std::string target(engine::server::kDifficultyTalkPrefix);
+				target.append(rest.substr(0, (std::min<size_t>)(rest.size(), 32u)));
+				(void)m_gameplayUdp.SendTalkRequest(udpClientId, target);
+				LOG_INFO(Core, "[Engine] /difficulte envoye au shard");
+			}
+			return true;
+		}
+		// Lot 4 (10/12/2026) — « /poser » : lâcher l'objet d'opération que l'on porte. Affaire
+		// du shard (c'est lui qui suit l'objet unique) : cible de dialogue, message existant.
+		if (text == "/poser" || text == "/drop")
+		{
+			const uint32_t udpClientId = m_gameplayUdp.ServerClientId();
+			if (m_gameplayNetInitialized && m_gameplayUdp.IsActive() && udpClientId != 0u)
+			{
+				(void)m_gameplayUdp.SendTalkRequest(udpClientId, engine::server::kOperationTalkPrefix);
+				LOG_INFO(Core, "[Engine] /poser envoye au shard");
+			}
 			return true;
 		}
 		// Wave 2 RBAC migration : /who (player) -> AdminCommand.

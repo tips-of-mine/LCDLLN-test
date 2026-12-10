@@ -26,6 +26,7 @@ recommandée pour remplir ce `World` :
 | | `PlaceLever`, `PlaceGate`, `PlaceTrapdoor`, `PlaceLootChest`, `PlaceTriggerZone` (§8) | `w.mechanisms` → `mechanisms.json` ; `w.interactables` → `zone.json` | shard et client |
 | | `PlaceEscortRoute`, `PlaceGuard` ([`QUETES.md`](QUETES.md) §13) | `w.questEscorts`, `w.questGuards` → `quest_routes.json` (shard seul) ; départ de l'escorte dans `quest_poi.json` |
 | | `PlaceQuestSpot`, `PlaceQuestObject` ([`QUETES.md`](QUETES.md) §5) | `w.questSpots` → `quest_spots.json` ; `w.interactables` → `zone.json` (clé `quest_object`) | shard et client |
+| | `PlaceQuestPoi` ([`OPERATIONS.md`](OPERATIONS.md) §5) | `w.questPoiExtras` → `quest_poi.json` : repère du suivi pour une étape dont la cible n'est ni un PNJ, ni un point, ni un objet, ni une escorte (mission d'opération) | client |
 | Outils composés | `PlaceQuestEntrance`, `PlaceRaidEntrance`, `PlaceInstanceExit`, `PlaceInstanceArrival` | passages + vortex + arrivées | client et shard |
 | | `PlaceStairFlight` (`PlanStairFlight` pour calculer sans poser) | modules d'escalier + garde-corps | client |
 | Catalogue | `Place(w, "identifiant", …)` | décor + lumière attachée | client |
@@ -570,7 +571,37 @@ paramètres avec unités, effet de bord), construite sur les primitives ; un cas
 `WorldGenContext.h`, écriture dans `Output.cpp` (clé additive, commentée), lecture côté
 client ou shard, test, puis §1 et §5 de ce document.
 
-## 11. Suite prévue
+## 11. Objets mobiles (chariot, reliquaire)
+
+Un décor est cuit à sa place une fois pour toutes. Un objet qui **se déplace** dans le monde (le chariot qui suit
+le pèlerin, le reliquaire qu'on pose et qu'on reprend) est une entité du shard, comme une créature, que le client
+dessine avec un objet au lieu d'un personnage. Livré le 10/12/2026 (décision Q8 b du 09/12/2026).
+
+| Étape | Quoi |
+|---|---|
+| 1. Objet | une ligne dans `ENTITY_PROPS` de `tools/asset_pipeline/entity_props/build_entity_props.py` : identifiant (a-z, 0-9, `_`) → décor **existant** de `game/data/meshes/props/` |
+| 2. Fabrication | `python tools/asset_pipeline/entity_props/build_entity_props.py` écrit `game/data/models/props/entities/<id>/<id>.glb` (la géométrie du décor liée à un os unique) et `<id>.materials.json` (textures de chaque matériau, sphère englobante). Ni Blender ni géométrie nouvelle ; sortie identique d'une exécution à l'autre |
+| 3. Archétype | `game/data/creatures/archetypes.json` : `"model": { "mesh": "humains", "prop": "<id>", "scale": 1.0 }`, comportement d'ambiance, non attaquable. `mesh` reste exigé (repli d'un client plus ancien) |
+| 4. Emploi | le shard pose l'entité comme une créature : chariot d'une escorte (`wagon_archetype`, `PlaceEscortRoute`), objet d'une opération (`object.archetype`, [`OPERATIONS.md`](OPERATIONS.md)) |
+
+| Objet | Décor d'origine | Archétype | Emploi |
+|---|---|---|---|
+| `chariot` | `Prop_Wagon_Loaded` | 183 Chariot du pèlerin | suit le pèlerin de l'épreuve d'escorte, à 4,5 m |
+| `reliquaire` | `Relic_Casket_1` | 184 Reliquaire des épreuves | objet unique de l'opération « Le reliquaire disputé » |
+
+Côté client : `src/client/world/EntityPropCatalog.{h,cpp}` (identifiant, fichier voisin), `Engine::LoadEntityProp`
+et `Engine::RecordEntityProps` (`src/client/app/Engine.cpp`, même chemin de rendu que le bateau des lignes
+maritimes). L'objet est posé sur le sol du client, tourné selon le cap de l'entité ; au plus 8 objets mobiles
+dessinés à la fois, jusqu'à `client.entity_props.render_distance_m` (400 m par défaut).
+
+Contrôles : `entity_prop_catalog_tests` (chaque archétype `model.prop` a son objet, chargé par le vrai chargeur
+du client ; chaque matériau a ses textures) ; workflow `decor-assets` (`build_entity_props.py --check` : l'objet
+suit son décor d'origine).
+
+Limites : pas de collision (on traverse l'objet), pas de roues qui tournent ni d'attelage, pas de niveaux de
+détail (objets rares et proches), ombre portée non vérifiée. Jamais affiché en jeu à ce jour.
+
+## 12. Suite prévue
 
 | Lot | Contenu |
 |---|---|

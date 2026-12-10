@@ -16,6 +16,11 @@
 
 #include "src/shardd/app/ServerAppInternal.h"
 
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <string>
+
 namespace engine::server
 {
 	using namespace engine::server::sa_detail;
@@ -113,6 +118,22 @@ namespace engine::server
 		// leur clé porte le shard (le shard d'instances reçoit des groupes de plusieurs mondes).
 		uint32_t groupSize = 1u;
 		const uint64_t groupKey = InstanceGroupOf(client, groupSize);
+		// Lot 5 (10/12/2026) — difficulté choisie par le joueur (/difficulte). Elle ne sert
+		// qu'à l'ouverture : si son groupe a déjà un exemplaire, il le rejoint tel quel.
+		uint8_t difficulty = InstanceDirectory::DifficultyIndex(*tpl, client.instanceDifficulty);
+		if (!client.instanceDifficulty.empty() && client.instanceDifficulty != "normal" && difficulty == 0u)
+			SendChatSystemNotice(client, "Ce lieu n'a pas cette difficulté : il s'ouvrira en difficulté normale.");
+		// Niveau requis par la difficulté : il ne vaut que pour OUVRIR un exemplaire. Trop bas,
+		// le joueur n'est pas refusé (l'accès ne dépend ni du nombre de joueurs ni du niveau des
+		// compagnons) : sa demande retombe en normale, et il rejoint tel quel l'exemplaire que
+		// son groupe aurait déjà ouvert.
+		if (const InstanceDifficulty& wanted = InstanceDirectory::DifficultyAt(*tpl, difficulty);
+			difficulty != 0u && wanted.minLevel != 0u && client.level < wanted.minLevel)
+		{
+			SendChatSystemNotice(client, "La difficulté " + wanted.label + " demande le niveau " + std::to_string(wanted.minLevel)
+				+ " pour ouvrir ce lieu : si votre groupe ne l'a pas déjà ouvert, il s'ouvrira en difficulté normale.");
+			difficulty = 0u;
+		}
 		const uint64_t shardPrefix = static_cast<uint64_t>(m_masterShardId.load(std::memory_order_relaxed)) << 32;
 		const uint64_t nowMs = NowMonotonicMs();
 
@@ -127,7 +148,7 @@ namespace engine::server
 			req.direction = engine::network::InstanceTransferDirection::ToInstance;
 			req.accountId = client.accountId;
 			req.characterId = client.persistenceCharacterKey;
-			req.templateId = tpl->id;
+			req.templateId = InstanceDirectory::JoinDifficulty(tpl->id, InstanceDirectory::DifficultyAt(*tpl, difficulty).id);
 			req.groupKey = groupKey;
 			req.returnMap = static_cast<uint8_t>(passage.map);
 			req.returnX = static_cast<float>(passage.toX);
@@ -156,7 +177,79 @@ namespace engine::server
 			return;
 		}
 		(void)EnterInstanceLocal(client, *tpl, groupKey, passage.map, static_cast<float>(passage.toX),
-			static_cast<float>(passage.toY), static_cast<float>(passage.toZ), 0u);
+			static_cast<float>(passage.toY), static_cast<float>(passage.toZ), 0u, difficulty);
+	}
+
+	const InstanceTemplate* ServerApp::ResolveInstanceWireId(std::string_view wireId, uint8_t& outDifficulty) const
+	{
+		std::string_view difficultyId;
+		const std::string_view templateId = InstanceDirectory::SplitDifficulty(wireId, difficultyId);
+		const InstanceTemplate* tpl = m_instances.FindTemplate(templateId);
+		outDifficulty = tpl != nullptr ? InstanceDirectory::DifficultyIndex(*tpl, difficultyId) : uint8_t{ 0 };
+		return tpl;
+	}
+
+	void ServerApp::ApplyInstanceDifficultyToMob(MobEntity& mob) const
+	{
+		const uint32_t instanceId = InstanceDirectory::InstanceIdOfZone(mob.zoneId);
+		const InstanceDifficulty* d = instanceId != 0u ? m_instances.DifficultyOfInstance(instanceId) : nullptr;
+		if (d == nullptr || d->id == "normal" || mob.ambient || !mob.attackable)
+			return;
+		auto scale = [](uint32_t value, float mult) {
+			const double scaled = std::llround(static_cast<double>(value) * static_cast<double>(mult));
+			return static_cast<uint32_t>(std::clamp(scaled, value != 0u ? 1.0 : 0.0, 4'000'000'000.0));
+		};
+		mob.stats.maxHealth = scale(mob.stats.maxHealth, d->healthMult);
+		mob.stats.currentHealth = mob.stats.maxHealth;
+		mob.combat.damagePerHit = scale(mob.combat.damagePerHit, d->damageMult);
+		// xpReward 0 = barème par défaut (kBaseXpPerMobKill) : laissé tel quel.
+		mob.xpReward = scale(mob.xpReward, d->xpMult);
+	}
+
+	void ServerApp::HandleDifficultyChoice(ConnectedClient& client, std::string_view argument)
+	{
+		// Mot libre, sans casse ni accents (« Héroïque », « heroique », « heroic »).
+		std::string word;
+		for (size_t i = 0; i < argument.size() && word.size() < 24u; ++i)
+		{
+			const unsigned char c = static_cast<unsigned char>(argument[i]);
+			if (c == 0xC3u && i + 1 < argument.size())
+			{
+				const unsigned char n = static_cast<unsigned char>(argument[++i]);
+				if (n == 0xA9u || n == 0xA8u || n == 0xAAu || n == 0x89u) word += 'e'; // é è ê É
+				else if (n == 0xAFu || n == 0xAEu) word += 'i';                            // ï î
+				continue;
+			}
+			if (c == ' ' || c == '\t')
+				continue;
+			word += static_cast<char>(std::tolower(c));
+		}
+		auto labelOf = [](std::string_view id) {
+			return id == "heroic" ? "héroïque" : (id == "mythic" ? "mythique" : "normale");
+		};
+		const std::string current = client.instanceDifficulty.empty() ? std::string("normal") : client.instanceDifficulty;
+		if (word.empty())
+		{
+			SendChatSystemNotice(client, std::string("Difficulté des donjons : ") + labelOf(current)
+				+ ". Pour la changer : /difficulte normale, /difficulte héroïque ou /difficulte mythique.");
+			return;
+		}
+		std::string id;
+		if (word == "normal" || word == "normale" || word == "n") id = "normal";
+		else if (word == "heroique" || word == "heroic" || word == "h") id = "heroic";
+		else if (word == "mythique" || word == "mythic" || word == "m") id = "mythic";
+		else
+		{
+			SendChatSystemNotice(client, "Difficulté inconnue. Choix : normale, héroïque, mythique.");
+			return;
+		}
+		client.instanceDifficulty = id;
+		LOG_INFO(Net, "[ServerApp] Difficulte des donjons choisie (client_id={}, difficulte={})", client.clientId, id);
+		std::string notice = std::string("Difficulté des donjons : ") + labelOf(id)
+			+ ". Elle vaut pour les lieux que vous ouvrirez ; un lieu déjà ouvert par votre groupe garde la sienne.";
+		if (client.instanceId != 0)
+			notice += " Sortez et laissez ce lieu se refermer pour la changer ici.";
+		SendChatSystemNotice(client, notice);
 	}
 
 	uint64_t ServerApp::InstanceGroupOf(const ConnectedClient& client, uint32_t& outGroupSize)
@@ -223,7 +316,7 @@ namespace engine::server
 	}
 
 	bool ServerApp::EnterInstanceLocal(ConnectedClient& client, const InstanceTemplate& tpl, uint64_t groupKey,
-		engine::world::cells::CellMap returnMap, float rx, float ry, float rz, uint32_t sourceShardId)
+		engine::world::cells::CellMap returnMap, float rx, float ry, float rz, uint32_t sourceShardId, uint8_t difficulty)
 	{
 		const std::optional<engine::world::cells::CellMap> tplMap = engine::world::cells::CellMapFromWorldId(tpl.world);
 		if (!tpl.hasEntry || !tplMap
@@ -234,10 +327,11 @@ namespace engine::server
 			return false;
 		}
 		const uint64_t nowMs = NowMonotonicMs();
-		const InstanceEnterResult r = m_instances.Enter(tpl.id, groupKey, client.persistenceCharacterKey, nowMs);
+		const InstanceEnterResult r = m_instances.Enter(tpl.id, groupKey, client.persistenceCharacterKey, nowMs, difficulty);
 		if (r.outcome != InstanceEnterOutcome::Admitted)
 		{
-			const char* notice = r.outcome == InstanceEnterOutcome::Full ? "Votre groupe est déjà au complet de l'autre côté."
+			const char* notice = r.outcome == InstanceEnterOutcome::Full
+				? (tpl.shared ? "Ce lieu est déjà au complet." : "Votre groupe est déjà au complet de l'autre côté.")
 				: (r.outcome == InstanceEnterOutcome::Closing ? "L'épreuve de votre groupe s'achève : attendez son retour."
 				: "Le passage est scellé pour l'instant.");
 			LOG_INFO(Net, "[ServerApp] Entree d'instance refusee (client_id={}, modele={}, issue={})", client.clientId, tpl.id,
@@ -264,8 +358,13 @@ namespace engine::server
 		client.instanceReturnPending = false;
 		client.instanceTransferSentMs = 0;
 		SaveConnectedClient(client, "instance_enter"); // sauvegarde = devant la porte
+		// Lot 5 — la difficulté réelle de l'exemplaire (celle de son ouverture) est annoncée.
+		const InstanceDifficulty* live = m_instances.DifficultyOfInstance(r.instanceId);
+		const bool hard = live != nullptr && live->id != "normal";
 		if (r.created)
-			SendChatSystemNotice(client, "Vous entrez dans " + tpl.name + ".");
+			SendChatSystemNotice(client, "Vous entrez dans " + tpl.name + (hard ? " (difficulté " + live->label + ")." : "."));
+		else if (hard)
+			SendChatSystemNotice(client, "Votre groupe joue ce lieu en difficulté " + live->label + ".");
 		return true;
 	}
 
@@ -328,6 +427,9 @@ namespace engine::server
 		message.active = true;
 		message.outcome = static_cast<uint8_t>(inst->outcome);
 		message.title = tpl->name;
+		// Lot 5 — la difficulté suit le nom du lieu dans le suivi (aucun champ nouveau).
+		if (const InstanceDifficulty& d = InstanceDirectory::DifficultyAt(*tpl, inst->difficulty); d.id != "normal")
+			message.title += " (" + d.label + ")";
 		for (size_t k = 0; k < tpl->objectives.size() && k < kMaxInstanceObjectivesWire; ++k)
 		{
 			InstanceObjectiveWire o{};
@@ -439,9 +541,10 @@ namespace engine::server
 					if (client->instanceTransferSentMs == 0u)
 						continue;
 					client->instanceTransferSentMs = 0;
-					if (const InstanceTemplate* tpl = m_instances.FindTemplate(a.templateId); tpl != nullptr)
+					uint8_t difficulty = 0;
+					if (const InstanceTemplate* tpl = ResolveInstanceWireId(a.templateId, difficulty); tpl != nullptr)
 						(void)EnterInstanceLocal(*client, *tpl, a.groupKey,
-							static_cast<engine::world::cells::CellMap>(a.returnMap), a.returnX, a.returnY, a.returnZ, 0u);
+							static_cast<engine::world::cells::CellMap>(a.returnMap), a.returnX, a.returnY, a.returnZ, 0u, difficulty);
 				}
 				else if (client->instanceReturnPending)
 				{
@@ -469,12 +572,13 @@ namespace engine::server
 			return false;
 		const engine::network::InstanceTransferPayload a = it->second.payload;
 		m_instanceArrivals.erase(it);
-		const InstanceTemplate* tpl = m_instances.FindTemplate(a.templateId);
+		uint8_t difficulty = 0;
+		const InstanceTemplate* tpl = ResolveInstanceWireId(a.templateId, difficulty);
 		const auto returnMap = static_cast<engine::world::cells::CellMap>(a.returnMap);
 		// Retour à la reconnexion (I3 a) sans exemplaire vivant : jamais de nouvel
 		// exemplaire, le joueur repart devant la porte.
 		const bool rejoinOnly = a.direction == engine::network::InstanceTransferDirection::Rejoin;
-		if (rejoinOnly || tpl == nullptr || !EnterInstanceLocal(client, *tpl, a.groupKey, returnMap, a.returnX, a.returnY, a.returnZ, a.sourceShardId))
+		if (rejoinOnly || tpl == nullptr || !EnterInstanceLocal(client, *tpl, a.groupKey, returnMap, a.returnX, a.returnY, a.returnZ, a.sourceShardId, difficulty))
 		{
 			// Modèle absent, exemplaire refusé ou mort : retour au shard d'origine. Le joueur
 			// attend devant la porte (position chargée), sur la carte de la porte.
@@ -702,6 +806,9 @@ namespace engine::server
 			// Défi réussi (tous les objectifs atteints) : exploit du modèle aux joueurs présents.
 			const InstanceTemplate* tpl = m_instances.FindTemplate(inst->templateId);
 			const bool grant = d.objectivesComplete && tpl != nullptr && !tpl->exploitCode.empty();
+			// Lot 5 — exploit propre à la difficulté jouée (réussite simple, objectifs ou non).
+			const InstanceDifficulty* diff = tpl != nullptr ? &InstanceDirectory::DifficultyAt(*tpl, inst->difficulty) : nullptr;
+			const bool grantDifficulty = d.outcome == InstanceOutcome::Succeeded && diff != nullptr && !diff->exploitCode.empty();
 			for (const uint64_t key : inst->players)
 				if (ConnectedClient* c = clientOf(key); c != nullptr)
 				{
@@ -709,6 +816,8 @@ namespace engine::server
 					SendInstanceProgress(*c); // issue affichée dans le suivi
 					if (grant)
 						GrantChallengeExploit(*c, tpl->exploitCode, tpl->exploitTitle);
+					if (grantDifficulty)
+						GrantChallengeExploit(*c, diff->exploitCode, diff->exploitTitle);
 				}
 			// Exemplaire terminé : plus de retour possible à la reconnexion.
 			for (auto it = m_instanceRejoin.begin(); it != m_instanceRejoin.end();)

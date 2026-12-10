@@ -228,6 +228,13 @@ namespace tools::world_gen::toolbox
 	void PlaceQuestObject(World& w, const std::string& id, const std::string& label, const std::string& message,
 		Vec2 p, double groundY, double yawDeg = 0.0, const std::string& mesh = "", double reachM = 2.5);
 
+	/// Repère de quête (lot 4 du 10/12/2026) : indique au client où mener le joueur pour une
+	/// étape dont la cible n'est ni un PNJ, ni un point, ni un objet, ni une escorte — par
+	/// exemple la mission d'une opération, « operation:<opération>:<mission> ». \param target
+	/// cible exacte de l'étape (quests/quest_definitions.json). Le fichier est livré au client :
+	/// ne jamais y désigner un lieu secret. Effet de bord : w.questPoiExtras.
+	void PlaceQuestPoi(World& w, const std::string& target, Vec2 p);
+
 	// --- Escortes et infiltrations (lot 3 bis du 09/12/2026, docs/world/QUETES.md §13) ---
 
 	/// Escorte : un PNJ qui suit le trajet \p path (points GLOBAUX, au moins 2 ; l'altitude de

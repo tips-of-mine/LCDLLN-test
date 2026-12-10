@@ -116,7 +116,7 @@ function Invoke-WorldGen {
 # secret_places.json (v1.0.110 : gouffre, grottes des dragons, entrées ophidiennes),
 # spawners.json, passages.json, sea_lines.json, portals.json, gathering_nodes.json
 # (LAUNCHER.10 : aucun lecteur côté client, vérifié dans src/client et src/shared).
-$ServerOnlyFiles = @("secret_places.json", "spawners.json", "passages.json", "sea_lines.json", "portals.json", "gathering_nodes.json", "instance_templates.json", "instance_entries.json", "jump_challenges.json", "mechanisms.json", "encounters.json", "quest_spots.json", "quest_routes.json")
+$ServerOnlyFiles = @("secret_places.json", "spawners.json", "passages.json", "sea_lines.json", "portals.json", "gathering_nodes.json", "instance_templates.json", "instance_entries.json", "jump_challenges.json", "mechanisms.json", "encounters.json", "quest_spots.json", "quest_routes.json", "operations.json")
 
 # game/data (assets, shaders SPIR-V, icônes LFS) -> artifacts/game/data.
 # -StripServerOnly (paquet du JEU) : retire les fichiers de $ServerOnlyFiles.

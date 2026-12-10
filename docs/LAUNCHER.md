@@ -236,8 +236,9 @@ Lus seulement par le serveur (vérifié dans `src/client` et `src/shared`) :
 `portals.json`, `gathering_nodes.json`, `instance_templates.json`, `instance_entries.json`,
 `jump_challenges.json` (v1.0.148 : défis de saut, exploit secret), `mechanisms.json`
 (objets à deux états) et `encounters.json` (rencontres de boss), tous deux du 07/12/2026, et
-`quest_spots.json` (points et objets de quête, 08/12/2026) et `quest_routes.json` (trajets
-d'escorte et gardes d'infiltration, 09/12/2026). Liste unique dans
+`quest_spots.json` (points et objets de quête, 08/12/2026), `quest_routes.json` (trajets
+d'escorte et gardes d'infiltration, 09/12/2026) et `operations.json` (opérations
+multifactions : missions et objet unique, 10/12/2026). Liste unique dans
 `tools/release/publish.py` (`SERVER_ONLY`) et `.github/scripts/package-windows.ps1`
 (`$ServerOnlyFiles`) — **à tenir alignées**. `publish.py` échoue si l'un d'eux
 apparaît dans une couche.

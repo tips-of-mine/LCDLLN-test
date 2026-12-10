@@ -15,6 +15,10 @@
 //   course       | le fanion d'arrivée, à 200 m (point `epreuve_arrivee`, quête à délai)
 //   survivre     | la fosse aux scorpions (point `epreuve_fosse`)
 //   défendre     | l'autel de pierre (point `epreuve_autel`, vagues)
+//   escorter     | la borne du pèlerin et son chariot (escorte `epreuve_pelerin`, lot 3 bis)
+//   s'infiltrer  | l'enclos gardé (point `epreuve_enclos`, lot 3 bis)
+//   opération    | la lice du reliquaire et ses deux cairns (points `epreuve_reliquaire`,
+//                | `epreuve_cairn_aube`, `epreuve_cairn_crepuscule` ; lot 4, docs/world/OPERATIONS.md)
 //
 // Le camp de l'Oracle est un LIEU NEUTRE : ni faune ni monstre à moins de 700 m du rocher
 // (test « oracle v1.0.136 »). La fosse et l'autel, où l'on se bat, sont donc sur le PRÉ DES
@@ -57,12 +61,21 @@ namespace tools::world_gen
 		constexpr double kMeadowClear = 16.0; ///< rayon libre exigé autour de la fosse et de l'autel (m)
 		// --- Lot 3 bis (09/12/2026) : escorte et infiltration, plus loin sur le pré (hors du lieu neutre).
 		constexpr uint32_t kPilgrimArchetype = 178u;   ///< Pèlerin de la plaine (PNJ escorté)
+		/// 10/12/2026 — chariot du pèlerin (objet mobile, model.prop « chariot ») : il suit
+		/// son conducteur à pied, sans attelage (décision Q8 b du lot 3 bis).
+		constexpr uint32_t kWagonArchetype = 183u;
 		constexpr uint32_t kEnclosGuardArchetype = 179u; ///< Garde de l'enclos (infiltration)
 		constexpr uint32_t kAmbushArchetype = 162u;    ///< Gobelin pillard (embuscade de l'escorte)
 		constexpr double kEscortStart = 50.0;  ///< départ de l'escorte : m au-delà du pré, sur l'axe
 		constexpr double kEnclosAlong = 110.0; ///< enclos gardé : m au-delà du pré, le long de l'axe
 		constexpr double kEnclosSide = 120.0;  ///< enclos gardé : m à gauche de l'axe
 		constexpr double kEnclosHalf = 18.0;   ///< demi-côté de l'enclos (m)
+		// --- Lot 4 (10/12/2026) : la lice du reliquaire (opération multifactions), à droite de l'axe.
+		constexpr double kLiceAlong = 150.0;   ///< lice : m au-delà du pré, le long de l'axe
+		constexpr double kLiceSide = 260.0;    ///< lice : m à droite de l'axe (l'enclos est à gauche)
+		constexpr double kLiceCairn = 170.0;   ///< du reliquaire à chaque cairn de livraison (m)
+		constexpr double kLiceRadius = 210.0;  ///< rayon de l'aire de l'opération (m)
+		constexpr double kLiceDelivery = 6.0;  ///< rayon d'une zone de livraison (m)
 
 		Vec2 Dir(double a) { return { std::cos(a), std::sin(a) }; }
 
@@ -246,7 +259,7 @@ namespace tools::world_gen
 				tb::Place(w, "brasero_perche", path.back() + s * 3.0, 0.0, 1.0, id + "_brasero_borne");
 				tb::PlaceProp(w, "Arena_Post_Brazier_1", path.back() - s * 3.0, 0.0, 1.0, tb::kSolid, tb::kCullMedium, 0.35);
 				tb::PlaceEscortRoute(w, id + "_pelerin", "le pèlerin", kPilgrimArchetype, path,
-					{ QuestAmbushGen{ 2u, kAmbushArchetype, 3u } }, 1.8);
+					{ QuestAmbushGen{ 2u, kAmbushArchetype, 3u } }, 1.8, kWagonArchetype);
 				for (const Vec2& p : path) w.Occupy(p, 5.0);
 			}
 		}
@@ -291,6 +304,60 @@ namespace tools::world_gen
 				tb::PlaceGuard(w, zone + "_garde_4", zone, kEnclosGuardArchetype,
 					{ E(kEnclosHalf, 10.0), E(kEnclosHalf, -kEnclosHalf), E(-10.0, -kEnclosHalf) });
 				w.Occupy(e, kEnclosHalf + 6.0);
+			}
+		}
+
+		// --- Lot 4 — La lice du reliquaire : une opération multifactions (operations/operations.json,
+		//     opération `epreuve_reliquaire`). Au centre, le cercle de pierres où repose le
+		//     reliquaire (objet unique : le shard le pose là, rien n'est bâti à sa place) ; de part
+		//     et d'autre, à 170 m, le cairn de l'Aube et le cairn du Crépuscule, où chaque camp doit
+		//     le porter. Les trois points sont des points de quête : le shard en tire les positions.
+		{
+			const Vec2 lice = o + u * (kMeadowR + kLiceAlong) - s * kLiceSide;
+			// Les cairns sont alignés sur la tangente : tous deux à la même distance du camp.
+			const Vec2 dawn = lice - s * kLiceCairn;
+			const Vec2 dusk = lice + s * kLiceCairn;
+			bool fit = true;
+			for (const Vec2& p : { lice, dawn, dusk })
+				fit = fit && w.InPlayableBounds(p, 20.0) && !w.IsWater(p);
+			for (int q = 0; q < 8 && fit; ++q)
+				fit = !w.IsWater(lice + Dir(q * 0.7853981633974483) * 9.0);
+			if (!fit)
+			{
+				w.Warn("camp de l'Oracle : lice du reliquaire dans l'eau ou hors carte (operation epreuve_reliquaire injouable)");
+			}
+			else
+			{
+				// Le cercle : six pierres runiques, quatre braseros, une lumière au centre.
+				for (int q = 0; q < 6; ++q)
+				{
+					const Vec2 d = Dir(q * 1.0471975511965976);
+					tb::PlaceProp(w, "Rune_Stone_1", lice + d * 7.5, tb::YawFacing(d * -1.0), 1.0, tb::kSolid, tb::kCullMedium, 0.5);
+				}
+				for (int q = 0; q < 4; ++q)
+					tb::Place(w, "brasero_colonne", lice + Dir(0.7853981633974483 + q * 1.5707963267948966) * 11.0, 0.0, 1.0,
+						id + "_brasero_lice_" + std::to_string(q));
+				tb::PlaceLight(w, id + "_lice", lice, Ground(lice) + 2.5, 10.0, 1.3, 0.75, 0.85, 1.0, "torch");
+				tb::PlaceQuestSpot(w, id + "_reliquaire", "Lice du reliquaire", lice, Ground(lice), kLiceRadius);
+				// Les deux cairns de livraison : cairn, bannière, brasero, et un fanion vers la lice.
+				struct Goal { const char* key; const char* name; Vec2 p; const char* cairn; const char* banner; };
+				const Goal goals[] = {
+					{ "aube", "Cairn de l'Aube", dawn, "Grave_Cairn_1", "Banner_1" },
+					{ "crepuscule", "Cairn du Crépuscule", dusk, "Grave_Cairn_3", "Ritual_Banner_1" },
+				};
+				for (const Goal& g : goals)
+				{
+					const Vec2 toLice = (lice - g.p) * (1.0 / kLiceCairn);
+					tb::PlaceProp(w, g.cairn, g.p, tb::YawFacing(toLice), 1.3, tb::kSolid, tb::kCullMedium, 1.1);
+					tb::PlaceProp(w, g.banner, g.p + u * 2.6, tb::YawFacing(toLice), 1.0, tb::kSolid, tb::kCullMedium, 0.3);
+					tb::Place(w, "brasero_perche", g.p - u * 2.6, 0.0, 1.0, id + "_brasero_cairn_" + g.key);
+					tb::PlaceQuestSpot(w, id + std::string("_cairn_") + g.key, g.name, g.p, Ground(g.p), kLiceDelivery);
+					w.Occupy(g.p, kLiceDelivery + 3.0);
+				}
+				// Repères du suivi : chaque mission mène d'abord au reliquaire.
+				for (const char* mission : { "aube", "crepuscule", "veille" })
+					tb::PlaceQuestPoi(w, "operation:" + id + "_reliquaire:" + mission, lice);
+				w.Occupy(lice, 14.0);
 			}
 		}
 

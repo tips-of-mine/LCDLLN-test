@@ -22,6 +22,11 @@ namespace engine::client
 		/// pour le rendu du mob en attendant des assets créatures dédiés.
 		std::string meshKey;
 		float scale = 1.0f;
+		/// 10/12/2026 — objet mobile (clé `model.prop`, ex. "chariot") : si non vide, l'entité
+		/// est dessinée avec game/data/models/props/entities/<id>/<id>.glb au lieu d'un
+		/// maillage de race (cf. EntityPropCatalog.h). `model.mesh` reste le repli d'un
+		/// client plus ancien. Identifiant validé par IsValidEntityPropId.
+		std::string propModel;
 		/// Monde vivant — genre du mesh de race ("male" défaut, "female" si la
 		/// variante Female_ est chargée ; sinon repli male par GetRaceMesh).
 		std::string gender = "male";

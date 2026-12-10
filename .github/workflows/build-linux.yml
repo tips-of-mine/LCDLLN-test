@@ -469,6 +469,10 @@ jobs:
           grep -q '"after_event": "enter:arene"' "$GITHUB_WORKSPACE/game/data/world/instances/instance_templates.json" \
             || { echo "[FAIL] minuterie de la salle des Echos sans depart a l'arene (instance_templates.json)"; exit 1; }
           test -s "$GITHUB_WORKSPACE/game/data/encounters/encounters.json" || { echo "[FAIL] encounters/encounters.json absent"; exit 1; }
+          # Lot 5 (10/12/2026) : la salle des Échos se joue aussi en héroïque et en mythique.
+          python3 -c "import json,sys; t=[x for x in json.load(open(sys.argv[1], encoding='utf-8'))['templates'] if x['id']=='salle_echos']; d=[x['id'] for x in t[0].get('difficulties', [])] if t else []; sys.exit(0 if d==['heroic','mythic'] else 1)" \
+            "$GITHUB_WORKSPACE/game/data/world/instances/instance_templates.json" \
+            || { echo "[FAIL] difficultes de la salle des Echos absentes (instance_templates.json)"; exit 1; }
           echo "[OK] carte des Interieurs et salle des Echos instanciee"
           # Lot 3 (08/12/2026) : champ des épreuves du camp de l'Oracle (points et objets de quête).
           QS="$GITHUB_WORKSPACE/game/data/world/royaumes/quest_spots.json"
@@ -487,7 +491,7 @@ jobs:
           # Lot 3 bis (09/12/2026) : escorte du pèlerin et enclos gardé (trajets et gardes, shard seul).
           QR="$GITHUB_WORKSPACE/game/data/world/royaumes/quest_routes.json"
           test -s "$QR" || { echo "[FAIL] $QR absent"; exit 1; }
-          python3 -c "import json,sys; d=json.load(open(sys.argv[1], encoding='utf-8')); e=[x for x in d['escorts'] if x['id']=='epreuve_pelerin']; g=[x for x in d['guards'] if x['zone']=='epreuve_enclos']; ok = d['escort_count']==len(d['escorts']) and d['guard_count']==len(d['guards']) and len(e)==1 and e[0]['archetype']==178 and e[0]['point_count']==len(e[0]['points'])==4 and len(e[0]['ambushes'])==1 and len(g)==4 and all(x['archetype']==179 and x['point_count']==len(x['points'])>=1 for x in g); sys.exit(0 if ok else 1)" "$QR" \
+          python3 -c "import json,sys; d=json.load(open(sys.argv[1], encoding='utf-8')); e=[x for x in d['escorts'] if x['id']=='epreuve_pelerin']; g=[x for x in d['guards'] if x['zone']=='epreuve_enclos']; ok = d['escort_count']==len(d['escorts']) and d['guard_count']==len(d['guards']) and len(e)==1 and e[0]['archetype']==178 and e[0].get('wagon_archetype')==183 and e[0]['point_count']==len(e[0]['points'])==4 and len(e[0]['ambushes'])==1 and len(g)==4 and all(x['archetype']==179 and x['point_count']==len(x['points'])>=1 for x in g); sys.exit(0 if ok else 1)" "$QR" \
             || { echo "[FAIL] escorte du pelerin ou gardes de l'enclos absents ou mal formes ($QR)"; exit 1; }
           grep -q '"spot:epreuve_enclos"' "$GITHUB_WORKSPACE/game/data/world/royaumes/quest_poi.json" \
             && grep -q '"escort:epreuve_pelerin"' "$GITHUB_WORKSPACE/game/data/world/royaumes/quest_poi.json" \
@@ -495,6 +499,19 @@ jobs:
           if grep -q 'garde' "$GITHUB_WORKSPACE/game/data/world/royaumes/quest_poi.json"; then
             echo "[FAIL] quest_poi.json (livre au client) revele les gardes de l'enclos"; exit 1
           fi
+          # Lot 4 (10/12/2026) : opération multifactions « Le reliquaire disputé » — l'aire et les deux
+          # zones de livraison sont des points de quête générés ; un repère par mission pour le client ;
+          # chaque point cité par operations/operations.json existe dans la carte générée.
+          for id in epreuve_reliquaire epreuve_cairn_aube epreuve_cairn_crepuscule; do
+            grep -q "\"id\": \"$id\", .*\"kind\": \"spot\"" "$QS" || { echo "[FAIL] point de quete '$id' (lice du reliquaire) absent de $QS"; exit 1; }
+          done
+          for mission in aube crepuscule veille; do
+            grep -q "\"operation:epreuve_reliquaire:$mission\"" "$GITHUB_WORKSPACE/game/data/world/royaumes/quest_poi.json" \
+              || { echo "[FAIL] repere de la mission '$mission' absent (world/royaumes/quest_poi.json)"; exit 1; }
+          done
+          python3 -c "import json,sys; ops=json.load(open(sys.argv[1], encoding='utf-8'))['operations']; text=open(sys.argv[2], encoding='utf-8').read(); spots=[o['area_spot'] for o in ops]+[m['delivery_spot'] for o in ops for m in o['missions'] if m['goal']=='deliver']; missing=[s for s in spots if ('\"id\": \"%s\"' % s) not in text]; print('points absents :', missing) if missing else None; sys.exit(1 if missing or not ops else 0)" \
+            "$GITHUB_WORKSPACE/game/data/operations/operations.json" "$QS" \
+            || { echo "[FAIL] operations/operations.json cite un point de quete absent de $QS"; exit 1; }
           echo "[OK] champ des epreuves du camp de l'Oracle"
           # v1.0.149 : carte de la Lune (base de la Lune Noire, docs/world/PORTAILS.md) : départ de
           # la faction lune_noire, arche reliée à la Tour Carrée, aucun lieu secret sur l'affiche.

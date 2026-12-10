@@ -1059,6 +1059,12 @@ namespace engine
 			m_raceMeshes.clear();
 			m_chestMesh.Destroy(m_vkDeviceContext.GetDevice());
 			m_boatMesh.Destroy(m_vkDeviceContext.GetDevice()); // v1.0.125
+			for (auto& kv : m_entityProps) // 10/12/2026 — objets mobiles
+			{
+				if (kv.second.loaded)
+					kv.second.mesh.Destroy(m_vkDeviceContext.GetDevice());
+			}
+			m_entityProps.clear();
 			m_currentSkinnedMesh = nullptr;
 			m_skinnedRenderer.Destroy(m_vkDeviceContext.GetDevice());
 			m_skinnedAvatarReady = false;
@@ -2841,6 +2847,143 @@ namespace engine
 		}
 	}
 
+	bool Engine::IsEntityPropArchetype(uint32_t archetypeId) const
+	{
+		if (archetypeId == 0u || archetypeId >= engine::server::kGatheringNodeArchetypeBase)
+			return false;
+		const engine::client::CreatureAppearance* appearance = m_creatureCatalog.Find(archetypeId);
+		return appearance != nullptr && !appearance->propModel.empty();
+	}
+
+	Engine::EntityPropMesh* Engine::LoadEntityProp(const std::string& propId)
+	{
+		if (const auto it = m_entityProps.find(propId); it != m_entityProps.end())
+			return it->second.loaded ? &it->second : nullptr;
+		if (!m_pipeline)
+			return nullptr;
+		auto& materialCache = m_pipeline->GetMaterialDescriptorCache();
+		if (!materialCache.IsValid())
+			return nullptr; // rendu pas encore prêt : nouvelle tentative à l'image suivante
+		// Une seule tentative : l'entrée existe désormais, chargée ou non.
+		EntityPropMesh& prop = m_entityProps[propId];
+		if (!engine::client::IsValidEntityPropId(propId))
+		{
+			LOG_WARN(Render, "[EntityProps] identifiant d'objet mobile invalide : '{}'", propId);
+			return nullptr;
+		}
+		const std::string contentRoot = m_cfg.GetString("paths.content", "game/data");
+		const std::string glbPath = engine::client::EntityPropGlbPath(propId);
+		auto loaded = engine::render::skinned::SkinnedMeshLoader::Load(
+			m_vkDeviceContext.GetDevice(), m_vkDeviceContext.GetPhysicalDevice(), contentRoot + "/" + glbPath);
+		if (!loaded)
+		{
+			LOG_WARN(Render, "[EntityProps] objet mobile '{}' introuvable ou illisible ({}) : entite invisible", propId, glbPath);
+			return nullptr;
+		}
+		prop.mesh = std::move(*loaded);
+		// Fichier voisin : textures de chaque matériau et sphère englobante.
+		engine::client::EntityPropInfo info;
+		std::string error;
+		const std::string sidecar = engine::platform::FileSystem::ReadAllTextContent(
+			m_cfg, engine::client::EntityPropSidecarPath(propId));
+		if (sidecar.empty() || !engine::client::ParseEntityPropSidecar(sidecar, info, error))
+			LOG_WARN(Render, "[EntityProps] '{}' : fichier des materiaux absent ou invalide ({}) : materiau par defaut", propId, error);
+		prop.boundCenterY = info.boundCenterY;
+		prop.boundRadius = info.boundRadius;
+		const uint32_t fallback = materialCache.GetDefaultMaterialIndex();
+		prop.submeshMat.assign(prop.mesh.submeshes.size(), fallback);
+		// Un matériau GPU par nom (plusieurs sous-maillages peuvent partager le même).
+		std::unordered_map<std::string, uint32_t> created;
+		for (size_t i = 0; i < prop.mesh.submeshes.size(); ++i)
+		{
+			const std::string& name = prop.mesh.submeshes[i].materialName;
+			if (const auto done = created.find(name); done != created.end())
+			{
+				prop.submeshMat[i] = done->second;
+				continue;
+			}
+			uint32_t material = fallback;
+			for (const engine::client::EntityPropMaterial& m : info.materials)
+			{
+				if (m.name != name || m.baseColor.empty())
+					continue;
+				engine::render::Material mat{};
+				mat.baseColor = m_assetRegistry.LoadTexture(m.baseColor, true);
+				if (!m.normal.empty())
+					if (const engine::render::TextureHandle n = m_assetRegistry.LoadTexture(m.normal, false); n.IsValid())
+						mat.normal = n;
+				if (!m.orm.empty())
+					if (const engine::render::TextureHandle o = m_assetRegistry.LoadTexture(m.orm, false); o.IsValid())
+						mat.orm = o;
+				if (mat.baseColor.IsValid())
+					material = materialCache.CreateMaterial(m_vkDeviceContext.GetDevice(), mat);
+				break;
+			}
+			created.emplace(name, material);
+			prop.submeshMat[i] = material;
+		}
+		prop.loaded = true;
+		LOG_INFO(Render, "[EntityProps] objet mobile '{}' charge ({} sous-maillage(s), {} materiau(x))",
+			propId, prop.mesh.submeshes.size(), created.size());
+		return &prop;
+	}
+
+	void Engine::RecordEntityProps(VkCommandBuffer cmd, engine::render::Registry& reg, const engine::RenderState& rs)
+	{
+		if (!m_pipeline || !m_skinnedRenderer.IsValid()) return;
+		const std::vector<engine::client::UIRemoteEntity>& remotes = m_uiModelBinding.GetModel().remoteEntities;
+		auto& materialCache = m_pipeline->GetMaterialDescriptorCache();
+		const float maxDist = static_cast<float>(m_cfg.GetDouble("client.entity_props.render_distance_m", 400.0));
+		const engine::world::scatter::Frustum frustum = engine::world::scatter::Frustum::FromViewProj(rs.viewProjMatrix.m);
+		// Budget de sûreté : ces objets partagent l'anneau de matrices des maillages animés
+		// avec les personnages (cf. RecordRemoteAvatars) ; ils sont rares par construction.
+		constexpr int kMaxEntityPropDraws = 8;
+		int drawn = 0;
+		for (const engine::client::UIRemoteEntity& re : remotes)
+		{
+			if (drawn >= kMaxEntityPropDraws) break;
+			if (re.playerClientId != 0u || (re.stateFlags & engine::server::kEntityStateDead) != 0u) continue;
+			if (re.archetypeId == 0u || re.archetypeId >= engine::server::kGatheringNodeArchetypeBase) continue;
+			const engine::client::CreatureAppearance* appearance = m_creatureCatalog.Find(re.archetypeId);
+			if (appearance == nullptr || appearance->propModel.empty()) continue;
+			float x = re.positionX, y = re.positionY, z = re.positionZ, yaw = re.yawRadians;
+			if (const auto it = m_remoteSmoothed.find(re.entityId); it != m_remoteSmoothed.end() && it->second.valid)
+			{
+				x = it->second.x; y = it->second.y; z = it->second.z; yaw = it->second.yaw;
+			}
+			const float dx = x - rs.camera.position.x, dz = z - rs.camera.position.z;
+			if (dx * dx + dz * dz > maxDist * maxDist) continue;
+			EntityPropMesh* prop = LoadEntityProp(appearance->propModel);
+			if (prop == nullptr) continue;
+			// Même règle de hauteur que les créatures : le serveur ne connaît pas le relief,
+			// l'objet est posé sur le sol du client (ResolveRemoteDisplayCenterY rend sol + 0,9).
+			const float groundY = ResolveRemoteDisplayCenterY(false, y, x, z, re.stateFlags) - 0.9f;
+			const float scale = appearance->scale;
+			if (!frustum.SphereVisible(engine::math::Vec3{ x, groundY + prop->boundCenterY * scale, z }, prop->boundRadius * scale)) continue;
+			engine::math::Mat4 scaleM = engine::math::Mat4::Identity();
+			scaleM.m[0] = scale; scaleM.m[5] = scale; scaleM.m[10] = scale;
+			const engine::math::Mat4 model =
+				engine::math::Mat4::Translate(engine::math::Vec3{ x, groundY, z }) *
+				engine::math::Mat4::RotateY(yaw) * scaleM * prop->mesh.importTransform;
+			// Un os, pose de repos : matrices finales identité.
+			std::vector<engine::math::Mat4> finals((std::max)(prop->mesh.skeleton.bones.size(), static_cast<size_t>(1)),
+				engine::math::Mat4::Identity());
+			std::vector<uint32_t> subMat = prop->submeshMat;
+			m_pipeline->GetGeometryPass().RecordTerrainChunkBatch(
+				m_vkDeviceContext.GetDevice(), cmd, reg, m_vkSwapchain.GetExtent(),
+				m_fgGBufferAId, m_fgGBufferBId, m_fgGBufferCId, m_fgGBufferVelocityId, m_fgDepthId,
+				[this, &rs, prop, finals = std::move(finals), &materialCache, model, subMat = std::move(subMat)](VkCommandBuffer innerCmd) {
+					m_skinnedRenderer.Record(
+						m_vkDeviceContext.GetDevice(), innerCmd, m_vkSwapchain.GetExtent(),
+						m_pipeline->GetGeometryPass().GetRenderPassLoad(), VK_NULL_HANDLE,
+						rs.prevViewProjMatrix.m, rs.viewProjMatrix.m,
+						prop->mesh, finals, materialCache.GetDescriptorSet(),
+						model.m, subMat.empty() ? 0u : subMat.front(), subMat, subMat.empty() ? 0u : subMat.front(), 0.0f, 0.0f);
+				});
+			++drawn;
+		}
+	}
+
 	// Charge un mesh statique (prop/décor), CUIT sa transformation monde dans les
 	// sommets (contournement du buffer d'instance partagé, cf. plus bas), l'ancre au
 	// sol, crée ses matériaux et l'ajoute à m_props. Si \p solid, enregistre un
@@ -3856,6 +3999,7 @@ namespace engine
 				if (rc.archetypeId == 0u) continue;                                          // loot bag : pipeline dédié
 				if (rc.archetypeId >= engine::server::kGatheringNodeArchetypeBase) continue; // node de récolte : label seul
 				if ((rc.stateFlags & 1u) != 0u) continue;                                    // mob mort en attente de despawn
+				if (IsEntityPropArchetype(rc.archetypeId)) continue;                         // objet mobile : RecordEntityProps
 			}
 			float cx = rc.positionX, cy = rc.positionY, cz = rc.positionZ;
 			const auto csit = m_remoteSmoothed.find(rc.entityId);

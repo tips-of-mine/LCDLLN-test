@@ -1091,6 +1091,7 @@ scripts : [`OUTILS_LORE.md`](OUTILS_LORE.md) ; index : [`README.md`](README.md).
 | [16.78](#1678-moteur-de-quêtes-et-champ-des-épreuves-v10152) | v1.0.152 | Moteur de quêtes | Types, conditions de faction / classe / niveau, échec définitif, abandon, historique, aide après réussite, huit nouveaux objectifs ; Champ des épreuves du camp de l'Oracle (9 quêtes) ; QUETES.md |
 | [16.79](#1679-portes-et-portails-de-loracle-v10153) | v1.0.153 | Portes et portails de l'Oracle | Grande porte SO ouverte à tous, sans portail ; plus de cercle au sol ; portail dans le plan de sa porte ; portail d'un levier caché tant que le levier est fermé ; décompte de donjon à droite |
 | [16.80](#1680-escorte-et-infiltration-v10154) | v1.0.154 | Escorte et infiltration | PNJ escorté mortel sur trajet fixe ; cône de vision, mi-portée accroupi, jauge de 3 s ; échec à l'alerte générale seulement ; nouvelle tentative après 10 min ; deux épreuves de plus |
+| [16.81](#1681-opérations-multifactions-difficultés-de-donjon-chariot-v10155) | v1.0.155 | Opérations, difficultés, chariot | Mission = quête réservée à des factions ; objet unique à port limité ; reliquaire disputé ; trois difficultés par donjon ; chariot du pèlerin ; quêtes de la Lune réservées |
 
 ### 16.1 Corrections v1.0.72
 
@@ -6115,6 +6116,38 @@ n'apparaissent que le temps de l'épreuve : le camp reste un lieu neutre.
 
 **Lore** : v1.0.153 → v1.0.154 ; fiches `quest_epreuve_escorte` et `quest_epreuve_ombre` ; notes de `lieu_oracle` et de
 `regle_quetes_donjons_operations` ; 4 entrées au registre des décisions.
+
+### 16.81 Opérations multifactions, difficultés de donjon, chariot (v1.0.155)
+
+**Lots 4 et 5** de l'atelier « quêtes, donjons, raids », chariot du lot 3 bis, quêtes de la Lune.
+
+Demande du propriétaire du 10/12/2026 : « termine tout en une seule livraison », en autonomie. **Les arbitrages de
+cette section sont ceux de l'atelier, pris sur cette délégation** ; ils restent à confirmer en jeu. Seule la ligne
+« chariot » applique une décision déjà donnée (Q8 b du 09/12/2026).
+
+| Sujet | Arbitrage |
+|---|---|
+| Mission d'opération | une mission est une quête réservée à des factions ; accepter la quête, c'est accepter la mission ; ne pas la prendre n'est pas un échec |
+| Buts | livrer l'objet dans sa zone ; le garder en main un temps cumulé ; empêcher toute livraison jusqu'à la fin |
+| Objet disputé | unique, suivi par le serveur ; il échappe à qui le porte trop longtemps et ne se reprend qu'après un délai : cette règle tient lieu d'affrontement entre joueurs |
+| Durée | maximale, puis un repos avant la tenue suivante |
+| Exemplaire partagé | un même exemplaire de donjon peut accueillir des groupes de factions différentes (moteur prêt, pas encore de carte) |
+| Première opération | « Le reliquaire disputé », sur une lice au-delà du pré des épreuves du camp de l'Oracle : cairn de l'Aube (Lumière, Justice, Chevaliers-Dragons), cairn du Crépuscule (Lune Noire, Légion, Serpent, Dzorak), la Veille (Empire, Elfes, Nains : soixante secondes en main) |
+| Difficultés | normale, héroïque, mythique, sans changer de lieu ; le premier joueur entré fixe celle de l'exemplaire de son groupe ; créatures plus fortes, minuteries plus courtes, butin et expérience accrus, un exploit par difficulté |
+| Salle des Échos | premier donjon à trois difficultés : héroïque au niveau 22, mythique au niveau 25 |
+| Chariot | décision Q8 b : le pèlerin mène son chariot bâché, sans attelage ni roues animées |
+| Quêtes de la Lune | L'Accueil du Palais, Les Vers du Jardin et La Ver-mère réservées en jeu à la Lune Noire, comme leurs fiches le disaient |
+
+Le reliquaire et le chariot n'apparaissent que le temps de l'opération ou de l'escorte : le camp de l'Oracle reste un
+lieu neutre, et la lice est hors de son périmètre (plus de 700 m du rocher).
+
+**En jeu** : [`OPERATIONS.md`](OPERATIONS.md) ; [`BOITE_A_OUTILS.md`](BOITE_A_OUTILS.md) §11 (objets mobiles) ;
+[`QUETES.md`](QUETES.md) §13 et §14.
+
+**Lore** : v1.0.154 → v1.0.155 ; fiches `quest_epreuve_reliquaire_aube`, `quest_epreuve_reliquaire_crepuscule`,
+`quest_epreuve_reliquaire_veille`, `exploit_salle_echos_heroique`, `exploit_salle_echos_mythique` ; notes de
+`quest_epreuve_escorte`, des trois quêtes de la Lune, de `raid_salle_des_echos` et de
+`regle_quetes_donjons_operations` et de `lieu_oracle` ; 10 entrées au registre des décisions.
 
 ## 17. Questions ouvertes
 

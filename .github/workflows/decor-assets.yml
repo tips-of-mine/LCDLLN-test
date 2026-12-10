@@ -7,6 +7,8 @@
 # versionné), et que les silhouettes lointaines du bâti (meshes/proxies) sont à jour.
 # 02/12/2026 : silhouette des arbres identique du LOD0 au billboard
 # (check_lod_silhouettes.py : 8 angles, IoU et boîte englobante ; numpy + Pillow).
+# 10/12/2026 : objets mobiles (models/props/entities) à jour par rapport à leur décor
+# d'origine (tools/asset_pipeline/entity_props/build_entity_props.py --check).
 # Rapide : déclenché uniquement quand les décors ou les props changent.
 name: decor-assets
 
@@ -19,6 +21,8 @@ on:
       - 'game/data/meshes/props/**'
       - 'tools/asset_pipeline/proxies/**'
       - 'game/data/meshes/proxies/**'
+      - 'tools/asset_pipeline/entity_props/**'
+      - 'game/data/models/props/entities/**'
       - '.github/workflows/decor-assets.yml'
   pull_request:
     branches: [develop, main]
@@ -28,6 +32,8 @@ on:
       - 'game/data/meshes/props/**'
       - 'tools/asset_pipeline/proxies/**'
       - 'game/data/meshes/proxies/**'
+      - 'tools/asset_pipeline/entity_props/**'
+      - 'game/data/models/props/entities/**'
       - '.github/workflows/decor-assets.yml'
 
 permissions:
@@ -54,6 +60,11 @@ jobs:
 
       - name: Silhouettes lointaines du bâti à jour (v1.0.145)
         run: python tools/asset_pipeline/proxies/build_far_proxies.py --check
+
+      # 10/12/2026 — objets mobiles (chariot d'escorte, reliquaire d'opération) : fichiers .glb à
+      # un os fabriqués à partir d'un décor ; ils doivent suivre leur décor d'origine.
+      - name: Objets mobiles à jour (chariot, reliquaire)
+        run: python tools/asset_pipeline/entity_props/build_entity_props.py --check
 
       - name: Catalogue des props à jour
         run: |

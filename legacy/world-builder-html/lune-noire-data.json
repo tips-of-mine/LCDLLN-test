@@ -1,8 +1,9 @@
 {
   "meta": {
     "source": "Chroniques de la Lune Noire -- Tomes 0-14 (Ledroit/Pontet/Froideval, Dargaud)",
-    "version": "1.0.154",
+    "version": "1.0.155",
     "notes": [
+      "v1.0.155 : [DÉCISION] Demande du propriétaire du 10/12/2026 : « termine tout en une seule livraison », en autonomie, sans arrêt de validation. Les arbitrages ci-dessous sont ceux de l'atelier, pris sur cette délégation ; ils restent à confirmer par le propriétaire en jeu. (1) Opérations multifactions (lot 4) : une mission est une quête réservée à des factions, accepter la quête c'est accepter la mission, ne pas la prendre n'est pas un échec ; trois buts de mission (livrer l'objet, le garder en main un temps cumulé, empêcher toute livraison) ; l'objet disputé est unique et suivi par le serveur ; il échappe à qui le porte trop longtemps et ne se reprend qu'après un délai, ce qui tient lieu d'affrontement entre joueurs ; durée maximale, puis repos avant la tenue suivante ; un même exemplaire de donjon peut être partagé entre groupes de factions différentes (prêt côté moteur, sans carte pour l'instant). Première opération : « Le reliquaire disputé », sur une lice au-delà du pré des épreuves du camp de l'Oracle (cairn de l'Aube pour la Lumière, la Justice et les Chevaliers-Dragons ; cairn du Crépuscule pour la Lune Noire, la Légion, le Serpent et les Dzorak ; la Veille pour l'Empire, les Elfes et les Nains). (2) Difficultés de donjon (lot 5) : normale, héroïque, mythique, sans changer de lieu ; le premier joueur entré fixe celle de l'exemplaire de son groupe ; créatures plus résistantes et plus dangereuses, minuteries plus courtes, butin et expérience accrus, un exploit par difficulté ; la salle des Échos est le premier donjon concerné. (3) Chariot d'escorte (décision Q8 b du 09/12/2026) : le pèlerin mène désormais son chariot bâché, sans attelage. (4) Les trois quêtes d'accueil de la Lune (L'Accueil du Palais, Les Vers du Jardin, La Ver-mère) sont réservées à la Lune Noire, comme leur fiche le disait déjà. LORE_BD §16.81.",
       "v1.0.154 : [DÉCISION] Escorte et infiltration (lot 3 bis de l'atelier du propriétaire du 07/12/2026, réponses du 09/12/2026) : le personnage escorté peut mourir, sa mort fait échouer l'escorte ; il suit seul un trajet fixe et s'arrête si aucun joueur n'est à moins de 25 m ; une escorte ou une infiltration ratée se retente après dix minutes (les autres échecs restent définitifs) ; un garde voit dans un cône de 120° devant lui, à mi-portée seulement si le joueur est accroupi ; vu trois secondes, le joueur est repéré, le garde l'attaque et le joueur peut se défendre ; « tant qu'il n'y a pas une alerte générale, ce n'est pas perdu » : la quête n'échoue que si ce garde est encore debout huit secondes plus tard ou si un second garde repère quelqu'un. Deux épreuves de plus au Champ des épreuves du camp de l'Oracle : Le pas du pèlerin (escorte, embuscade de pillards) et L'ombre de l'enclos (infiltration). Le chariot d'escorte est prévu par le moteur mais son affichage est reporté. LORE_BD §16.80.",
       "v1.0.153 : [DÉCISION] Portes et portails de l'Oracle (retours du propriétaire du 09/12/2026, captures en jeu) : la salle de l'Oracle n'est ni une quête ni un raid, sa grande porte du sud-ouest est donc OUVERTE et se franchit à pied par tous, sans portail (remplace « porte SO ouverte seulement via une quête » du 25/11/2026 ; la quête « L'Appel de l'Oracle » reste, elle ne bloque plus l'entrée de la salle mais reste exigée par la porte de l'est) ; le cercle lumineux au sol des portails est retiré partout ; le portail de la porte de l'est est posé dans le plan de la porte ; un portail commandé par un levier n'apparaît qu'une fois le levier abaissé (raccourci de la salle des Échos) ; le décompte d'un donjon quitte le centre de l'écran pour la colonne de droite, sous le suivi de quêtes, repliable. LORE_BD §16.79.",
       "v1.0.152 : [DÉCISION] Moteur de quêtes (lot 3 de l'atelier du propriétaire du 07/12/2026, réponses du 08/12/2026 : aide après réussite = 25 % de l'expérience une fois par jour et par quête ; échec définitif ; quête grisée avec la raison quand les conditions ne sont pas remplies ; chaîne d'essai nouvelle au camp de l'Oracle ; escorte et infiltration en lot 3 bis). Le jeu sait désormais : type de quête, conditions de faction, de classe et de niveau, échec (délai, mort, défense perdue), abandon, historique de participation, et les objectifs interagir, explorer, remettre, fabriquer, enquêter, sauver, survivre, défendre. Exception décidée le 08/12/2026 : une quête périodique échouée revient à sa remise à zéro. Le Champ des épreuves du camp de l'Oracle (Maître des épreuves, 9 quêtes) met chaque objectif en jeu ; le camp restant un lieu neutre, la fosse et l'autel où l'on se bat sont sur un pré, hors du camp. LORE_BD §16.78.",
@@ -30730,6 +30731,54 @@
       "notes": [
         "[DÉCISION] (v1.0.148, 06/12/2026) : exploit caché jusqu'au déblocage (Q6 a), nom choisi par le propriétaire (Q7 b). Débloqué par le shard (jump_challenges.json, migration 0122). LORE_BD §16.74."
       ]
+    },
+    {
+      "id": "exploit_salle_echos_heroique",
+      "name": "Échos héroïques",
+      "type": "defi",
+      "death_cause_detail": "",
+      "how_to_obtain": "Vaincre le Gardien des Échos dans la salle des Échos jouée en difficulté héroïque (commande /difficulte héroïque avant d'ouvrir le donjon).",
+      "eligible": {
+        "races": [],
+        "factions": [],
+        "classes": []
+      },
+      "location": {
+        "ville_id": "ville_oracle_camp",
+        "details": "Salle des Échos, derrière la porte de l'est du rocher de l'Oracle."
+      },
+      "rewards": {
+        "title": "",
+        "reward": "",
+        "power": ""
+      },
+      "notes": [
+        "[DÉCISION] (v1.0.155) Lot 5, difficultés de donjon. Demande du propriétaire du 10/12/2026 : « termine tout en une seule livraison », en autonomie, sans arrêt de validation. Les arbitrages ci-dessous sont ceux de l'atelier, pris sur cette délégation ; ils restent à confirmer par le propriétaire en jeu. Débloqué par le shard à la réussite de l'exemplaire (instance_templates.json, clé difficulties ; code salle_echos_heroique, migration 0134). LORE_BD §16.81."
+      ]
+    },
+    {
+      "id": "exploit_salle_echos_mythique",
+      "name": "Échos mythiques",
+      "type": "defi",
+      "death_cause_detail": "",
+      "how_to_obtain": "Vaincre le Gardien des Échos dans la salle des Échos jouée en difficulté mythique (commande /difficulte mythique avant d'ouvrir le donjon).",
+      "eligible": {
+        "races": [],
+        "factions": [],
+        "classes": []
+      },
+      "location": {
+        "ville_id": "ville_oracle_camp",
+        "details": "Salle des Échos, derrière la porte de l'est du rocher de l'Oracle."
+      },
+      "rewards": {
+        "title": "",
+        "reward": "",
+        "power": ""
+      },
+      "notes": [
+        "[DÉCISION] (v1.0.155) Lot 5, difficultés de donjon. Demande du propriétaire du 10/12/2026 : « termine tout en une seule livraison », en autonomie, sans arrêt de validation. Les arbitrages ci-dessous sont ceux de l'atelier, pris sur cette délégation ; ils restent à confirmer par le propriétaire en jeu. Débloqué par le shard à la réussite de l'exemplaire (instance_templates.json, clé difficulties ; code salle_echos_mythique, migration 0134). LORE_BD §16.81."
+      ]
     }
   ],
   "quests": [
@@ -45373,7 +45422,8 @@
       "counter_quest_factions": [],
       "counter_quest_races": [],
       "notes": [
-        "[DÉCISION] (v1.0.149) Jeu : lune_accueil."
+        "[DÉCISION] (v1.0.149) Jeu : lune_accueil.",
+        "[DÉCISION] (v1.0.155) La réserve à la Lune Noire écrite sur cette fiche est appliquée en jeu (clé factions de la quête jouable). Demande du propriétaire du 10/12/2026 : « termine tout en une seule livraison », en autonomie, sans arrêt de validation. Les arbitrages ci-dessous sont ceux de l'atelier, pris sur cette délégation ; ils restent à confirmer par le propriétaire en jeu. Un personnage d'une autre faction qui avait déjà pris la quête la termine ; il ne peut plus la prendre. LORE_BD §16.81."
       ],
       "quest_kind": "",
       "has_counter_quest": false,
@@ -45425,7 +45475,8 @@
       "counter_quest_factions": [],
       "counter_quest_races": [],
       "notes": [
-        "[DÉCISION] (v1.0.149) Jeu : lune_vers (mob 181)."
+        "[DÉCISION] (v1.0.149) Jeu : lune_vers (mob 181).",
+        "[DÉCISION] (v1.0.155) La réserve à la Lune Noire écrite sur cette fiche est appliquée en jeu (clé factions de la quête jouable). Demande du propriétaire du 10/12/2026 : « termine tout en une seule livraison », en autonomie, sans arrêt de validation. Les arbitrages ci-dessous sont ceux de l'atelier, pris sur cette délégation ; ils restent à confirmer par le propriétaire en jeu. Un personnage d'une autre faction qui avait déjà pris la quête la termine ; il ne peut plus la prendre. LORE_BD §16.81."
       ],
       "quest_kind": "",
       "has_counter_quest": false,
@@ -45482,7 +45533,8 @@
       "counter_quest_factions": [],
       "counter_quest_races": [],
       "notes": [
-        "[DÉCISION] (v1.0.149) Jeu : lune_mere (mob 182), rencontre forte, crédit partagé."
+        "[DÉCISION] (v1.0.149) Jeu : lune_mere (mob 182), rencontre forte, crédit partagé.",
+        "[DÉCISION] (v1.0.155) La réserve à la Lune Noire écrite sur cette fiche est appliquée en jeu (clé factions de la quête jouable). Demande du propriétaire du 10/12/2026 : « termine tout en une seule livraison », en autonomie, sans arrêt de validation. Les arbitrages ci-dessous sont ceux de l'atelier, pris sur cette délégation ; ils restent à confirmer par le propriétaire en jeu. Un personnage d'une autre faction qui avait déjà pris la quête la termine ; il ne peut plus la prendre. LORE_BD §16.81."
       ],
       "quest_kind": "",
       "has_counter_quest": false,
@@ -46037,7 +46089,7 @@
     {
       "id": "quest_epreuve_escorte",
       "name": "Le pas du pèlerin",
-      "description": "Un pèlerin doit gagner la borne des pèlerins, de l'autre côté du pré. Marcher à ses côtés : il s'arrête dès qu'on s'éloigne. Des pillards l'attendent à mi-chemin ; s'il tombe, l'épreuve est manquée et se retente plus tard.",
+      "description": "Un pèlerin doit gagner la borne des pèlerins avec son chariot bâché, de l'autre côté du pré. Marcher à ses côtés : il s'arrête dès qu'on s'éloigne, et le chariot avec lui. Des pillards l'attendent à mi-chemin ; s'il tombe, l'épreuve est manquée et se retente plus tard.",
       "category": "secondaire",
       "tags": [
         "[GD]",
@@ -46082,7 +46134,8 @@
       "counter_quest_factions": [],
       "counter_quest_races": [],
       "notes": [
-        "[DÉCISION] (v1.0.154) Lot 3 bis, réponses du propriétaire du 09/12/2026 (Q1 a : le PNJ escorté peut mourir ; Q2 a : il suit seul son trajet et s'arrête si personne n'est à moins de 25 m ; Q3 a : nouvelle tentative après dix minutes). Objectif « escorter ». Jeu : quest_definitions.json, id epreuve_escorte."
+        "[DÉCISION] (v1.0.154) Lot 3 bis, réponses du propriétaire du 09/12/2026 (Q1 a : le PNJ escorté peut mourir ; Q2 a : il suit seul son trajet et s'arrête si personne n'est à moins de 25 m ; Q3 a : nouvelle tentative après dix minutes). Objectif « escorter ». Jeu : quest_definitions.json, id epreuve_escorte.",
+        "[DÉCISION] (v1.0.155) Décision Q8 b du propriétaire du 09/12/2026 (« chariot sans attelage qui avance sur le trajet avec son conducteur à pied » : d'accord), livrée le 10/12/2026 : le chariot bâché suit le pèlerin à 4,5 m, sans animal de trait ni roues animées. LORE_BD §16.81."
       ],
       "quest_kind": "",
       "has_counter_quest": false,
@@ -46138,6 +46191,196 @@
       "counter_quest_races": [],
       "notes": [
         "[DÉCISION] (v1.0.154) Lot 3 bis, réponses du propriétaire du 09/12/2026 (Q4 a : cône de vision ; Q5 a : mi-portée accroupi ; Q6 a : jauge d'alerte de trois secondes, le garde attaque et le joueur peut se défendre ; C2 : l'échec ne vient que de l'alerte générale — garde encore debout huit secondes après, ou second garde qui repère ; Q3 a : nouvelle tentative après dix minutes). Objectif « s'infiltrer ». Jeu : quest_definitions.json, id epreuve_ombre."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": false,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
+    },
+    {
+      "id": "quest_epreuve_reliquaire_aube",
+      "name": "Le reliquaire disputé : l'Aube",
+      "description": "Opération à plusieurs factions sur la lice du Champ des épreuves. Un reliquaire, unique, repose au milieu d'un cercle de pierres. La mission de la Lumière, de la Justice et des Chevaliers-Dragons : le porter jusqu'au cairn de l'Aube. Il échappe à qui le garde trop longtemps : on se relaie, ou on le ramasse là où un autre l'a laissé.",
+      "category": "faction",
+      "tags": [
+        "[GD]",
+        "oracle",
+        "camp_de_l_oracle",
+        "champ_des_epreuves",
+        "operation"
+      ],
+      "difficulty": 3,
+      "repeatable": true,
+      "type": "[GD] Mission d'opération multifactions du Champ des épreuves (v1.0.155)",
+      "steps": [
+        "Rejoindre la lice du reliquaire, au-delà du pré des épreuves.",
+        "Porter le reliquaire jusqu'au cairn de l'Aube avant que l'autre camp ne l'emporte.",
+        "Revenir auprès du Maître des épreuves."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Rejoindre la lice du reliquaire, au-delà du pré des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Porter le reliquaire jusqu'au cairn de l'Aube avant que l'autre camp ne l'emporte.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Revenir auprès du Maître des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        }
+      ],
+      "source_lore": [
+        "ville_oracle_camp"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [
+        "chevaliers_de_la_lumiere",
+        "chevaliers_de_la_justice",
+        "faction_dragon_knights"
+      ],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [],
+      "region_id": "via_magna",
+      "counter_quest_id": "quest_epreuve_reliquaire_crepuscule",
+      "counter_quest_factions": [
+        "faction_black_moon",
+        "faction_legion_infernale",
+        "maison_du_serpent",
+        "dzorak_orcs"
+      ],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.155) Lot 4, opération « Le reliquaire disputé ». Demande du propriétaire du 10/12/2026 : « termine tout en une seule livraison », en autonomie, sans arrêt de validation. Les arbitrages ci-dessous sont ceux de l'atelier, pris sur cette délégation ; ils restent à confirmer par le propriétaire en jeu. Objectif « opération » : la quête est créditée quand la mission réussit, échoue quand elle est manquée et se retente dix minutes plus tard ; une réussite par jour. Jeu : quest_definitions.json, id epreuve_reliquaire_aube ; operations/operations.json, opération epreuve_reliquaire, mission aube. LORE_BD §16.81."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": true,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
+    },
+    {
+      "id": "quest_epreuve_reliquaire_crepuscule",
+      "name": "Le reliquaire disputé : le Crépuscule",
+      "description": "Opération à plusieurs factions sur la lice du Champ des épreuves. Un reliquaire, unique, repose au milieu d'un cercle de pierres. La mission de la Lune Noire, de la Légion, du Serpent et des Dzorak : le porter jusqu'au cairn du Crépuscule. Il échappe à qui le garde trop longtemps : on se relaie, ou on le ramasse là où un autre l'a laissé.",
+      "category": "faction",
+      "tags": [
+        "[GD]",
+        "oracle",
+        "camp_de_l_oracle",
+        "champ_des_epreuves",
+        "operation"
+      ],
+      "difficulty": 3,
+      "repeatable": true,
+      "type": "[GD] Mission d'opération multifactions du Champ des épreuves (v1.0.155)",
+      "steps": [
+        "Rejoindre la lice du reliquaire, au-delà du pré des épreuves.",
+        "Porter le reliquaire jusqu'au cairn du Crépuscule avant que l'autre camp ne l'emporte.",
+        "Revenir auprès du Maître des épreuves."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Rejoindre la lice du reliquaire, au-delà du pré des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Porter le reliquaire jusqu'au cairn du Crépuscule avant que l'autre camp ne l'emporte.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Revenir auprès du Maître des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        }
+      ],
+      "source_lore": [
+        "ville_oracle_camp"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [
+        "faction_black_moon",
+        "faction_legion_infernale",
+        "maison_du_serpent",
+        "dzorak_orcs"
+      ],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [],
+      "region_id": "via_magna",
+      "counter_quest_id": "quest_epreuve_reliquaire_aube",
+      "counter_quest_factions": [
+        "chevaliers_de_la_lumiere",
+        "chevaliers_de_la_justice",
+        "faction_dragon_knights"
+      ],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.155) Lot 4, opération « Le reliquaire disputé ». Demande du propriétaire du 10/12/2026 : « termine tout en une seule livraison », en autonomie, sans arrêt de validation. Les arbitrages ci-dessous sont ceux de l'atelier, pris sur cette délégation ; ils restent à confirmer par le propriétaire en jeu. Objectif « opération » : la quête est créditée quand la mission réussit, échoue quand elle est manquée et se retente dix minutes plus tard ; une réussite par jour. Jeu : quest_definitions.json, id epreuve_reliquaire_crepuscule ; operations/operations.json, opération epreuve_reliquaire, mission crepuscule. LORE_BD §16.81."
+      ],
+      "quest_kind": "",
+      "has_counter_quest": true,
+      "environnement": "lieu_existant",
+      "lieu_hote_id": "lieu_oracle"
+    },
+    {
+      "id": "quest_epreuve_reliquaire_veille",
+      "name": "Le reliquaire disputé : la Veille",
+      "description": "Opération à plusieurs factions sur la lice du Champ des épreuves. Un reliquaire, unique, repose au milieu d'un cercle de pierres. La mission de l'Empire, des Elfes et des Nains n'est pas de l'emporter : le garder en main soixante secondes en tout, le temps de l'éprouver, avant qu'un des deux autres camps ne le livre à son cairn.",
+      "category": "faction",
+      "tags": [
+        "[GD]",
+        "oracle",
+        "camp_de_l_oracle",
+        "champ_des_epreuves",
+        "operation"
+      ],
+      "difficulty": 3,
+      "repeatable": true,
+      "type": "[GD] Mission d'opération multifactions du Champ des épreuves (v1.0.155)",
+      "steps": [
+        "Rejoindre la lice du reliquaire, au-delà du pré des épreuves.",
+        "Garder le reliquaire en main soixante secondes en tout, à se relayer entre veilleurs.",
+        "Revenir auprès du Maître des épreuves."
+      ],
+      "etapes_struct": [
+        {
+          "texte": "Rejoindre la lice du reliquaire, au-delà du pré des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Garder le reliquaire en main soixante secondes en tout, à se relayer entre veilleurs.",
+          "ville_id": "ville_oracle_camp"
+        },
+        {
+          "texte": "Revenir auprès du Maître des épreuves.",
+          "ville_id": "ville_oracle_camp"
+        }
+      ],
+      "source_lore": [
+        "ville_oracle_camp"
+      ],
+      "rewards": {},
+      "min_players": 1,
+      "required_classes": [],
+      "for_factions": [
+        "faction_legions_imperiales",
+        "faction_hauts_elfes",
+        "faction_dwarves"
+      ],
+      "for_races": [],
+      "for_classes": [],
+      "unlock_conditions": [],
+      "region_id": "via_magna",
+      "counter_quest_id": "",
+      "counter_quest_factions": [],
+      "counter_quest_races": [],
+      "notes": [
+        "[DÉCISION] (v1.0.155) Lot 4, opération « Le reliquaire disputé ». Demande du propriétaire du 10/12/2026 : « termine tout en une seule livraison », en autonomie, sans arrêt de validation. Les arbitrages ci-dessous sont ceux de l'atelier, pris sur cette délégation ; ils restent à confirmer par le propriétaire en jeu. Objectif « opération » : la quête est créditée quand la mission réussit, échoue quand elle est manquée et se retente dix minutes plus tard ; une réussite par jour. Jeu : quest_definitions.json, id epreuve_reliquaire_veille ; operations/operations.json, opération epreuve_reliquaire, mission veille. LORE_BD §16.81."
       ],
       "quest_kind": "",
       "has_counter_quest": false,
@@ -47785,7 +48028,8 @@
         "[DÉCISION] (v1.0.141) Demande du propriétaire (25/11/2026) : la porte E du rocher de l'Oracle donne accès à une quête et à un raid. Gardien des Échos (niveau 20) et quatre échos de cristal (niveau 18), salle sombre éclairée par les cristaux. LORE_BD §16.67.",
         "[DÉCISION] (v1.0.146) Première carte instanciée (décisions I1 à I6 du propriétaire, 02/12/2026) : la porte E envoie le groupe dans SON exemplaire de la salle des Échos (carte « Intérieurs », modèle salle_echos) ; 10 joueurs au plus ; succès : le Gardien des Échos vaincu ; échec : 30 minutes écoulées (une action interdite du gardien est prévue, sans effet pour l'instant) ; pas de contre-raid. Succès ou échec : retour devant la porte 15 secondes plus tard. Aucun verrou : le groupe peut recommencer aussitôt.",
         "[DÉCISION] (v1.0.150) Atelier du propriétaire du 07/12/2026 : la salle des Échos devient un vrai donjon de plusieurs minutes, fait de salles et de couloirs (Q1 a, Q5), la salle actuelle en devenant l'arène finale ; la minuterie d'échec ne part plus qu'à l'entrée de l'arène (Q3 b) ; toujours pas de contre-donjon (Q9 a) ; le Gardien reçoit un modèle de golem de cristal (Q10 a). Mise en jeu au lot 2 (après la boîte à outils, Q2 a). Minimum de trois joueurs retiré (règle v1.0.147). LORE_BD §16.76.",
-        "[DÉCISION] (v1.0.151) Lot 2 de l'atelier du propriétaire du 07/12/2026 : donjon de six sections puis l'arène (Seuil, salle du Chœur fêlé, Palier, Puits des Questions, Archives, Antichambre) ; 5 joueurs au plus (au lieu de 10) ; succès : le Gardien des Échos vaincu ; échec : dix minutes écoulées depuis l'entrée dans l'arène (au lieu de trente minutes depuis l'ouverture), ou le chant du Gardien mené à son terme. Objectifs facultatifs : les trois Voix du Chœur fêlé, l'énigme des Archives, l'Archiviste des Échos, les trois secrets, le Gardien. Modèle provisoire du Gardien (le golem de cristal viendra à part). LORE_BD §16.77, docs/world/SALLE_DES_ECHOS.md."
+        "[DÉCISION] (v1.0.151) Lot 2 de l'atelier du propriétaire du 07/12/2026 : donjon de six sections puis l'arène (Seuil, salle du Chœur fêlé, Palier, Puits des Questions, Archives, Antichambre) ; 5 joueurs au plus (au lieu de 10) ; succès : le Gardien des Échos vaincu ; échec : dix minutes écoulées depuis l'entrée dans l'arène (au lieu de trente minutes depuis l'ouverture), ou le chant du Gardien mené à son terme. Objectifs facultatifs : les trois Voix du Chœur fêlé, l'énigme des Archives, l'Archiviste des Échos, les trois secrets, le Gardien. Modèle provisoire du Gardien (le golem de cristal viendra à part). LORE_BD §16.77, docs/world/SALLE_DES_ECHOS.md.",
+        "[DÉCISION] (v1.0.155) Lot 5 : la salle des Échos se joue en trois difficultés sans changer de lieu. Normale ; héroïque (niveau 22 pour l'ouvrir : créatures à 160 % de vie et 135 % de dégâts, minuterie de l'arène à 90 %, un tirage de butin en plus par coffre, expérience à 150 %) ; mythique (niveau 25 : 240 % de vie, 180 % de dégâts, minuterie à 80 %, deux tirages en plus, expérience à 220 %). Le premier joueur entré fixe la difficulté de l'exemplaire de son groupe (commande /difficulte) ; rejoindre l'exemplaire de son groupe reste libre. Un exploit par difficulté : Échos héroïques, Échos mythiques. Demande du propriétaire du 10/12/2026 : « termine tout en une seule livraison », en autonomie, sans arrêt de validation. Les arbitrages ci-dessous sont ceux de l'atelier, pris sur cette délégation ; ils restent à confirmer par le propriétaire en jeu. LORE_BD §16.81."
       ],
       "niveau_ref": {
         "min": 18,
@@ -246117,7 +246361,7 @@
       "id": "regle_canon_registre_decisions",
       "name": "Registre des décisions du propriétaire",
       "category": "canon",
-      "description": "Index de toutes les décisions du propriétaire (champ registre, trié par version, collection, identifiant) : 198 décisions, dont 173 notes [DÉCISION] des fiches, 16 fiches dictées par le propriétaire (source « Hubert, … »), 7 décisions de docs/world/LORE_BD.md inscrites en v1.0.57 (collection LORE_BD ; la note [DÉCISION] est ajoutée sur la fiche concernée) et 2 décisions de corpus et de priorité des sources (v1.0.57). Par thème : époque du jeu et présence des PNJ et des lieux 58, identités, ascendances et races 44, graphies et noms 16, Methraton, Erypt et plans hors carte 21, lieux, régions et carte 41, règles de jeu dictées par le propriétaire 16, corpus et priorité des sources 2. Par version : v1.0.29 4, v1.0.31 1, v1.0.32 2, v1.0.33 1, v1.0.34 1, v1.0.38 2, v1.0.39 2, v1.0.41 3, v1.0.54 19, v1.0.55 17, v1.0.56 144, v1.0.57 2. Les notes d'origine restent en place : le registre n'est qu'un index. Ajout v1.0.59 : 9 entrées (placement demandé des lieux hors série, cellules [INFÉRÉ], docs/world/LORE_BD.md §12). Ajout v1.0.60 : 2 entrées (tracé de la Via Magna, région et route, docs/world/LORE_BD.md §13). Ajout v1.0.61 : 26 entrées (départs par faction, 7 hameaux de départ, faction démon jouable, départs hors carte, docs/world/LORE_BD.md §14). Ajout v1.0.62 : 1 entrée (régions de départ de 3×3 cases, docs/world/LORE_BD.md §15). Ajout v1.0.81 : 13 entrées (Enfers et dragons de Xygga d'après les tomes 15-22, docs/world/LORE_BD.md §16.10). Ajout v1.0.82 : 12 entrées (peuples lointains et Ophidiens d'après les tomes 15-22, docs/world/LORE_BD.md §16.11). Ajout v1.0.83 : 1 entrée (palette des Enfers d'après les tomes 15-22, docs/world/LORE_BD.md §16.12). Ajout v1.0.85 : 5 entrées (balisage des zones dangereuses, poche des Terres du Nord, Abysses, raids et quêtes ancrés, docs/world/LORE_BD.md §16.14). Ajout v1.0.86 : 3 entrées (lieux et quêtes de la Baronnie de Moork, des Terres désolées de Tsaroth et du Désert de l'Oracle, docs/world/LORE_BD.md §16.15). Ajout v1.0.87 : 3 entrées (lieux et quêtes des Terres des Gigantomorphes, de la Via Magna et de la Marche de l'Est, docs/world/LORE_BD.md §16.16). Ajout v1.0.88 : 1 entrée (ouverture de la Marche de l'Est, docs/world/LORE_BD.md §16.17). Ajout v1.0.89 : 1 entrée (quêtes et gradient du Royaume des nains de l'est, docs/world/LORE_BD.md §16.18). Ajout v1.0.90 : 4 entrées (régions Forêt des Lutins, Val de Suthvarn, Désert des Sels et Confins du Midi, docs/world/LORE_BD.md §16.19). Ajout v1.0.91 : 2 entrées (ouverture de la route Ysenkhal - Vozmarkh et des routes de la Marche de l'Est, docs/world/LORE_BD.md §16.20). Ajout v1.0.104 : 1 entrée (ouverture des routes de Vozmarkh et de Rhivkhar, docs/world/LORE_BD.md §16.33). Ajout v1.0.106 : 4 entrées (routes manquantes, route de la Passe des Dragons, balises replacées, passages ouverts ; docs/world/LORE_BD.md §16.35). Ajout v1.0.114 : 1 entrée (affichage de l'exploit des 666 cimetières et des lieux secrets découverts, docs/world/LORE_BD.md §16.41). Ajout v1.0.137 : 11 entrées (atelier décors : décors des BD, signatures retirées, étalon nain, portes, saison unique, cultures, essences, statues, enseignes, tombes anciennes, arbitrages ; docs/world/LORE_BD.md §16.63). Ajout v1.0.138 : 2 entrées (atelier décors, tomes 6 à 14 ; docs/world/LORE_BD.md §16.64). Ajout v1.0.139 : 2 entrées (Camp de l'Oracle, rendu lointain ; docs/world/LORE_BD.md §16.65). Ajout v1.0.140 : 4 entrées (Lhynn en gradins, palais impérial, capitale dense et faubourgs, port et champs ; docs/world/LORE_BD.md §16.66). Ajout v1.0.141 : 4 entrées (Camp de l'Oracle : salle de l'Oracle, salle des Échos, rocher de cristal et portes, camp extérieur ; docs/world/LORE_BD.md §16.67). Ajout v1.0.142 : 3 entrées (Kendrhir d'après le tome 1 : enceinte, donjon, bâti et restes du siège ; références du tome 1 réalignées sur le PDF ; neige renvoyée au cycle des saisons ; docs/world/LORE_BD.md §16.68). Ajout v1.0.143 : 3 entrées (ponton unique, geôles et prison, Magister vivant ; docs/world/LORE_BD.md §16.69). Ajout v1.0.143 (suite) : 1 entrée (Magistrya, aiguille de 600 m et cages d'escalier ; docs/world/LORE_BD.md §16.69). Ajout v1.0.143 (suite) : 1 entrée (Magistrya orangée et claire). Ajout v1.0.144 : 5 entrées (Feyhin Lokcthat ville perchée, long pont d'arrivée, arène et geôles, cathédrale, Porte 2 des enfers ; docs/world/LORE_BD.md §16.70). Ajout v1.0.145 : 4 entrées (salle du trône de Lhynn en longue nef et plateforme élargie, portes plus fidèles, Oracle en forme BD stricte, plantes low-poly retirées ; docs/world/LORE_BD.md §16.71). Ajout v1.0.146 : 5 entrées (silhouette des arbres constante, Oracle à 8 portes dont 2 ouvertes et menhirs géants, salle de l'Oracle de 200 m, cartes instanciées, salle des Échos instanciée ; docs/world/LORE_BD.md §16.72). Ajout v1.0.147 : 1 entrée (accès aux quêtes et passages sans condition de nombre de joueurs ; docs/world/LORE_BD.md §16.73). Ajout v1.0.150 : 7 entrées (quêtes, donjons, raids et opérations multifactions ; environnement des quêtes et des raids ; salle des Échos en vrai donjon ; raids à plusieurs équipes ; palais de Lhynn ; batailles passées en échos ; docs/world/LORE_BD.md §16.76).",
+      "description": "Index de toutes les décisions du propriétaire (champ registre, trié par version, collection, identifiant) : 198 décisions, dont 173 notes [DÉCISION] des fiches, 16 fiches dictées par le propriétaire (source « Hubert, … »), 7 décisions de docs/world/LORE_BD.md inscrites en v1.0.57 (collection LORE_BD ; la note [DÉCISION] est ajoutée sur la fiche concernée) et 2 décisions de corpus et de priorité des sources (v1.0.57). Par thème : époque du jeu et présence des PNJ et des lieux 58, identités, ascendances et races 44, graphies et noms 16, Methraton, Erypt et plans hors carte 21, lieux, régions et carte 41, règles de jeu dictées par le propriétaire 16, corpus et priorité des sources 2. Par version : v1.0.29 4, v1.0.31 1, v1.0.32 2, v1.0.33 1, v1.0.34 1, v1.0.38 2, v1.0.39 2, v1.0.41 3, v1.0.54 19, v1.0.55 17, v1.0.56 144, v1.0.57 2. Les notes d'origine restent en place : le registre n'est qu'un index. Ajout v1.0.59 : 9 entrées (placement demandé des lieux hors série, cellules [INFÉRÉ], docs/world/LORE_BD.md §12). Ajout v1.0.60 : 2 entrées (tracé de la Via Magna, région et route, docs/world/LORE_BD.md §13). Ajout v1.0.61 : 26 entrées (départs par faction, 7 hameaux de départ, faction démon jouable, départs hors carte, docs/world/LORE_BD.md §14). Ajout v1.0.62 : 1 entrée (régions de départ de 3×3 cases, docs/world/LORE_BD.md §15). Ajout v1.0.81 : 13 entrées (Enfers et dragons de Xygga d'après les tomes 15-22, docs/world/LORE_BD.md §16.10). Ajout v1.0.82 : 12 entrées (peuples lointains et Ophidiens d'après les tomes 15-22, docs/world/LORE_BD.md §16.11). Ajout v1.0.83 : 1 entrée (palette des Enfers d'après les tomes 15-22, docs/world/LORE_BD.md §16.12). Ajout v1.0.85 : 5 entrées (balisage des zones dangereuses, poche des Terres du Nord, Abysses, raids et quêtes ancrés, docs/world/LORE_BD.md §16.14). Ajout v1.0.86 : 3 entrées (lieux et quêtes de la Baronnie de Moork, des Terres désolées de Tsaroth et du Désert de l'Oracle, docs/world/LORE_BD.md §16.15). Ajout v1.0.87 : 3 entrées (lieux et quêtes des Terres des Gigantomorphes, de la Via Magna et de la Marche de l'Est, docs/world/LORE_BD.md §16.16). Ajout v1.0.88 : 1 entrée (ouverture de la Marche de l'Est, docs/world/LORE_BD.md §16.17). Ajout v1.0.89 : 1 entrée (quêtes et gradient du Royaume des nains de l'est, docs/world/LORE_BD.md §16.18). Ajout v1.0.90 : 4 entrées (régions Forêt des Lutins, Val de Suthvarn, Désert des Sels et Confins du Midi, docs/world/LORE_BD.md §16.19). Ajout v1.0.91 : 2 entrées (ouverture de la route Ysenkhal - Vozmarkh et des routes de la Marche de l'Est, docs/world/LORE_BD.md §16.20). Ajout v1.0.104 : 1 entrée (ouverture des routes de Vozmarkh et de Rhivkhar, docs/world/LORE_BD.md §16.33). Ajout v1.0.106 : 4 entrées (routes manquantes, route de la Passe des Dragons, balises replacées, passages ouverts ; docs/world/LORE_BD.md §16.35). Ajout v1.0.114 : 1 entrée (affichage de l'exploit des 666 cimetières et des lieux secrets découverts, docs/world/LORE_BD.md §16.41). Ajout v1.0.137 : 11 entrées (atelier décors : décors des BD, signatures retirées, étalon nain, portes, saison unique, cultures, essences, statues, enseignes, tombes anciennes, arbitrages ; docs/world/LORE_BD.md §16.63). Ajout v1.0.138 : 2 entrées (atelier décors, tomes 6 à 14 ; docs/world/LORE_BD.md §16.64). Ajout v1.0.139 : 2 entrées (Camp de l'Oracle, rendu lointain ; docs/world/LORE_BD.md §16.65). Ajout v1.0.140 : 4 entrées (Lhynn en gradins, palais impérial, capitale dense et faubourgs, port et champs ; docs/world/LORE_BD.md §16.66). Ajout v1.0.141 : 4 entrées (Camp de l'Oracle : salle de l'Oracle, salle des Échos, rocher de cristal et portes, camp extérieur ; docs/world/LORE_BD.md §16.67). Ajout v1.0.142 : 3 entrées (Kendrhir d'après le tome 1 : enceinte, donjon, bâti et restes du siège ; références du tome 1 réalignées sur le PDF ; neige renvoyée au cycle des saisons ; docs/world/LORE_BD.md §16.68). Ajout v1.0.143 : 3 entrées (ponton unique, geôles et prison, Magister vivant ; docs/world/LORE_BD.md §16.69). Ajout v1.0.143 (suite) : 1 entrée (Magistrya, aiguille de 600 m et cages d'escalier ; docs/world/LORE_BD.md §16.69). Ajout v1.0.143 (suite) : 1 entrée (Magistrya orangée et claire). Ajout v1.0.144 : 5 entrées (Feyhin Lokcthat ville perchée, long pont d'arrivée, arène et geôles, cathédrale, Porte 2 des enfers ; docs/world/LORE_BD.md §16.70). Ajout v1.0.145 : 4 entrées (salle du trône de Lhynn en longue nef et plateforme élargie, portes plus fidèles, Oracle en forme BD stricte, plantes low-poly retirées ; docs/world/LORE_BD.md §16.71). Ajout v1.0.146 : 5 entrées (silhouette des arbres constante, Oracle à 8 portes dont 2 ouvertes et menhirs géants, salle de l'Oracle de 200 m, cartes instanciées, salle des Échos instanciée ; docs/world/LORE_BD.md §16.72). Ajout v1.0.147 : 1 entrée (accès aux quêtes et passages sans condition de nombre de joueurs ; docs/world/LORE_BD.md §16.73). Ajout v1.0.150 : 7 entrées (quêtes, donjons, raids et opérations multifactions ; environnement des quêtes et des raids ; salle des Échos en vrai donjon ; raids à plusieurs équipes ; palais de Lhynn ; batailles passées en échos ; docs/world/LORE_BD.md §16.76). Ajout v1.0.155 : 10 entrées (opérations multifactions, difficultés de donjon, salle des Échos à trois difficultés, trois missions du reliquaire disputé, chariot du pèlerin, quêtes de la Lune réservées, exploits de difficulté, lice du reliquaire ; docs/world/LORE_BD.md §16.81).",
       "applies_to": [
         "regle_canon_priorite_sources"
       ],
@@ -249891,6 +250135,76 @@
           "nom": "Bornes des pèlerins et enclos gardé",
           "decision": "Deux lieux d'épreuve de plus au-delà du pré ; le camp reste neutre. LORE_BD §16.80.",
           "version": "1.0.154"
+        },
+        {
+          "collection": "regles_transverses",
+          "id": "regle_quetes_donjons_operations",
+          "nom": "Opérations multifactions",
+          "decision": "Délégation du 10/12/2026 (arbitrages de l'atelier, à confirmer) : mission = quête réservée à des factions ; buts livrer, garder, empêcher ; objet unique suivi par le serveur, port limité et reprise différée ; durée maximale puis repos ; exemplaire partageable entre factions. LORE_BD §16.81.",
+          "version": "1.0.155"
+        },
+        {
+          "collection": "regles_transverses",
+          "id": "regle_quetes_donjons_operations",
+          "nom": "Difficultés de donjon",
+          "decision": "Délégation du 10/12/2026 (arbitrages de l'atelier, à confirmer) : normale, héroïque, mythique sans changer de lieu ; fixée par le premier joueur entré ; vie, dégâts, minuteries, butin, expérience et exploit par difficulté. LORE_BD §16.81.",
+          "version": "1.0.155"
+        },
+        {
+          "collection": "raids",
+          "id": "raid_salle_des_echos",
+          "nom": "La Salle des Échos",
+          "decision": "Premier donjon à trois difficultés (héroïque niveau 22, mythique niveau 25). LORE_BD §16.81.",
+          "version": "1.0.155"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_epreuve_reliquaire_aube",
+          "nom": "Le reliquaire disputé : l'Aube",
+          "decision": "Mission de la Lumière, de la Justice et des Chevaliers-Dragons : porter le reliquaire au cairn de l'Aube. LORE_BD §16.81.",
+          "version": "1.0.155"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_epreuve_reliquaire_crepuscule",
+          "nom": "Le reliquaire disputé : le Crépuscule",
+          "decision": "Mission de la Lune Noire, de la Légion, du Serpent et des Dzorak : porter le reliquaire au cairn du Crépuscule. LORE_BD §16.81.",
+          "version": "1.0.155"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_epreuve_reliquaire_veille",
+          "nom": "Le reliquaire disputé : la Veille",
+          "decision": "Mission de l'Empire, des Elfes et des Nains : garder le reliquaire en main soixante secondes en tout. LORE_BD §16.81.",
+          "version": "1.0.155"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_epreuve_escorte",
+          "nom": "Le pas du pèlerin",
+          "decision": "Le pèlerin mène son chariot bâché, sans attelage (Q8 b du 09/12/2026). LORE_BD §16.81.",
+          "version": "1.0.155"
+        },
+        {
+          "collection": "quests",
+          "id": "quest_lune_accueil",
+          "nom": "Quêtes d'accueil de la Lune",
+          "decision": "L'Accueil du Palais, Les Vers du Jardin et La Ver-mère réservées en jeu à la Lune Noire, comme sur leurs fiches (délégation du 10/12/2026, à confirmer). LORE_BD §16.81.",
+          "version": "1.0.155"
+        },
+        {
+          "collection": "exploits",
+          "id": "exploit_salle_echos_heroique",
+          "nom": "Échos héroïques et Échos mythiques",
+          "decision": "Un exploit par difficulté de la salle des Échos. LORE_BD §16.81.",
+          "version": "1.0.155"
+        },
+        {
+          "collection": "lieux",
+          "id": "lieu_oracle",
+          "nom": "Lice du reliquaire",
+          "decision": "Lieu de l'opération « Le reliquaire disputé », au-delà du pré des épreuves ; cairns de l'Aube et du Crépuscule ; le camp reste neutre. LORE_BD §16.81.",
+          "version": "1.0.155"
         }
       ]
     },
@@ -254577,9 +254891,12 @@
         "quests",
         "raids",
         "regle_cartes_instanciees",
-        "raid_salle_des_echos"
+        "raid_salle_des_echos",
+        "quest_epreuve_reliquaire_aube",
+        "quest_epreuve_reliquaire_crepuscule",
+        "quest_epreuve_reliquaire_veille"
       ],
-      "mechanique_jeu": "Fiches quêtes et raids : champ environnement (monde_ouvert, lieu_existant, donjon, raid ; vide : non précisé, monde ouvert par défaut) et champ lieu_hote_id (lieu ou ville qui accueille la quête). Un donjon est une carte de 1 à 2 équipes, un raid une carte à plusieurs équipes ; les cartes instanciées sont sur la carte « Intérieurs ». Tableau des donjons et mode d'emploi : docs/world/QUETES_DONJONS.md. Mise en jeu par lots (moteur de quêtes, opérations, difficultés).",
+      "mechanique_jeu": "Fiches quêtes et raids : champ environnement (monde_ouvert, lieu_existant, donjon, raid ; vide : non précisé, monde ouvert par défaut) et champ lieu_hote_id (lieu ou ville qui accueille la quête). Un donjon est une carte de 1 à 2 équipes, un raid une carte à plusieurs équipes ; les cartes instanciées sont sur la carte « Intérieurs ». Tableau des donjons et mode d'emploi : docs/world/QUETES_DONJONS.md. Mise en jeu par lots (moteur de quêtes, opérations, difficultés) : tous livrés en v1.0.155. Opérations : game/data/operations/operations.json et docs/world/OPERATIONS.md ; difficultés : clé difficulties de game/data/world/instances/instance_templates.json.",
       "apparition_window": "",
       "incantations_connues": [],
       "training_minimum": "",
@@ -254587,7 +254904,8 @@
       "notes": [
         "[DÉCISION] (v1.0.150) Document de conception du propriétaire (07/12/2026) inscrit au lore ; réponses Q1 a, Q2 a, Q3 b, Q4 a, Q5 (vrai donjon de salles et de couloirs), Q6 a, Q7 a, Q8 a, Q9 a, Q10 a, Q11 b, Q12 a, Q13 a. LORE_BD §16.76.",
         "[DÉCISION] (v1.0.152) Lot 3 livré : type de quête, conditions de faction / classe / niveau (quête grisée avec la raison), échec définitif d'une quête unique (une quête périodique revient à sa remise à zéro), abandon, historique de participation, aide après réussite (25 % de l'expérience, une fois par jour et par quête), objectifs interagir, explorer, remettre, fabriquer, enquêter, sauver, survivre, défendre. Escorte et infiltration : lot 3 bis. docs/world/QUETES.md.",
-        "[DÉCISION] (v1.0.154) Escorte et infiltration (lot 3 bis, 09/12/2026) : le PNJ escorté peut mourir et suit seul son trajet ; un garde voit dans un cône, à mi-portée un joueur accroupi ; repéré au bout de trois secondes, le joueur peut encore faire taire le garde ; l'échec ne vient que de l'alerte générale ; escorte et infiltration ratées se retentent après dix minutes. LORE_BD §16.80."
+        "[DÉCISION] (v1.0.154) Escorte et infiltration (lot 3 bis, 09/12/2026) : le PNJ escorté peut mourir et suit seul son trajet ; un garde voit dans un cône, à mi-portée un joueur accroupi ; repéré au bout de trois secondes, le joueur peut encore faire taire le garde ; l'échec ne vient que de l'alerte générale ; escorte et infiltration ratées se retentent après dix minutes. LORE_BD §16.80.",
+        "[DÉCISION] (v1.0.155) Lots 4 et 5 livrés. Demande du propriétaire du 10/12/2026 : « termine tout en une seule livraison », en autonomie, sans arrêt de validation. Les arbitrages ci-dessous sont ceux de l'atelier, pris sur cette délégation ; ils restent à confirmer par le propriétaire en jeu. Opération : une mission est une quête à étape « opération », réservée à des factions ; buts livrer, garder, empêcher ; objet unique posé par le serveur, pris avec la touche d'interaction, porté un temps limité, repris après un délai, rendu à sa place s'il reste à terre ; durée maximale puis repos ; exemplaire de donjon partageable entre factions. Difficultés : normale, héroïque, mythique par donjon, fixée par le premier joueur entré. docs/world/OPERATIONS.md, docs/world/QUETES_DONJONS.md. LORE_BD §16.81."
       ]
     }
   ],
@@ -358196,7 +358514,8 @@
         "[DÉCISION] (v1.0.147) Règle du propriétaire (05/12/2026) : « en aucun cas la condition du nombre doit bloquer » ; la porte E s'ouvre à tout joueur ayant « L'Appel de l'Oracle » et « L'Épreuve des Échos », seul ou en groupe (remplace « groupe d'au moins 3 », v1.0.141). LORE_BD §16.73.",
         "[DÉCISION] (v1.0.152) Champ des épreuves : terrain de quêtes sur la plaine, au-delà des tentes (Maître des épreuves, cairns, réserve, cage) ; le camp restant un lieu neutre, la fosse aux scorpions et l'autel de pierre sont sur un pré, hors du camp (plus de 700 m du rocher). tools/world_gen/lib/OracleTrials.cpp, LORE_BD §16.78.",
         "[DÉCISION] (v1.0.153) Retour du propriétaire du 09/12/2026 : « il faut juste la porte, mais la mettre ouverte, car ce n'est pas une quête ni un raid ». La grande porte SO est ouverte à tous et franchie à pied (vantaux rabattus vers l'intérieur, couloir de cristal de plain-pied derrière elle) ; plus de portail ni de condition de quête pour entrer dans la salle de l'Oracle. La porte E garde son portail violet (raid), posé dans le plan de la porte. LORE_BD §16.79.",
-        "[DÉCISION] (v1.0.154) Champ des épreuves, lot 3 bis : au-delà du pré, la borne de départ et la borne des pèlerins (escorte « Le pas du pèlerin », pillards en embuscade) et l'enclos gardé (infiltration « L'ombre de l'enclos », quatre gardes). Pèlerin, pillards et gardes n'apparaissent que le temps de l'épreuve : le camp reste un lieu neutre. LORE_BD §16.80."
+        "[DÉCISION] (v1.0.154) Champ des épreuves, lot 3 bis : au-delà du pré, la borne de départ et la borne des pèlerins (escorte « Le pas du pèlerin », pillards en embuscade) et l'enclos gardé (infiltration « L'ombre de l'enclos », quatre gardes). Pèlerin, pillards et gardes n'apparaissent que le temps de l'épreuve : le camp reste un lieu neutre. LORE_BD §16.80.",
+        "[DÉCISION] (v1.0.155) Champ des épreuves, lot 4 : au-delà du pré, à l'écart de l'enclos, la lice du reliquaire — un cercle de pierres runiques où repose le reliquaire disputé, et à cent soixante-dix mètres de part et d'autre le cairn de l'Aube et le cairn du Crépuscule. Hors du lieu neutre (plus de 700 m du rocher) ; le reliquaire n'y paraît que le temps d'une opération. Emplacement et décor choisis par l'atelier sur la délégation du propriétaire du 10/12/2026, à confirmer en jeu. LORE_BD §16.81."
       ]
     },
     {

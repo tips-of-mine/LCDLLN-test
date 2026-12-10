@@ -1,5 +1,5 @@
 {
-    "_comment": "Lot 3 (08/12/2026), lot 3 bis (09/12/2026 : escorte et infiltration) — Camp de l'Oracle : Maitre des epreuves (PNJ de quete pose par tools/world_gen, OracleTrials.cpp). Propose la chaine epreuve_*. Les boutons Accepter/Rendre sont injectes a l'execution (UIModel.giverList), pas dans ce JSON.",
+    "_comment": "Lot 3 (08/12/2026), lot 3 bis (09/12/2026 : escorte et infiltration), lot 4 (10/12/2026 : operation du reliquaire dispute) — Camp de l'Oracle : Maitre des epreuves (PNJ de quete pose par tools/world_gen, OracleTrials.cpp). Propose la chaine epreuve_*. Les boutons Accepter/Rendre sont injectes a l'execution (UIModel.giverList), pas dans ce JSON.",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -11,7 +11,7 @@
                     "text": "Tu n'as pas la tête de quelqu'un qui attend. Tant mieux : ici, on n'attend pas l'Oracle, on se prépare à lui."
                 },
                 "1": {
-                    "text": "(Le Maître des épreuves désigne le champ d'un geste : les cairns, la réserve, puis, plus loin sur le pré, la fosse, l'autel, et au-delà encore la borne du pèlerin et l'enclos gardé.)",
+                    "text": "(Le Maître des épreuves désigne le champ d'un geste : les cairns, la réserve, puis, plus loin sur le pré, la fosse, l'autel, et au-delà encore la borne du pèlerin, l'enclos gardé et la lice du reliquaire.)",
                     "cue": true
                 }
             },
@@ -36,7 +36,7 @@
             "lines": {
                 "count": 3,
                 "0": {
-                    "text": "D'abord le tour du champ. Ensuite tu choisis : chercher, porter, courir, tenir bon dans la fosse, défendre l'autel à plusieurs, mener un pèlerin à bon port, ou te glisser dans l'enclos sans qu'on te voie."
+                    "text": "D'abord le tour du champ. Ensuite tu choisis : chercher, porter, courir, tenir bon dans la fosse, défendre l'autel à plusieurs, mener un pèlerin et son chariot à bon port, te glisser dans l'enclos sans qu'on te voie, ou disputer le reliquaire de la lice aux autres factions."
                 },
                 "1": {
                     "text": "Certaines ne sont pas pour toi : je te dirai pourquoi. Ta faction, ton niveau, cela se voit."

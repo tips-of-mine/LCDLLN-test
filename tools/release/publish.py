@@ -76,6 +76,8 @@ SERVER_ONLY = [
     "quest_spots.json",
     # Lot 3 bis (09/12/2026) — trajets d'escorte et gardes d'infiltration (shard seul).
     "quest_routes.json",
+    # Lot 4 (10/12/2026) — opérations multifactions : missions, objet unique (shard seul).
+    "operations.json",
 ]
 
 #: Fichiers de configuration : les modifications locales du joueur sont conservées.

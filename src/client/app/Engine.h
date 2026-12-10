@@ -106,6 +106,7 @@
 #include "src/shared/math/Math.h"
 #include "src/shared/world/WorldModel.h"
 #include "src/client/world/CreatureCatalog.h"
+#include "src/client/world/EntityPropCatalog.h"
 #include "src/client/world/ChunkBudgetStats.h"
 #include "src/client/world/LodConfig.h"
 #include "src/client/world/HlodRuntime.h"
@@ -1575,6 +1576,27 @@ namespace engine
 		/// \return false si le bateau n'est pas répliqué (hors intérêt).
 		bool BoatRenderPose(uint64_t boatEntityId, float& outX, float& outY, float& outZ, float& outYaw, bool& outDocked) const;
 
+		/// 10/12/2026 — objet mobile (chariot d'escorte, reliquaire d'opération) : maillage à
+		/// un os chargé depuis game/data/models/props/entities/<id>/ avec ses matériaux.
+		struct EntityPropMesh
+		{
+			engine::render::skinned::SkinnedMesh mesh;
+			std::vector<uint32_t> submeshMat; ///< matériau GPU de chaque sous-maillage
+			bool loaded = false;              ///< faux : objet introuvable (journalisé une fois)
+			float boundCenterY = 1.0f;        ///< sphère englobante (m), cf. EntityPropInfo
+			float boundRadius = 2.0f;
+		};
+		/// Charge (une seule tentative par identifiant) l'objet mobile \p propId. Effet de
+		/// bord : entrée de m_entityProps, matériaux GPU créés. \return nullptr si l'objet
+		/// est introuvable ou illisible (l'entité reste alors invisible, sa plaque seule).
+		EntityPropMesh* LoadEntityProp(const std::string& propId);
+		/// Vrai si l'archétype \p archetypeId se dessine comme un objet mobile (model.prop).
+		bool IsEntityPropArchetype(uint32_t archetypeId) const;
+		/// Dessine dans la passe Geometry les entités répliquées dont l'archétype déclare un
+		/// objet mobile, à leur pose lissée, posées sur le sol du client (même règle que les
+		/// créatures), jusqu'à client.entity_props.render_distance_m.
+		void RecordEntityProps(VkCommandBuffer cmd, engine::render::Registry& reg, const engine::RenderState& rs);
+
 		/// Helper partagé : charge un mesh statique, cuit sa transformation monde dans les
 		/// sommets, l'ancre au sol, crée ses matériaux (texture trim OU couleur de sommet si
 		/// pas de texture), l'ajoute à m_props et, si \p solid, enregistre un cylindre de
@@ -2118,6 +2140,8 @@ namespace engine
 		bool                                                     m_boatMeshTried = false;
 		bool                                                     m_boatMeshLoaded = false;
 		std::vector<uint32_t>                                    m_boatSubmeshMat;
+		/// 10/12/2026 — objets mobiles déjà demandés, par identifiant (chargés ou non).
+		std::unordered_map<std::string, EntityPropMesh>          m_entityProps;
 		/// Bateau à bord duquel est le joueur (0 = à terre) ; position sur le pont dans le
 		/// repère du bateau (m) ; dernière pose connue du bateau (si hors intérêt un instant).
 		uint64_t                                                 m_aboardBoatEntityId = 0;

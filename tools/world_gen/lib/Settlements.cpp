@@ -1922,6 +1922,36 @@ namespace tools::world_gen
 					TowerLight(w, c.id + "_geoles_" + std::to_string(k), tp, socleY + 2.4, 9.0, 1.4);
 				}
 				AddProp(w, "Sign_Service_prison", at(depth + 1.1, doorV + 2.6), YawAlong(out), 1.0, kSolid, 1, 0.5);
+				// 10/12/2026 — kit d'ambiance « geôle » de la boîte à outils (docs/world/BOITE_A_OUTILS.md
+				// §9), posé EN PLUS du décor ci-dessus : chaque cellule reçoit bat-flanc, paille et seau
+				// (une occupation différente par cellule) ; un poste de question contre le mur latéral
+				// gauche (7 × 4 m, entre le mur et la première rangée de piliers) ; un carcan, un
+				// poteau et un tas de crânes dans la moitié droite. L'allée de la porte (v ≈ 1,5) reste libre.
+				{
+					namespace tb = tools::world_gen::toolbox;
+					tb::KitFrame frame;
+					frame.into = out; frame.right = tan; frame.onFloor = true; frame.floorY = socleY;
+					const tb::CellMood moods[5] = { tb::CellMood::Occupied, tb::CellMood::Shackled, tb::CellMood::Forgotten,
+						tb::CellMood::Chained, tb::CellMood::Occupied };
+					for (int i = 0; i < 5; ++i)
+					{
+						frame.origin = at(0.0, -9.6 + 4.8 * i);
+						const std::vector<tb::KitItem> cell = tb::GeoleCellKit(4.0, 4.0, moods[i]);
+						tb::PlaceKit(w, frame, cell, c.id + "_geole_" + std::to_string(i));
+					}
+					tb::KitFrame post;
+					post.origin = at(8.25, -width * 0.5 + 0.2); post.into = tan; post.right = out;
+					post.onFloor = true; post.floorY = socleY;
+					const std::vector<tb::KitItem> question = tb::QuestionPostKit();
+					tb::PlaceKit(w, post, question, c.id + "_question");
+					const tb::KitItem hall[] = {
+						{ "carcan", 10.8, 4.8, 0.0, 1.0 },              // milieu de la travée de droite, face au mur de la porte
+						{ "poteau_flagellation", 7.6, 4.8, 0.0, 1.0 },  // même travée, derrière le carcan
+						{ "tas_cranes", 5.2, 11.0, 0.0, 1.0 },          // coin du fond, à droite
+					};
+					frame.origin = at(0.0, 0.0);
+					tb::PlaceKit(w, frame, hall, c.id + "_geoles_salle");
+				}
 				w.OccupyRect(at(depth * 0.5 + 0.5, 0.0), width * 0.5 + 0.6, depth * 0.5 + 1.0, YawFacing(out));
 			}
 			else w.Warn("ville-tour " + c.id + " : socle trop etroit pour les geoles");

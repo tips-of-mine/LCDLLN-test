@@ -188,7 +188,7 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 116,
+   "count": 175,
    "max": [
     0.36910340189933777,
     1.1495323181152344,
@@ -204,19 +204,19 @@
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 116,
+   "count": 175,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 116,
+   "count": 175,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 279,
+   "count": 282,
    "type": "SCALAR"
   },
   {
@@ -256,7 +256,7 @@
   {
    "bufferView": 8,
    "componentType": 5126,
-   "count": 48,
+   "count": 46,
    "max": [
     0.47340160608291626,
     1.2401525974273682,
@@ -272,93 +272,93 @@
   {
    "bufferView": 9,
    "componentType": 5126,
-   "count": 48,
+   "count": 46,
    "type": "VEC3"
   },
   {
    "bufferView": 10,
    "componentType": 5126,
-   "count": 48,
+   "count": 46,
    "type": "VEC2"
   },
   {
    "bufferView": 11,
    "componentType": 5123,
-   "count": 90,
+   "count": 84,
    "type": "SCALAR"
   }
  ],
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 1392,
+   "byteLength": 2100,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1392,
-   "byteOffset": 1392,
+   "byteLength": 2100,
+   "byteOffset": 2100,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 928,
-   "byteOffset": 2784,
+   "byteLength": 1400,
+   "byteOffset": 4200,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 558,
-   "byteOffset": 3712,
+   "byteLength": 564,
+   "byteOffset": 5600,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 168,
-   "byteOffset": 4272,
+   "byteOffset": 6164,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 168,
-   "byteOffset": 4440,
+   "byteOffset": 6332,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 112,
-   "byteOffset": 4608,
+   "byteOffset": 6500,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 90,
-   "byteOffset": 4720,
+   "byteOffset": 6612,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteLength": 576,
-   "byteOffset": 4812,
+   "byteLength": 552,
+   "byteOffset": 6704,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 576,
-   "byteOffset": 5388,
+   "byteLength": 552,
+   "byteOffset": 7256,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 384,
-   "byteOffset": 5964,
+   "byteLength": 368,
+   "byteOffset": 7808,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 180,
-   "byteOffset": 6348,
+   "byteLength": 168,
+   "byteOffset": 8176,
    "target": 34963
   }
  ],
@@ -370,7 +370,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 6528,
+   "byteLength": 8344,
    "uri": "Brazier_Irons_1_LOD2.bin"
   }
  ]

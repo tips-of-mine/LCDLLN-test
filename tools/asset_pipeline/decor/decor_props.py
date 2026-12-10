@@ -5875,6 +5875,41 @@ def _tb_ring(part, c, r, t, sides, axis="y"):
     API["tube"](part, pts, [t] * len(pts), 4)
 
 
+def _tb_lathe(part, profile, sides, uv=1.0, at=(0.0, 0.0)):
+    """Révolution autour de Z d'un profil [(r, z), ...] centré en `at`, SÛRE pour les profils
+    qui reviennent sur eux-mêmes (bord puis intérieur d'une vasque, anneau plat, disque) :
+    `lathe` (un tube suivi le long de Z) croise ses faces dès que le profil redescend. La
+    face regarde à gauche du sens de parcours : monter dehors puis redescendre dedans donne
+    l'extérieur ET l'intérieur visibles. Un rayon nul ferme le profil en éventail."""
+    ax, ay = at
+    run = 0.0
+    for (r0, z0), (r1, z1) in zip(profile[:-1], profile[1:]):
+        seg = math.hypot(r1 - r0, z1 - z0)
+        if seg < 1e-9:
+            continue
+        for k in range(sides):
+            a0, a1 = 2 * math.pi * k / sides, 2 * math.pi * (k + 1) / sides
+            c0, s0, c1, s1 = math.cos(a0), math.sin(a0), math.cos(a1), math.sin(a1)
+            u0, u1 = k / sides * 2 * uv, (k + 1) / sides * 2 * uv
+            p00 = Vector((ax + c0 * r0, ay + s0 * r0, z0))
+            p01 = Vector((ax + c1 * r0, ay + s1 * r0, z0))
+            p10 = Vector((ax + c0 * r1, ay + s0 * r1, z1))
+            p11 = Vector((ax + c1 * r1, ay + s1 * r1, z1))
+            i = len(part.v)
+            if r0 < 1e-6:
+                part.v += [p00, p11, p10]
+                part.uv.append([(u0, run * uv), (u1, (run + seg) * uv), (u0, (run + seg) * uv)])
+            elif r1 < 1e-6:
+                part.v += [p00, p01, p10]
+                part.uv.append([(u0, run * uv), (u1, run * uv), (u0, (run + seg) * uv)])
+            else:
+                part.v += [p00, p01, p11, p10]
+                part.uv.append([(u0, run * uv), (u1, run * uv), (u1, (run + seg) * uv), (u0, (run + seg) * uv)])
+            part.f.append(tuple(range(i, len(part.v))))
+            part.cn.append(None)
+        run += seg
+
+
 def _tb_part(spec):
     """Pièce demandée par le registre : (fixe, mobile). Objet entier si `part` est absent.
     Les objets à deux états (levier, trappe, coffre) existent en trois meshes : l'objet
@@ -6289,8 +6324,8 @@ def p_tb_well(spec, lod):
     m = M()
     st, wd, rp = m.p("Stone_Wall"), m.p("Wood_Weathered"), m.p("Rope")
     sides = S(lod, 16)
-    lathe(st, [(1.0, 0.0), (1.0, 0.78), (0.96, 0.86), (0.72, 0.86), (0.72, 0.1)], sides, 0.6)
-    cyl(m.p("Water_Still"), (0, 0, 0.6), (0, 0, 0.6), 0.72, 0.72, sides)
+    _tb_lathe(st, [(1.0, 0.0), (1.0, 0.78), (0.96, 0.86), (0.72, 0.86), (0.72, 0.1)], sides, 0.6)
+    _tb_lathe(m.p("Water_Still"), [(0.72, 0.6), (0.0, 0.6)], sides)
     for x in (-0.95, 0.95):
         box(wd, (x - 0.07, -0.07, 0.0), (x + 0.07, 0.07, 2.35))
     box(wd, (-1.05, -0.06, 2.3), (1.05, 0.06, 2.42))
@@ -6303,7 +6338,7 @@ def p_tb_well(spec, lod):
         cyl(m.p("Iron"), (0.9, 0, 1.75), (1.12, 0, 1.75), 0.02, 0.02, 5)
         cyl(m.p("Iron"), (1.1, 0, 1.75), (1.1, 0, 1.5), 0.02, 0.02, 5)
         cyl(rp, (0.0, 0.1, 1.75), (0.0, 0.1, 1.2), 0.015, 0.015, 4, False)
-        lathe_at(m.p("Wood_Plank"), 0.0, 0.1, [(0.001, 0.92), (0.13, 0.92), (0.16, 1.2), (0.14, 1.2), (0.12, 0.95)], S(lod, 10))
+        _tb_lathe(m.p("Wood_Plank"), [(0.0, 0.92), (0.13, 0.92), (0.16, 1.2), (0.14, 1.2), (0.12, 0.95), (0.0, 0.95)], S(lod, 10), 1.0, (0.0, 0.1))
     return m.out()
 
 
@@ -6656,8 +6691,7 @@ def p_tb2_bucket(spec, lod):
     m = M()
     wd, fe = m.p("Wood_Weathered"), m.p("Iron")
     sides = S(lod, 10)
-    lathe(wd, [(0.14, 0.0), (0.17, 0.3), (0.15, 0.3), (0.125, 0.03), (0.001, 0.03)], sides)
-    cyl(wd, (0, 0, 0.0), (0, 0, 0.0), 0.14, 0.14, sides)
+    _tb_lathe(wd, [(0.14, 0.0), (0.17, 0.3), (0.15, 0.3), (0.125, 0.03), (0.0, 0.03)], sides)
     for z in (0.07, 0.24):
         rr = 0.143 + 0.1 * z
         cyl(fe, (0, 0, z), (0, 0, z + 0.025), rr, rr + 0.003, sides, False)
@@ -6816,7 +6850,7 @@ def p_tb2_guillotine(spec, lod):
     box(wd, (-0.25, -1.9, 0.86), (0.25, -0.1, 0.92))                   # bascule
     for y in (-1.75, -0.45):
         box(wd, (-0.22, y - 0.04, 0.0), (0.22, y + 0.04, 0.86))
-    lathe_at(sw, 0.0, 0.5, [(0.24, 0.0), (0.3, 0.34), (0.27, 0.34), (0.22, 0.04), (0.001, 0.04)], S(lod, 10))   # panier
+    _tb_lathe(sw, [(0.24, 0.0), (0.3, 0.34), (0.27, 0.34), (0.22, 0.04), (0.0, 0.04)], S(lod, 10), 1.0, (0.0, 0.5))   # panier
     return m.out()
 
 
@@ -6825,8 +6859,7 @@ def p_tb2_execution_block(spec, lod):
     m = M()
     wd, fe, sw = m.p("Wood_Weathered"), m.p("Iron"), m.p("Straw")
     sd = S(lod, 12)
-    lathe(wd, [(0.36, 0.0), (0.33, 0.5), (0.001, 0.5)], sd)
-    cyl(wd, (0, 0, 0.0), (0, 0, 0.0), 0.36, 0.36, sd)
+    _tb_lathe(wd, [(0.36, 0.0), (0.33, 0.5), (0.0, 0.5)], sd)
     box(m.p("Wood_Charred"), (-0.14, 0.2, 0.44), (0.14, 0.34, 0.505))   # entaille du cou
     tilt = Matrix.Translation((-0.1, -0.05, 0.5)) @ Matrix.Rotation(math.radians(28), 4, "Y")
     cyl(m.p("Wood_Dark"), tilt @ Vector((0, 0, -0.02)), tilt @ Vector((0, 0, 0.95)), 0.022, 0.02, S(lod, 6))
@@ -6835,7 +6868,7 @@ def p_tb2_execution_block(spec, lod):
         if flip:
             p.reverse()
         _quad(fe, *p)
-    lathe_at(sw, 0.7, 0.15, [(0.2, 0.0), (0.26, 0.3), (0.23, 0.3), (0.18, 0.04), (0.001, 0.04)], S(lod, 10))
+    _tb_lathe(sw, [(0.2, 0.0), (0.26, 0.3), (0.23, 0.3), (0.18, 0.04), (0.0, 0.04)], S(lod, 10), 1.0, (0.7, 0.15))
     return m.out()
 
 
@@ -6876,7 +6909,7 @@ def p_tb2_brazier_irons(spec, lod):
     for k in range(3):
         a = 2 * math.pi * k / 3 + 0.5
         cyl(fe, (math.cos(a) * 0.36, math.sin(a) * 0.36, 0.0), (math.cos(a) * 0.14, math.sin(a) * 0.14, 0.62), 0.022, 0.022, 4)
-    lathe(fe, [(0.12, 0.58), (0.3, 0.74), (0.36, 0.9), (0.33, 0.9), (0.27, 0.76), (0.001, 0.68)], sd)
+    _tb_lathe(fe, [(0.0, 0.58), (0.12, 0.58), (0.3, 0.74), (0.36, 0.9), (0.33, 0.9), (0.27, 0.76), (0.0, 0.68)], sd)
     lathe(co, [(0.3, 0.84), (0.16, 0.9), (0.001, 0.92)], sd, 1.5)
     if lod < 2:
         rng = random.Random(spec["seed"])
@@ -7015,6 +7048,519 @@ def p_tb2_organ_jars(spec, lod):
         if lod < 2:
             API["tube"](lt, [Vector((x, 0, 0.07)), Vector((x + r * 0.2, 0.01, 0.05 + h * 0.35)), Vector((x - r * 0.1, 0, 0.04 + h * 0.6))],
                         [r * 0.3, r * 0.55, r * 0.25], 6, 0.5, True)
+    return m.out()
+
+
+# ============================================================ boîte à outils, lot C3
+# Décors de donjon, troisième lot : rituel et magie (demande du propriétaire du 07/12/2026 ;
+# arbitrage Q3 a : motifs neutres, aucun blason du lore). `ref` du registre = « GD boîte à
+# outils C3 ». Face avant vers +Y, origine au sol, au centre.
+def _tb3_ball(part, c, r, lod, sides=None):
+    """Sphère de rayon r centrée en c (parallèles réduits avec le niveau de détail)."""
+    n = {0: 6, 1: 4, 2: 3}[lod]
+    prof = [(max(0.004, r * math.sin(math.pi * k / n)), c[2] - r * math.cos(math.pi * k / n)) for k in range(n + 1)]
+    lathe_at(part, c[0], c[1], prof, sides or S(lod, 10))
+
+
+def _tb3_glow_band(gl, x0, x1, y, z, t=0.012):
+    """Trait de rune lumineux sur une face tournée vers +Y (ou -Y si t < 0)."""
+    box(gl, (min(x0, x1), min(y, y + t), z - 0.02), (max(x0, x1), max(y, y + t), z + 0.02))
+
+
+def _tb3_runes(gl, rng, x0, x1, y, z0, z1, n, t=0.012):
+    """Colonne de n signes abstraits (traits droits, sans alphabet réel) entre z0 et z1."""
+    for k in range(n):
+        z = z0 + (z1 - z0) * (k + 0.5) / n
+        w = (x1 - x0)
+        kind = rng.randrange(4)
+        if kind == 0:
+            _tb3_glow_band(gl, x0 + w * 0.15, x1 - w * 0.15, y, z, t)
+        elif kind == 1:
+            box(gl, (x0 + w * 0.45, min(y, y + t), z - 0.07), (x0 + w * 0.55, max(y, y + t), z + 0.07))
+        elif kind == 2:
+            _tb3_glow_band(gl, x0 + w * 0.15, x0 + w * 0.5, y, z + 0.035, t)
+            _tb3_glow_band(gl, x0 + w * 0.5, x1 - w * 0.15, y, z - 0.035, t)
+        else:
+            box(gl, (x0 + w * 0.2, min(y, y + t), z - 0.06), (x0 + w * 0.3, max(y, y + t), z + 0.06))
+            box(gl, (x1 - w * 0.3, min(y, y + t), z - 0.06), (x1 - w * 0.2, max(y, y + t), z + 0.06))
+
+
+def p_tb3_ritual_circle(spec, lod):
+    """Cercle rituel : couronne de pierre au ras du sol, anneau et étoile à cinq branches de
+    laiton incrustés, cinq cierges aux pointes. Marchable. Cote : 4,0 x 4,0 x 0,35 m."""
+    m = M()
+    st, br = m.p("Stone_Carved"), m.p("Brass")
+    sd = S(lod, 20)
+    _tb_lathe(st, [(2.0, 0.0), (2.0, 0.04), (1.95, 0.05), (0.0, 0.05)], sd, 0.6)
+    _tb_lathe(br, [(1.72, 0.05), (1.72, 0.058), (1.62, 0.058), (1.62, 0.05)], sd)
+    pts = [Vector((math.sin(2 * math.pi * k / 5) * 1.62, math.cos(2 * math.pi * k / 5) * 1.62, 0.05)) for k in range(5)]
+    if lod < 2:
+        for k in range(5):
+            a, b = pts[k], pts[(k + 2) % 5]
+            d = (b - a).normalized()
+            nrm = Vector((-d.y, d.x, 0)) * 0.025
+            _quad(br, a - nrm + Vector((0, 0, 0.008)), a + nrm + Vector((0, 0, 0.008)), b + nrm + Vector((0, 0, 0.008)), b - nrm + Vector((0, 0, 0.008)))
+            _quad(br, b - nrm + Vector((0, 0, 0.008)), b + nrm + Vector((0, 0, 0.008)), a + nrm + Vector((0, 0, 0.008)), a - nrm + Vector((0, 0, 0.008)))
+    for p in pts:
+        q = p * (1.84 / 1.62)
+        cyl(br, Vector((q.x, q.y, 0.05)), Vector((q.x, q.y, 0.09)), 0.07, 0.05, S(lod, 8))
+        candle(m, Vector((q.x, q.y, 0.09)), 0.24, 0.028, lod)
+    return m.out()
+
+
+def _tb3_slab(part, outline, y0, y1, uv=0.6):
+    """Dalle dressée : contour CONVEXE [(x, z)…] donné en sens trigonométrique vu de face
+    (x vers la droite, z vers le haut), épaisse de y0 à y1."""
+    n = len(outline)
+    for i in range(n):
+        (ax, az), (bx, bz) = outline[i], outline[(i + 1) % n]
+        e = math.hypot(bx - ax, bz - az)
+        _quad(part, (ax, y1, az), (bx, y1, bz), (bx, y0, bz), (ax, y0, az),
+              ((0, 0), (e * uv, 0), (e * uv, (y1 - y0) * uv), (0, (y1 - y0) * uv)))
+    for y, order in ((y0, range(n)), (y1, range(n - 1, -1, -1))):
+        i = len(part.v)
+        part.v += [Vector((outline[k][0], y, outline[k][1])) for k in order]
+        part.f.append(tuple(range(i, i + n)))
+        part.uv.append([(outline[k][0] * uv, outline[k][1] * uv) for k in order])
+        part.cn.append(None)
+
+
+def p_tb3_rune_stone(spec, lod):
+    """Pierre runique : dalle dressée, brute, au sommet cassé en biais, gravée d'une colonne
+    de signes lumineux sur ses deux faces. Cote : 1,2 x 0,5 x 2,3 m."""
+    m = M()
+    rk, gl = m.p("Rock_Grey"), m.p("Crystal_Glow")
+    rng = random.Random(spec["seed"])
+    _tb_extrude(rk, [(-0.6, -0.25), (0.6, -0.25), (0.6, 0.25), (-0.6, 0.25)], 0.0, 0.12, 0.6)
+    _tb3_slab(rk, [(-0.5, 0.12), (0.5, 0.12), (0.54, 1.3), (0.46, 1.95), (0.12, 2.3), (-0.3, 2.12), (-0.52, 1.5)], -0.17, 0.17)
+    if lod < 2:
+        _tb3_runes(gl, rng, -0.2, 0.2, 0.17, 0.4, 1.85, 7 if lod == 0 else 4)
+        _tb3_runes(gl, rng, -0.2, 0.2, -0.17, 0.4, 1.85, 7 if lod == 0 else 4, -0.012)
+    return m.out()
+
+
+def p_tb3_rune_obelisk(spec, lod):
+    """Obélisque runique : fût effilé sur socle à degrés, quatre bandeaux de signes lumineux,
+    pyramidion de cristal. Cote : 1,3 x 1,3 x 4,0 m."""
+    m = M()
+    st, gl, ct = m.p("Stone_Carved"), m.p("Crystal_Glow"), m.p("Crystal_Tip")
+    rng = random.Random(spec["seed"])
+    box(st, (-0.65, -0.65, 0.0), (0.65, 0.65, 0.2), 0.6)
+    box(st, (-0.5, -0.5, 0.2), (0.5, 0.5, 0.4), 0.6)
+    b0, b1, z0, z1 = 0.36, 0.2, 0.4, 3.5
+    for k in range(4):
+        xf = Matrix.Rotation(k * math.pi / 2, 4, "Z")
+        _quad(st, xf @ Vector((-b0, b0, z0)), xf @ Vector((b0, b0, z0)), xf @ Vector((b1, b1, z1)), xf @ Vector((-b1, b1, z1)),
+              ((0, 0), (0.45, 0), (0.38, 1.9), (0.07, 1.9)))
+        _quad(ct, xf @ Vector((-b1, b1, z1)), xf @ Vector((b1, b1, z1)), xf @ Vector((0.004, 0.004, 4.0)), xf @ Vector((-0.004, 0.004, 4.0)))
+        if lod < 2:
+            for j in range(3 if lod == 0 else 2):
+                z = 1.0 + 0.8 * j
+                w = b0 + (b1 - b0) * (z - z0) / (z1 - z0)
+                box(gl, (-w * 0.7, w - 0.005, z - 0.03), (w * 0.7, w + 0.012, z + 0.03), 1.0, xf)
+    return m.out()
+
+
+def p_tb3_orb_pedestal(spec, lod):
+    """Orbe sur colonne : fût de pierre, griffe de laiton à quatre branches, orbe lumineux.
+    Cote : 0,7 x 0,7 x 1,75 m."""
+    m = M()
+    st, br, gl = m.p("Stone_Carved"), m.p("Brass"), m.p("Crystal_Glow")
+    sd = S(lod, 10)
+    lathe(st, [(0.35, 0.0), (0.35, 0.1), (0.24, 0.16), (0.17, 0.3), (0.15, 1.0), (0.22, 1.1), (0.26, 1.18), (0.001, 1.18)], sd, 0.6)
+    _tb3_ball(gl, (0, 0, 1.5), 0.22, lod)
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        u = Vector((math.cos(a), math.sin(a), 0))
+        API["tube"](br, [u * 0.1 + Vector((0, 0, 1.18)), u * 0.27 + Vector((0, 0, 1.36)), u * 0.21 + Vector((0, 0, 1.62))], [0.022, 0.018, 0.008], 4)
+    return m.out()
+
+
+def p_tb3_crystal_pylon(spec, lod):
+    """Pylône à cristal : pile carrée à chapiteau, deux crochets de fer, grand cristal dressé
+    au sommet. Borne une barrière magique. Cote : 0,8 x 0,8 x 2,6 m."""
+    m = M()
+    st, fe, ct = m.p("Stone_Wall"), m.p("Iron"), m.p("Crystal_Tip")
+    rng = random.Random(spec["seed"])
+    box(st, (-0.4, -0.4, 0.0), (0.4, 0.4, 0.16), 0.6)
+    box(st, (-0.28, -0.28, 0.16), (0.28, 0.28, 1.5), 0.6)
+    box(st, (-0.36, -0.36, 1.5), (0.36, 0.36, 1.64), 0.6)
+    _prism(ct, (0, 0, 1.64), _poly(rng, 0.17, 6 if lod == 0 else 5), 0.95, (0.03, -0.02), (0.02, 0.01), 0.6, tip_part=ct)
+    if lod < 2:
+        for s in (-1, 1):
+            API["tube"](fe, [Vector((s * 0.3, 0, 1.64)), Vector((s * 0.3, 0, 1.9)), Vector((s * 0.16, 0, 2.0))], [0.02, 0.018, 0.012], 4)
+        _prism(ct, (0.16, 0.12, 1.64), _poly(rng, 0.07, 5), 0.35, (0.01, 0.01), (0.1, 0.08), 0.6, tip_part=ct)
+    return m.out()
+
+
+def p_tb3_lectern(spec, lod):
+    """Lutrin au grimoire : pied tourné sur trépied, tablette inclinée, grand livre ouvert,
+    signet rouge, chaîne. Cote : 0,8 x 0,7 x 1,45 m."""
+    m = M()
+    wd, pg, lt, fe = m.p("Wood_Dark"), m.p("Paper"), m.p("Leather"), m.p("Iron")
+    sd = S(lod, 8)
+    box(wd, (-0.3, -0.3, 0.0), (0.3, 0.3, 0.06))
+    lathe(wd, [(0.14, 0.06), (0.06, 0.16), (0.05, 0.6), (0.085, 0.68), (0.05, 0.76), (0.06, 1.05)], sd)
+    tilt = Matrix.Translation((0, 0, 1.12)) @ Matrix.Rotation(math.radians(-28), 4, "X")
+    box(wd, (-0.38, -0.27, -0.03), (0.38, 0.27, 0.0), 1.0, tilt)
+    box(wd, (-0.38, 0.25, 0.0), (0.38, 0.28, 0.05), 1.0, tilt)                  # rebord bas (vers le lecteur)
+    box(lt, (-0.33, -0.22, 0.0), (0.33, 0.23, 0.02), 1.0, tilt)
+    for s in (-1, 1):
+        box(pg, (min(0.005 * s, 0.31 * s), -0.2, 0.02), (max(0.005 * s, 0.31 * s), 0.21, 0.06), 1.0, tilt)
+    if lod < 2:
+        box(m.p("Cloth_Red"), (-0.015, -0.1, 0.06), (0.015, 0.3, 0.064), 1.0, tilt)
+        _tb2_chain(fe, tilt @ Vector((0.36, 0.2, 0.0)), Vector((0.12, 0.05, 0.62)), lod, 0.1)
+    return m.out()
+
+
+def p_tb3_cauldron(spec, lod):
+    """Chaudron de sorcière : marmite ventrue sur trépied de fer, bûches calcinées dessous,
+    brouet vert au ras du bord, louche. Cote : 1,1 x 1,1 x 1,05 m."""
+    m = M()
+    fe, ch, br = m.p("Iron"), m.p("Wood_Charred"), m.p("Glass_Green")
+    sd = S(lod, 12)
+    _tb_lathe(fe, [(0.0, 0.26), (0.3, 0.3), (0.46, 0.5), (0.48, 0.7), (0.42, 0.86), (0.46, 0.9), (0.4, 0.9), (0.38, 0.84)], sd)
+    _tb_lathe(br, [(0.38, 0.84), (0.0, 0.84)], sd)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.4
+        cyl(fe, (math.cos(a) * 0.52, math.sin(a) * 0.52, 0.0), (math.cos(a) * 0.36, math.sin(a) * 0.36, 0.44), 0.025, 0.025, 4)
+    for k in range({0: 4, 1: 3, 2: 2}[lod]):
+        a = k * 0.9 + 0.3
+        d = Vector((math.cos(a), math.sin(a), 0)) * 0.34
+        cyl(ch, Vector((0, 0, 0.06 + 0.03 * k)) - d, Vector((0, 0, 0.06 + 0.03 * k)) + d, 0.05, 0.045, 5)
+    if lod < 2:
+        cyl(m.p("Wood_Dark"), (0.2, 0.1, 0.82), (0.5, 0.26, 1.05), 0.014, 0.014, 4)
+        for s in (-1, 1):
+            _tb_ring(fe, (s * 0.47, 0.0, 0.8), 0.05, 0.012, 6, "y")
+    return m.out()
+
+
+def p_tb3_idol(spec, lod):
+    """Idole de pierre : figure trapue assise en tailleur, ventre rond, mains sur les
+    genoux, tête ronde à deux cornes, yeux de cristal. Aucune figure du lore.
+    Cote : 1,2 x 0,9 x 1,7 m."""
+    m = M()
+    st, gl = m.p("Stone_Carved"), m.p("Crystal_Glow")
+    sd = S(lod, 10)
+    tb = {0: 6, 1: 5, 2: 4}[lod]
+    box(m.p("Stone_Wall"), (-0.55, -0.45, 0.0), (0.55, 0.45, 0.18), 0.6)
+    _tb_lathe(st, [(0.0, 0.18), (0.36, 0.18), (0.4, 0.5), (0.36, 0.82), (0.24, 1.08), (0.16, 1.16), (0.0, 1.16)], sd, 0.6)   # ventre et torse
+    for s in (-1, 1):
+        API["tube"](st, [Vector((s * 0.12, 0.3, 0.3)), Vector((s * 0.42, 0.24, 0.32)), Vector((s * 0.5, -0.05, 0.3))], [0.11, 0.13, 0.11], tb, 0.6, True)   # jambe repliée
+        API["tube"](st, [Vector((s * 0.3, 0.0, 1.02)), Vector((s * 0.46, 0.06, 0.74)), Vector((s * 0.4, 0.24, 0.46))], [0.1, 0.085, 0.075], tb, 0.6, True)   # bras, main au genou
+    _tb3_ball(st, (0.0, 0.02, 1.36), 0.27, lod, sd)                                                       # tête
+    for s in (-1, 1):
+        API["tube"](st, [Vector((s * 0.2, 0.0, 1.5)), Vector((s * 0.36, 0.0, 1.6)), Vector((s * 0.34, 0.0, 1.72))], [0.07, 0.055, 0.012], tb)
+        if lod < 2:
+            box(gl, (s * 0.11 - 0.04, 0.24, 1.36), (s * 0.11 + 0.04, 0.275, 1.42))
+    if lod < 2:
+        box(st, (-0.05, 0.24, 1.24), (0.05, 0.31, 1.36), 0.6)                                              # nez
+    return m.out()
+
+
+def p_tb3_offering_bowl(spec, lod):
+    """Vasque d'offrandes : coupe de pierre sur fût court, emplie de pièces d'or.
+    Cote : 0,9 x 0,9 x 0,95 m."""
+    m = M()
+    st, go = m.p("Stone_Carved"), m.p("Gold")
+    sd = S(lod, 12)
+    _tb_lathe(st, [(0.3, 0.0), (0.3, 0.08), (0.14, 0.14), (0.12, 0.5), (0.2, 0.6), (0.42, 0.82), (0.45, 0.9), (0.4, 0.9), (0.34, 0.8)], sd, 0.6)
+    _tb_lathe(go, [(0.36, 0.82), (0.2, 0.9), (0.0, 0.95)], sd, 2.0)
+    if lod == 0:
+        rng = random.Random(spec["seed"])
+        for k in range(8):
+            a, d = rng.uniform(0, 6.28), rng.uniform(0.05, 0.3)
+            cyl(go, (math.cos(a) * d, math.sin(a) * d, 0.92 - d * 0.2), (math.cos(a) * d, math.sin(a) * d, 0.93 - d * 0.2), 0.035, 0.035, 6)
+    return m.out()
+
+
+def p_tb3_incense_burner(spec, lod):
+    """Encensoir : cassolette de laiton ajourée à couvercle conique, suspendue par trois
+    chaînettes à un trépied. Cote : 0,8 x 0,8 x 1,5 m."""
+    m = M()
+    br, fe = m.p("Brass"), m.p("Iron")
+    top = Vector((0, 0, 1.45))
+    for k in range(3):
+        a = 2 * math.pi * k / 3
+        foot = Vector((math.cos(a) * 0.4, math.sin(a) * 0.4, 0.0))
+        cyl(fe, foot, top, 0.018, 0.014, 4)
+        _tb2_chain(br, top - Vector((0, 0, 0.1)), Vector((math.cos(a + 1.0) * 0.14, math.sin(a + 1.0) * 0.14, 0.82)), min(2, lod + 1), 0.0)
+    sd = S(lod, 10)
+    lathe(br, [(0.001, 0.56), (0.12, 0.6), (0.17, 0.72), (0.15, 0.82), (0.16, 0.84), (0.1, 0.96), (0.02, 1.06), (0.001, 1.08)], sd)
+    if lod < 2:
+        cyl(fe, (0, 0, 0.82), (0, 0, 0.845), 0.165, 0.165, sd, False)
+    return m.out()
+
+
+def p_tb3_bone_totem(spec, lod):
+    """Totem d'os : mât planté dans un cairn, trois crânes étagés, os croisés liés de corde,
+    lambeaux de fourrure. Cote : 1,1 x 0,7 x 2,9 m."""
+    m = M()
+    rk, wd, bn, dk, rp, fu = m.p("Rock_Grey"), m.p("Wood_Dark"), m.p("Bone"), m.p("Wood_Charred"), m.p("Rope"), m.p("Fur")
+    lathe(rk, [(0.5, 0.0), (0.4, 0.14), (0.16, 0.24), (0.001, 0.26)], S(lod, 10), 0.6)
+    cyl(wd, (0, 0, 0.1), (0, 0, 2.6), 0.055, 0.04, S(lod, 6))
+    for z, r in ((2.68, 0.12), (2.0, 0.1), (1.42, 0.1)):
+        _tb2_skull(bn, dk, (0, 0.05 if z < 2.5 else 0.0, z), (0, 0, 1), (0, 1, -0.1), lod, r)
+    for z in (2.32, 1.72):
+        for a in (0.6, -0.6):
+            d = Vector((math.cos(a), 0, math.sin(a))) * 0.5
+            API["tube"](bn, [Vector((0, 0.06, z)) - d, Vector((0, 0.06, z)) + d], [0.03, 0.03], {0: 5, 1: 4, 2: 3}[lod], 0.5, True)
+        if lod < 2:
+            _tb_ring(rp, (0, 0.03, z), 0.07, 0.014, 6, "y")
+    if lod < 2:
+        for s in (-1, 1):
+            _quad(fu, (s * 0.42, 0.06, 2.32), (s * 0.5, 0.06, 2.3), (s * 0.48, 0.07, 1.85), (s * 0.4, 0.07, 1.9))
+            _quad(fu, (s * 0.4, 0.07, 1.9), (s * 0.48, 0.07, 1.85), (s * 0.5, 0.06, 2.3), (s * 0.42, 0.06, 2.32))
+    return m.out()
+
+
+def p_tb3_scrying_basin(spec, lod):
+    """Bassin de divination : vasque large sur trois pieds griffus, eau immobile, cercle de
+    laiton gravé. Cote : 1,5 x 1,5 x 0,95 m."""
+    m = M()
+    st, br, wa = m.p("Stone_Carved"), m.p("Brass"), m.p("Water_Still")
+    sd = S(lod, 14)
+    _tb_lathe(st, [(0.0, 0.42), (0.4, 0.46), (0.68, 0.7), (0.75, 0.9), (0.66, 0.9), (0.6, 0.74)], sd, 0.6)
+    _tb_lathe(wa, [(0.63, 0.84), (0.0, 0.84)], sd)
+    _tb_lathe(br, [(0.76, 0.9), (0.76, 0.95), (0.66, 0.95), (0.66, 0.9)], sd)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.5
+        u = Vector((math.cos(a), math.sin(a), 0))
+        API["tube"](st, [u * 0.62, u * 0.5 + Vector((0, 0, 0.3)), u * 0.42 + Vector((0, 0, 0.58))], [0.09, 0.075, 0.06], {0: 6, 1: 5, 2: 4}[lod])
+    return m.out()
+
+
+def p_tb3_rune_arch(spec, lod):
+    """Arche runique : deux piles gravées de signes lumineux, linteau, clef de cristal.
+    Passage libre de 2,0 m entre les piles. Cote : 3,4 x 0,7 x 3,7 m."""
+    m = M()
+    st, gl, ct = m.p("Stone_Carved"), m.p("Crystal_Glow"), m.p("Crystal_Tip")
+    rng = random.Random(spec["seed"])
+    for s in (-1, 1):
+        box(st, (s * 1.35 - 0.4, -0.35, 0.0), (s * 1.35 + 0.4, 0.35, 0.2), 0.6)
+        box(st, (s * 1.35 - 0.3, -0.27, 0.2), (s * 1.35 + 0.3, 0.27, 2.9), 0.6)
+        if lod < 2:
+            _tb3_runes(gl, rng, s * 1.35 - 0.16, s * 1.35 + 0.16, 0.27, 0.6, 2.7, 8 if lod == 0 else 4)
+            _tb3_runes(gl, rng, s * 1.35 - 0.16, s * 1.35 + 0.16, -0.27, 0.6, 2.7, 8 if lod == 0 else 4, -0.012)
+    box(st, (-1.7, -0.32, 2.9), (1.7, 0.32, 3.3), 0.6)
+    box(st, (-1.5, -0.27, 3.3), (1.5, 0.27, 3.45), 0.6)
+    _prism(ct, (0, 0, 3.3), _poly(rng, 0.2, 6 if lod == 0 else 5), 0.4, (0.0, 0.0), (0.0, 0.0), 0.6, tip_part=ct)
+    return m.out()
+
+
+def p_tb3_candle_cluster(spec, lod):
+    """Cierges fondus : une douzaine de bougies de tailles inégales soudées par une coulée
+    de cire. Dimension normalisée par le registre."""
+    m = M()
+    wx = m.p("Wax")
+    rng = random.Random(spec["seed"])
+    lathe(wx, [(0.34, 0.0), (0.28, 0.02), (0.12, 0.04), (0.001, 0.045)], S(lod, 10))
+    for k in range({0: 12, 1: 8, 2: 4}[lod]):
+        a, d = rng.uniform(0, 6.28), rng.uniform(0.0, 0.26)
+        candle(m, Vector((math.cos(a) * d, math.sin(a) * d, 0.02)), rng.uniform(0.08, 0.34), rng.uniform(0.018, 0.032), lod)
+    return m.out()
+
+
+def p_tb3_skull_candle(spec, lod):
+    """Crâne à la bougie : crâne posé, cierge fiché au sommet, coulées de cire.
+    Cote : 0,25 x 0,3 x 0,4 m."""
+    m = M()
+    bn, dk, wx = m.p("Bone"), m.p("Wood_Charred"), m.p("Wax")
+    _tb2_skull(bn, dk, (0, 0, 0.115), (0, 0, 1), (0, 1, 0), lod, 0.11)
+    cyl(wx, (0, 0, 0.2), (0, 0, 0.235), 0.07, 0.045, S(lod, 8))
+    candle(m, Vector((0, 0, 0.23)), 0.16, 0.022, lod)
+    if lod < 2:
+        for a in (0.4, 2.3, 4.4):
+            API["tube"](wx, [Vector((math.cos(a) * 0.06, math.sin(a) * 0.06, 0.22)), Vector((math.cos(a) * 0.1, math.sin(a) * 0.1, 0.14))], [0.014, 0.008], 4)
+    return m.out()
+
+
+def p_tb3_relic_casket(spec, lod):
+    """Coffret reliquaire : coffre d'or à couvercle bombé cerclé de laiton, gemme en
+    façade, sur coussin rouge et tabouret de pierre. Cote : 0,7 x 0,5 x 1,05 m."""
+    m = M()
+    st, cl, go, br = m.p("Stone_Carved"), m.p("Cloth_Red"), m.p("Gold"), m.p("Brass")
+    box(st, (-0.35, -0.25, 0.0), (0.35, 0.25, 0.08), 0.6)
+    box(st, (-0.24, -0.17, 0.08), (0.24, 0.17, 0.56), 0.6)
+    box(st, (-0.33, -0.23, 0.56), (0.33, 0.23, 0.64), 0.6)
+    box(cl, (-0.29, -0.2, 0.64), (0.29, 0.2, 0.71))
+    box(go, (-0.22, -0.13, 0.71), (0.22, 0.13, 0.87))
+
+    def lid(part, x0, x1, ry, rz, z, caps):
+        n = {0: 6, 1: 4, 2: 3}[lod]
+        arc = [(ry * math.cos(math.pi * k / n), z + rz * math.sin(math.pi * k / n)) for k in range(n + 1)]
+        for (y0, z0), (y1, z1) in zip(arc[:-1], arc[1:]):
+            _quad(part, (x1, y0, z0), (x1, y1, z1), (x0, y1, z1), (x0, y0, z0))
+        if caps:
+            for x, order in ((x1, range(n, -1, -1)), (x0, range(n + 1))):
+                i = len(part.v)
+                part.v += [Vector((x, arc[k][0], arc[k][1])) for k in order]
+                part.f.append(tuple(range(i, i + n + 1)))
+                part.uv.append([(arc[k][0], arc[k][1] - z) for k in order])
+                part.cn.append(None)
+
+    lid(go, -0.22, 0.22, 0.13, 0.16, 0.87, True)
+    if lod < 2:
+        for x in (-0.15, 0.15):
+            box(br, (x - 0.025, -0.136, 0.71), (x + 0.025, 0.136, 0.87))
+            lid(br, x - 0.025, x + 0.025, 0.136, 0.167, 0.87, True)
+        box(br, (-0.225, -0.135, 0.855), (0.225, 0.135, 0.885))
+        _tb3_ball(m.p("Crystal_Tip"), (0.0, 0.13, 0.8), 0.035, lod, 6)
+    return m.out()
+
+
+def p_tb3_ritual_banner(spec, lod):
+    """Bannière de rite : hampe sur pied de pierre, traverse, drap rouge à pointe, bande
+    d'or et losange (motif neutre, aucun blason du lore). Cote : 1,1 x 0,5 x 3,3 m."""
+    m = M()
+    st, wd, cl, go = m.p("Stone_Wall"), m.p("Wood_Dark"), m.p("Cloth_Red"), m.p("Gold")
+    box(st, (-0.25, -0.25, 0.0), (0.25, 0.25, 0.22), 0.6)
+    cyl(wd, (0, 0, 0.22), (0, 0, 3.25), 0.035, 0.03, S(lod, 6))
+    cyl(wd, (-0.55, 0, 3.05), (0.55, 0, 3.05), 0.025, 0.025, S(lod, 6))
+    cyl(go, (0, 0, 3.25), (0, 0, 3.3), 0.05, 0.01, S(lod, 6))
+    out = [(-0.5, 3.03), (0.5, 3.03), (0.5, 1.35), (0.0, 1.0), (-0.5, 1.35)]
+    for y, rev in ((0.045, False), (0.035, True)):
+        for tri in ((0, 1, 2), (0, 2, 4), (4, 2, 3)):
+            t = [Vector((out[k][0], y, out[k][1])) for k in tri]
+            if rev:
+                t.reverse()
+            i = len(cl.v)
+            cl.v += t
+            cl.f.append((i, i + 1, i + 2))
+            cl.uv.append([(v.x, v.z) for v in t])
+            cl.cn.append(None)
+    box(go, (-0.5, 0.046, 2.78), (0.5, 0.052, 2.88))
+    if lod < 2:
+        loz = [(0.0, 2.45), (0.22, 2.1), (0.0, 1.75), (-0.22, 2.1)]
+        _quad(go, *[(x, 0.05, z) for x, z in loz])
+    return m.out()
+
+
+def p_tb3_spell_scrolls(spec, lod):
+    """Rouleaux de sorts : tas de parchemins roulés, un rouleau à demi déroulé, sceau de
+    cire. Dimension normalisée par le registre."""
+    m = M()
+    pg, wx = m.p("Paper"), m.p("Wax")
+    rng = random.Random(spec["seed"])
+    for k in range({0: 7, 1: 5, 2: 3}[lod]):
+        a = rng.uniform(0, 3.14)
+        c = Vector((rng.uniform(-0.2, 0.2), rng.uniform(-0.15, 0.15), 0.035 + 0.06 * (k // 4)))
+        d = Vector((math.cos(a), math.sin(a), 0)) * rng.uniform(0.16, 0.22)
+        cyl(pg, c - d, c + d, 0.035, 0.035, {0: 8, 1: 6, 2: 4}[lod])
+    box(pg, (0.12, -0.34, 0.0), (0.46, -0.02, 0.006))
+    cyl(pg, (0.12, -0.34, 0.03), (0.46, -0.34, 0.03), 0.03, 0.03, {0: 8, 1: 6, 2: 4}[lod])
+    if lod < 2:
+        cyl(wx, (0.3, -0.08, 0.006), (0.3, -0.08, 0.016), 0.035, 0.03, 6)
+    return m.out()
+
+
+def p_tb3_summoning_stones(spec, lod):
+    """Pierres d'invocation : cinq pierres levées en cercle (rayon 1,8 m), chacune coiffée
+    d'un éclat lumineux, tournées vers le centre. On passe entre elles. Cote : 4,2 x 4,1 x 1,9 m."""
+    m = M()
+    rk, ct = m.p("Rock_Grey"), m.p("Crystal_Tip")
+    rng = random.Random(spec["seed"])
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        c = Vector((math.sin(a) * 1.8, math.cos(a) * 1.8, 0))
+        xf = Matrix.Translation(c) @ Matrix.Rotation(-a, 4, "Z")
+        h = rng.uniform(1.25, 1.55)
+        box(rk, (-0.3, -0.2, 0.0), (0.3, 0.2, h * 0.55), 0.6, xf)
+        box(rk, (-0.26, -0.17, h * 0.55), (0.24, 0.17, h), 0.6, xf)
+        _prism(ct, (c.x, c.y, h), _poly(rng, 0.09, 5), 0.3, (0.01, 0.01), (0.0, 0.0), 0.6, tip_part=ct)
+    return m.out()
+
+
+def p_tb3_magic_brazier(spec, lod):
+    """Brasero à flamme froide : coupe de pierre sur colonne torse, flamme froide
+    à plusieurs langues torses (cœur lumineux). Cote : 0,9 x 0,9 x 2,1 m."""
+    m = M()
+    st, gl = m.p("Stone_Carved"), m.p("Crystal_Glow")
+    sd = S(lod, 10)
+    _tb_lathe(st, [(0.38, 0.0), (0.38, 0.1), (0.2, 0.18), (0.14, 0.5), (0.18, 0.8), (0.13, 1.05), (0.2, 1.15), (0.42, 1.34), (0.45, 1.42), (0.38, 1.42), (0.3, 1.34), (0.0, 1.3)], sd, 0.6)
+    rng = random.Random(spec["seed"])
+    ct = m.p("Crystal_Tip")
+    for k, (dx, dy, h, r) in enumerate(((0.0, 0.0, 0.72, 0.15), (0.15, 0.07, 0.46, 0.1), (-0.13, -0.09, 0.52, 0.11), (0.02, -0.16, 0.38, 0.09))):
+        if lod == 2 and k:
+            break
+        sw = rng.uniform(-0.07, 0.07)
+        API["tube"](gl if k == 0 else ct,
+                    [Vector((dx, dy, 1.32)), Vector((dx * 1.25, dy * 1.25, 1.32 + h * 0.3)),
+                     Vector((dx * 0.8 + sw, dy * 0.8 - sw, 1.32 + h * 0.68)), Vector((dx * 0.5 - sw, dy * 0.5 + sw, 1.32 + h))],
+                    [r * 0.7, r, r * 0.55, 0.008], {0: 6, 1: 5, 2: 4}[lod])
+    return m.out()
+
+
+def p_tb3_star_table(spec, lod):
+    """Table des astres : table ronde, carte du ciel de parchemin, compas de laiton, deux
+    cierges, pile de livres. Cote : 1,5 x 1,5 x 1,15 m."""
+    m = M()
+    wd, pg, br, bk = m.p("Wood_Dark"), m.p("Paper"), m.p("Brass"), m.p("Book_Covers")
+    sd = S(lod, 14)
+    _tb_lathe(wd, [(0.2, 0.74), (0.75, 0.74), (0.75, 0.8), (0.0, 0.8)], sd)
+    lathe(wd, [(0.34, 0.0), (0.3, 0.06), (0.09, 0.14), (0.08, 0.66), (0.2, 0.74)], S(lod, 8))
+    _tb_lathe(pg, [(0.55, 0.8), (0.55, 0.806), (0.0, 0.806)], sd)
+    if lod < 2:
+        for r in (0.2, 0.38):
+            _tb_lathe(br, [(r, 0.806), (r, 0.81), (r - 0.012, 0.81), (r - 0.012, 0.806)], sd)
+        API["tube"](br, [Vector((0.1, 0.05, 0.81)), Vector((0.2, 0.2, 0.9)), Vector((0.34, 0.12, 0.81))], [0.008, 0.012, 0.008], 4)
+        box(bk, (-0.62, -0.2, 0.8), (-0.36, 0.0, 0.86))
+        box(bk, (-0.6, -0.18, 0.86), (-0.38, -0.02, 0.91))
+    for (x, y) in ((0.45, -0.4), (-0.3, 0.52)):
+        cyl(br, (x, y, 0.8), (x, y, 0.84), 0.05, 0.035, S(lod, 8))
+        candle(m, Vector((x, y, 0.84)), 0.26, 0.024, lod)
+    return m.out()
+
+
+def p_tb3_ward_stone(spec, lod):
+    """Borne de garde : petite borne taillée, un signe lumineux par face, éclat de cristal
+    serti au sommet. Délimite un cercle protégé. Cote : 0,5 x 0,5 x 1,1 m."""
+    m = M()
+    st, gl, ct = m.p("Stone_Carved"), m.p("Crystal_Glow"), m.p("Crystal_Tip")
+    rng = random.Random(spec["seed"])
+    box(st, (-0.25, -0.25, 0.0), (0.25, 0.25, 0.1), 0.6)
+    _tb_extrude(st, [(-0.18, -0.18), (0.18, -0.18), (0.18, 0.18), (-0.18, 0.18)], 0.1, 0.8, 0.6)
+    _prism(ct, (0, 0, 0.8), _poly(rng, 0.1, 5), 0.3, (0.01, 0.0), (0.0, 0.0), 0.6, tip_part=ct)
+    if lod < 2:
+        for k in range(4):
+            xf = Matrix.Rotation(k * math.pi / 2, 4, "Z")
+            box(gl, (-0.09, 0.18, 0.56), (0.09, 0.19, 0.6), 1.0, xf)       # signe neutre : deux traits
+            box(gl, (-0.025, 0.18, 0.42), (0.025, 0.19, 0.47), 1.0, xf)    # et un point
+            box(gl, (-0.09, 0.18, 0.29), (0.09, 0.19, 0.33), 1.0, xf)
+    return m.out()
+
+
+def p_tb3_shrine(spec, lod):
+    """Oratoire : édicule de pierre à deux colonnettes et fronton, niche abritant une
+    figurine dorée, deux cierges, coupe d'offrande. Cote : 1,4 x 0,8 x 2,45 m."""
+    m = M()
+    st, cv, go = m.p("Stone_Wall"), m.p("Stone_Carved"), m.p("Gold")
+    box(st, (-0.7, -0.4, 0.0), (0.7, 0.4, 0.9), 0.6)
+    box(cv, (-0.75, -0.42, 0.9), (0.75, 0.42, 1.0), 0.6)
+    box(cv, (-0.6, -0.36, 1.0), (0.6, -0.2, 1.95), 0.6)                         # fond de niche
+    for s in (-1, 1):
+        cyl(cv, (s * 0.52, 0.2, 1.0), (s * 0.52, 0.2, 1.9), 0.075, 0.065, S(lod, 8))
+        box(cv, (s * 0.62 - 0.04, -0.2, 1.0), (s * 0.62 + 0.04, 0.1, 1.95), 0.6)
+    box(cv, (-0.72, -0.4, 1.9), (0.72, 0.36, 2.05), 0.6)
+    for y, rev in ((0.36, False), (-0.4, True)):                               # fronton
+        t = [Vector((-0.72, y, 2.05)), Vector((0.72, y, 2.05)), Vector((0.0, y, 2.45))]
+        if rev:
+            t.reverse()
+        i = len(cv.v)
+        cv.v += t
+        cv.f.append((i, i + 1, i + 2))
+        cv.uv.append([(0, 0), (0.9, 0), (0.45, 0.3)])
+        cv.cn.append(None)
+    for s in (-1, 1):
+        p = [(s * 0.72, 0.36, 2.05), (s * 0.72, -0.4, 2.05), (0.0, -0.4, 2.45), (0.0, 0.36, 2.45)]
+        if s < 0:
+            p.reverse()
+        _quad(cv, *p)
+    lathe_at(go, 0.0, -0.05, [(0.1, 1.0), (0.07, 1.06), (0.09, 1.3), (0.05, 1.42), (0.075, 1.52), (0.001, 1.6)], S(lod, 8))
+    for s in (-1, 1):
+        candle(m, Vector((s * 0.3, 0.12, 1.0)), 0.22, 0.024, lod)
+    if lod < 2:
+        _tb_lathe(cv, [(0.06, 1.0), (0.11, 1.08), (0.09, 1.08), (0.05, 1.03), (0.0, 1.03)], S(lod, 8), 1.0, (0.0, 0.26))
     return m.out()
 
 

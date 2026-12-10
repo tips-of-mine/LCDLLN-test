@@ -33,7 +33,8 @@ LORES = [os.path.join(REPO, "legacy", "world-builder-html", n) for n in ("lune-n
 # outils, 06/12/2026) sans les poser. Un mesh est « posé par le générateur » si le source d'un
 # lieu le cite, OU (07/12/2026, donjon de la salle des Échos) si un lieu le pose par la boîte à
 # outils : par son identifiant de catalogue (Place(w, "identifiant", …)) ou par un outil
-# composé qui pose toujours les mêmes meshes (TOOL_MESHES). docs/world/BOITE_A_OUTILS.md §9.
+# composé ou un kit d'ambiance qui pose toujours les mêmes meshes (TOOL_MESHES), ou par une liste
+# d'objets de kit écrite dans le lieu (tb::KitItem nom[] = { … }). docs/world/BOITE_A_OUTILS.md §10.
 TOOLBOX = os.path.join(REPO, "tools", "world_gen", "lib", "Toolbox.cpp")
 # Outil composé -> meshes qu'il pose (à tenir aligné sur Toolbox.cpp).
 TOOL_MESHES = {
@@ -42,6 +43,10 @@ TOOL_MESHES = {
     "PlaceTrapdoor": ["Trapdoor_Floor_1_Base", "Trapdoor_Floor_1_Leaf"],
     "PlaceLootChest": ["Chest_Locked_1_Base", "Chest_Locked_1_Lid"],
     "PlaceStairFlight": ["Stairs_Exterior_Straight"],
+    # Kits d'ambiance (10/12/2026) : meshes de toutes les occupations de cellule.
+    "GeoleCellKit": ["Prison_Cot_1", "Straw_Pile_1", "Bucket_Slop_1", "Shackle_Block_1", "Ball_Chain_1",
+                     "Skeleton_Lying_1", "Skeleton_Chained_1"],
+    "QuestionPostKit": ["Iron_Maiden_1", "Torture_Table_1", "Brazier_Irons_1", "Torture_Rack_1"],
 }
 GEN_SOURCES = [p for p in glob.glob(os.path.join(REPO, "tools", "world_gen", "lib", "*.cpp"))
                if os.path.basename(p) != "Toolbox.cpp"] + \
@@ -64,6 +69,11 @@ def toolbox_meshes(code):
     # Un appel Place(w, "id", …) peut choisir entre deux identifiants (condition ? "a" : "b").
     for call in re.finditer(r'\bPlace\(([^;]*);', code):
         for ident in re.findall(r'"([a-z0-9_]+)"', call.group(1)):
+            if ident in catalog:
+                posed.add(catalog[ident])
+    # Liste d'objets de kit écrite dans un lieu : tb::KitItem nom[] = { { "id", … }, … };
+    for block in re.finditer(r'KitItem\s+\w+\[\]\s*=\s*\{(.*?)\};', code, re.S):
+        for ident in re.findall(r'"([a-z0-9_]+)"', block.group(1)):
             if ident in catalog:
                 posed.add(catalog[ident])
     for tool, meshes in TOOL_MESHES.items():

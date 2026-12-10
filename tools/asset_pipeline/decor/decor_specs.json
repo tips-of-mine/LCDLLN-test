@@ -12038,6 +12038,466 @@
       "billboard": false,
       "replaces": null,
       "ref": "GD boîte à outils C2 (prison, supplices, macabre ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Ritual_Circle_1",
+      "num": 318,
+      "family": "magique",
+      "builder": "tb3_ritual_circle",
+      "seed": 27000,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        4,
+        4
+      ],
+      "height_m": [
+        0.34,
+        0.34
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Rune_Stone_1",
+      "num": 319,
+      "family": "magique",
+      "builder": "tb3_rune_stone",
+      "seed": 27001,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.2,
+        1.2
+      ],
+      "height_m": [
+        2.3,
+        2.3
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Rune_Obelisk_1",
+      "num": 320,
+      "family": "magique",
+      "builder": "tb3_rune_obelisk",
+      "seed": 27002,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.3,
+        1.3
+      ],
+      "height_m": [
+        4,
+        4
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Orb_Pedestal_1",
+      "num": 321,
+      "family": "magique",
+      "builder": "tb3_orb_pedestal",
+      "seed": 27003,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.67,
+        0.67
+      ],
+      "height_m": [
+        1.72,
+        1.72
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Crystal_Pylon_1",
+      "num": 322,
+      "family": "magique",
+      "builder": "tb3_crystal_pylon",
+      "seed": 27004,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.8,
+        0.8
+      ],
+      "height_m": [
+        2.59,
+        2.59
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Lectern_Grimoire_1",
+      "num": 323,
+      "family": "magique",
+      "builder": "tb3_lectern",
+      "seed": 27005,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.76,
+        0.76
+      ],
+      "height_m": [
+        1.27,
+        1.27
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Cauldron_Witch_1",
+      "num": 324,
+      "family": "magique",
+      "builder": "tb3_cauldron",
+      "seed": 27006,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.06,
+        1.06
+      ],
+      "height_m": [
+        1.07,
+        1.07
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Idol_Stone_1",
+      "num": 325,
+      "family": "magique",
+      "builder": "tb3_idol",
+      "seed": 27007,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.21,
+        1.21
+      ],
+      "height_m": [
+        1.72,
+        1.72
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Offering_Bowl_1",
+      "num": 326,
+      "family": "magique",
+      "builder": "tb3_offering_bowl",
+      "seed": 27008,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.9,
+        0.9
+      ],
+      "height_m": [
+        0.95,
+        0.95
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Incense_Burner_1",
+      "num": 327,
+      "family": "magique",
+      "builder": "tb3_incense_burner",
+      "seed": 27009,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.64,
+        0.64
+      ],
+      "height_m": [
+        1.46,
+        1.46
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Bone_Totem_1",
+      "num": 328,
+      "family": "magique",
+      "builder": "tb3_bone_totem",
+      "seed": 27010,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.0,
+        1.0
+      ],
+      "height_m": [
+        2.79,
+        2.79
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Scrying_Basin_1",
+      "num": 329,
+      "family": "magique",
+      "builder": "tb3_scrying_basin",
+      "seed": 27011,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.52,
+        1.52
+      ],
+      "height_m": [
+        0.98,
+        0.98
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Rune_Arch_1",
+      "num": 330,
+      "family": "magique",
+      "builder": "tb3_rune_arch",
+      "seed": 27012,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        3.5,
+        3.5
+      ],
+      "height_m": [
+        3.7,
+        3.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Candle_Cluster_1",
+      "num": 331,
+      "family": "magique",
+      "builder": "tb3_candle_cluster",
+      "seed": 27013,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.65,
+        0.65
+      ],
+      "height_m": [
+        0.37,
+        0.37
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Skull_Candle_1",
+      "num": 332,
+      "family": "magique",
+      "builder": "tb3_skull_candle",
+      "seed": 27014,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.22,
+        0.22
+      ],
+      "height_m": [
+        0.43,
+        0.43
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Relic_Casket_1",
+      "num": 333,
+      "family": "magique",
+      "builder": "tb3_relic_casket",
+      "seed": 27015,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.7,
+        0.7
+      ],
+      "height_m": [
+        1.04,
+        1.04
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Ritual_Banner_1",
+      "num": 334,
+      "family": "magique",
+      "builder": "tb3_ritual_banner",
+      "seed": 27016,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.1,
+        1.1
+      ],
+      "height_m": [
+        3.3,
+        3.3
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Spell_Scrolls_1",
+      "num": 335,
+      "family": "magique",
+      "builder": "tb3_spell_scrolls",
+      "seed": 27017,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.72,
+        0.72
+      ],
+      "height_m": [
+        0.13,
+        0.13
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Summoning_Stones_1",
+      "num": 336,
+      "family": "magique",
+      "builder": "tb3_summoning_stones",
+      "seed": 27018,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        3.99,
+        3.99
+      ],
+      "height_m": [
+        1.75,
+        1.75
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Magic_Brazier_1",
+      "num": 337,
+      "family": "magique",
+      "builder": "tb3_magic_brazier",
+      "seed": 27019,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.9,
+        0.9
+      ],
+      "height_m": [
+        2.04,
+        2.04
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Star_Table_1",
+      "num": 338,
+      "family": "magique",
+      "builder": "tb3_star_table",
+      "seed": 27020,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.5,
+        1.5
+      ],
+      "height_m": [
+        1.12,
+        1.12
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Ward_Stone_1",
+      "num": 339,
+      "family": "magique",
+      "builder": "tb3_ward_stone",
+      "seed": 27021,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.5,
+        0.5
+      ],
+      "height_m": [
+        1.1,
+        1.1
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Shrine_Stone_1",
+      "num": 340,
+      "family": "magique",
+      "builder": "tb3_shrine",
+      "seed": 27022,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.5,
+        1.5
+      ],
+      "height_m": [
+        2.45,
+        2.45
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
     }
   ]
 }

@@ -670,6 +670,93 @@
     "organ_jars_1": {
       "box_count": 1,
       "box_0": { "cx": 0.0, "cy": 0.21, "cz": -0.0, "hx": 0.37, "hy": 0.21, "hz": 0.15 }
+    },
+    "_comment_donjon_c3": "10/12/2026 : decors de donjon, lot C3 de la boite a outils (rituel et magie). Boites en repere glTF local (Y haut), recentrage du modele pris en compte. Cercle rituel : dalle marchable de 5 cm. Arche runique : deux piles et linteau, passage libre de 2 m. Pierres d'invocation : une boite par pierre, on passe entre elles. Bougies, crane-bougeoir et rouleaux : passables (pas d'entree).",
+    "ritual_circle_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.025, "cz": 0, "hx": 2.0, "hy": 0.025, "hz": 2.0 }
+    },
+    "rune_stone_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.15, "cz": 0, "hx": 0.56, "hy": 1.15, "hz": 0.22 }
+    },
+    "rune_obelisk_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 2.0, "cz": 0, "hx": 0.5, "hy": 2.0, "hz": 0.5 }
+    },
+    "orb_pedestal_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.85, "cz": 0, "hx": 0.3, "hy": 0.85, "hz": 0.3 }
+    },
+    "crystal_pylon_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.25, "cz": 0, "hx": 0.4, "hy": 1.25, "hz": 0.4 }
+    },
+    "lectern_grimoire_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.625, "cz": 0, "hx": 0.36, "hy": 0.625, "hz": 0.3 }
+    },
+    "cauldron_witch_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.5, "cz": 0, "hx": 0.5, "hy": 0.5, "hz": 0.5 }
+    },
+    "idol_stone_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.85, "cz": 0, "hx": 0.55, "hy": 0.85, "hz": 0.45 }
+    },
+    "offering_bowl_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.475, "cz": 0, "hx": 0.42, "hy": 0.475, "hz": 0.42 }
+    },
+    "incense_burner_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.725, "cz": 0, "hx": 0.28, "hy": 0.725, "hz": 0.3 }
+    },
+    "bone_totem_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.35, "cz": 0, "hx": 0.3, "hy": 1.35, "hz": 0.3 }
+    },
+    "scrying_basin_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.475, "cz": 0, "hx": 0.72, "hy": 0.475, "hz": 0.72 }
+    },
+    "rune_arch_1": {
+      "box_count": 3,
+      "box_0": { "cx": -1.35, "cy": 1.45, "cz": 0, "hx": 0.4, "hy": 1.45, "hz": 0.35 },
+      "box_1": { "cx": 1.35, "cy": 1.45, "cz": 0, "hx": 0.4, "hy": 1.45, "hz": 0.35 },
+      "box_2": { "cx": 0, "cy": 3.18, "cz": 0, "hx": 1.7, "hy": 0.28, "hz": 0.32 }
+    },
+    "relic_casket_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.52, "cz": 0, "hx": 0.35, "hy": 0.52, "hz": 0.25 }
+    },
+    "ritual_banner_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.6, "cz": 0, "hx": 0.25, "hy": 1.6, "hz": 0.25 }
+    },
+    "magic_brazier_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.725, "cz": 0, "hx": 0.42, "hy": 0.725, "hz": 0.42 }
+    },
+    "star_table_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.41, "cz": 0, "hx": 0.72, "hy": 0.41, "hz": 0.72 }
+    },
+    "ward_stone_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 0.55, "cz": 0, "hx": 0.25, "hy": 0.55, "hz": 0.25 }
+    },
+    "shrine_stone_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.225, "cz": 0, "hx": 0.75, "hy": 1.225, "hz": 0.42 }
+    },
+    "summoning_stones_1": {
+      "box_count": 5,
+      "box_0": { "cx": 0.0, "cy": 0.78, "cz": -1.697, "hx": 0.3, "hy": 0.78, "hz": 0.2 },
+      "box_1": { "cx": 1.712, "cy": 0.78, "cz": -0.453, "hx": 0.283, "hy": 0.78, "hz": 0.347 },
+      "box_2": { "cx": 1.058, "cy": 0.78, "cz": 1.559, "hx": 0.36, "hy": 0.78, "hz": 0.338 },
+      "box_3": { "cx": -1.058, "cy": 0.78, "cz": 1.559, "hx": 0.36, "hy": 0.78, "hz": 0.338 },
+      "box_4": { "cx": -1.712, "cy": 0.78, "cz": -0.453, "hx": 0.283, "hy": 0.78, "hz": 0.347 }
     }
   }
 }

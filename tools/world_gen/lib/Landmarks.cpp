@@ -9,6 +9,7 @@
 // et son toit. Appelé par la génération de cellule après les agglomérations (WorldGen.cpp).
 
 #include "WorldGenContext.h"
+#include "Toolbox.h"
 #include "Random.h"
 
 #include <algorithm>
@@ -663,6 +664,18 @@ namespace tools::world_gen
 					Piece(w, "Shelf_Apothecary_1", at(hallBack - 3.0 - 4.0 * k, sg * (labHalf - 0.6)), 0.0, YawAlong(u) + (sg > 0 ? 180.0 : 0.0), 1.0, true);
 			Piece(w, "Shelf_Small_Bottles", at(labBack + 0.6, 2.0), 0.0, yawU, 1.0, false);
 			light("laboratoire", at(labMid, 0.0), 4.0, 12.0, 1.5);
+			// 10/12/2026 — kit d'ambiance « laboratoire » de la boîte à outils (docs/world/
+			// BOITE_A_OUTILS.md §9), posé EN PLUS du mobilier ci-dessus : athanor, soufflet et cuve
+			// au fond, creuset, mortier et séchoir le long des murs (entre les étagères), table
+			// d'alchimie, lutrin et caisse de part et d'autre de la table de pierre. Plan vide si
+			// la pièce fait moins de 10 m de profondeur.
+			{
+				namespace tb = tools::world_gen::toolbox;
+				tb::KitFrame frame;
+				frame.origin = at(labBack, 0.0); frame.into = u; frame.right = v;
+				const std::vector<tb::KitItem> lab = tb::LaboratoryKit(2.0 * labHalf, hallBack - labBack);
+				tb::PlaceKit(w, frame, lab, p.id + "_laboratoire");
+			}
 			w.Occupy(c, topR);
 		}
 	}

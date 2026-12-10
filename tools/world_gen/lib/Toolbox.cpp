@@ -154,7 +154,7 @@ namespace tools::world_gen::toolbox
 			{ "corps_linceul", "donjon", "Corpse_Shroud_1", SP, kCullNear, 0.0, kNone, 0.0, "Corps cousu dans un drap : morgue, crypte, charnier. Marchable." },
 			{ "bocaux_organes", "donjon", "Organ_Jars_1", SP, kCullNear, 0.0, kNone, 0.0, "Trois bocaux sur planchette : etagere, table de laboratoire." },
 			// Lot C3 (10/12/2026) : rituel et magie.
-			{ "cercle_rituel", "donjon", "Ritual_Circle_1", SP, kCullMedium, 0.0, kNone, 0.0, "Cercle grave de 4 m et ses cinq bougies : salle de rite, antre de mage. Marchable." },
+			{ "cercle_rituel", "donjon", "Ritual_Circle_1", 0, kCullMedium, 0.0, kNone, 0.0, "Cercle grave de 4 m et ses cinq bougies : salle de rite, antre de mage. Marchable." },
 			{ "pierre_runique", "donjon", "Rune_Stone_1", SP, kCullMedium, 0.0, kNone, 0.0, "Dalle dressee aux signes lumineux : seuil, carrefour de galeries, lieu ancien." },
 			{ "obelisque_runique", "donjon", "Rune_Obelisk_1", SP, kCullFar, 0.0, kNone, 0.0, "Obelisque de 4 m a pointe de cristal : centre de salle haute, parvis." },
 			{ "orbe_socle", "donjon", "Orb_Pedestal_1", SP, kCullMedium, 0.0, kNone, 0.0, "Orbe lumineuse sur colonne a griffes : cabinet de mage, salle d'enigme." },
@@ -177,6 +177,72 @@ namespace tools::world_gen::toolbox
 			{ "table_astrale", "donjon", "Star_Table_1", SP, kCullMedium, 0.0, kNone, 0.0, "Table ronde a carte du ciel : observatoire, cabinet de mage." },
 			{ "borne_garde", "donjon", "Ward_Stone_1", SP, kCullNear, 0.0, kNone, 0.0, "Borne a signe lumineux : en cercle pour delimiter un lieu protege." },
 			{ "oratoire", "donjon", "Shrine_Stone_1", SP, kCullMedium, 0.0, kNone, 0.0, "Petit oratoire de pierre a fronton : bord de galerie, carrefour, cour." },
+			// Lots C4 a C9 (10/12/2026) : nature de grotte, mural et suspendu, artisanat et alchimie,
+			// guerre, aquatique, remplissage de sol. Objets suspendus et muraux : PlaceHanging, PlaceOnWall.
+			{ "stalactite", "donjon", "Stalactite_1", 0, kCullMedium, 0.0, kNone, 0.0, "Concretion pendue a la voute : grottes, galeries naturelles. Suspendue (PlaceHanging)." },
+			{ "rideau_stalactites", "donjon", "Stalactite_Cluster_1", 0, kCullMedium, 0.0, kNone, 0.0, "Rideau de stalactites sous 2,4 m de voute. Suspendu (PlaceHanging)." },
+			{ "colonne_brisee", "donjon", "Cave_Column_Broken_1", SP, kCullMedium, 0.0, kNone, 0.0, "Souche de colonne de grotte et ses morceaux : salle naturelle, eboulement." },
+			{ "rocher_moussu", "donjon", "Boulder_Moss_1", SP, kCullMedium, 0.0, kNone, 0.0, "Gros bloc coiffe de mousse : grotte humide, bord d'eau souterraine." },
+			{ "champignon_geant", "donjon", "Mushroom_Giant_1", SP, kCullMedium, 0.0, kNone, 0.0, "Champignon de 2 m a pastilles lumineuses : grotte profonde ; on passe sous le chapeau." },
+			{ "champignons_lumineux", "donjon", "Mushroom_Glow_Cluster_1", 0, kCullNear, 0.0, kNone, 0.0, "Touffe de petits champignons lumineux : balise douce d'un chemin de grotte. Sans collision." },
+			{ "racines_pendantes", "donjon", "Roots_Hanging_1", 0, kCullMedium, 0.0, kNone, 0.0, "Racines qui percent la voute : galerie sous une foret. Suspendues (PlaceHanging)." },
+			{ "vasque_grotte", "donjon", "Cave_Pool_1", 0, kCullMedium, 0.0, kNone, 0.0, "Flaque d'eau claire de 3 m dans son bourrelet de calcite. Marchable, sans collision." },
+			{ "cocon_suspendu", "donjon", "Cocoon_Hanging_1", 0, kCullNear, 0.0, kNone, 0.0, "Proie emmaillotee pendue a la voute : antre d'araignees. Suspendu (PlaceHanging)." },
+			{ "nid_geant", "donjon", "Nest_Giant_1", SP, kCullMedium, 0.0, kNone, 0.0, "Nid de 2,3 m et ses trois oeufs : aire de creature, corniche, fond de grotte." },
+			{ "levier_mural", "donjon", "Wall_Lever_1", 0, kCullNear, 0.0, kNone, 0.0, "Levier de decor fixe au mur (non actionnable ; le levier actionnable est PlaceLever). Mural (PlaceOnWall)." },
+			{ "poulie", "donjon", "Pulley_Hanging_1", 0, kCullNear, 0.0, kNone, 0.0, "Poulie et sa corde : au-dessus d'un puits, d'une trappe, d'un monte-charge. Suspendue (PlaceHanging)." },
+			{ "anneau_mural", "donjon", "Wall_Ring_1", 0, kCullNear, 0.0, kNone, 0.0, "Anneau de fer scelle : geole, ecurie, quai. Mural (PlaceOnWall)." },
+			{ "fers_muraux", "donjon", "Wall_Shackles_1", 0, kCullNear, 0.0, kNone, 0.0, "Deux chaines a bracelets : geole, salle de question. Muraux (PlaceOnWall)." },
+			{ "torchere_murale", "donjon", "Wall_Torch_Bracket_1", 0, kCullNear, 0.0, kNone, 6.0, "Torche dans sa bague de fer, avec sa lumiere : couloirs, salles. Murale (PlaceOnWall)." },
+			{ "banniere_murale", "donjon", "Wall_Banner_1", 0, kCullMedium, 0.0, kNone, 0.0, "Banniere rouge a losange neutre : salle de garde, temple. Murale (PlaceOnWall)." },
+			{ "tapisserie", "donjon", "Wall_Tapestry_1", 0, kCullMedium, 0.0, kNone, 0.0, "Grande tapisserie a losanges : salle noble, chambre. Murale (PlaceOnWall)." },
+			{ "panoplie", "donjon", "Wall_Shield_Arms_1", 0, kCullNear, 0.0, kNone, 0.0, "Bouclier et deux epees croisees : caserne, salle d'armes. Murale (PlaceOnWall)." },
+			{ "chaine_pendante", "donjon", "Hanging_Chain_1", 0, kCullNear, 0.0, kNone, 0.0, "Chaine de 2,4 m a crochet : boucherie, geole, salle de question. Suspendue (PlaceHanging)." },
+			{ "cage_suspendue", "donjon", "Hanging_Cage_1", 0, kCullMedium, 0.0, kNone, 0.0, "Cage ronde au bout de sa chaine : geole, repaire. Suspendue (PlaceHanging)." },
+			{ "table_alchimie", "donjon", "Alchemy_Table_1", SP, kCullNear, 0.0, kNone, 0.0, "Table chargee de fioles et d'un rechaud : laboratoire, officine." },
+			{ "mortier", "donjon", "Mortar_Pestle_1", SP, kCullNear, 0.0, kNone, 0.0, "Grand mortier de pierre et son pilon : laboratoire, herboristerie." },
+			{ "etagere_fioles", "donjon", "Potion_Shelf_1", SP, kCullNear, 0.0, kNone, 0.0, "Meuble a quatre tablettes de fioles et de livres : contre un mur de laboratoire." },
+			{ "sechoir_herbes", "donjon", "Herb_Rack_1", SP, kCullNear, 0.0, kNone, 0.0, "Bottes d'herbes pendues a secher : herboristerie, cuisine, laboratoire." },
+			{ "athanor", "donjon", "Athanor_1", SP, kCullMedium, 0.0, kNone, 0.0, "Fourneau d'alchimiste en brique : piece maitresse d'un laboratoire." },
+			{ "cuve_specimen", "donjon", "Specimen_Tank_1", SP, kCullMedium, 0.0, kNone, 0.0, "Cuve de verre a specimen : laboratoire interdit, cabinet de curiosites." },
+			{ "meule", "donjon", "Grindstone_1", SP, kCullNear, 0.0, kNone, 0.0, "Meule a aiguiser sur chevalet : forge, caserne, atelier." },
+			{ "soufflet", "donjon", "Bellows_1", SP, kCullNear, 0.0, kNone, 0.0, "Soufflet de forge sur chevalet : pres d'un foyer ou d'un athanor." },
+			{ "creuset", "donjon", "Crucible_Stand_1", SP, kCullNear, 0.0, kNone, 0.0, "Creuset rougeoyant sur trepied : laboratoire, fonderie." },
+			{ "caisse_reactifs", "donjon", "Reagent_Crate_1", SP, kCullNear, 0.0, kNone, 0.0, "Caisse ouverte de fioles et de sachets : reserve de laboratoire." },
+			{ "alambic", "donjon", "Alembic_1", 0, kCullNear, 0.0, kNone, 0.0, "Alambic du kit : a poser sur une table de laboratoire. Sans collision." },
+			{ "etabli", "donjon", "Workbench", S, kCullNear, 0.0, kNone, 0.0, "Etabli du kit : atelier, forge, caserne." },
+			{ "enclume", "donjon", "Anvil", S, kCullNear, 0.0, kNone, 0.0, "Enclume du kit : forge, atelier d'armurier." },
+			{ "ratelier_armes", "donjon", "Weapon_Rack_Floor_1", SP, kCullNear, 0.0, kNone, 0.0, "Ratelier garni de lances et d'epees : caserne, salle de garde." },
+			{ "pile_boucliers", "donjon", "Shield_Stack_1", SP, kCullNear, 0.0, kNone, 0.0, "Boucliers ronds appuyes sur un chevalet : caserne, armurerie." },
+			{ "baril_fleches", "donjon", "Arrow_Barrel_1", SP, kCullNear, 0.0, kNone, 0.0, "Tonnelet de fleches : rempart, pas de tir, caserne." },
+			{ "cible_tir", "donjon", "Archery_Target_1", SP, kCullNear, 0.0, kNone, 0.0, "Cible de paille sur trepied : cour d'exercice." },
+			{ "table_guerre", "donjon", "War_Table_1", SP, kCullNear, 0.0, kNone, 0.0, "Table de guerre a carte et pions : salle du commandement." },
+			{ "etendard", "donjon", "War_Standard_1", SP, kCullMedium, 0.0, kNone, 0.0, "Haut etendard raye (motif neutre) : entree de camp, cour de caserne." },
+			{ "faisceau_lances", "donjon", "Spear_Bundle_1", SP, kCullNear, 0.0, kNone, 0.0, "Gerbe de sept lances dressees : camp, poste de garde." },
+			{ "porte_armure", "donjon", "ArmorStand_1", S, kCullNear, 0.0, kNone, 0.0, "Porte-armure du kit : armurerie, chambre d'officier." },
+			{ "mannequin", "donjon", "Dummy", S, kCullNear, 0.0, kNone, 0.0, "Mannequin d'exercice du kit : cour d'entrainement." },
+			{ "tambour_guerre", "donjon", "WarDrum_1", S, kCullMedium, 0.0, kNone, 0.0, "Tambour de guerre du kit : camp, place d'armes." },
+			{ "baliste", "donjon", "Ballista_1", S, kCullMedium, 0.0, kNone, 0.0, "Baliste du kit (3,6 m) : rempart, camp de siege." },
+			{ "mantelet", "donjon", "Mantlet_1", S, kCullMedium, 0.0, kNone, 0.0, "Mantelet de siege du kit : camp, abords d'un rempart." },
+			{ "grille_egout", "donjon", "Sewer_Grate_1", 0, kCullNear, 0.0, kNone, 0.0, "Grille au ras du sol sur une eau noire : egouts, cours, geoles. Marchable, sans collision." },
+			{ "bouche_evacuation", "donjon", "Drain_Pipe_1", 0, kCullNear, 0.0, kNone, 0.0, "Gueule de tuyau qui deverse un filet d'eau : egouts, citernes. Murale (PlaceOnWall, a 0 m du sol)." },
+			{ "citerne", "donjon", "Cistern_1", SP, kCullMedium, 0.0, kNone, 0.0, "Grande cuve ronde pleine d'eau, a demi couverte : cave, cour de forteresse." },
+			{ "vanne", "donjon", "Sluice_Gate_1", SP, kCullMedium, 0.0, kNone, 0.0, "Vanne de bois a volant : canal, egout, entree d'eau." },
+			{ "barque_echouee", "donjon", "Rowboat_Wreck_1", SP, kCullMedium, 0.0, kNone, 0.0, "Barque eventree et sa rame : rive souterraine, greve." },
+			{ "pieu_amarrage", "donjon", "Mooring_Post_1", SP, kCullNear, 0.0, kNone, 0.0, "Pieu a cordage et anneau : quai, ponton, rive." },
+			{ "ancre", "donjon", "Anchor_1", SP, kCullMedium, 0.0, kNone, 0.0, "Grande ancre plantee debout : quai, epave, decor de port." },
+			{ "corail", "donjon", "Coral_Cluster_1", SP, kCullNear, 0.0, kNone, 0.0, "Massif de corail rouge sur son rocher : grotte marine, fond noye." },
+			{ "coquillage_geant", "donjon", "Shell_Giant_1", SP, kCullNear, 0.0, kNone, 0.0, "Benitier geant entrouvert sur sa perle : grotte marine, tresor." },
+			{ "passerelle_planches", "donjon", "Plank_Bridge_1", SP, kCullMedium, 0.0, kNone, 0.0, "Passerelle de 3,2 m, marchable : par-dessus un canal, une faille, une eau basse." },
+			{ "planches_brisees", "donjon", "Debris_Planks_1", 0, kCullNear, 0.0, kNone, 0.0, "Planches cassees en tas : remplissage de sol. Sans collision." },
+			{ "poterie_brisee", "donjon", "Broken_Pottery_1", 0, kCullNear, 0.0, kNone, 0.0, "Fond de jarre et tessons : remplissage de sol. Sans collision." },
+			{ "gravats", "donjon", "Rubble_Small_1", 0, kCullNear, 0.0, kNone, 0.0, "Pierres et eclats de maconnerie : pied de mur, salle effondree. Sans collision." },
+			{ "tas_chiffons", "donjon", "Rags_Pile_1", 0, kCullNear, 0.0, kNone, 0.0, "Hardes entassees : geole, taudis, campement. Sans collision." },
+			{ "caisse_eventree", "donjon", "Broken_Crate_1", SP, kCullNear, 0.0, kNone, 0.0, "Caisse defoncee et ses planches : reserve pillee, cave." },
+			{ "tonneau_eventre", "donjon", "Broken_Barrel_1", SP, kCullNear, 0.0, kNone, 0.0, "Fut couche ouvert et ses douves : cave, taverne ravagee." },
+			{ "poutre_tombee", "donjon", "Fallen_Beam_1", SP, kCullMedium, 0.0, kNone, 0.0, "Poutre calcinee tombee sur des gravats : ruine, salle incendiee." },
+			{ "tas_chaines", "donjon", "Chain_Pile_1", 0, kCullNear, 0.0, kNone, 0.0, "Chaine lovee au sol : geole, quai, forge. Sans collision." },
+			{ "tas_pieces", "donjon", "Coin_Pile", 0, kCullNear, 0.0, kNone, 0.0, "Petit tas de pieces du kit : sur une table, un coffre, un autel. Sans collision." },
 
 			{ "escalier_module", "escalier", "Stairs_Exterior_Straight", SP, kCullFar, 0.0, kNone, 0.0, "Module de volee : passer par PlaceStairFlight, pas a la main." },
 			{ "escalier_colimacon", "escalier", "Stair_Spiral_1", S, kCullMedium, 0.0, kNone, 0.0, "Decor de tour (non gravissable aujourd'hui)." },
@@ -667,6 +733,44 @@ namespace tools::world_gen::toolbox
 		return index;
 	}
 
+	size_t PlaceHanging(World& w, std::string_view id, Vec2 p, double ceilingY, double yawDeg, double scale,
+		const std::string& lightId)
+	{
+		const ToolDef* t = FindTool(id);
+		if (!t) return std::numeric_limits<size_t>::max();
+		const MeshBoxYZ box = MeshLocalYZ(w, t->mesh);
+		const double height = (box.maxY - box.minY) * scale;
+		// Le client pose le bas du mesh sur le terrain puis ajoute yOffset : le bas est amené à
+		// (voûte - hauteur), le sommet touche donc la voûte.
+		const size_t index = PlaceProp(w, t->mesh, p, yawDeg, scale, t->flags, t->cull, t->collisionR * scale,
+			ceilingY - height - w.HeightAt(p));
+		if (t->lightRadiusM > 0.0)
+			PlaceLight(w, lightId.empty() ? std::string(t->id) : lightId, p, ceilingY - height * 0.5,
+				t->lightRadiusM, 1.6, 1.0, 0.55, 0.18, "torch", /*autoNight*/ true);
+		return index;
+	}
+
+	size_t PlaceOnWall(World& w, std::string_view id, Vec2 wallPoint, Vec2 outward, double baseY, double scale,
+		const std::string& lightId)
+	{
+		const ToolDef* t = FindTool(id);
+		if (!t) return std::numeric_limits<size_t>::max();
+		const Vec2 out = Normalized(outward, Vec2{ 0.0, 1.0 });
+		const MeshBoxYZ box = MeshLocalYZ(w, t->mesh);
+		// Le mesh est centré : son dos est à une demi-profondeur de son origine.
+		const double halfDepth = (box.maxZ - box.minZ) * 0.5 * scale;
+		const Vec2 p{ wallPoint.x + out.x * halfDepth, wallPoint.z + out.z * halfDepth };
+		const size_t index = PlaceProp(w, t->mesh, p, YawFacing(out), scale, t->flags, t->cull, t->collisionR * scale,
+			baseY - w.HeightAt(p));
+		if (t->lightRadiusM > 0.0)
+		{
+			const Vec2 flame{ wallPoint.x + out.x * halfDepth * 2.0, wallPoint.z + out.z * halfDepth * 2.0 };
+			PlaceLight(w, lightId.empty() ? std::string(t->id) : lightId, flame,
+				baseY + (box.maxY - box.minY) * scale * 0.9, t->lightRadiusM, 1.6, 1.0, 0.55, 0.18, "torch", /*autoNight*/ true);
+		}
+		return index;
+	}
+
 	// ---------------------------------------------------------------------------------
 	// Kits d'ambiance
 	// ---------------------------------------------------------------------------------
@@ -709,6 +813,106 @@ namespace tools::world_gen::toolbox
 		};
 	}
 
+	std::vector<KitItem> CryptKit()
+	{
+		return {
+			{ "sarcophage", 0.9, 0.0, 0.0, 1.0 },         // le long du mur (2,5 m), au milieu
+			{ "cercueil", 1.3, -2.4, 0.0, 1.0 },          // à gauche, pieds vers la salle
+			{ "tas_cranes", 0.8, 2.3, 0.0, 1.0 },         // contre le mur, à droite
+			{ "bougies_sol", 2.4, 1.3, 0.0, 1.0 },        // devant, sans collision
+			{ "crane_bougeoir", 2.3, -1.2, 180.0, 1.6 },  // devant, sans collision
+			{ "ossements", 2.9, 0.1, 40.0, 0.8 },         // devant, sans collision
+		};
+	}
+
+	std::vector<KitItem> LaboratoryKit(double widthM, double depthM)
+	{
+		std::vector<KitItem> items;
+		if (widthM < 12.0 || depthM < 10.0) return items;
+		const double half = widthM * 0.5;
+		const double mid = depthM * 0.5;
+		// Fond de la pièce : fourneau dans le coin gauche, soufflet tourné vers lui, cuve à côté.
+		items.push_back({ "athanor", 1.3, -(half - 2.0), 0.0, 1.0 });
+		items.push_back({ "soufflet", 1.4, -(half - 4.2), 90.0, 1.0 });
+		items.push_back({ "cuve_specimen", 0.9, -0.9, 0.0, 1.0 });
+		items.push_back({ "creuset", 2.2, half - 0.9, 0.0, 1.0 });
+		// Murs latéraux, côté entrée : mortier à droite, séchoir à gauche (le long du mur).
+		items.push_back({ "mortier", depthM - 5.0, half - 0.8, 0.0, 1.0 });
+		items.push_back({ "sechoir_herbes", depthM - 5.0, -(half - 0.7), 90.0, 1.0 });
+		// De part et d'autre du centre laissé libre.
+		items.push_back({ "table_alchimie", mid, -3.6, 90.0, 1.0 });
+		items.push_back({ "lutrin_grimoire", mid, 3.2, 270.0, 1.0 });
+		items.push_back({ "caisse_reactifs", mid + 1.6, 3.6, 20.0, 1.0 });
+		return items;
+	}
+
+	std::vector<KitItem> TempleKit(bool withIdol)
+	{
+		std::vector<KitItem> items;
+		if (withIdol) items.push_back({ "idole_pierre", 1.0, 0.0, 0.0, 1.0 });
+		for (double side : { -1.0, 1.0 })
+		{
+			items.push_back({ "brasero_froid", 1.2, side * 3.4, 0.0, 1.0 });
+			items.push_back({ "banniere_rite", 0.6, side * 2.2, 0.0, 1.0 });
+			items.push_back({ "coupe_offrandes", 2.6, side * 1.6, 0.0, 1.0 });
+			items.push_back({ "encensoir", 3.6, side * 3.3, 0.0, 1.0 });
+			items.push_back({ "bougies_sol", 6.2, side * 0.9, 0.0, 1.0 });
+		}
+		items.push_back({ "cercle_rituel", 5.0, 0.0, 0.0, 0.6 }); // 2,4 m de diamètre, sans collision
+		return items;
+	}
+
+	std::vector<KitItem> CaveKit(int variant, double ceilingM)
+	{
+		std::vector<KitItem> items;
+		switch (((variant % 3) + 3) % 3)
+		{
+		case 0:
+			items.push_back({ "champignon_geant", 1.2, -1.8, 0.0, 1.0 });
+			items.push_back({ "champignons_lumineux", 2.4, -0.2, 0.0, 1.0 });
+			items.push_back({ "champignons_lumineux", 1.0, 0.9, 120.0, 0.8 });
+			items.push_back({ "rocher_moussu", 1.4, 2.6, 60.0, 0.8 });
+			break;
+		case 1:
+			items.push_back({ "colonne_brisee", 1.3, 1.8, 0.0, 1.0 });
+			items.push_back({ "vasque_grotte", 2.0, -1.6, 0.0, 0.8 });
+			items.push_back({ "champignons_lumineux", 0.8, -3.2, 200.0, 0.9 });
+			break;
+		default:
+			items.push_back({ "stalagmite_1", 1.0, -2.2, 0.0, 1.0 });
+			items.push_back({ "stalagmite_2", 1.6, -0.6, 90.0, 0.8 });
+			items.push_back({ "nid_geant", 1.8, 2.0, 0.0, 1.0 });
+			items.push_back({ "gravats", 3.0, 0.2, 30.0, 1.0 });
+			break;
+		}
+		if (ceilingM > 0.0)
+		{
+			items.push_back({ "rideau_stalactites", 1.4, 0.4, 0.0, 1.0, KitMount::Ceiling, ceilingM });
+			items.push_back({ "stalactite", 2.8, -2.6, 0.0, 1.0, KitMount::Ceiling, ceilingM });
+			items.push_back({ variant % 2 == 0 ? "racines_pendantes" : "stalactite", 2.6, 3.0, 140.0, 1.0, KitMount::Ceiling, ceilingM });
+		}
+		return items;
+	}
+
+	std::vector<KitItem> BarracksKit(bool withBeds)
+	{
+		std::vector<KitItem> items = {
+			{ "ratelier_armes", 0.6, -2.4, 0.0, 1.0 },   // fond, face à la cour
+			{ "pile_boucliers", 0.8, 0.2, 0.0, 1.0 },
+			{ "faisceau_lances", 0.7, 2.4, 0.0, 1.0 },
+			{ "etendard", 0.5, -4.5, 0.0, 1.0 },         // aux deux coins du fond
+			{ "etendard", 0.5, 4.5, 0.0, 1.0 },
+			{ "table_guerre", 3.6, 0.0, 0.0, 1.0 },      // au milieu
+			{ "baril_fleches", 5.6, -3.4, 0.0, 1.0 },    // pas de tir : baril et deux cibles
+			{ "cible_tir", 6.4, 2.2, 270.0, 1.0 },
+			{ "cible_tir", 6.4, 4.2, 270.0, 1.0 },
+		};
+		if (withBeds)
+			for (double v : { -3.8, -1.3, 1.3, 3.8 })
+				items.push_back({ "lit_paillasse", 2.2, v, 0.0, 1.0 }); // rangée le long du fond (2 m chacune)
+		return items;
+	}
+
 	size_t PlaceKit(World& w, const KitFrame& frame, std::span<const KitItem> items, const std::string& idPrefix)
 	{
 		const Vec2 into = Normalized(frame.into, Vec2{ 0.0, 1.0 });
@@ -720,9 +924,17 @@ namespace tools::world_gen::toolbox
 			const double a = it.faceDeg * kPi / 180.0;
 			const Vec2 face{ into.x * std::cos(a) + right.x * std::sin(a), into.z * std::cos(a) + right.z * std::sin(a) };
 			const std::string lightId = idPrefix + "_" + it.tool + "_" + std::to_string(placed);
-			const size_t index = frame.onFloor
-				? PlaceOnFloor(w, it.tool, p, frame.floorY, YawFacing(face), it.scale, lightId)
-				: Place(w, it.tool, p, YawFacing(face), it.scale, lightId);
+			// Sol de l'objet : plancher du repère, ou terrain au point de pose.
+			const double floorY = frame.onFloor ? frame.floorY : w.HeightAt(p);
+			size_t index = 0;
+			if (it.mount == KitMount::Wall)
+				index = PlaceOnWall(w, it.tool, p, face, floorY + it.heightM, it.scale, lightId);
+			else if (it.mount == KitMount::Ceiling)
+				index = PlaceHanging(w, it.tool, p, floorY + it.heightM, YawFacing(face), it.scale, lightId);
+			else
+				index = frame.onFloor
+					? PlaceOnFloor(w, it.tool, p, frame.floorY, YawFacing(face), it.scale, lightId)
+					: Place(w, it.tool, p, YawFacing(face), it.scale, lightId);
 			if (index == std::numeric_limits<size_t>::max())
 			{
 				w.Warn(std::string("kit : outil inconnu du catalogue : ") + it.tool);

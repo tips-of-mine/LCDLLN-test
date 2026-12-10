@@ -15,6 +15,10 @@
 //   course       | le fanion d'arrivée, à 200 m (point `epreuve_arrivee`, quête à délai)
 //   survivre     | la fosse aux scorpions (point `epreuve_fosse`)
 //   défendre     | l'autel de pierre (point `epreuve_autel`, vagues)
+//   escorter     | la borne du pèlerin et son chariot (escorte `epreuve_pelerin`, lot 3 bis)
+//   s'infiltrer  | l'enclos gardé (point `epreuve_enclos`, lot 3 bis)
+//   opération    | la lice du reliquaire et ses deux cairns (points `epreuve_reliquaire`,
+//                | `epreuve_cairn_aube`, `epreuve_cairn_crepuscule` ; lot 4, docs/world/OPERATIONS.md)
 //
 // Le camp de l'Oracle est un LIEU NEUTRE : ni faune ni monstre à moins de 700 m du rocher
 // (test « oracle v1.0.136 »). La fosse et l'autel, où l'on se bat, sont donc sur le PRÉ DES

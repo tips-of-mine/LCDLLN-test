@@ -73,7 +73,9 @@ namespace engine::server
 		float xpMult = 1.0f;        ///< expérience qu'elles donnent (0 à 50)
 		float timerMult = 1.0f;     ///< durée des minuteries d'échec (0,1 à 10)
 		uint32_t extraLootRolls = 0; ///< tirages de butin en plus à chaque coffre (0 à 5)
-		uint32_t minLevel = 0;      ///< niveau requis pour OUVRIR l'exemplaire (0 = aucun)
+		/// Niveau requis pour OUVRIR l'exemplaire dans cette difficulté (0 = aucun). En dessous,
+		/// la demande du joueur retombe en normale ; rejoindre l'exemplaire de son groupe reste libre.
+		uint32_t minLevel = 0;
 		/// Exploit propre à cette difficulté (même règle que celui du modèle). Vide : aucun.
 		std::string exploitCode;
 		std::string exploitTitle;
@@ -273,9 +275,6 @@ namespace engine::server
 		InstanceTickResult Tick(uint64_t nowMs);
 
 		const InstanceInfo* Find(uint32_t instanceId) const;
-		/// Lot 5 — vrai si un exemplaire vivant de \p templateId existe pour \p groupKey
-		/// (kSharedKey pour un modèle partagé) : y entrer le REJOINT, sans rien ouvrir.
-		bool HasLive(std::string_view templateId, uint64_t groupKey) const;
 		/// Vrai si le modèle a au moins un objectif et que \p inst les a tous atteints.
 		static bool ObjectivesComplete(const InstanceTemplate& tpl, const InstanceInfo& inst);
 		/// Exemplaire où se trouve \p characterId, ou 0.

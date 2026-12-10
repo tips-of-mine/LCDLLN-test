@@ -1117,7 +1117,7 @@
       }
     },
     {
-      "_comment": "Lot 3 bis (09/12/2026) — pelerin escorte du champ des epreuves du camp de l'Oracle (quete epreuve_escorte, world/royaumes/quest_routes.json). Ni attaquable par les joueurs ni hostile : seules les creatures de l'embuscade le frappent ; ses points de vie sont ceux de cette fiche. N'existe que pendant une escorte.",
+      "_comment": "Lot 3 bis (09/12/2026) — pelerin escorte du champ des epreuves du camp de l'Oracle (quete epreuve_escorte, world/royaumes/quest_routes.json). Ni attaquable par les joueurs ni hostile : seules les creatures de l'embuscade le frappent ; ses points de vie sont ceux de cette fiche. N'existe que pendant une escorte. 10/12/2026 : il mene son chariot (archetype 183), qui le suit.",
       "id": 178,
       "name": "Pèlerin de la plaine",
       "level": 6,

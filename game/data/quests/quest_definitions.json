@@ -348,9 +348,9 @@
     {
       "_comment": "Lot 4 (10/12/2026) — operation multifactions « Le reliquaire dispute » (operations/operations.json, operation epreuve_reliquaire ; docs/world/OPERATIONS.md). Une quete par MISSION : la cle factions dit quel camp la recoit, accepter la quete c'est accepter la mission (ne pas la prendre n'est pas un echec). Etape de type operation, cible operation:<operation>:<mission> : creditee quand la mission reussit ; la quete echoue quand la mission est manquee et se repropose apres retrySeconds. Journaliere : une reussite par jour.",
       "id": "epreuve_reliquaire_aube",
+      "kind": "faction",
       "giver": "npc:oracle_maitre_epreuves",
       "turnIn": "npc:oracle_maitre_epreuves",
-      "kind": "faction",
       "factions": ["lumiere", "justice", "dragons"],
       "prereqs": ["epreuve_reperage"],
       "repeat": "daily",
@@ -360,9 +360,9 @@
     },
     {
       "id": "epreuve_reliquaire_crepuscule",
+      "kind": "faction",
       "giver": "npc:oracle_maitre_epreuves",
       "turnIn": "npc:oracle_maitre_epreuves",
-      "kind": "faction",
       "factions": ["lune_noire", "legion", "serpent", "dzorak"],
       "prereqs": ["epreuve_reperage"],
       "repeat": "daily",
@@ -372,9 +372,9 @@
     },
     {
       "id": "epreuve_reliquaire_veille",
+      "kind": "faction",
       "giver": "npc:oracle_maitre_epreuves",
       "turnIn": "npc:oracle_maitre_epreuves",
-      "kind": "faction",
       "factions": ["empire_hynn", "elfe", "naine"],
       "prereqs": ["epreuve_reperage"],
       "repeat": "daily",

@@ -22,7 +22,11 @@
 
 #include "src/shardd/app/ServerAppInternal.h"
 
+#include <algorithm>
 #include <cmath>
+#include <optional>
+#include <string>
+#include <vector>
 
 namespace engine::server
 {
@@ -217,6 +221,17 @@ namespace engine::server
 			// 3. Temps : garde cumulée, port trop long, retour de l'objet, fin, repos.
 			live.run.Tick(nowMs, events);
 			ApplyOperationEvents(live, events, nowMs);
+			// L'objet posé a disparu sans que l'opération l'ait retiré (commande de MJ) : il est
+			// reposé là où l'opération le sait.
+			if ((live.run.ObjectState() == OperationObjectState::AtRest || live.run.ObjectState() == OperationObjectState::Dropped)
+				&& (live.objectEntity == 0 || FindMobByEntityId(live.objectEntity) == nullptr))
+			{
+				OperationEvent placed;
+				placed.kind = OperationEvent::Kind::ObjectPlaced;
+				live.run.ObjectPosition(placed.x, placed.y, placed.z);
+				live.objectEntity = 0;
+				ApplyOperationEvents(live, { placed }, nowMs);
+			}
 
 			// 4. Suivi : aux inscrits présents dans l'aire, à chaque changement et toutes les 5 s.
 			const bool showing = live.run.Phase() == OperationPhase::Running
@@ -291,11 +306,10 @@ namespace engine::server
 					static_cast<float>(e.z));
 				if (MobEntity* object = FindMobByEntityId(live.objectEntity); object != nullptr)
 				{
-					// Objet posé : immobile, sans récompense, hors des commandes de MJ.
+					// Objet posé : immobile (créature scriptée sans ordre de marche), sans récompense.
+					// Même pose que le PNJ d'une escorte (ServerAppQuestRoutes.cpp).
 					object->questScripted = true;
 					object->noRewards = true;
-					object->gmSpawned = false;
-					m_gmMobIds.erase(std::remove(m_gmMobIds.begin(), m_gmMobIds.end(), live.objectEntity), m_gmMobIds.end());
 				}
 				break;
 			}
@@ -369,7 +383,8 @@ namespace engine::server
 		message.active = true;
 		const OperationMissionOutcome outcome = live.run.Outcome(mission);
 		// Issue affichée : celle de SA mission (0 en cours, 1 réussie, 2 manquée).
-		message.outcome = outcome == OperationMissionOutcome::Succeeded ? 1u : (outcome == OperationMissionOutcome::Failed ? 2u : 0u);
+		message.outcome = static_cast<uint8_t>(outcome == OperationMissionOutcome::Succeeded ? 1u
+			: (outcome == OperationMissionOutcome::Failed ? 2u : 0u));
 		message.title = "Opération : " + def.name;
 		auto line = [&](std::string label, uint32_t current, uint32_t required) {
 			InstanceObjectiveWire o{};

@@ -253,13 +253,6 @@ namespace engine::server
 		return tpl != nullptr ? &DifficultyAt(*tpl, inst->difficulty) : nullptr;
 	}
 
-	bool InstanceDirectory::HasLive(std::string_view templateId, uint64_t groupKey) const
-	{
-		for (const auto& [id, info] : m_live)
-			if (info.templateId == templateId && info.groupKey == groupKey) return true;
-		return false;
-	}
-
 	uint32_t InstanceDirectory::AllocateId()
 	{
 		for (uint32_t tries = 0; tries < kMaxInstanceId; ++tries)

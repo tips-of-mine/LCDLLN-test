@@ -16,6 +16,11 @@
 
 #include "src/shardd/app/ServerAppInternal.h"
 
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <string>
+
 namespace engine::server
 {
 	using namespace engine::server::sa_detail;
@@ -115,9 +120,20 @@ namespace engine::server
 		const uint64_t groupKey = InstanceGroupOf(client, groupSize);
 		// Lot 5 (10/12/2026) — difficulté choisie par le joueur (/difficulte). Elle ne sert
 		// qu'à l'ouverture : si son groupe a déjà un exemplaire, il le rejoint tel quel.
-		const uint8_t difficulty = InstanceDirectory::DifficultyIndex(*tpl, client.instanceDifficulty);
+		uint8_t difficulty = InstanceDirectory::DifficultyIndex(*tpl, client.instanceDifficulty);
 		if (!client.instanceDifficulty.empty() && client.instanceDifficulty != "normal" && difficulty == 0u)
 			SendChatSystemNotice(client, "Ce lieu n'a pas cette difficulté : il s'ouvrira en difficulté normale.");
+		// Niveau requis par la difficulté : il ne vaut que pour OUVRIR un exemplaire. Trop bas,
+		// le joueur n'est pas refusé (l'accès ne dépend ni du nombre de joueurs ni du niveau des
+		// compagnons) : sa demande retombe en normale, et il rejoint tel quel l'exemplaire que
+		// son groupe aurait déjà ouvert.
+		if (const InstanceDifficulty& wanted = InstanceDirectory::DifficultyAt(*tpl, difficulty);
+			difficulty != 0u && wanted.minLevel != 0u && client.level < wanted.minLevel)
+		{
+			SendChatSystemNotice(client, "La difficulté " + wanted.label + " demande le niveau " + std::to_string(wanted.minLevel)
+				+ " pour ouvrir ce lieu : si votre groupe ne l'a pas déjà ouvert, il s'ouvrira en difficulté normale.");
+			difficulty = 0u;
+		}
 		const uint64_t shardPrefix = static_cast<uint64_t>(m_masterShardId.load(std::memory_order_relaxed)) << 32;
 		const uint64_t nowMs = NowMonotonicMs();
 
@@ -311,20 +327,6 @@ namespace engine::server
 			return false;
 		}
 		const uint64_t nowMs = NowMonotonicMs();
-		// Lot 5 — niveau requis par la difficulté : il ne vaut que pour OUVRIR un exemplaire.
-		// Rejoindre celui de son groupe reste libre (l'accès ne dépend jamais du nombre de
-		// joueurs ; ici il ne dépend pas non plus du niveau des compagnons déjà entrés).
-		{
-			const InstanceDifficulty& wanted = InstanceDirectory::DifficultyAt(tpl, difficulty);
-			const uint64_t key = tpl.shared ? InstanceDirectory::kSharedKey : groupKey;
-			if (wanted.minLevel != 0u && client.level < wanted.minLevel && !m_instances.HasLive(tpl.id, key))
-			{
-				SendChatSystemNotice(client, "La difficulté " + wanted.label + " demande le niveau "
-					+ std::to_string(wanted.minLevel) + ". Tapez /difficulte normale pour entrer.");
-				client.instanceTransferSentMs = 0;
-				return false;
-			}
-		}
 		const InstanceEnterResult r = m_instances.Enter(tpl.id, groupKey, client.persistenceCharacterKey, nowMs, difficulty);
 		if (r.outcome != InstanceEnterOutcome::Admitted)
 		{

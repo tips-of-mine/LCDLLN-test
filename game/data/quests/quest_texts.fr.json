@@ -217,7 +217,7 @@
   },
   "epreuve_escorte": {
     "title": "Le pas du pèlerin",
-    "description": "Un pèlerin attend à la borne de départ, au-delà du pré des épreuves. Rejoignez-le : il se mettra en route vers la borne des pèlerins. Restez à ses côtés — il s'arrête dès que plus personne n'est à vingt-cinq mètres de lui. Des pillards l'attendent à mi-chemin : abattez-les avant qu'ils ne le tuent. S'il tombe, ou si vous l'abandonnez, l'épreuve est manquée ; vous pourrez la retenter dix minutes plus tard.",
+    "description": "Un pèlerin attend à la borne de départ, au-delà du pré des épreuves, avec son chariot bâché. Rejoignez-le : il se mettra en route vers la borne des pèlerins, son chariot derrière lui. Restez à ses côtés — il s'arrête dès que plus personne n'est à vingt-cinq mètres de lui. Des pillards l'attendent à mi-chemin : abattez-les avant qu'ils ne le tuent. S'il tombe, ou si vous l'abandonnez, l'épreuve est manquée ; vous pourrez la retenter dix minutes plus tard.",
     "completion": "Il est arrivé entier. Marcher au pas d'un autre, c'est plus dur que de courir seul.",
     "steps": ["Pèlerin mené à la borne des pèlerins : {current}/{required}"]
   },

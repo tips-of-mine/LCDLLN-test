@@ -6431,6 +6431,15 @@ namespace
 				}
 				Check(routes, "boite a outils : escorte (trajet, embuscades valides) et gardes (poste, ronde) ; entrees invalides refusees");
 			}
+			// Repère de quête (lot 4, 10/12/2026) : cible d'étape libre -> position ; une cible vide est ignorée.
+			{
+				const size_t p0 = w.questPoiExtras.size();
+				tb::PlaceQuestPoi(w, "operation:essai:mission", { 64.0, 44.0 });
+				tb::PlaceQuestPoi(w, "", { 1.0, 1.0 });
+				Check(w.questPoiExtras.size() == p0 + 1 && w.questPoiExtras[p0].first == "operation:essai:mission"
+					&& std::fabs(w.questPoiExtras[p0].second.x - 64.0) < 1e-9 && std::fabs(w.questPoiExtras[p0].second.z - 44.0) < 1e-9,
+					"boite a outils : repere de quete (cible et position gardees, cible vide ignoree)");
+			}
 
 			// Sièges (07/12/2026) : une place par chaise, trois par banc, direction du lacet,
 			// meuble renversé ignoré, objet sans assise ignoré.

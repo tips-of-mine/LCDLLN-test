@@ -45,6 +45,20 @@ namespace engine::server
 		}
 	}
 
+	bool ServerApp::InitWorldBlockers()
+	{
+		std::string error;
+		std::string warning;
+		if (!m_worldBlockers.LoadForCellWorld(m_config, error, warning))
+		{
+			LOG_ERROR(Net, "[ServerApp] Murs invisibles : {}", error);
+			return false;
+		}
+		LOG_INFO(Net, "[ServerApp] Murs invisibles : {} verifie(s) par le shard{}{}", m_worldBlockers.Count(),
+			warning.empty() ? "" : " — ", warning);
+		return true;
+	}
+
 	bool ServerApp::InitMechanisms()
 	{
 		std::string error;

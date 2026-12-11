@@ -1347,7 +1347,7 @@ namespace engine::editor::world::panels
 				"Export bloqué : corrige les erreurs ci-dessus.");
 		}
 
-		ImGui::TextDisabled("Opcode 197/198 câblés (EnterDungeonHandler) — M100.44");
+		ImGui::TextDisabled("Outil d'edition seul : le jeu n'utilise pas ces portails (voir passages et cartes instanciees).");
 #else
 		(void)shell; (void)tool;
 #endif

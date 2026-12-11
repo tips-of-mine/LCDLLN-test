@@ -401,6 +401,11 @@ namespace engine
 		/// du joueur, en info-bulle au survol du panneau ; un clic l'épingle au-dessus du
 		/// panneau quelques secondes. Main thread, frame ImGui ouverte.
 		void RenderServiceSignTooltipImGui(engine::RenderState& out, const int& ivw, const int& ivh, ImDrawList* fg, const bool& worldOverlaysHidden);
+		/// Boîte à outils (10/12/2026) — débogage : trace le contour des murs invisibles des
+		/// cellules chargées, à moins de 60 m du joueur (rouge : mur haut, vérifié aussi par le
+		/// shard ; jaune : garde-corps bas, client seul). Actif après la commande locale `/murs`.
+		/// Effet de bord : dessine dans \p fg. Main thread, pendant la frame ImGui.
+		void RenderBlockerDebugImGui(engine::RenderState& out, int ivw, int ivh, ImDrawList* fg);
 		/// Marqueurs flottants des interactibles (nom, « [E] » à portée, liens PNJ), projetés sur l'écran. Main thread, frame ImGui ouverte.
 		void RenderInteractableMarkersImGui(engine::RenderState& out, const int& ivw, const int& ivh, ImDrawList* fg, const bool& worldOverlaysHidden);
 		/// Plaques de nom au-dessus des avatars et mobs distants (masquées sous un menu modal). Main thread, frame ImGui ouverte.
@@ -1225,6 +1230,9 @@ namespace engine
 			float seatDirX = 0.0f;
 			float seatDirZ = 1.0f;
 			float seatYOffset = 0.0f;
+			/// Boîte à outils (10/12/2026) — couchage (zone.json `seat_pose` = "lie") : le joueur
+			/// s'allonge (emote « Lie »), la tête à l'opposé de (seatDirX, seatDirZ).
+			bool  seatLie = false;
 			float meshRotXDeg = 0.0f;  ///< Pré-rotation X (degrés) — conversion GLTF Y-up vers monde Z-up (ex. -90 pour les races). Appliquée avant yaw.
 			/// Boîte à outils (07/12/2026) — OBJET À DEUX ÉTATS (`world.interactables.<i>.mechanism`,
 			/// docs/world/BOITE_A_OUTILS.md) : levier, herse, trappe, coffre. \ref meshPath est la
@@ -1262,6 +1270,7 @@ namespace engine
 		engine::math::Vec3 m_seatReturnPos{}; ///< place debout d'où le joueur s'est assis
 		engine::math::Vec3 m_seatHeld{};      ///< dernière position imposée (détecte un téléport)
 		float              m_seatYaw = 0.0f;  ///< orientation une fois assis (radians)
+		bool               m_seatLie = false; ///< la place en cours est un lit (emote « Lie »)
 		int m_interactableInRange = -1;
 
 		/// Une partie de prop = un sous-ensemble de matériau (un MeshAsset GPU + son
@@ -1798,10 +1807,24 @@ namespace engine
 		// de RENDU centré sur la cellule du joueur (m_renderFrame) ; les positions
 		// réseau (shard, master) sont GLOBALES et converties aux frontières.
 
+		/// Boîte à outils (10/12/2026) — contour d'un mur invisible (world.blockers), gardé pour
+		/// l'affichage de débogage (`/murs`). Positions GLOBALES (m).
+		struct BlockerOutline
+		{
+			double gx = 0.0, gz = 0.0;           ///< centre du rectangle au sol
+			float axisX = 1.0f, axisZ = 0.0f;    ///< axe long, unitaire
+			float halfAlong = 0.0f, halfThick = 0.0f;
+			float loY = 0.0f, hiY = 0.0f;        ///< bas et haut
+		};
+		/// Vrai : les contours des murs invisibles sont tracés (commande locale `/murs`).
+		bool m_showBlockerDebug = false;
+
 		/// Cellule résidente côté rendu : terrain GPU + décor instancié + collisions,
 		/// stockés en coordonnées LOCALES à la cellule (centre = 0,0).
 		struct CellRenderTile
 		{
+			/// Murs invisibles de la cellule (affichage de débogage `/murs`).
+			std::vector<BlockerOutline> blockerOutlines;
 			engine::world::cells::CellCoord cell{};
 			std::unique_ptr<engine::render::terrain::TerrainRenderer> terrain;
 			std::unique_ptr<engine::world::scatter::ScatterField> scatter;
@@ -1949,9 +1972,11 @@ namespace engine
 		/// \param centerX,centerZ centre GLOBAL de la cellule (m) : le collisionneur d'une
 		///        cellule est en coordonnées locales à ce centre.
 		/// \param cellName nom de la cellule (journal).
-		/// Effet de bord : \p collider grandit (index spatial invalidé). Main thread.
+		/// \param outlines reçoit le contour de chaque mur ajouté (affichage de débogage).
+		/// Effet de bord : \p collider et \p outlines grandissent (index spatial invalidé). Main thread.
 		void AppendCellBlockers(const engine::core::Config& cfg, double centerX, double centerZ,
-			engine::gameplay::CompositeWorldCollider& collider, const std::string& cellName) const;
+			engine::gameplay::CompositeWorldCollider& collider, const std::string& cellName,
+			std::vector<BlockerOutline>& outlines) const;
 		/// 06/12/2026 — ajoute les vortex de portail (`world.vortices`) du zone.json \p cfg d'une
 		/// cellule, positions GLOBALES converties dans le repère de rendu courant.
 		/// \param zoneId cellule d'origine. Effet de bord : m_portalVortices grandit. Main thread.

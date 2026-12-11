@@ -238,6 +238,7 @@ namespace tools::world_gen
 			s.archetypeId = archetype; s.position = p; s.y = floorY; s.count = 1; s.respawnSec = 3600; s.leashM = leashM;
 			w.spawners.push_back(std::move(s));
 		};
+		int caveSeq = 0; ///< numéro du prochain coin de grotte (variante du kit, identifiants)
 		/// Habillage d'un couloir : voûtes tous les 9 m, éclats de cristal lumineux en quinconce,
 		/// colonnes aux deux bouts.
 		auto DressCorridor = [&](const Corridor& k) {
@@ -259,6 +260,20 @@ namespace tools::world_gen
 				const Vec2 p = AtV(k.a + ab * t + n * ((i % 2) ? 5.2 : -5.2));
 				tb::Place(w, i % 3 == 0 ? "cristal_amas_petit" : "cristal_eclat", p, rng.Range(0.0, 360.0), rng.Range(0.9, 1.3));
 				BlueLight(p, y, 2.4, 11.0, 1.3);
+				// 10/12/2026 — kit d'ambiance « grotte » (docs/world/BOITE_A_OUTILS.md §9) sur la paroi
+				// d'en face : champignons, rochers, vasque, stalagmites, et stalactites sous la voûte
+				// (10 m). Couloirs de 30 m et plus seulement (le court couloir de l'alcôve porte une
+				// herse et son cadre). Le milieu du couloir (±3 m) reste libre.
+				if (len >= 30.0)
+				{
+					const double side = (i % 2) ? -1.0 : 1.0;
+					tb::KitFrame frame;
+					frame.origin = AtV(k.a + ab * t + n * (side * 6.6));
+					frame.into = n * -side; frame.right = u;
+					const std::vector<tb::KitItem> cave = tb::CaveKit(caveSeq, 10.0);
+					tb::PlaceKit(w, frame, cave, c.id + "_grotte_" + std::to_string(caveSeq));
+					++caveSeq;
+				}
 			}
 		};
 
@@ -416,6 +431,15 @@ namespace tools::world_gen
 			tb::PlaceLootChest(w, chest, kLootPit);
 			tb::Place(w, "ossements", s + Vec2{ -4.0, 2.0 }, rng.Range(0.0, 360.0));
 			tb::Place(w, "ossements", s + Vec2{ 2.0, -3.0 }, rng.Range(0.0, 360.0));
+			// 10/12/2026 — kit d'ambiance « crypte » (docs/world/BOITE_A_OUTILS.md §9) : le fond
+			// secret du Puits devient une sépulture oubliée. Adossé à l'ouest (à 7 m du centre : le
+			// relief remonte au-delà), loin de l'arrivée (0, 4), de la sortie (0, -6,5) et du coffre.
+			{
+				tb::KitFrame frame;
+				frame.origin = s + Vec2{ -7.0, -0.5 }; frame.into = east; frame.right = south;
+				const std::vector<tb::KitItem> crypt = tb::CryptKit();
+				tb::PlaceKit(w, frame, crypt, c.id + "_crypte");
+			}
 		}
 		DressCorridor(kWestCorr);
 		Mob("", kWanderer, At(138.0, 88.0), Lerp(kWellLowY, kArchY, 18.0 / 56.0), 12.0);

@@ -1351,6 +1351,8 @@ namespace engine
 				{ "/kneel", "Kneel", "Vous vous agenouillez." },
 				{ "/sittalk", "SitTalk", "Vous discutez, assis." },
 				{ "/push", "Push", "Vous poussez." },
+				{ "/lie", "Lie", "Vous vous allongez." },
+				{ "/allonge", "Lie", "Vous vous allongez." },
 			};
 			if (channel == static_cast<uint8_t>(engine::net::ChatChannel::Say))
 			{
@@ -1373,6 +1375,23 @@ namespace engine
 					}
 				}
 			}
+		}
+		// Boîte à outils (10/12/2026) — /murs : affiche ou masque le contour des murs invisibles
+		// (débogage de carte, local, aucun envoi au serveur).
+		if (channel == static_cast<uint8_t>(engine::net::ChatChannel::Say) && text == "/murs")
+		{
+			m_showBlockerDebug = !m_showBlockerDebug;
+			engine::net::ChatMessage wallMsg;
+			wallMsg.timestampUnixMs = static_cast<uint64_t>(
+				std::chrono::duration_cast<std::chrono::milliseconds>(
+					std::chrono::system_clock::now().time_since_epoch()).count());
+			wallMsg.channel = engine::net::ChatChannel::Server;
+			wallMsg.sender  = "[Debogage]";
+			wallMsg.text    = m_showBlockerDebug
+				? "Murs invisibles affiches (rouge : verifie par le serveur ; jaune : garde-corps)."
+				: "Murs invisibles masques.";
+			m_chatUi.PushNetworkLine(wallMsg);
+			return true;
 		}
 		// CMANGOS.27 (Phase 4.27 step 3+4) — Slash command /trade <accountId>
 		// pour initier un echange avec le joueur cible. V1 : resolution par

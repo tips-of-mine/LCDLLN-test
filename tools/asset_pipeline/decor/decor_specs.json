@@ -12498,6 +12498,1106 @@
       "billboard": false,
       "replaces": null,
       "ref": "GD boîte à outils C3 (rituel et magie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Stalactite_1",
+      "num": 341,
+      "family": "objets",
+      "builder": "tb4_stalactite",
+      "seed": 28000,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.0,
+        1.0
+      ],
+      "height_m": [
+        1.7,
+        1.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C4 (nature de grotte ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Stalactite_Cluster_1",
+      "num": 342,
+      "family": "objets",
+      "builder": "tb4_stalactite_cluster",
+      "seed": 28001,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        2.4,
+        2.4
+      ],
+      "height_m": [
+        1.3,
+        1.3
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C4 (nature de grotte ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Cave_Column_Broken_1",
+      "num": 343,
+      "family": "objets",
+      "builder": "tb4_cave_column_broken",
+      "seed": 28002,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        2.07,
+        2.07
+      ],
+      "height_m": [
+        1.4,
+        1.4
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C4 (nature de grotte ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Boulder_Moss_1",
+      "num": 344,
+      "family": "objets",
+      "builder": "tb4_boulder_moss",
+      "seed": 28003,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        2.11,
+        2.11
+      ],
+      "height_m": [
+        1.3,
+        1.3
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C4 (nature de grotte ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Mushroom_Giant_1",
+      "num": 345,
+      "family": "objets",
+      "builder": "tb4_mushroom_giant",
+      "seed": 28004,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.8,
+        1.8
+      ],
+      "height_m": [
+        1.98,
+        1.98
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C4 (nature de grotte ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Mushroom_Glow_Cluster_1",
+      "num": 346,
+      "family": "objets",
+      "builder": "tb4_mushroom_cluster",
+      "seed": 28005,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.0,
+        1.0
+      ],
+      "height_m": [
+        0.55,
+        0.55
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C4 (nature de grotte ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Roots_Hanging_1",
+      "num": 347,
+      "family": "objets",
+      "builder": "tb4_roots_hanging",
+      "seed": 28006,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.16,
+        1.16
+      ],
+      "height_m": [
+        2.3,
+        2.3
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C4 (nature de grotte ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Cave_Pool_1",
+      "num": 348,
+      "family": "objets",
+      "builder": "tb4_cave_pool",
+      "seed": 28007,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        3.2,
+        3.2
+      ],
+      "height_m": [
+        0.32,
+        0.32
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C4 (nature de grotte ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Cocoon_Hanging_1",
+      "num": 349,
+      "family": "objets",
+      "builder": "tb4_cocoon_hanging",
+      "seed": 28008,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.72,
+        0.72
+      ],
+      "height_m": [
+        2.2,
+        2.2
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C4 (nature de grotte ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Nest_Giant_1",
+      "num": 350,
+      "family": "objets",
+      "builder": "tb4_nest_giant",
+      "seed": 28009,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        2.26,
+        2.26
+      ],
+      "height_m": [
+        0.61,
+        0.61
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C4 (nature de grotte ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Wall_Lever_1",
+      "num": 351,
+      "family": "objets",
+      "builder": "tb5_wall_lever",
+      "seed": 28010,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.26,
+        0.26
+      ],
+      "height_m": [
+        0.62,
+        0.62
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C5 (décor mural et objets suspendus ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Pulley_Hanging_1",
+      "num": 352,
+      "family": "objets",
+      "builder": "tb5_pulley_hanging",
+      "seed": 28011,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.14,
+        0.14
+      ],
+      "height_m": [
+        2,
+        2
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C5 (décor mural et objets suspendus ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Wall_Ring_1",
+      "num": 353,
+      "family": "objets",
+      "builder": "tb5_wall_ring",
+      "seed": 28012,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.25,
+        0.25
+      ],
+      "height_m": [
+        0.34,
+        0.34
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C5 (décor mural et objets suspendus ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Wall_Shackles_1",
+      "num": 354,
+      "family": "objets",
+      "builder": "tb5_wall_shackles",
+      "seed": 28013,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.9,
+        0.9
+      ],
+      "height_m": [
+        1.1,
+        1.1
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C5 (décor mural et objets suspendus ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Wall_Torch_Bracket_1",
+      "num": 355,
+      "family": "objets",
+      "builder": "tb5_wall_torch_bracket",
+      "seed": 28014,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.14,
+        0.14
+      ],
+      "height_m": [
+        0.85,
+        0.85
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C5 (décor mural et objets suspendus ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Wall_Banner_1",
+      "num": 356,
+      "family": "objets",
+      "builder": "tb5_wall_banner",
+      "seed": 28015,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.1,
+        1.1
+      ],
+      "height_m": [
+        2.26,
+        2.26
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C5 (décor mural et objets suspendus ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Wall_Tapestry_1",
+      "num": 357,
+      "family": "objets",
+      "builder": "tb5_wall_tapestry",
+      "seed": 28016,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        2.5,
+        2.5
+      ],
+      "height_m": [
+        1.9,
+        1.9
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C5 (décor mural et objets suspendus ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Wall_Shield_Arms_1",
+      "num": 358,
+      "family": "objets",
+      "builder": "tb5_wall_shield_arms",
+      "seed": 28017,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.29,
+        1.29
+      ],
+      "height_m": [
+        1.19,
+        1.19
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C5 (décor mural et objets suspendus ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Hanging_Chain_1",
+      "num": 359,
+      "family": "objets",
+      "builder": "tb5_hanging_chain",
+      "seed": 28018,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.2,
+        0.2
+      ],
+      "height_m": [
+        2.6,
+        2.6
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C5 (décor mural et objets suspendus ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Hanging_Cage_1",
+      "num": 360,
+      "family": "objets",
+      "builder": "tb5_hanging_cage",
+      "seed": 28019,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.9,
+        0.9
+      ],
+      "height_m": [
+        2.8,
+        2.8
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C5 (décor mural et objets suspendus ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Alchemy_Table_1",
+      "num": 361,
+      "family": "objets",
+      "builder": "tb6_alchemy_table",
+      "seed": 28020,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.8,
+        1.8
+      ],
+      "height_m": [
+        1.31,
+        1.31
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C6 (artisanat et alchimie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Mortar_Pestle_1",
+      "num": 362,
+      "family": "objets",
+      "builder": "tb6_mortar_pestle",
+      "seed": 28021,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.6,
+        0.6
+      ],
+      "height_m": [
+        0.94,
+        0.94
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C6 (artisanat et alchimie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Potion_Shelf_1",
+      "num": 363,
+      "family": "objets",
+      "builder": "tb6_potion_shelf",
+      "seed": 28022,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.21,
+        1.21
+      ],
+      "height_m": [
+        1.9,
+        1.9
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C6 (artisanat et alchimie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Herb_Rack_1",
+      "num": 364,
+      "family": "objets",
+      "builder": "tb6_herb_rack",
+      "seed": 28023,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.7,
+        1.7
+      ],
+      "height_m": [
+        1.9,
+        1.9
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C6 (artisanat et alchimie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Athanor_1",
+      "num": 365,
+      "family": "objets",
+      "builder": "tb6_athanor",
+      "seed": 28024,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.0,
+        1.0
+      ],
+      "height_m": [
+        2.14,
+        2.14
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C6 (artisanat et alchimie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Specimen_Tank_1",
+      "num": 366,
+      "family": "objets",
+      "builder": "tb6_specimen_tank",
+      "seed": 28025,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.94,
+        0.94
+      ],
+      "height_m": [
+        1.75,
+        1.75
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C6 (artisanat et alchimie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Grindstone_1",
+      "num": 367,
+      "family": "objets",
+      "builder": "tb6_grindstone",
+      "seed": 28026,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.12,
+        1.12
+      ],
+      "height_m": [
+        1.09,
+        1.09
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C6 (artisanat et alchimie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Bellows_1",
+      "num": 368,
+      "family": "objets",
+      "builder": "tb6_bellows",
+      "seed": 28027,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.76,
+        0.76
+      ],
+      "height_m": [
+        1.24,
+        1.24
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C6 (artisanat et alchimie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Crucible_Stand_1",
+      "num": 369,
+      "family": "objets",
+      "builder": "tb6_crucible_stand",
+      "seed": 28028,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.7,
+        0.7
+      ],
+      "height_m": [
+        1,
+        1
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C6 (artisanat et alchimie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Reagent_Crate_1",
+      "num": 370,
+      "family": "objets",
+      "builder": "tb6_reagent_crate",
+      "seed": 28029,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.8,
+        0.8
+      ],
+      "height_m": [
+        0.6,
+        0.6
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C6 (artisanat et alchimie ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Weapon_Rack_Floor_1",
+      "num": 371,
+      "family": "objets",
+      "builder": "tb7_weapon_rack_floor",
+      "seed": 28030,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.9,
+        1.9
+      ],
+      "height_m": [
+        2.4,
+        2.4
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C7 (guerre ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Shield_Stack_1",
+      "num": 372,
+      "family": "objets",
+      "builder": "tb7_shield_stack",
+      "seed": 28031,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.19,
+        1.19
+      ],
+      "height_m": [
+        0.9,
+        0.9
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C7 (guerre ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Arrow_Barrel_1",
+      "num": 373,
+      "family": "objets",
+      "builder": "tb7_arrow_barrel",
+      "seed": 28032,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.55,
+        0.55
+      ],
+      "height_m": [
+        1.23,
+        1.23
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C7 (guerre ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Archery_Target_1",
+      "num": 374,
+      "family": "objets",
+      "builder": "tb7_archery_target",
+      "seed": 28033,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.24,
+        1.24
+      ],
+      "height_m": [
+        1.71,
+        1.71
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C7 (guerre ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "War_Table_1",
+      "num": 375,
+      "family": "objets",
+      "builder": "tb7_war_table",
+      "seed": 28034,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        2.4,
+        2.4
+      ],
+      "height_m": [
+        1.16,
+        1.16
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C7 (guerre ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "War_Standard_1",
+      "num": 376,
+      "family": "objets",
+      "builder": "tb7_war_standard",
+      "seed": 28035,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.24,
+        1.24
+      ],
+      "height_m": [
+        4.4,
+        4.4
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C7 (guerre ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Spear_Bundle_1",
+      "num": 377,
+      "family": "objets",
+      "builder": "tb7_spear_bundle",
+      "seed": 28036,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.75,
+        0.75
+      ],
+      "height_m": [
+        2.48,
+        2.48
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C7 (guerre ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Sewer_Grate_1",
+      "num": 378,
+      "family": "objets",
+      "builder": "tb8_sewer_grate",
+      "seed": 28037,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.4,
+        1.4
+      ],
+      "height_m": [
+        0.09,
+        0.09
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C8 (aquatique ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Drain_Pipe_1",
+      "num": 379,
+      "family": "objets",
+      "builder": "tb8_drain_pipe",
+      "seed": 28038,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.1,
+        1.1
+      ],
+      "height_m": [
+        1.3,
+        1.3
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C8 (aquatique ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Cistern_1",
+      "num": 380,
+      "family": "objets",
+      "builder": "tb8_cistern",
+      "seed": 28039,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        2.8,
+        2.8
+      ],
+      "height_m": [
+        1.07,
+        1.07
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C8 (aquatique ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Sluice_Gate_1",
+      "num": 381,
+      "family": "objets",
+      "builder": "tb8_sluice_gate",
+      "seed": 28040,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        2.2,
+        2.2
+      ],
+      "height_m": [
+        2.91,
+        2.91
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C8 (aquatique ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Rowboat_Wreck_1",
+      "num": 382,
+      "family": "objets",
+      "builder": "tb8_rowboat_wreck",
+      "seed": 28041,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.4,
+        1.4
+      ],
+      "height_m": [
+        0.56,
+        0.56
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C8 (aquatique ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Mooring_Post_1",
+      "num": 383,
+      "family": "objets",
+      "builder": "tb8_mooring_post",
+      "seed": 28042,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.4,
+        0.4
+      ],
+      "height_m": [
+        1.4,
+        1.4
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C8 (aquatique ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Anchor_1",
+      "num": 384,
+      "family": "objets",
+      "builder": "tb8_anchor",
+      "seed": 28043,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.44,
+        1.44
+      ],
+      "height_m": [
+        2.0,
+        2.0
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C8 (aquatique ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Coral_Cluster_1",
+      "num": 385,
+      "family": "objets",
+      "builder": "tb8_coral_cluster",
+      "seed": 28044,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.83,
+        1.83
+      ],
+      "height_m": [
+        1.49,
+        1.49
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C8 (aquatique ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Shell_Giant_1",
+      "num": 386,
+      "family": "objets",
+      "builder": "tb8_shell_giant",
+      "seed": 28045,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.75,
+        1.75
+      ],
+      "height_m": [
+        0.82,
+        0.82
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C8 (aquatique ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Plank_Bridge_1",
+      "num": 387,
+      "family": "objets",
+      "builder": "tb8_plank_bridge",
+      "seed": 28046,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.4,
+        1.4
+      ],
+      "height_m": [
+        0.75,
+        0.75
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C8 (aquatique ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Debris_Planks_1",
+      "num": 388,
+      "family": "objets",
+      "builder": "tb9_debris_planks",
+      "seed": 28047,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.46,
+        1.46
+      ],
+      "height_m": [
+        0.24,
+        0.24
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C9 (remplissage de sol ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Broken_Pottery_1",
+      "num": 389,
+      "family": "objets",
+      "builder": "tb9_broken_pottery",
+      "seed": 28048,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.91,
+        0.91
+      ],
+      "height_m": [
+        0.3,
+        0.3
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C9 (remplissage de sol ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Rubble_Small_1",
+      "num": 390,
+      "family": "objets",
+      "builder": "tb9_rubble_small",
+      "seed": 28049,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.04,
+        1.04
+      ],
+      "height_m": [
+        0.23,
+        0.23
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C9 (remplissage de sol ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Rags_Pile_1",
+      "num": 391,
+      "family": "objets",
+      "builder": "tb9_rags_pile",
+      "seed": 28050,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.04,
+        1.04
+      ],
+      "height_m": [
+        0.35,
+        0.35
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C9 (remplissage de sol ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Broken_Crate_1",
+      "num": 392,
+      "family": "objets",
+      "builder": "tb9_broken_crate",
+      "seed": 28051,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.47,
+        1.47
+      ],
+      "height_m": [
+        0.6,
+        0.6
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C9 (remplissage de sol ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Broken_Barrel_1",
+      "num": 393,
+      "family": "objets",
+      "builder": "tb9_broken_barrel",
+      "seed": 28052,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        1.47,
+        1.47
+      ],
+      "height_m": [
+        0.7,
+        0.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C9 (remplissage de sol ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Fallen_Beam_1",
+      "num": 394,
+      "family": "objets",
+      "builder": "tb9_fallen_beam",
+      "seed": 28053,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        3.48,
+        3.48
+      ],
+      "height_m": [
+        1.01,
+        1.01
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C9 (remplissage de sol ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Chain_Pile_1",
+      "num": 395,
+      "family": "objets",
+      "builder": "tb9_chain_pile",
+      "seed": 28054,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.82,
+        0.82
+      ],
+      "height_m": [
+        0.19,
+        0.19
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "GD boîte à outils C9 (remplissage de sol ; demande du propriétaire, 07/12/2026)"
     }
   ]
 }

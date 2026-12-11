@@ -52,6 +52,7 @@
 #include "src/shardd/world/DoorPassages.h"
 #include "src/shardd/world/InstanceDirectory.h"
 #include "src/shardd/world/Mechanisms.h"
+#include "src/shardd/world/WorldBlockers.h"
 #include "src/shardd/loot/LootRolls.h"
 #include "src/shardd/world/QuestSpots.h"
 #include "src/shardd/gameplay/quest/QuestDefense.h"
@@ -1163,6 +1164,9 @@ namespace engine::server
 		/// (encounters/encounters.json). Absents = aucun (non bloquant) ; invalides = refus du
 		/// démarrage. À appeler après le chargement des passages (contrôle des mécanismes exigés).
 		bool InitMechanisms();
+		/// Boîte à outils (10/12/2026) — charge les murs invisibles (world/<carte>/blockers.json).
+		/// Absents = aucun (non bloquant) ; invalides = refus du démarrage.
+		bool InitWorldBlockers();
 		/// Vrai si \p passage n'exige aucun mécanisme, ou si celui qu'il exige est ouvert dans la
 		/// portée de \p client (son exemplaire, sinon le monde).
 		bool MechanismAllows(const ConnectedClient& client, const DoorPassage& passage) const;
@@ -2345,6 +2349,9 @@ namespace engine::server
 		/// Boîte à outils (07/12/2026) — objets à deux états de toutes les cartes, et leurs
 		/// états par portée (clé : identifiant d'exemplaire, 0 = monde persistant).
 		Mechanisms m_mechanisms;
+		/// Boîte à outils (10/12/2026) — murs invisibles de toutes les cartes
+		/// (world/<carte>/blockers.json), vérifiés à chaque déplacement (HandleInput).
+		WorldBlockers m_worldBlockers;
 		std::unordered_map<uint32_t, MechanismStates> m_mechanismStates;
 		/// Butin des gros coffres (08/12/2026) — tirages en cours (besoin / envie / passe).
 		LootRolls m_lootRolls;

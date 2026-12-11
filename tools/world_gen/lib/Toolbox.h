@@ -140,11 +140,12 @@ namespace tools::world_gen::toolbox
 	/// d'interaction à moins de \p radiusM s'assoit en \p p, tourné vers \p facing.
 	/// \param yOffsetM décalage vertical du personnage assis par rapport à sa hauteur debout (m)
 	/// Effet de bord : w.interactables (zone.json, client seul).
-	void PlaceSeat(World& w, Vec2 p, Vec2 facing, double yOffsetM = 0.0, double radiusM = 1.2);
+	/// \param lie vrai : couchage (le joueur s'allonge, tête à l'opposé de \p facing)
+	void PlaceSeat(World& w, Vec2 p, Vec2 facing, double yOffsetM = 0.0, double radiusM = 1.2, bool lie = false);
 
-	/// Ajoute un siège pour chaque place de chaque meuble d'assise du catalogue présent dans
-	/// w.scatter (chaise, banc, tabouret… : outils d'interaction Seat), posé par n'importe
-	/// quel lieu. Un meuble couché (inclinaison non nulle) est ignoré. À appeler UNE fois,
+	/// Ajoute un siège pour chaque place de chaque meuble d'assise ou de couchage du catalogue
+	/// présent dans w.scatter (chaise, banc, tabouret… : interaction Seat ; lits : interaction
+	/// Bed), posé par n'importe quel lieu. Un meuble couché (inclinaison non nulle) est ignoré. À appeler UNE fois,
 	/// quand le décor de la cellule est complet (fait par l'écriture de la cellule).
 	/// \return nombre de sièges ajoutés. Effet de bord : w.interactables.
 	size_t AppendSeatsFromScatter(World& w);
@@ -343,7 +344,7 @@ namespace tools::world_gen::toolbox
 	// ---------------------------------------------------------------------------------
 
 	/// Interaction d'un outil. Seat : actif (le joueur s'assoit, cf. AppendSeatsFromScatter).
-	/// Bed et Container : prévus, sans effet en jeu aujourd'hui.
+	/// Bed (10/12/2026) : actif (le joueur s'allonge). Container : prévu, sans effet en jeu.
 	/// Lever et Hatch (07/12/2026) : objets à deux états (docs/world/BOITE_A_OUTILS.md,
 	/// « Objets à deux états »), prévus. Valeurs ajoutées en fin : l'ordre existant ne change pas.
 	enum class Interaction : uint8_t { None = 0, Seat, Bed, Container, Lever, Hatch };
@@ -357,17 +358,27 @@ namespace tools::world_gen::toolbox
 		uint8_t flags;            ///< kSolid | kPiece | kOccluder
 		uint8_t cull;             ///< kCullFar / kCullMedium / kCullNear
 		double collisionR;        ///< rayon de collision (m), 0 = empreinte automatique
-		Interaction interaction;  ///< interaction (Seat actif ; Bed, Container prévus)
+		Interaction interaction;  ///< interaction (Seat et Bed actifs ; Container prévu)
 		/// Lumière attachée : portée (m), 0 = aucune. Posée à 90 % de la hauteur du mesh,
 		/// flamme orangée, allumée la nuit seulement.
 		double lightRadiusM;
 		const char* usage;        ///< règle d'usage en une phrase
 	};
 
-	/// Places assises d'un outil d'interaction Seat : \p count places alignées sur l'axe X
-	/// local du mesh, espacées de \p spacingM (échelle 1) ; le joueur regarde vers +Z local
-	/// (le dossier des chaises du kit est en -Z). Outil sans assise : count = 0.
-	struct SeatLayout { int count = 0; double spacingM = 0.0; };
+	/// Places d'un outil d'interaction Seat ou Bed (échelle 1, repère local du mesh).
+	/// Seat : \p count places alignées sur l'axe X, espacées de \p spacingM ; le joueur regarde
+	/// vers +Z (le dossier des chaises du kit est en -Z). Bed : le joueur s'allonge sur le dos,
+	/// la tête à l'opposé de la direction donnée (qui va donc de l'oreiller au pied du lit).
+	/// Outil sans place : count = 0.
+	struct SeatLayout
+	{
+		int count = 0;            ///< nombre de places
+		double spacingM = 0.0;    ///< écart entre deux places, en travers de la direction regardée
+		bool lie = false;         ///< vrai : couchage (emote « Lie »)
+		bool alongX = false;      ///< vrai : la direction regardée est +X local (lit en long sur X) ; faux : +Z
+		double forwardM = 0.0;    ///< décalage du personnage le long de la direction regardée (m)
+		double yOffsetM = 0.0;    ///< hauteur de l'assise ou du matelas au-dessus du sol (m)
+	};
 	SeatLayout SeatLayoutOf(const ToolDef& tool);
 
 	/// Tous les outils du catalogue (ordre stable).
@@ -389,6 +400,21 @@ namespace tools::world_gen::toolbox
 	size_t PlaceOnFloor(World& w, std::string_view id, Vec2 p, double floorY, double yawDeg, double scale = 1.0,
 		const std::string& lightId = std::string());
 
+	/// Pose un outil SUSPENDU (stalactite, chaîne, cage, poulie…) : le SOMMET du mesh touche la
+	/// voûte d'altitude absolue \p ceilingY (m). La lumière attachée suit.
+	/// \return indice dans w.scatter, ou SIZE_MAX si \p id est inconnu (rien n'est posé).
+	/// Effet de bord : w.scatter, w.pointLights.
+	size_t PlaceHanging(World& w, std::string_view id, Vec2 p, double ceilingY, double yawDeg, double scale = 1.0,
+		const std::string& lightId = std::string());
+
+	/// Pose un outil MURAL (anneau, torchère, bannière, tapisserie…) : son dos est plaqué contre
+	/// le mur qui passe par \p wallPoint, sa face regarde vers \p outward (du mur vers la salle),
+	/// son point bas est à l'altitude absolue \p baseY (m). La lumière attachée suit.
+	/// \return indice dans w.scatter, ou SIZE_MAX si \p id est inconnu (rien n'est posé).
+	/// Effet de bord : w.scatter, w.pointLights.
+	size_t PlaceOnWall(World& w, std::string_view id, Vec2 wallPoint, Vec2 outward, double baseY, double scale = 1.0,
+		const std::string& lightId = std::string());
+
 	// ---------------------------------------------------------------------------------
 	// 4. Kits d'ambiance (10/12/2026) — docs/world/BOITE_A_OUTILS.md §9
 	// ---------------------------------------------------------------------------------
@@ -396,6 +422,14 @@ namespace tools::world_gen::toolbox
 	// (u : distance au mur du fond, v : écart latéral). Le plan est calculé sans rien poser
 	// (fonction pure, testable), puis PlaceKit le pose dans le repère voulu. Un kit n'ajoute
 	// que du décor : ni murs, ni lumière, ni mécanisme. Il se pose en plus de l'existant.
+
+	/// Façon de poser un objet de kit. Valeurs ajoutées en fin : l'ordre existant ne change pas.
+	enum class KitMount : uint8_t
+	{
+		Floor = 0, ///< posé au sol (ou sur le plancher du repère)
+		Wall,      ///< plaqué au mur qui passe par (u, v), face tournée vers faceDeg ; bas à heightM du sol
+		Ceiling,   ///< suspendu à une voûte située à heightM au-dessus du sol
+	};
 
 	/// Un objet d'un kit, dans le repère de la pièce.
 	struct KitItem
@@ -405,6 +439,8 @@ namespace tools::world_gen::toolbox
 		double v = 0.0;         ///< écart latéral (m), positif du côté de KitFrame::right
 		double faceDeg = 0.0;   ///< direction regardée par l'avant de l'objet : 0 = vers la salle, 90 = vers right
 		double scale = 1.0;     ///< échelle uniforme
+		KitMount mount = KitMount::Floor; ///< sol, mur ou voûte
+		double heightM = 0.0;   ///< mur : hauteur du bas de l'objet ; voûte : hauteur de la voûte (m au-dessus du sol)
 	};
 
 	/// Repère d'une pièce : où et dans quel sens poser un kit.
@@ -434,6 +470,32 @@ namespace tools::world_gen::toolbox
 	/// Plan d'un POSTE DE QUESTION adossé à un mur : vierge de fer, table et brasero contre le
 	/// mur, chevalet devant. Emprise à garder libre : 7 m le long du mur × 4 m devant lui.
 	std::vector<KitItem> QuestionPostKit();
+
+	/// Plan d'une CRYPTE adossée à un mur : sarcophage le long du mur, cercueil, tas de
+	/// crânes, cierges et crâne-bougeoir. Emprise à garder libre : 6 m le long du mur × 3,5 m.
+	std::vector<KitItem> CryptKit();
+
+	/// Plan d'un LABORATOIRE de \p widthM × \p depthM (m ; 12 × 10 m au moins, sinon plan
+	/// vide) : athanor et soufflet dans un coin du fond, cuve à spécimen, creuset, mortier,
+	/// séchoir à herbes et table d'alchimie le long des murs, lutrin et caisse de réactifs.
+	/// Le CENTRE de la pièce (4 × 5 m) reste libre : une table existante peut y rester.
+	std::vector<KitItem> LaboratoryKit(double widthM, double depthM);
+
+	/// Plan d'un CHŒUR DE TEMPLE : idole (ou place laissée à un autel existant si \p withIdol
+	/// est faux) en (1, 0), coupes d'offrandes, braseros froids, bannières, encensoirs, cercle
+	/// rituel et cierges devant. Emprise à garder libre : 9 m de large × 8 m de profondeur.
+	std::vector<KitItem> TempleKit(bool withIdol);
+
+	/// Plan d'un COIN DE GROTTE adossé à une paroi (emprise : 8 m le long de la paroi × 4 m),
+	/// en trois variantes (0 : champignons et rocher ; 1 : colonne brisée et vasque ; 2 :
+	/// stalagmites et nid). \p ceilingM > 0 : ajoute les objets suspendus (stalactites,
+	/// racines) à cette hauteur de voûte ; 0 : aucun objet suspendu.
+	std::vector<KitItem> CaveKit(int variant, double ceilingM);
+
+	/// Plan d'un QUARTIER DE CASERNE (emprise : 10 m de large × 7 m) : râtelier, boucliers,
+	/// faisceaux de lances et étendards au fond, table de guerre, cibles et baril de flèches.
+	/// \p withBeds : ajoute quatre paillasses (dortoir) ; faux pour un camp sous tentes.
+	std::vector<KitItem> BarracksKit(bool withBeds);
 
 	/// Pose un plan dans le repère \p frame. Un identifiant inconnu est ignoré (avertissement).
 	/// \param idPrefix préfixe des identifiants de lumière des objets qui en portent une

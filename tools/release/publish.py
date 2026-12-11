@@ -78,6 +78,8 @@ SERVER_ONLY = [
     "quest_routes.json",
     # Lot 4 (10/12/2026) — opérations multifactions : missions, objet unique (shard seul).
     "operations.json",
+    # Boîte à outils (10/12/2026) — murs invisibles vérifiés par le shard (shard seul).
+    "blockers.json",
 ]
 
 #: Fichiers de configuration : les modifications locales du joueur sont conservées.

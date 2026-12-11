@@ -55,4 +55,26 @@ engine::math::Quat InterpolateKeyframes(const std::vector<Keyframe<engine::math:
     return engine::math::Quat::Slerp(kfs[i0].value, kfs[i1].value, a);
 }
 
+AnimationClip MakeHeldPoseClip(const AnimationClip& source, std::string name, float holdSeconds)
+{
+    const float hold = holdSeconds > 0.0f ? holdSeconds : 1.0f;
+    AnimationClip out;
+    out.name = std::move(name);
+    out.duration = hold;
+    out.tracks.resize(source.tracks.size());
+    // Deux clés identiques (début et fin) : la boucle et le fondu enchaîné restent définis.
+    const auto holdLast = [hold](const auto& from, auto& to) {
+        if (from.empty()) return;
+        to.push_back({ 0.0f, from.back().value });
+        to.push_back({ hold, from.back().value });
+    };
+    for (size_t i = 0; i < source.tracks.size(); ++i)
+    {
+        holdLast(source.tracks[i].translation, out.tracks[i].translation);
+        holdLast(source.tracks[i].rotation, out.tracks[i].rotation);
+        holdLast(source.tracks[i].scale, out.tracks[i].scale);
+    }
+    return out;
+}
+
 }  // namespace engine::render::skinned

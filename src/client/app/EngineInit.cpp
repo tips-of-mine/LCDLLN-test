@@ -2604,6 +2604,20 @@ namespace engine
 							addRole("Kneel", "Fixing_Kneeling");
 							addRole("SitTalk", "Sitting_Talking_Loop");
 							addRole("Push", "Push_Loop");
+							// Boîte à outils (10/12/2026) — « Lie » (allongé sur un lit) : la bibliothèque n'a
+							// pas d'animation couchée ; on tient la dernière pose de la chute (sur le dos).
+							{
+								bool lieMade = false;
+								for (const auto& c : ue5Clips) {
+									if (c.name == "Armature|Death01" && c.duration > 0.0f) {
+										loaded->clips.push_back(engine::render::skinned::MakeHeldPoseClip(c, "Lie", 2.0f));
+										lieMade = true;
+										break;
+									}
+								}
+								if (!lieMade)
+									LOG_WARN(Render, "[Engine] UE5 race '{}' : take 'Death01' introuvable (role 'Lie')", raceId);
+							}
 							addRole("Attack", "Sword_Attack");
 							addRole("Cast", "Spell_Simple_Enter");
 							addRole("CastShoot", "Spell_Simple_Shoot");

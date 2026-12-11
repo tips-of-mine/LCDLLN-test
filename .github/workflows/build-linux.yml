@@ -453,6 +453,9 @@ jobs:
             || { echo "[FAIL] porte E de l'Oracle sans exemplaire (world/royaumes/passages.json)"; exit 1; }
           # 07/12/2026 : la salle des Échos est un donjon (objets à deux états, passages gardés).
           test -s "$INT/mechanisms.json" || { echo "[FAIL] $INT/mechanisms.json absent"; exit 1; }
+          # Boîte à outils (10/12/2026) — murs invisibles vérifiés par le shard.
+          test -s "$INT/blockers.json" || { echo "[FAIL] $INT/blockers.json absent"; exit 1; }
+          grep -q '"half_along"' "$INT/blockers.json" || { echo "[FAIL] aucun mur invisible dans $INT/blockers.json"; exit 1; }
           for kind in lever gate trapdoor chest zone; do
             grep -q "\"kind\": \"$kind\"" "$INT/mechanisms.json" || { echo "[FAIL] aucun mecanisme '$kind' dans $INT/mechanisms.json"; exit 1; }
           done

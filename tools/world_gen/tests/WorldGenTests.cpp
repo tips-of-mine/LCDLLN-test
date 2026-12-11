@@ -4738,6 +4738,10 @@ namespace
 			&& count("Iron_Maiden_1") == 1 && count("Torture_Table_1") == 1 && count("Torture_Rack_1") == 1
 			&& count("Brazier_Irons_1") == 1 && count("Stocks_1") == 1 && count("Whipping_Post_1") == 1,
 			"ville-tour : kit geole (cinq cellules meublees, poste de question, carcan et poteau)");
+		// 10/12/2026 : kit d'ambiance « laboratoire » dans le palais (en plus du mobilier existant).
+		Check(count("Athanor_1") == 1 && count("Bellows_1") == 1 && count("Specimen_Tank_1") == 1
+			&& count("Alchemy_Table_1") == 1 && count("Herb_Rack_1") == 1 && count("Mortar_Pestle_1") == 1,
+			"palais de Magistrya : kit laboratoire (athanor, soufflet, cuve, table d'alchimie, sechoir, mortier)");
 		Check(count("Column_Twisted_Giant_1") == 8 && count("Throne_Wood_1") == 1 && count("Table_Stone_1") == 1 && count("Portal_Gothic_1") == 1,
 			"ville-tour v1.0.143 : palais du Magister (colonnes torsadees, trone, laboratoire, portail)");
 		double throneY = -1e9;
@@ -6301,6 +6305,103 @@ namespace
 				const tb::KitItem one[] = { { "litiere_paille", 1.0, 0.0, 0.0, 0.7 } };
 				posed = posed && tb::PlaceKit(w, frame, one) == 1 && std::fabs(w.scatter.back().yOffset) < 1e-12;
 				Check(posed, "boite a outils : pose d'un kit (repere tourne, plancher ou terrain, outil inconnu ignore)");
+
+				// Objets suspendus et muraux (10/12/2026).
+				{
+					const tb::MeshBoxYZ stal = tb::MeshLocalYZ(w, "Stalactite_1");
+					const tb::MeshBoxYZ ring = tb::MeshLocalYZ(w, "Wall_Ring_1");
+					const size_t h0 = w.scatter.size();
+					const tools::world_gen::Vec2 hp{ 220.0, 320.0 };
+					const size_t hung = tb::PlaceHanging(w, "stalactite", hp, 50.0, 30.0, 2.0);
+					const tools::world_gen::Vec2 wallPoint{ 230.0, 330.0 };
+					const size_t onWall = tb::PlaceOnWall(w, "anneau_mural", wallPoint, { 0.0, -4.0 }, 41.5);
+					bool mounts = hung == h0 && onWall == h0 + 1
+						&& tb::PlaceHanging(w, "outil_inconnu", hp, 50.0, 0.0) == std::numeric_limits<size_t>::max()
+						&& tb::PlaceOnWall(w, "outil_inconnu", wallPoint, { 1.0, 0.0 }, 0.0) == std::numeric_limits<size_t>::max()
+						&& w.scatter.size() == h0 + 2;
+					if (mounts)
+					{
+						const auto& a = w.scatter[hung];
+						const auto& b = w.scatter[onWall];
+						const double stalH = (stal.maxY - stal.minY) * 2.0;
+						const double halfDepth = (ring.maxZ - ring.minZ) * 0.5;
+						mounts = stalH > 1.0 && halfDepth > 0.01
+							// Suspendu : le bas est à (voûte - hauteur), le sommet touche la voûte.
+							&& std::fabs(a.yOffset - (50.0 - stalH - w.HeightAt(hp))) < 1e-9 && std::fabs(a.scale - 2.0) < 1e-9
+							// Mural : reculé d'une demi-profondeur vers la salle (ici vers -Z), face à la salle.
+							&& std::fabs(b.position.x - 230.0) < 1e-9 && std::fabs(b.position.z - (330.0 - halfDepth)) < 1e-9
+							&& std::fabs(b.yawDeg - tb::YawFacing({ 0.0, -1.0 })) < 1e-9
+							&& std::fabs(b.yOffset - (41.5 - w.HeightAt(b.position))) < 1e-9;
+					}
+					Check(mounts, "boite a outils : objet suspendu (sommet a la voute) et objet mural (dos au mur)");
+				}
+
+				// Kits crypte, laboratoire, temple, grotte, caserne : plans purs.
+				{
+					auto known = [](const std::vector<tb::KitItem>& items) {
+						for (const tb::KitItem& it : items)
+							if (tb::FindTool(it.tool) == nullptr) return false;
+						return !items.empty();
+					};
+					auto inside = [](const std::vector<tb::KitItem>& items, double halfWidth, double depth) {
+						for (const tb::KitItem& it : items)
+							if (it.u < 0.2 || it.u > depth || std::fabs(it.v) > halfWidth) return false;
+						return true;
+					};
+					auto ceilingCount = [](const std::vector<tb::KitItem>& items) {
+						size_t n = 0;
+						for (const tb::KitItem& it : items) n += it.mount == tb::KitMount::Ceiling ? 1u : 0u;
+						return n;
+					};
+					const std::vector<tb::KitItem> crypt = tb::CryptKit();
+					bool kits = crypt.size() == 6 && known(crypt) && inside(crypt, 3.0, 3.5);
+					const std::vector<tb::KitItem> lab = tb::LaboratoryKit(14.0, 12.0);
+					kits = kits && tb::LaboratoryKit(11.0, 12.0).empty() && tb::LaboratoryKit(14.0, 9.0).empty()
+						&& lab.size() == 9 && known(lab) && inside(lab, 7.0, 12.0);
+					for (const tb::KitItem& it : lab) // centre de la pièce laissé libre (4 × 5 m)
+						kits = kits && !(std::fabs(it.u - 6.0) < 2.0 && std::fabs(it.v) < 2.5);
+					const std::vector<tb::KitItem> temple = tb::TempleKit(true);
+					const std::vector<tb::KitItem> templeNoIdol = tb::TempleKit(false);
+					kits = kits && temple.size() == 12 && templeNoIdol.size() == 11 && known(temple) && inside(temple, 4.5, 8.0)
+						&& std::string(temple[0].tool) == "idole_pierre";
+					for (const tb::KitItem& it : templeNoIdol) // la place de l'idole (1, 0) reste vide
+						kits = kits && std::hypot(it.u - 1.0, it.v) > 1.5;
+					for (int variant = -1; variant < 5; ++variant)
+					{
+						const std::vector<tb::KitItem> cave = tb::CaveKit(variant, 10.0);
+						const std::vector<tb::KitItem> low = tb::CaveKit(variant, 0.0);
+						kits = kits && known(cave) && inside(cave, 4.0, 4.0) && ceilingCount(cave) == 3 && ceilingCount(low) == 0
+							&& cave.size() == low.size() + 3;
+						for (const tb::KitItem& it : cave)
+							kits = kits && (it.mount != tb::KitMount::Ceiling || std::fabs(it.heightM - 10.0) < 1e-12);
+					}
+					const std::vector<tb::KitItem> camp = tb::BarracksKit(false);
+					const std::vector<tb::KitItem> dorm = tb::BarracksKit(true);
+					kits = kits && camp.size() == 9 && dorm.size() == 13 && known(dorm) && inside(dorm, 5.0, 7.0);
+					Check(kits, "boite a outils : kits crypte, laboratoire, temple, grotte et caserne (outils connus, emprises tenues)");
+
+					// Pose d'un plan avec un objet mural et un objet suspendu, sur un plancher à 40 m.
+					tb::KitFrame mixed;
+					mixed.origin = { 400.0, 500.0 }; mixed.into = { 0.0, 1.0 }; mixed.right = { 1.0, 0.0 };
+					mixed.onFloor = true; mixed.floorY = 40.0;
+					const tb::KitItem mountsPlan[] = {
+						{ "torchere_murale", 0.0, 2.0, 0.0, 1.0, tb::KitMount::Wall, 1.5 },
+						{ "stalactite", 3.0, 0.0, 0.0, 1.0, tb::KitMount::Ceiling, 6.0 } };
+					const size_t m0 = w.scatter.size();
+					const size_t lights0 = w.pointLights.size();
+					bool mixedOk = tb::PlaceKit(w, mixed, mountsPlan, "essai_montage") == 2 && w.scatter.size() == m0 + 2
+						&& w.pointLights.size() == lights0 + 1; // la torchère porte sa lumière
+					if (mixedOk)
+					{
+						const tb::MeshBoxYZ stal = tb::MeshLocalYZ(w, "Stalactite_1");
+						const auto& torch = w.scatter[m0];
+						const auto& hung = w.scatter[m0 + 1];
+						mixedOk = std::fabs(torch.yOffset - (41.5 - w.HeightAt(torch.position))) < 1e-9
+							&& std::fabs(torch.position.x - 402.0) < 1e-9 && torch.position.z > 500.0
+							&& std::fabs(hung.yOffset - (46.0 - (stal.maxY - stal.minY) - w.HeightAt(hung.position))) < 1e-9;
+					}
+					Check(mixedOk, "boite a outils : kit avec objet mural (bas a la hauteur donnee) et suspendu (voute au-dessus du plancher)");
+				}
 			}
 
 			// Objets à deux états (07/12/2026) : chaque outil pose le mécanisme du shard ET
@@ -6467,8 +6568,34 @@ namespace
 					}
 				}
 				Check(seats, "boite a outils : sieges tires du decor (chaise 1, banc 3, table 0, meuble renverse 0)");
-				Check(tb::SeatLayoutOf(*tb::FindTool("lit")).count == 0 && tb::SeatLayoutOf(*tb::FindTool("trone_bois")).count == 1,
+				Check(tb::SeatLayoutOf(*tb::FindTool("table")).count == 0 && tb::SeatLayoutOf(*tb::FindTool("trone_bois")).count == 1,
 					"boite a outils : seuls les outils d'assise ont des places");
+
+				// Lits (10/12/2026) : places de couchage, tête vers l'oreiller, hauteur du matelas.
+				tools::world_gen::World bw;
+				bw.contentRoot = content.string();
+				tb::Place(bw, "lit", { 10.0, 20.0 }, 0.0);
+				tb::Place(bw, "lit_paillasse", { 30.0, 40.0 }, 0.0);
+				tb::Place(bw, "bat_flanc", { 50.0, 60.0 }, 90.0);
+				bool beds = tb::AppendSeatsFromScatter(bw) == 4 && bw.interactables.size() == 4;
+				if (beds)
+				{
+					const auto& left = bw.interactables[0];
+					const auto& right = bw.interactables[1];
+					const auto& pallet = bw.interactables[2];
+					const auto& cot = bw.interactables[3];
+					beds = left.seat && left.seatLie && right.seatLie && pallet.seatLie && cot.seatLie
+						// Lit double, lacet 0 : deux places à ±0,45 m sur X, ancrage 0,3 m vers +Z (pied du lit).
+						&& std::fabs(left.x - 9.55) < 1e-9 && std::fabs(right.x - 10.45) < 1e-9
+						&& std::fabs(left.z - 20.3) < 1e-9 && std::fabs(left.seatDirZ - 1.0) < 1e-9
+						&& std::fabs(left.seatYOffset - 0.58) < 1e-9 && left.label == "Lit"
+						// Paillasse en long sur X : on regarde +X, ancrage 0,4 m vers +X.
+						&& std::fabs(pallet.x - 30.4) < 1e-9 && std::fabs(pallet.z - 40.0) < 1e-9
+						&& std::fabs(pallet.seatDirX - 1.0) < 1e-9 && std::fabs(pallet.seatDirZ) < 1e-9
+						// Bat-flanc, lacet 90° : +Z local → +X monde.
+						&& std::fabs(cot.x - 50.4) < 1e-9 && std::fabs(cot.z - 60.0) < 1e-9 && std::fabs(cot.seatDirX - 1.0) < 1e-9;
+				}
+				Check(beds, "boite a outils : lits (deux places pour le lit double, une pour la paillasse et le bat-flanc)");
 			}
 
 			const size_t before = w.scatter.size();

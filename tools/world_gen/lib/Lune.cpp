@@ -26,6 +26,7 @@
 // de la Tour, appelée par Landmarks.cpp).
 
 #include "WorldGenContext.h"
+#include "Toolbox.h"
 #include "Random.h"
 
 #include <algorithm>
@@ -438,8 +439,19 @@ namespace tools::world_gen
 			const double fire[3] = { 1.0, 0.6, 0.25 };
 			Light(w, p.id + "_feu", c, 1.2, 9.0, 1.8, fire);
 			if (!outpost)
+			{
 				for (int k = 0; k < 2; ++k)
 					Piece(w, "Tent_Pavilion_1", c + Vec2{ (k ? 1.0 : -1.0) * R * 0.55, -R * 0.55 }, 0.0, rng.Range(0.0, 360.0), 1.0, true);
+				// 10/12/2026 — kit d'ambiance « caserne » (docs/world/BOITE_A_OUTILS.md §9), posé EN
+				// PLUS : râtelier, boucliers, lances et étendards adossés à la palissade nord, table
+				// de guerre et pas de tir devant (10 × 7 m, entre la palissade et les mannequins).
+				// Sans paillasses : la légion dort sous ses tentes.
+				namespace tb = tools::world_gen::toolbox;
+				tb::KitFrame frame;
+				frame.origin = c + Vec2{ 0.0, R - 1.5 }; frame.into = Vec2{ 0.0, -1.0 }; frame.right = Vec2{ 1.0, 0.0 };
+				const std::vector<tb::KitItem> barracks = tb::BarracksKit(/*withBeds*/ false);
+				tb::PlaceKit(w, frame, barracks, p.id + "_caserne");
+			}
 			Spawn(w, p.id + "_legion", 261, c, outpost ? 2u : 4u, 150, R + 10.0, "wander");
 			w.Occupy(c, R + 2.0);
 		}
@@ -449,6 +461,18 @@ namespace tools::world_gen
 		{
 			Rng rng = PoiRng(w, p.id, 7341);
 			const Vec2 c = p.center;
+			// 10/12/2026 — kit d'ambiance « temple » (docs/world/BOITE_A_OUTILS.md §9), sans idole :
+			// la pierre levée du centre tient sa place. Coupes, braseros froids, bannières,
+			// encensoirs, cercle rituel et cierges, tous à moins de 5,5 m du centre (les
+			// obélisques sont à 11 m, les chandeliers à 6 m).
+			{
+				namespace tb = tools::world_gen::toolbox;
+				tb::KitFrame frame;
+				frame.into = Vec2{ 0.0, 1.0 }; frame.right = Vec2{ 1.0, 0.0 };
+				frame.origin = c - frame.into * 1.0; // la place de l'idole (u = 1) tombe sur la pierre
+				const std::vector<tb::KitItem> temple = tb::TempleKit(/*withIdol*/ false);
+				tb::PlaceKit(w, frame, temple, p.id + "_temple");
+			}
 			for (int k = 0; k < 5; ++k)
 			{
 				const double a = k * 2.0 * kPi / 5.0;

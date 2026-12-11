@@ -690,7 +690,7 @@ namespace engine
 						{
 							m_seatPhase = SeatPhase::Seated;
 							m_avatarYaw = m_seatYaw;
-							m_pendingEmoteRole = "Sit";
+							m_pendingEmoteRole = m_seatLie ? "Lie" : "Sit";
 						}
 					}
 					else
@@ -1337,7 +1337,8 @@ namespace engine
 						if (nearestI >= 0 && m_interactables[nearestI].isSeat)
 						{
 							if (!wasSeat && m_seatPhase == SeatPhase::None)
-								pushInteractChat("[Interaction]", "Appuyez sur E pour vous asseoir.");
+								pushInteractChat("[Interaction]", m_interactables[nearestI].seatLie
+									? "Appuyez sur E pour vous allonger." : "Appuyez sur E pour vous asseoir.");
 						}
 						else if (nearestI >= 0)
 							pushInteractChat("[Interaction]", "Pres de " + m_interactables[nearestI].label + " - appuyez sur E.");
@@ -1433,8 +1434,10 @@ namespace engine
 								m_seatHeld = ppos;
 								m_seatCenter = engine::math::Vec3{ e.position.x, ppos.y + e.seatYOffset, e.position.z };
 								m_seatYaw = std::atan2(e.seatDirX, e.seatDirZ);
+								m_seatLie = e.seatLie;
 								m_seatPhase = SeatPhase::Approaching;
-								pushInteractChat("[Objet]", "Vous vous asseyez. Deplacez-vous pour vous lever.");
+								pushInteractChat("[Objet]", e.seatLie ? "Vous vous allongez. Deplacez-vous pour vous lever."
+									: "Vous vous asseyez. Deplacez-vous pour vous lever.");
 							}
 						}
 						else if (!e.mechanismId.empty())

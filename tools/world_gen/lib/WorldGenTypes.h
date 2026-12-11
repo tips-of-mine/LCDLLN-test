@@ -407,6 +407,9 @@ namespace tools::world_gen
 		bool   seat = false;
 		double seatDirX = 0.0, seatDirZ = 1.0;
 		double seatYOffset = 0.0;
+		/// Boîte à outils (10/12/2026) — COUCHAGE : la place est un lit ; le joueur s'y allonge
+		/// (emote « Lie ») au lieu de s'asseoir. (seatDirX, seatDirZ) va de l'oreiller au pied.
+		bool   seatLie = false;
 		/// Boîte à outils (07/12/2026) — OBJET À DEUX ÉTATS : identifiant du mécanisme du shard
 		/// (world/<w>/mechanisms.json). `mesh` est alors la partie fixe (vide pour une herse) et
 		/// `mobileMesh` la partie mobile, que le client affiche fermée ou ouverte.

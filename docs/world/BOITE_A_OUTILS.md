@@ -463,8 +463,12 @@ soit le lieu qui l'a posé et la fonction utilisée : l'écriture de la cellule 
   pas de place.
 - `PlaceSeat(w, position, direction)` pose une place à la main (rebord, souche, marche).
 - Données : un siège est un interactible de `zone.json` sans mesh
-  (`world.interactables.<i>.seat`, `seat_dir_x`, `seat_dir_z`, `seat_y_offset`), lu par le
-  client seul.
+  (`world.interactables.<i>.seat`, `seat_dir_x`, `seat_dir_z`, `seat_y_offset`,
+  `seat_height`), lu par le client seul.
+- `seat_height` (FIX.22) : dessus de l'assise au-dessus du sol, mesuré sur le mesh
+  (`SeatLayoutOf`). Le client place alors les pieds pour que le bassin de la pose « Sit » de
+  l'avatar (calculé sur son squelette, toutes races) tombe au-dessus du centre de l'assise.
+  Absent (rebord, souche posés à la main) : pieds au sol, décalés de `seat_y_offset`.
 
 En jeu : près d'une place libre, la touche d'interaction (E) assoit le personnage. Il
 glisse vers l'assise à la vitesse de marche (un saut de position serait refusé par les
@@ -476,8 +480,8 @@ d'animation (`kAvatarAnimEmoteRoleBase`, `src/shared/network/ReplicationTypes.h`
 relaie cet octet sans l'interpréter ; aucun changement serveur. Cela vaut aussi pour les
 emotes tapées (`/sit`, `/kneel`, `/talk`…), jusque-là montrées aux autres comme une danse.
 
-Ajouter un meuble d'assise : une ligne au catalogue avec l'interaction `Seat` ; s'il a
-plusieurs places, les déclarer dans `SeatLayoutOf` (`Toolbox.cpp`).
+Ajouter un meuble d'assise : une ligne au catalogue avec l'interaction `Seat`, et sa hauteur
+d'assise dans `SeatLayoutOf` (`Toolbox.cpp`), avec ses places s'il en a plusieurs.
 
 ### Lits (s'allonger)
 

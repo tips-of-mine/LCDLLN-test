@@ -6570,6 +6570,18 @@ namespace
 				Check(seats, "boite a outils : sieges tires du decor (chaise 1, banc 3, table 0, meuble renverse 0)");
 				Check(tb::SeatLayoutOf(*tb::FindTool("table")).count == 0 && tb::SeatLayoutOf(*tb::FindTool("trone_bois")).count == 1,
 					"boite a outils : seuls les outils d'assise ont des places");
+				// FIX.22 : hauteur de l'assise transmise au client (banc d'échelle 2 → 1,06 m),
+				// chaque siège du catalogue a la sienne, aucun lit n'en a.
+				{
+					bool heights = sw.interactables.size() == 4 && std::fabs(sw.interactables[0].seatHeightM - 0.47) < 1e-9
+						&& std::fabs(sw.interactables[1].seatHeightM - 1.06) < 1e-9;
+					for (const char* id : { "chaise", "chaise_gothique", "fauteuil", "tabouret", "banc", "trone_bois" })
+						heights = heights && tb::SeatLayoutOf(*tb::FindTool(id)).seatHeightM > 0.4
+							&& tb::SeatLayoutOf(*tb::FindTool(id)).seatHeightM < 0.6;
+					for (const char* id : { "lit", "lit_paillasse", "lit_baldaquin", "bat_flanc" })
+						heights = heights && tb::SeatLayoutOf(*tb::FindTool(id)).seatHeightM == 0.0;
+					Check(heights, "boite a outils : hauteur d'assise des sieges (FIX.22), aucune pour les lits");
+				}
 
 				// Lits (10/12/2026) : places de couchage, tête vers l'oreiller, hauteur du matelas.
 				tools::world_gen::World bw;

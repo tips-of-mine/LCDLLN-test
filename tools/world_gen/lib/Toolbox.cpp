@@ -379,13 +379,14 @@ namespace tools::world_gen::toolbox
 		PlaceBlockerBox(w, id, (a + b) * 0.5, d, len * 0.5, thicknessM * 0.5, baseY, heightM);
 	}
 
-	void PlaceSeat(World& w, Vec2 p, Vec2 facing, double yOffsetM, double radiusM, bool lie)
+	void PlaceSeat(World& w, Vec2 p, Vec2 facing, double yOffsetM, double radiusM, bool lie, double seatHeightM)
 	{
 		const Vec2 f = Normalized(facing, { 0.0, 1.0 });
 		InteractableDef d;
 		d.x = p.x; d.z = p.z; d.radius = radiusM; d.npc = false;
 		d.label = lie ? "Lit" : "Siège";
 		d.seat = true; d.seatDirX = f.x; d.seatDirZ = f.z; d.seatYOffset = yOffsetM; d.seatLie = lie;
+		d.seatHeightM = lie ? 0.0 : seatHeightM;
 		w.interactables.push_back(std::move(d));
 	}
 
@@ -581,8 +582,15 @@ namespace tools::world_gen::toolbox
 		}
 		if (tool.interaction != Interaction::Seat) return {};
 		// Banc de 2,8 m : trois places. Tout autre siège du catalogue : une place.
-		if (mesh == "Bench") return { 3, 0.85 };
-		return { 1, 0.0 };
+		// FIX.22 — dessus de l'assise, mesuré par lancer de rayon vertical au centre du mesh.
+		SeatLayout l{ 1, 0.0 };
+		if (mesh == "Bench") { l.count = 3; l.spacingM = 0.85; l.seatHeightM = 0.53; }
+		else if (mesh == "Chair_1") l.seatHeightM = 0.47;
+		else if (mesh == "Chair_Gothic_1") l.seatHeightM = 0.50;
+		else if (mesh == "Armchair_Carved_1") l.seatHeightM = 0.52;
+		else if (mesh == "Stool") l.seatHeightM = 0.58;
+		else if (mesh == "Throne_Wood_1") l.seatHeightM = 0.56;
+		return l;
 	}
 
 	size_t AppendSeatsFromScatter(World& w)
@@ -612,7 +620,7 @@ namespace tools::world_gen::toolbox
 			{
 				const double across = (k - (layout.count - 1) * 0.5) * layout.spacingM * s.scale;
 				PlaceSeat(w, s.position + side * across + forward * (layout.forwardM * s.scale), forward,
-					layout.yOffsetM * s.scale, layout.lie ? 1.6 : 1.2, layout.lie);
+					layout.yOffsetM * s.scale, layout.lie ? 1.6 : 1.2, layout.lie, layout.seatHeightM * s.scale);
 				++added;
 			}
 		}

@@ -111,6 +111,36 @@ int main()
 		check(std::fabs(f.FadeFor(999) - 1.0f) < 1e-6f, "9: inconnu -> opaque");
 	}
 
+	// 10) FIX.22 — plancher sous le joueur : sa sphère coupe la ligne de vue plongeante,
+	//     sa boîte non -> opaque avec la boîte (fondu avec l'ancienne sphère).
+	{
+		const Vec3 camHigh{ 0, 12, -8 };
+		const Vec3 head{ 0, 1.7f, 0 };
+		OccluderSphere floorOcc{ 10, Vec3{ 1.5f, 0.15f, -2.0f }, 2.9f };
+		CameraOcclusionFade fs; fs.Init(DefaultCfg());
+		check(Converge(fs, camHigh, head, { floorOcc }, 10, 100, 0.1f) < 0.99f, "10: sphere seule -> plancher estompe (ancien defaut)");
+		floorOcc.hasBox = true;
+		floorOcc.boxMin = Vec3{ -0.5f, 0.0f, -4.0f };
+		floorOcc.boxMax = Vec3{ 3.5f, 0.3f, 0.0f };
+		CameraOcclusionFade fb; fb.Init(DefaultCfg());
+		check(std::fabs(Converge(fb, camHigh, head, { floorOcc }, 10, 100, 0.1f) - 1.0f) < 1e-3f, "10: boite -> plancher opaque");
+	}
+
+	// 11) FIX.22 — mur traversé par la ligne de vue : boîte -> fadeMin ; à côté -> opaque.
+	{
+		OccluderSphere wall{ 11, Vec3{ 5, 0, 0 }, 3.0f };
+		wall.hasBox = true;
+		wall.boxMin = Vec3{ 4.9f, -2.0f, -3.0f };
+		wall.boxMax = Vec3{ 5.1f, 2.0f, 3.0f };
+		CameraOcclusionFade f; f.Init(DefaultCfg());
+		check(std::fabs(Converge(f, cam, focus, { wall }, 11, 100, 0.1f) - 0.15f) < 0.02f, "11: mur traverse -> fadeMin");
+		OccluderSphere side = wall;
+		side.id = 12;
+		side.boxMin.z = 4.0f; side.boxMax.z = 6.0f; side.center = Vec3{ 5, 0, 5 };
+		CameraOcclusionFade g; g.Init(DefaultCfg());
+		check(std::fabs(Converge(g, cam, focus, { side }, 12, 100, 0.1f) - 1.0f) < 1e-3f, "11: mur a cote -> opaque");
+	}
+
 	if (g_fail == 0) std::printf("CameraOcclusionFadeTests: OK\n");
 	return g_fail == 0 ? 0 : 1;
 }

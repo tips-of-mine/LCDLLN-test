@@ -15,6 +15,31 @@ namespace engine::render
 
 		float Clamp01(float v)
 		{ return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); }
+
+		/// Le segment [a, b] traverse-t-il la boîte [lo − pad, hi + pad] ? (méthode des dalles)
+		bool SegmentHitsBox(const engine::math::Vec3& a, const engine::math::Vec3& b,
+			const engine::math::Vec3& lo, const engine::math::Vec3& hi, float pad)
+		{
+			const float o[3] = { a.x, a.y, a.z };
+			const float d[3] = { b.x - a.x, b.y - a.y, b.z - a.z };
+			const float mn[3] = { lo.x - pad, lo.y - pad, lo.z - pad };
+			const float mx[3] = { hi.x + pad, hi.y + pad, hi.z + pad };
+			float t0 = 0.0f, t1 = 1.0f;
+			for (int k = 0; k < 3; ++k)
+			{
+				if (std::fabs(d[k]) < 1e-8f)
+				{
+					if (o[k] < mn[k] || o[k] > mx[k]) return false;
+					continue;
+				}
+				float ta = (mn[k] - o[k]) / d[k], tb = (mx[k] - o[k]) / d[k];
+				if (ta > tb) std::swap(ta, tb);
+				t0 = std::max(t0, ta);
+				t1 = std::min(t1, tb);
+				if (t0 > t1) return false;
+			}
+			return true;
+		}
 	}
 
 	void CameraOcclusionFade::Init(const Config& cfg)
@@ -47,7 +72,19 @@ namespace engine::render
 
 			// Garde joueur : occulteur collé au joueur -> jamais fondu.
 			const float distToFocus = Length(occ.center - focusPoint);
-			if (distToFocus >= m_cfg.playerProtectRadius)
+			if (distToFocus >= m_cfg.playerProtectRadius && occ.hasBox)
+			{
+				// FIX.22 — boîte : cœur si le segment caméra → tête traverse la boîte, transition
+				// à mi-fondu s'il ne traverse que la boîte élargie de radiusMargin.
+				if (segLen > 1e-4f)
+				{
+					if (SegmentHitsBox(cameraPos, focusPoint, occ.boxMin, occ.boxMax, 0.0f))
+						target = m_cfg.fadeMin;
+					else if (SegmentHitsBox(cameraPos, focusPoint, occ.boxMin, occ.boxMax, m_cfg.radiusMargin))
+						target = m_cfg.fadeMin + (1.0f - m_cfg.fadeMin) * 0.5f;
+				}
+			}
+			else if (distToFocus >= m_cfg.playerProtectRadius)
 			{
 				// Projection sur le segment caméra->joueur.
 				const engine::math::Vec3 toOcc = occ.center - cameraPos;

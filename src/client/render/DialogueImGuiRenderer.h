@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <unordered_set>
 
 namespace engine::client
 {
@@ -57,7 +58,33 @@ namespace engine::render
 		void Render(engine::client::DialoguePresenter& presenter,
 		            float viewportWidth, float viewportHeight);
 
+		/// FIX.22 — touche Échap reçue par Engine pendant un dialogue. Sur la page de
+		/// détail d'une quête, revient à la conversation et renvoie true (Échap consommé) ;
+		/// sinon renvoie false et Engine ferme le dialogue (« Au revoir »).
+		bool HandleEscape()
+		{
+			if (m_page == Page::Conversation)
+				return false;
+			m_page = Page::Conversation;
+			return true;
+		}
+
 	private:
+		/// FIX.22 — page affichée dans la fenêtre : conversation (texte + liste numérotée
+		/// des quêtes et réponses) ou détail d'une quête avant de l'accepter ou de la rendre.
+		enum class Page : uint8_t { Conversation, QuestOffer, QuestTurnIn };
+
+		/// Remet la fenêtre à l'état d'ouverture (nouveau PNJ ou dialogue rouvert).
+		void ResetSession();
+
+		Page        m_page = Page::Conversation;
+		std::string m_pageQuestId;     ///< quête de la page de détail
+		std::string m_bannerText;      ///< confirmation « Quête acceptée / rendue » (vide = aucune)
+		std::string m_sessionNpc;      ///< PNJ de la session courante (détecte un changement)
+		std::string m_prevNodeId;      ///< nœud quitté au dernier choix (repère « Revenir »)
+		bool        m_wasActive = false;
+		std::unordered_set<std::string> m_askedChoices; ///< « nœud#index » déjà choisis (grisés)
+
 		const engine::client::UIModelBinding*   m_uiModelBinding = nullptr;
 		const engine::client::QuestTextCatalog* m_textCatalog = nullptr;
 		GiverActionCallback                     m_giverAction;

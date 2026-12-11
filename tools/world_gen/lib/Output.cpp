@@ -1356,6 +1356,7 @@ namespace tools::world_gen
 					e.objectValue["seat_dir_z"] = JNum(d.seatDirZ);
 					if (d.seatYOffset != 0.0) e.objectValue["seat_y_offset"] = JNum(d.seatYOffset);
 					if (d.seatLie) e.objectValue["seat_pose"] = JStr("lie");
+					if (d.seatHeightM > 0.0) e.objectValue["seat_height"] = JNum(d.seatHeightM); // FIX.22
 				}
 				// Lot 3 (08/12/2026) — objet de quête (clé additive, client seul).
 				if (!d.questObject.empty()) e.objectValue["quest_object"] = JStr(d.questObject);

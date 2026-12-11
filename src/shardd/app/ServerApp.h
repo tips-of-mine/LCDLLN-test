@@ -1733,6 +1733,10 @@ namespace engine::server
 
 		/// SP1 quêtes — envoie la liste des quêtes offertes/rendables d'un PNJ au client.
 		void SendQuestGiverList(const ConnectedClient& receiver, std::string_view npcTargetId);
+		/// FIX.22 — propose les quêtes que leurs prérequis rendent disponibles (Locked → Offered)
+		/// et envoie leurs deltas au client. Appelé après un Talk et après un rendu de quête,
+		/// pour que la suite d'une chaîne apparaisse sans fermer le dialogue.
+		void RefreshQuestOffers(ConnectedClient& client);
 
 		/// SP1 quêtes — sentinelle « non trouvé » pour FindClientQuestStateIndex.
 		static constexpr size_t kInvalidQuestIndex = static_cast<size_t>(-1);

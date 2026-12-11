@@ -1230,6 +1230,10 @@ namespace engine
 			float seatDirX = 0.0f;
 			float seatDirZ = 1.0f;
 			float seatYOffset = 0.0f;
+			/// FIX.22 (11/12/2026) — dessus de l'assise au-dessus du sol (m, zone.json `seat_height`).
+			/// > 0 : le bassin de l'emote « Sit » est calé sur l'assise (\ref ComputeAvatarSitPelvis) ;
+			/// 0 (rebord, souche, ancienne donnée) : placement historique, pieds au sol.
+			float seatHeight = 0.0f;
 			/// Boîte à outils (10/12/2026) — couchage (zone.json `seat_pose` = "lie") : le joueur
 			/// s'allonge (emote « Lie »), la tête à l'opposé de (seatDirX, seatDirZ).
 			bool  seatLie = false;
@@ -1271,6 +1275,10 @@ namespace engine
 		engine::math::Vec3 m_seatHeld{};      ///< dernière position imposée (détecte un téléport)
 		float              m_seatYaw = 0.0f;  ///< orientation une fois assis (radians)
 		bool               m_seatLie = false; ///< la place en cours est un lit (emote « Lie »)
+		/// FIX.22 — position du bassin de l'avatar courant dans sa pose « Sit », dans le repère
+		/// du modèle (après importTransform : pieds à l'origine, +Z = face). false si l'avatar
+		/// n'a ni clip « Sit » ni bassin connu (« pelvis » UE5, « mixamorig:Hips » Mixamo).
+		bool ComputeAvatarSitPelvis(engine::math::Vec3& outModelPos) const;
 		int m_interactableInRange = -1;
 
 		/// Une partie de prop = un sous-ensemble de matériau (un MeshAsset GPU + son

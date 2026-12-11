@@ -263,7 +263,7 @@ std::optional<SkinnedMeshCpuData> SkinnedMeshLoader::LoadCpuOnlyForTests(const s
 
     // Charge les animations. Chaque clip a une track par bone (taille = joints_count) ;
     // les bones non animés gardent leurs vectors vides (AnimationSampler::SamplePose
-    // retombe alors sur bindLocal / identité / scale 1).
+    // retombe alors sur la bind pose du bone : translation, rotation et échelle — FIX.22).
     /// Renvoie l'index du bone correspondant au node animé, ou -1 si le node
     /// n'est pas dans le skin (cas d'une animation qui cible un node non-bone — on l'ignore).
     auto FindBoneIndexFromNode = [&](const cgltf_node* n) -> int {

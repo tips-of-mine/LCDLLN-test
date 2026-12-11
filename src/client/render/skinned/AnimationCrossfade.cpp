@@ -81,25 +81,28 @@ AnimationCrossfade::Sample(const Skeleton& skeleton, float now) const
 
     std::vector<engine::math::Mat4> blended(skeleton.bones.size());
     for (size_t i = 0; i < skeleton.bones.size(); ++i) {
-        // Fallback bindLocal pour translation si le track est absent ; identite/1 pour rot/scale.
+        // Repli = bind pose du bone pour les canaux absents (FIX.22 : meme regle
+        // que AnimationSampler::SamplePose, la rotation ne retombe plus sur l'identite).
         const Bone& boneRef = skeleton.bones[i];
-        const engine::math::Vec3 bindT{boneRef.bindLocal.m[12], boneRef.bindLocal.m[13], boneRef.bindLocal.m[14]};
+        engine::math::Vec3 bindT{}, bindS{1.0f, 1.0f, 1.0f};
+        engine::math::Quat bindR = engine::math::Quat::Identity();
+        AnimationSampler::DecomposeTRS(boneRef.bindLocal, bindT, bindR, bindS);
 
         engine::math::Vec3 curTr = bindT, prevTr = bindT;
-        engine::math::Quat curRo = engine::math::Quat::Identity(), prevRo = engine::math::Quat::Identity();
-        engine::math::Vec3 curSc{1.0f, 1.0f, 1.0f}, prevSc{1.0f, 1.0f, 1.0f};
+        engine::math::Quat curRo = bindR, prevRo = bindR;
+        engine::math::Vec3 curSc = bindS, prevSc = bindS;
 
         if (i < m_current.clip->tracks.size()) {
             const auto& trk = m_current.clip->tracks[i];
             curTr = InterpolateKeyframes(trk.translation, curT, bindT);
-            curRo = InterpolateKeyframes(trk.rotation, curT, engine::math::Quat::Identity());
-            curSc = InterpolateKeyframes(trk.scale, curT, engine::math::Vec3{1.0f, 1.0f, 1.0f});
+            curRo = InterpolateKeyframes(trk.rotation, curT, bindR);
+            curSc = InterpolateKeyframes(trk.scale, curT, bindS);
         }
         if (i < m_previous->clip->tracks.size()) {
             const auto& trk = m_previous->clip->tracks[i];
             prevTr = InterpolateKeyframes(trk.translation, prevT, bindT);
-            prevRo = InterpolateKeyframes(trk.rotation, prevT, engine::math::Quat::Identity());
-            prevSc = InterpolateKeyframes(trk.scale, prevT, engine::math::Vec3{1.0f, 1.0f, 1.0f});
+            prevRo = InterpolateKeyframes(trk.rotation, prevT, bindR);
+            prevSc = InterpolateKeyframes(trk.scale, prevT, bindS);
         }
 
         const engine::math::Vec3 blendedT{

@@ -100,6 +100,29 @@ int main()
 		Check(catalog.StepLabel("absent", 0, 1, 2) == "1/2", "StepLabel(absent,0,1,2)==\"1/2\" (fallback numérique)");
 	}
 
+	// FIX.22 — récompenses lues dans quest_definitions.json (affichage avant d'accepter).
+	{
+		engine::core::Config config;
+		WriteFixture(R"JSON({ "q1": { "title": "T" } })JSON", "fr", config);
+		const bool written = engine::platform::FileSystem::WriteAllTextContent(config, "quests/quest_definitions.json",
+			R"JSON({ "quests": [
+			  { "id": "q1", "giver": "npc:a", "turnIn": "npc:a", "prereqs": [], "steps": [],
+			    "rewards": { "xp": 400, "gold": 20, "items": [ { "itemId": 7, "quantity": 1 } ] } },
+			  { "id": "q2", "giver": "npc:a", "turnIn": "npc:a", "prereqs": [], "steps": [] } ] })JSON");
+		Check(written, "fixture quest_definitions ecrite");
+		QuestTextCatalog catalog;
+		Check(catalog.LoadRewards(config), "LoadRewards OK");
+		const auto r1 = catalog.Reward("q1");
+		Check(r1.known && r1.experience == 400 && r1.gold == 20 && r1.itemCount == 1, "Reward(q1) = 400 XP, 20 or, 1 objet");
+		const auto r2 = catalog.Reward("q2");
+		Check(r2.known && r2.experience == 0 && r2.gold == 0 && r2.itemCount == 0, "Reward(q2) sans recompense");
+		Check(!catalog.Reward("absent").known, "Reward(absent) inconnue");
+		engine::core::Config empty;
+		empty.SetValue("paths.content", engine::core::Config::Value{ std::string("/nonexistent_lcdlln_dir") });
+		QuestTextCatalog none;
+		Check(!none.LoadRewards(empty) && !none.Reward("q1").known, "LoadRewards sans fichier -> false");
+	}
+
 	if (g_failures != 0)
 	{
 		std::cerr << g_failures << " assertion(s) échouée(s)\n";

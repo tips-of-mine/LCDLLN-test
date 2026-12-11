@@ -120,8 +120,13 @@ namespace engine::server
 		// Lot 3 — remise des objets que les quêtes en cours destinent à ce PNJ, AVANT la
 		// liste : une quête que la remise vient de remplir y figure aussitôt « à rendre ».
 		DeliverQuestItems(*client, targetId);
-		SendQuestGiverList(*client, targetId);
+		// FIX.22 (11/12/2026) — l'étape « parler à » est validée AVANT de construire la
+		// liste : une quête qu'elle vient de remplir y figure aussitôt « à rendre », sans
+		// fermer et rouvrir le dialogue. Puis les quêtes débloquées par une complétion
+		// automatique sont proposées dans la même réponse.
 		ApplyQuestEvent(*client, QuestStepType::Talk, targetId, 1, "talk");
+		RefreshQuestOffers(*client);
+		SendQuestGiverList(*client, targetId);
 	}
 
 	void ServerApp::HandleChatSend(const Endpoint& endpoint, const ChatSendRequestMessage& request)

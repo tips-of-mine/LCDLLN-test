@@ -190,6 +190,18 @@ namespace engine::server
 		return true;
 	}
 
+	void ServerApp::RefreshQuestOffers(ConnectedClient& client)
+	{
+		// SyncQuestStates ne fait passer que Locked → Offered (prérequis remplis) ; ces
+		// deltas ne changent rien de persistant (la sync est rejouée à chaque connexion),
+		// ils mettent seulement le journal du client à jour.
+		std::vector<QuestProgressDelta> deltas;
+		if (!m_questRuntime.SyncQuestStates(client.questStates, deltas))
+			return;
+		for (const QuestProgressDelta& delta : deltas)
+			(void)SendQuestDelta(client, delta);
+	}
+
 	void ServerApp::SendQuestGiverList(const ConnectedClient& receiver, std::string_view npcTargetId)
 	{
 		QuestGiverListMessage msg{};
@@ -215,11 +227,8 @@ namespace engine::server
 			}
 		}
 
-		if (msg.entries.empty())
-		{
-			return;
-		}
-
+		// FIX.22 — une liste vide part aussi : elle efface chez le client celle d'un PNJ
+		// précédent ou d'une quête déjà rendue (le dialogue n'affiche plus de bouton périmé).
 		const std::vector<std::byte> packet = EncodeQuestGiverList(msg);
 		if (!SendDatagram(receiver.endpoint, packet))
 		{
@@ -319,6 +328,8 @@ namespace engine::server
 		delta.status = state.status;
 		delta.stepProgressCounts = state.stepProgressCounts;
 		(void)SendQuestDelta(*client, delta);
+		// FIX.22 — liste du donneur à jour (une quête acceptée n'y est plus proposée).
+		SendQuestGiverList(*client, msg.giverTargetId);
 		SaveConnectedClient(*client, "quest_accept");
 		LOG_INFO(Net, "[ServerApp] Quest accepted (client_id={}, quest_id={})", client->clientId, msg.questId);
 	}
@@ -393,6 +404,11 @@ namespace engine::server
 		(void)SendQuestDelta(*client, delta);
 		// Lot 3 : ceux du groupe qui avaient déjà terminé cette quête ont aidé.
 		GrantQuestHelpRewards(*client, *def);
+		// FIX.22 — la suite de la chaîne (quête dont celle-ci était le prérequis) est
+		// proposée tout de suite, et le PNJ renvoie sa liste à jour : le dialogue resté
+		// ouvert affiche « Accepter » pour la suite sans nouveau Talk.
+		RefreshQuestOffers(*client);
+		SendQuestGiverList(*client, msg.npcTargetId);
 		SaveConnectedClient(*client, "quest_turnin");
 		LOG_INFO(Net, "[ServerApp] Quest turned in (client_id={}, quest_id={}, xp={}, gold={})",
 			client->clientId, msg.questId, reward ? reward->experience : 0u, reward ? reward->gold : 0u);

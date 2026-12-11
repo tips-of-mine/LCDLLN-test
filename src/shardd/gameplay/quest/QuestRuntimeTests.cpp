@@ -102,6 +102,53 @@ int main()
 		}
 	}
 
+	// FIX.22 (11/12/2026) — chaîne « parler à » (camp de l'Oracle) dans l'ordre du handler
+	// Talk du shard : l'étape « parler » est validée AVANT la liste du PNJ, la quête y est
+	// donc « à rendre » dès le premier Talk ; après le rendu, la sync propose la suite
+	// sans nouveau Talk.
+	{
+		const std::string json = R"JSON({
+      "quests": [
+        { "id": "appel", "giver": "npc:veilleur", "turnIn": "npc:pretresse", "prereqs": [],
+          "steps": [ { "type": "talk", "target": "npc:pretresse", "requiredCount": 1 } ],
+          "rewards": { "xp": 10, "gold": 0, "items": [] } },
+        { "id": "echos", "giver": "npc:pretresse", "turnIn": "npc:pretresse", "prereqs": [ "appel" ],
+          "steps": [ { "type": "kill", "target": "mob:gardien", "requiredCount": 1 } ],
+          "rewards": { "xp": 20, "gold": 0, "items": [] } }
+      ]
+    })JSON";
+		QuestRuntime runtime = MakeRuntimeWithFixture(json);
+		Check(runtime.Init(), "FIX.22 : chaine chargee");
+		std::vector<QuestState> states;
+		std::vector<QuestProgressDelta> deltas;
+		Check(runtime.SyncQuestStates(states, deltas) && states.size() == 2, "FIX.22 : sync initiale");
+		QuestState* appel = nullptr;
+		QuestState* echos = nullptr;
+		for (QuestState& st : states)
+		{
+			if (st.questId == "appel") appel = &st;
+			if (st.questId == "echos") echos = &st;
+		}
+		Check(appel != nullptr && echos != nullptr && echos->status == QuestStatus::Locked, "FIX.22 : suite verrouillee");
+		if (appel != nullptr && echos != nullptr)
+		{
+			const auto* defAppel = runtime.FindQuestDefinition("appel");
+			runtime.MarkAccepted(*appel, *defAppel, 1000);
+			deltas.clear();
+			runtime.ApplyEvent(states, QuestStepType::Talk, "npc:pretresse", 1, deltas);
+			Check(appel->status == QuestStatus::ReadyToTurnIn && runtime.CanTurnIn(*appel, *defAppel, "npc:pretresse"),
+				"FIX.22 : premier Talk -> a rendre au meme PNJ (avant construction de la liste)");
+			Check(runtime.MarkCompleted(*appel, 2000), "FIX.22 : rendu");
+			deltas.clear();
+			Check(runtime.SyncQuestStates(states, deltas) && echos->status == QuestStatus::Offered,
+				"FIX.22 : apres rendu, la suite est proposee sans nouveau Talk");
+			bool echosDelta = false;
+			for (const QuestProgressDelta& d : deltas)
+				echosDelta = echosDelta || (d.questId == "echos" && d.status == QuestStatus::Offered);
+			Check(echosDelta, "FIX.22 : delta de la suite envoye au client");
+		}
+	}
+
 	// Rejet : quête sans giver.
 	{
 		const std::string bad = R"JSON({ "quests": [

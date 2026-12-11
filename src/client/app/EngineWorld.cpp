@@ -575,7 +575,20 @@ namespace engine
 			{
 				const auto& it = layer.field->Item(idx);
 				const engine::math::Vec3 center{ it.center.x + layer.offsetX, it.center.y, it.center.z + layer.offsetZ };
-				out.push_back({ ScatterOccluderId(layer.id, layer.itemBase + idx), center, it.radius });
+				engine::render::OccluderSphere occ{ ScatterOccluderId(layer.id, layer.itemBase + idx), center, it.radius };
+				// FIX.22 — boîte monde de l'instance (AABB du mesh transformée) : test d'occlusion
+				// serré, un plancher sous le joueur n'est plus estompé.
+				if (it.meshId < m_scatterMeshes.size() && m_scatterMeshes[it.meshId].valid)
+				{
+					const ScatterMeshGpu& mesh = m_scatterMeshes[it.meshId];
+					engine::math::Vec3 c{}, lo{}, hi{};
+					float r = 0.0f;
+					engine::world::scatter::TransformBounds(it.model, mesh.localMin, mesh.localMax, c, r, lo, hi);
+					occ.hasBox = true;
+					occ.boxMin = engine::math::Vec3{ lo.x + layer.offsetX, lo.y, lo.z + layer.offsetZ };
+					occ.boxMax = engine::math::Vec3{ hi.x + layer.offsetX, hi.y, hi.z + layer.offsetZ };
+				}
+				out.push_back(occ);
 			}
 		}
 	}

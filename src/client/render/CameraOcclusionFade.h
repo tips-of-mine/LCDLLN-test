@@ -14,6 +14,13 @@ namespace engine::render
 		std::uint32_t id = 0;         ///< identifiant stable de l'objet (clé de suivi du fondu)
 		engine::math::Vec3 center{};  ///< centre monde de la sphère
 		float radius = 0.5f;          ///< rayon monde (m)
+		/// FIX.22 (11/12/2026) — boîte englobante monde, plus serrée que la sphère. Quand
+		/// \ref hasBox est vrai, l'occlusion se teste segment contre boîte : une dalle de
+		/// plancher sous les pieds du joueur (sphère de plusieurs mètres) ne coupe plus la
+		/// ligne caméra → tête et n'est plus rendue transparente (herbe vue au travers).
+		bool hasBox = false;
+		engine::math::Vec3 boxMin{};  ///< coin minimal monde (si hasBox)
+		engine::math::Vec3 boxMax{};  ///< coin maximal monde (si hasBox)
 	};
 
 	/// Calcule, par frame, un facteur de fondu (transparence tramée) pour chaque

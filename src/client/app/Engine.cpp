@@ -554,6 +554,11 @@ namespace engine
 			{
 				LOG_WARN(Core, "[Boot] QuestTextCatalog load FAILED (locale={}) — titres/descriptions retombent sur les ids", questLocale);
 			}
+			// FIX.22 — récompenses affichées dans le dialogue avant d'accepter une quête.
+			if (!m_questTextCatalog.LoadRewards(m_cfg))
+			{
+				LOG_WARN(Core, "[Boot] QuestTextCatalog rewards load FAILED — recompenses non affichees dans le dialogue");
+			}
 			if (!m_questGiverTable.Load(m_cfg))
 			{
 				LOG_WARN(Core, "[Boot] QuestGiverTable load FAILED — table PNJ->quetes vide");

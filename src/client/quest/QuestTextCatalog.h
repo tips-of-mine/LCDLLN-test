@@ -21,6 +21,16 @@ namespace engine::client
 		std::vector<std::string> stepTemplates; ///< un template par étape, peut contenir {current}/{required}
 	};
 
+	/// FIX.22 (11/12/2026) — récompenses d'une quête, pour l'affichage seul (page de
+	/// détail du dialogue avant d'accepter). Le shard reste seul à les verser.
+	struct QuestRewardSummary
+	{
+		bool known = false;      ///< faux : quête absente de quest_definitions.json
+		uint32_t experience = 0; ///< points d'expérience
+		uint32_t gold = 0;       ///< pièces d'or
+		size_t itemCount = 0;    ///< nombre de lignes d'objets donnés
+	};
+
 	/// Catalogue client des textes de quête (titre/description/étapes),
 	/// résolu par locale depuis `quests/quest_texts.<locale>.json`.
 	///
@@ -54,11 +64,22 @@ namespace engine::client
 		/// `"<current>/<required>"`.
 		std::string StepLabel(std::string_view questId, size_t stepIndex, uint32_t current, uint32_t required) const;
 
+		/// FIX.22 — lit les récompenses de `quests/quest_definitions.json` (même fichier
+		/// que le shard, livré au client). Retourne false si le fichier est absent ou
+		/// invalide : \ref Reward renvoie alors `known = false` et l'interface n'affiche
+		/// pas de récompense.
+		bool LoadRewards(const engine::core::Config& cfg,
+			const std::string& relativeContentPath = "quests/quest_definitions.json");
+
+		/// Récompenses de la quête \p questId (`known = false` si inconnue).
+		QuestRewardSummary Reward(std::string_view questId) const;
+
 	private:
 		/// Charge et parse un fichier de textes de quêtes à un chemin de contenu
 		/// donné. Remplace \ref m_entries en cas de succès uniquement.
 		bool LoadFromContentPath(const engine::core::Config& cfg, const std::string& relativeContentPath);
 
 		std::unordered_map<std::string, QuestTextEntry> m_entries;
+		std::unordered_map<std::string, QuestRewardSummary> m_rewards; ///< FIX.22
 	};
 }

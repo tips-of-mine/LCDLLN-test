@@ -12,6 +12,7 @@
 #include "src/shared/network/LunarPayloads.h"
 #include "src/shared/world/BoatDeck.h"
 #include "src/client/dialogue/DialogueConfigLoader.h"
+#include "src/client/render/DialogueImGuiRenderer.h" // FIX.22 : Échap → retour de la page de quête
 #include "src/shared/movement/MovementRules.h" // ETAPE3.3 : recharge d'esquive commune avec le shard
 
 #include <vulkan/vulkan.h>
@@ -35,6 +36,34 @@
 namespace engine
 {
 	using namespace engine::helpers; // utilitaires internes partagés (EngineHelpers.h)
+
+	bool Engine::ComputeAvatarSitPelvis(engine::math::Vec3& outModelPos) const
+	{
+		// FIX.22 — pose « Sit » échantillonnée à t = 0 (la boucle assise ne déplace pas le
+		// bassin), puis passée par importTransform comme le rendu de l'avatar (corps UE5 :
+		// Z-up et centimètres → Y-up et mètres). Calculé à chaque assise : quelques dizaines
+		// de bones, négligeable, et toujours juste après un changement de race ou d'avatar.
+		if (m_currentSkinnedMesh == nullptr)
+			return false;
+		const engine::render::skinned::SkinnedMesh& mesh = *m_currentSkinnedMesh;
+		const engine::render::skinned::AnimationClip* sit = mesh.FindClip("Sit");
+		if (sit == nullptr)
+			return false;
+		int pelvis = mesh.skeleton.FindBoneIndex("pelvis");
+		if (pelvis < 0)
+			pelvis = mesh.skeleton.FindBoneIndex("mixamorig:Hips");
+		engine::math::Vec3 p{};
+		if (!engine::render::skinned::AnimationSampler::BoneModelPosition(mesh.skeleton, *sit, 0.0f, pelvis, p))
+			return false;
+		const engine::math::Mat4& m = mesh.importTransform;
+		outModelPos = engine::math::Vec3{
+			m.m[0] * p.x + m.m[4] * p.y + m.m[8] * p.z + m.m[12],
+			m.m[1] * p.x + m.m[5] * p.y + m.m[9] * p.z + m.m[13],
+			m.m[2] * p.x + m.m[6] * p.y + m.m[10] * p.z + m.m[14] };
+		// Garde-fou : un bassin assis hors de [0,2 ; 1,5] m de haut trahit un clip ou un
+		// import inattendu ; on retombe alors sur le placement historique.
+		return outModelPos.y > 0.2f && outModelPos.y < 1.5f;
+	}
 
 	// Sous-étape d'Engine::Update() — voir la documentation dans Engine.h.
 	void Engine::UpdateInWorldSession(engine::RenderState& out)
@@ -1434,6 +1463,27 @@ namespace engine
 								m_seatHeld = ppos;
 								m_seatCenter = engine::math::Vec3{ e.position.x, ppos.y + e.seatYOffset, e.position.z };
 								m_seatYaw = std::atan2(e.seatDirX, e.seatDirZ);
+								// FIX.22 — siège dont la hauteur d'assise est connue : la pose « Sit »
+								// garde les pieds à l'origine et recule le bassin (≈ 0,33 m, à 0,54 m
+								// de haut pour l'humain). On place donc les pieds pour que le bassin
+								// tombe au-dessus du centre de l'assise, quelle que soit la race.
+								engine::math::Vec3 pelvis{};
+								if (!e.seatLie && e.seatHeight > 0.0f && ComputeAvatarSitPelvis(pelvis))
+								{
+									// Os du bassin au-dessus de la surface d'assise : ≈ 9 cm pour un
+									// humain (bassin assis à 0,54 m), proportionnel à la taille.
+									constexpr float kPelvisAboveSeatRatio = 0.09f / 0.54f;
+									// Centre de capsule = pieds + demi-hauteur (cf. rendu de l'avatar,
+									// feetPos = position du contrôleur − 0,9 m).
+									constexpr float kCapsuleHalfHeight = 0.9f;
+									const float c = std::cos(m_seatYaw), s = std::sin(m_seatYaw);
+									// Rotation de lacet du rendu (Mat4::RotateY) : x' = c·x + s·z, z' = −s·x + c·z.
+									const float px = c * pelvis.x + s * pelvis.z;
+									const float pz = -s * pelvis.x + c * pelvis.z;
+									const float groundY = ppos.y - kCapsuleHalfHeight;
+									const float feetY = groundY + e.seatHeight + kPelvisAboveSeatRatio * pelvis.y - pelvis.y;
+									m_seatCenter = engine::math::Vec3{ e.position.x - px, feetY + kCapsuleHalfHeight, e.position.z - pz };
+								}
 								m_seatLie = e.seatLie;
 								m_seatPhase = SeatPhase::Approaching;
 								pushInteractChat("[Objet]", e.seatLie ? "Vous vous allongez. Deplacez-vous pour vous lever."
@@ -1531,8 +1581,10 @@ namespace engine
 						}
 						m_dialogue.Tick(static_cast<float>(dt), dist);
 
-						// Échap ferme le dialogue (edge-triggered).
-						if (m_input.WasPressed(engine::platform::Key::Escape))
+						// Échap ferme le dialogue (edge-triggered) ; sur la page de détail d'une
+						// quête, il revient d'abord à la conversation (FIX.22).
+						if (m_input.WasPressed(engine::platform::Key::Escape)
+							&& !(m_dialogueImGui && m_dialogueImGui->HandleEscape()))
 							m_dialogue.Close(engine::client::DialogueCloseReason::UserClose);
 
 						// Synchronise le flag : toute fermeture (distance, Échap, choix End)

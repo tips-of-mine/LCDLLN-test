@@ -141,7 +141,10 @@ namespace tools::world_gen::toolbox
 	/// \param yOffsetM décalage vertical du personnage assis par rapport à sa hauteur debout (m)
 	/// Effet de bord : w.interactables (zone.json, client seul).
 	/// \param lie vrai : couchage (le joueur s'allonge, tête à l'opposé de \p facing)
-	void PlaceSeat(World& w, Vec2 p, Vec2 facing, double yOffsetM = 0.0, double radiusM = 1.2, bool lie = false);
+	/// \param seatHeightM hauteur du dessus de l'assise au-dessus du sol (m, FIX.22) ; 0 = inconnue
+	///        (rebord, souche : ancien placement, pieds au sol décalés de \p yOffsetM)
+	void PlaceSeat(World& w, Vec2 p, Vec2 facing, double yOffsetM = 0.0, double radiusM = 1.2, bool lie = false,
+		double seatHeightM = 0.0);
 
 	/// Ajoute un siège pour chaque place de chaque meuble d'assise ou de couchage du catalogue
 	/// présent dans w.scatter (chaise, banc, tabouret… : interaction Seat ; lits : interaction
@@ -377,7 +380,8 @@ namespace tools::world_gen::toolbox
 		bool lie = false;         ///< vrai : couchage (emote « Lie »)
 		bool alongX = false;      ///< vrai : la direction regardée est +X local (lit en long sur X) ; faux : +Z
 		double forwardM = 0.0;    ///< décalage du personnage le long de la direction regardée (m)
-		double yOffsetM = 0.0;    ///< hauteur de l'assise ou du matelas au-dessus du sol (m)
+		double yOffsetM = 0.0;    ///< lit : hauteur du matelas au-dessus du sol (m) ; siège : 0
+		double seatHeightM = 0.0; ///< siège : dessus de l'assise au-dessus du sol (m, mesuré sur le mesh, FIX.22)
 	};
 	SeatLayout SeatLayoutOf(const ToolDef& tool);
 

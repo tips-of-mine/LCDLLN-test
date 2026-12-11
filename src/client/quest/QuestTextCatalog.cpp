@@ -467,6 +467,50 @@ namespace engine::client
 		return true;
 	}
 
+	bool QuestTextCatalog::LoadRewards(const engine::core::Config& cfg, const std::string& relativeContentPath)
+	{
+		const std::string jsonText = engine::platform::FileSystem::ReadAllTextContent(cfg, relativeContentPath);
+		if (jsonText.empty())
+			return false;
+		JsonValue root;
+		std::string parseError;
+		JsonParser parser(jsonText);
+		if (!parser.Parse(root, parseError) || root.type != JsonType::Object)
+			return false;
+		const JsonValue* quests = FindObjectMember(root, "quests");
+		if (quests == nullptr || quests->type != JsonType::Array)
+			return false;
+		auto toU32 = [](const JsonValue* v) -> uint32_t {
+			return (v != nullptr && v->type == JsonType::Number && v->numberValue > 0.0)
+				? static_cast<uint32_t>(v->numberValue) : 0u;
+		};
+		std::unordered_map<std::string, QuestRewardSummary> parsed;
+		for (const JsonValue& q : quests->arrayValue)
+		{
+			const JsonValue* id = FindObjectMember(q, "id");
+			if (id == nullptr || id->type != JsonType::String || id->stringValue.empty())
+				continue;
+			QuestRewardSummary r{};
+			r.known = true;
+			if (const JsonValue* rewards = FindObjectMember(q, "rewards"); rewards != nullptr && rewards->type == JsonType::Object)
+			{
+				r.experience = toU32(FindObjectMember(*rewards, "xp"));
+				r.gold = toU32(FindObjectMember(*rewards, "gold"));
+				if (const JsonValue* items = FindObjectMember(*rewards, "items"); items != nullptr && items->type == JsonType::Array)
+					r.itemCount = items->arrayValue.size();
+			}
+			parsed[id->stringValue] = r;
+		}
+		m_rewards = std::move(parsed);
+		return true;
+	}
+
+	QuestRewardSummary QuestTextCatalog::Reward(std::string_view questId) const
+	{
+		const auto it = m_rewards.find(std::string(questId));
+		return it == m_rewards.end() ? QuestRewardSummary{} : it->second;
+	}
+
 	std::string QuestTextCatalog::Title(std::string_view questId) const
 	{
 		const auto it = m_entries.find(std::string(questId));

@@ -258,7 +258,7 @@ int main()
 			R"({ "quests": [ { "id": "appel", "giver": "npc:veilleur", "turnIn": "npc:pretresse", "prereqs": [], "steps": [] } ] })"),
 			"FIX.23 : definitions");
 		Check(FileSystem::WriteAllTextContent(cfg, "world/t/quest_poi.json",
-			R"({ "npc:pretresse": [[0, 300]], "npc:veilleur": [[40, 0]] })"), "FIX.23 : poi");
+			R"({ "npc:pretresse": [[0, 300]], "npc:veilleur": [[40, 0]], "entry:echos": [[250, 0]] })"), "FIX.23 : poi");
 
 		engine::client::QuestTextCatalog catalog;
 		Check(catalog.LoadRewards(cfg) && catalog.TurnInTarget("appel") == "npc:pretresse", "FIX.23 : PNJ de rendu lu");
@@ -301,6 +301,34 @@ int main()
 		model.quests[0].steps[0].currentCount = 1;
 		presenter.ApplyModel(model, 0u);
 		Check(!presenter.GetState().questGuide.visible, "FIX.23 : aucun objectif restant -> pas de guide");
+
+		// FIX.24 — quête de donjon : objectif (créature de la salle instanciée) sans point sur
+		// cette carte -> guidage vers l'entrée (vortex de la porte).
+		engine::client::UIQuestEntry dq;
+		dq.questId = "echos";
+		dq.status = 2;
+		engine::client::UIQuestStep kill;
+		kill.stepType = 1; // Kill
+		kill.targetId = "mob:170";
+		kill.requiredCount = 1;
+		dq.steps.push_back(kill);
+		model.quests.push_back(dq);
+		presenter.ApplyModel(model, 0u);
+		presenter.SelectQuest("echos");
+		presenter.ApplyModel(model, 0u);
+		const auto& g3 = presenter.GetState().questGuide;
+		Check(g3.visible && !g3.turnIn && g3.stepType == 4 && NearlyEqual(g3.distanceM, 250.0f, 0.5f),
+			"FIX.24 : objectif hors carte -> guide vers l'entree du donjon");
+		// Le Gardien est réplique (le joueur est dans la salle) : le mob vivant prime sur l'entrée.
+		engine::client::UIRemoteEntity mob;
+		mob.archetypeId = 170;
+		mob.positionX = 30.0f;
+		mob.positionZ = 0.0f;
+		model.remoteEntities.push_back(mob);
+		presenter.ApplyModel(model, 0u);
+		const auto& g4 = presenter.GetState().questGuide;
+		Check(g4.visible && g4.stepType == 1 && NearlyEqual(g4.distanceM, 30.0f, 0.5f),
+			"FIX.24 : creature visible -> elle prime sur l'entree");
 		presenter.Shutdown();
 		fs::remove_all(root, ec);
 	}

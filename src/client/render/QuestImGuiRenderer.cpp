@@ -189,7 +189,7 @@ namespace engine::render
 		// détail de la quête choisie (type, minuteur, récit, objectifs cochés, récompenses,
 		// abandon confirmé). Fenêtre repliable et déplaçable comme avant.
 		const engine::client::QuestUiState& state = m_presenter->GetState();
-		if (!state.layoutValid)
+		if (!state.layoutValid || !m_journalVisible)
 			return;
 		using namespace LnTheme::Parchment;
 
@@ -199,7 +199,9 @@ namespace engine::render
 		PushParchmentWindowStyle(0.96f);
 
 		const ImGuiWindowFlags flags = ImGuiWindowFlags_NoFocusOnAppearing;
-		if (ImGui::Begin("Journal de quêtes###ln_quest_journal_v2", nullptr, flags))
+		// FIX.24 — croix de fermeture (p_open) : le journal se masque ; touche L ou menu
+		// « Panneaux » pour le rouvrir. Le repli par la flèche reste possible.
+		if (ImGui::Begin("Journal de quêtes###ln_quest_journal_v2", &m_journalVisible, flags))
 		{
 			const float contentW = ImGui::GetContentRegionAvail().x;
 

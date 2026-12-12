@@ -4237,9 +4237,14 @@ def p_oracle_crystal_cluster(spec, lod):
 
 def p_oracle_door_grand(spec, lod):
     """Grande porte de l'Oracle (T2-P046-C1, réinterprétée) : encadrement de pierre
-    sculptée, deux vantaux peints (Door_Oracle : phases de lune, rosace, croissant,
-    glyphes inventés), croissant en relief lumineux. Face avant vers +Y.
-    Cote : 10 x 14,5 x 1,2 m."""
+    sculptée, deux vantaux peints (Door_Oracle : phases de lune, rosace au cœur sombre,
+    glyphes inventés). Face avant vers +Y. Cote : 10 x 14,5 x 1,2 m.
+    12/12/2026 (décision du propriétaire, cycle lunaire des huit portes) : le croissant
+    lumineux, identique partout, est retiré. Avec spec["phase"] (0..7), la porte porte sa
+    phase de lune au cœur de la rosace (Oracle_Door_Grand_Phase_<p>) ; sans phase, porte
+    neutre (Oracle_Door_Grand). Chaque phase existe aussi ouverte (Oracle_Gate_Grand_Open_
+    Phase_<p>) : modèles réutilisables pour l'entrée des raids. Collision : catalogue de
+    pièces (game/data/collision/building_pieces.json), une entrée par nom."""
     m = M()
     st, dr = m.p("Stone_Oracle"), m.p("Door_Oracle")
     W, H, D = 10.0, 14.5, 1.2
@@ -4256,21 +4261,91 @@ def p_oracle_door_grand(spec, lod):
     _quad(dr, (x0, y, z0), (-gap, y, z0), (-gap, y, z1), (x0, y, z1), ((0, 0), (0.5, 0), (0.5, 1), (0, 1)))
     _quad(dr, (gap, y, z0), (x1, y, z0), (x1, y, z1), (gap, y, z1), ((0.5, 0), (1, 0), (1, 1), (0.5, 1)))
     box(st, (x0, -D / 2, z0), (x1, y - 0.02, z1), 0.25)   # âme des vantaux (dos)
-    # croissant en relief au centre de la rosace (v = 0,45 de la texture)
-    if lod < 2:
-        g = m.p("Crystal_Glow")
-        cz = z0 + (z1 - z0) * 0.45
-        R = (x1 - x0) * 0.17
-        n = S(lod, 14)
-        for k in range(n):
-            a0 = math.radians(60 + 240 * k / n)
-            a1 = math.radians(60 + 240 * (k + 1) / n)
-            ro = R
-            ri = R * 0.55
-            def pt(a, r, dx):
-                return Vector((r * math.cos(a) - dx, y + 0.08, cz + r * math.sin(a)))
-            _quad(g, pt(a0, ri, -R * 0.25), pt(a0, ro, 0), pt(a1, ro, 0), pt(a1, ri, -R * 0.25))
+    if "phase" in spec:   # médaillon de phase au cœur de la rosace (v = 0,45 de la texture)
+        _moon_medallion(m, int(spec["phase"]), (0.0, y, z0 + (z1 - z0) * ORACLE_ROSACE_V), (0.0, 1.0, 0.0), lod)
     return m.out()
+
+
+# Cycle lunaire des huit portes de l'Oracle (décision du propriétaire du 12/12/2026).
+# Phase p (0..7) : 0 nouvelle lune, 1 premier croissant, 2 premier quartier, 3 gibbeuse
+# croissante, 4 pleine lune, 5 gibbeuse décroissante, 6 dernier quartier, 7 dernier
+# croissant (les 8 phases astronomiques du cycle moteur, LunarCalendar.h). Répartition
+# autour du rocher (Oracle.cpp, OracleMoonPhase) : N 0, NE 1, E 2, SE 3, S 4, SO 5, O 6, NO 7.
+# Chaque phase existe en porte fermée (Oracle_Door_Grand_Phase_<p>) et ouverte
+# (Oracle_Gate_Grand_Open_Phase_<p>), pour l'Oracle et l'entrée des raids.
+ORACLE_MOON_R = 8.0 * 0.17          # rayon du médaillon (m) = rayon de l'ancien croissant
+ORACLE_ROSACE_V = 0.45              # hauteur relative du cœur de la rosace sur les vantaux
+
+
+def _quad_facing(part, pts, normal, uvs=((0, 0), (1, 0), (1, 1), (0, 1))):
+    """Quadrilatère pts[0..3] orienté pour que sa face visible regarde \p normal (l'ordre
+    des sommets est inversé au besoin, UV comprises)."""
+    a, b, d = Vector(pts[0]), Vector(pts[1]), Vector(pts[3])
+    if (b - a).cross(d - a).dot(normal) < 0:
+        pts, uvs = list(reversed(pts)), list(reversed(uvs))
+    _quad(part, pts[0], pts[1], pts[2], pts[3], uvs)
+
+
+def _moon_lit_span(phase, wt):
+    """Partie éclairée d'une corde du disque lunaire : (s0, s1) en abscisse « droite du
+    spectateur », pour une demi-corde de longueur \p wt. Croissante (1-4) : éclairée à
+    droite, du terminateur (wt·cos θ) au limbe ; décroissante (5-7) : symétrique, à gauche.
+    Phase 0 : (0, 0) (rien d'éclairé : disque noir)."""
+    if phase == 0:
+        return 0.0, 0.0
+    if phase <= 4:
+        th = 2.0 * math.pi * phase / 8.0
+        return wt * math.cos(th), wt
+    th = 2.0 * math.pi * (8 - phase) / 8.0
+    return -wt, -wt * math.cos(th)
+
+
+def _moon_medallion(m, phase, center, normal, lod, R=ORACLE_MOON_R):
+    """Médaillon de phase lunaire collé sur une face d'axe \p normal (vecteur unitaire
+    horizontal), centré en \p center (Vector, m). Deux couches :
+      - fond : disque sombre (texture Door_Oracle, cœur de la rosace) à 4 cm de la face :
+        la partie non éclairée de la lune (« lune cendrée ») ;
+      - relief lumineux (Crystal_Glow, émissif) à 7 cm : la partie éclairée de la phase,
+        découpée en bandes horizontales serrées aux pôles ; nouvelle lune : aucun relief,
+        disque entièrement noir (décision du propriétaire du 12/12/2026 : pas de halo).
+    « Droite du spectateur » = haut × normale (vérifié en jeu sur l'ancien croissant :
+    face +Y, droite = -X). Le disque complet donne au médaillon une boîte centrée."""
+    up = Vector((0.0, 0.0, 1.0))
+    nrm = Vector(normal).normalized()
+    right = up.cross(nrm).normalized()
+    c = Vector(center)
+
+    def P(s, t, d):
+        return c + right * s + up * t + nrm * d
+
+    # fond sombre : éventail de triangles, UV au cœur de la rosace (rayon 0,17 en u)
+    dark = m.p("Door_Oracle")
+    seg = S(lod, 28)
+    for k in range(seg):
+        a0, a1 = 2 * math.pi * k / seg, 2 * math.pi * (k + 1) / seg
+        pa = (R * math.cos(a0), R * math.sin(a0))
+        pb = (R * math.cos(a1), R * math.sin(a1))
+        uv = lambda q: (0.5 + 0.17 * q[0] / R, ORACLE_ROSACE_V + 0.17 * q[1] / R * (8.0 / 12.6))
+        tri = [P(0, 0, 0.04), P(pa[0], pa[1], 0.04), P(pb[0], pb[1], 0.04)]
+        uvs = [uv((0, 0)), uv(pa), uv(pb)]
+        if (tri[1] - tri[0]).cross(tri[2] - tri[0]).dot(nrm) < 0:
+            tri, uvs = [tri[0], tri[2], tri[1]], [uvs[0], uvs[2], uvs[1]]
+        _tri(dark, tri[0], tri[1], tri[2], uvs)
+    if phase == 0:
+        return   # nouvelle lune : disque noir seul, sans halo lumineux
+    g = m.p("Crystal_Glow")
+    n = S(lod, 18)
+    ts = [-R * math.cos(math.pi * i / n) for i in range(n + 1)]
+    for i in range(n):
+        t0, t1 = ts[i], ts[i + 1]
+        w0 = math.sqrt(max(0.0, R * R - t0 * t0))
+        w1 = math.sqrt(max(0.0, R * R - t1 * t1))
+        a0, b0 = _moon_lit_span(phase, w0)
+        a1, b1 = _moon_lit_span(phase, w1)
+        if max(b0 - a0, b1 - a1) < 1e-4:
+            continue
+        q = [P(a0, t0, 0.07), P(b0, t0, 0.07), P(b1, t1, 0.07), P(a1, t1, 0.07)]
+        _quad_facing(g, q, nrm)
 
 
 def p_oracle_gate_grand_open(spec, lod):
@@ -4281,6 +4356,8 @@ def p_oracle_gate_grand_open(spec, lod):
     (-Y), face peinte tournée vers le passage. Baie libre : 8 x 12,6 m.
     Le nom ne contient pas « door » : le client n'en fait pas un passage par son nom,
     la collision vient du catalogue de pièces (jambages et vantaux seuls).
+    12/12/2026 : avec spec["phase"] (Oracle_Gate_Grand_Open_Phase_<p>), la phase de lune
+    est sur la face peinte de chaque vantail rabattu ; sans phase, porte ouverte neutre.
     Cote : 10,6 x 14,5 m, 4,6 m de profondeur vantaux compris. Face avant vers +Y."""
     m = M()
     st, dr = m.p("Stone_Oracle"), m.p("Door_Oracle")
@@ -4304,6 +4381,11 @@ def p_oracle_gate_grand_open(spec, lod):
         else:          # normale -X : moitié droite de la texture, charnière en u = 1
             _quad(dr, hinge0, free0, free1, hinge1, ((1, 0), (0.5, 0), (0.5, 1), (1, 1)))
         box(st, (min(side * x1, xb), y1, z0), (max(side * x1, xb), y0, z1), 0.25)   # âme du vantail (dos et chants)
+        # 12/12/2026 (Q2 b) : phase de lune sur la face peinte de chaque vantail rabattu, à
+        # mi-largeur et à la hauteur du cœur de la rosace des portes fermées (6,17 m).
+        if "phase" in spec:
+            cz = 0.5 + (H - 1.4 - 0.5) * ORACLE_ROSACE_V
+            _moon_medallion(m, int(spec["phase"]), (xf, (y0 + y1) / 2, cz), (-side, 0.0, 0.0), lod)
     return m.out()
 
 

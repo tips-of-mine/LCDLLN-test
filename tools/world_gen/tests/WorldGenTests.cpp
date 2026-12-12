@@ -5682,6 +5682,32 @@ namespace
 			// 2 piedroits du passage de la porte SO ouverte.
 			Check(backWalls == 12, "oracle 09/12/2026 : parois sculptees au fond des 8 entailles, aux flancs du couloir et du passage SO");
 		}
+		// 12/12/2026 (décision du propriétaire) — cycle lunaire des huit portes : chaque grande
+		// porte porte sa phase (Oracle_Door_Grand_Phase_<p> fermée, Oracle_Gate_Grand_Open_Phase_<p>
+		// ouverte au SO). Phase attendue selon la direction de la porte : N 0, NE 1, E 2, SE 3,
+		// S 4, SO 5, O 6, NO 7 (X = est, Z = sud) ; huit phases distinctes.
+		{
+			int phased = 0, wrongPhase = 0;
+			bool seen[8] = {};
+			for (const ScatterDef& s : w->scatter)
+			{
+				// Nom stocké : « meshes/props/<id>.gltf » ; la phase suit « _Phase_ ».
+				const bool closed = s.mesh.find("Oracle_Door_Grand_Phase_") != std::string::npos;
+				const bool open = s.mesh.find("Oracle_Gate_Grand_Open_Phase_") != std::string::npos;
+				if (!closed && !open) continue;
+				++phased;
+				const size_t at = s.mesh.find("_Phase_") + 7;
+				const int phase = at < s.mesh.size() ? s.mesh[at] - '0' : -1;
+				const double a = std::atan2(s.position.z - o.z, s.position.x - o.x);
+				const int k = (static_cast<int>(std::lround(a / (3.141592653589793 / 4.0))) % 8 + 8) % 8;
+				if (phase < 0 || phase > 7 || phase != (k + 2) % 8 || open != (k == 3)) ++wrongPhase;
+				else seen[phase] = true;
+			}
+			int distinct = 0;
+			for (bool b : seen) distinct += b ? 1 : 0;
+			Check(phased == 8 && wrongPhase == 0 && distinct == 8,
+				"oracle 12/12/2026 : cycle lunaire des 8 portes (N nouvelle lune, S pleine lune, croissance par l'est, SO ouverte)");
+		}
 		Check(stairsNoCollision == 0, "oracle 06/12/2026 : marches des escaliers solides (on ne s'y enfonce plus)");
 		Check(stones >= 18 && stones <= 22 && giantStones == stones && blueStones >= 9,
 			"oracle v1.0.146 : une vingtaine de menhirs geants (40 m) meles aux tentes");

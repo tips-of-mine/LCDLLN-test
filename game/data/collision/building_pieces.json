@@ -389,6 +389,80 @@
       "box_1": { "cx": 4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 }
     },
 
+    "_comment_oracle_phases": "12/12/2026 (cycle lunaire des huit portes de l'Oracle) : chaque phase de lune existe en porte fermee (Oracle_Door_Grand_Phase_<p>) et ouverte (Oracle_Gate_Grand_Open_Phase_<p>), modeles reutilisables pour l'entree des raids. Le catalogue cherche le nom exact : memes boites que oracle_door_grand et oracle_gate_grand_open (le medaillon de phase ne depasse pas l'encadrement).",
+    "oracle_door_grand_phase_0": {
+      "box_count": 1,
+      "box_0": { "cx": 0.0, "cy": 7.25, "cz": 0.0, "hx": 5.4, "hy": 7.25, "hz": 0.8 }
+    },
+    "oracle_door_grand_phase_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0.0, "cy": 7.25, "cz": 0.0, "hx": 5.4, "hy": 7.25, "hz": 0.8 }
+    },
+    "oracle_door_grand_phase_2": {
+      "box_count": 1,
+      "box_0": { "cx": 0.0, "cy": 7.25, "cz": 0.0, "hx": 5.4, "hy": 7.25, "hz": 0.8 }
+    },
+    "oracle_door_grand_phase_3": {
+      "box_count": 1,
+      "box_0": { "cx": 0.0, "cy": 7.25, "cz": 0.0, "hx": 5.4, "hy": 7.25, "hz": 0.8 }
+    },
+    "oracle_door_grand_phase_4": {
+      "box_count": 1,
+      "box_0": { "cx": 0.0, "cy": 7.25, "cz": 0.0, "hx": 5.4, "hy": 7.25, "hz": 0.8 }
+    },
+    "oracle_door_grand_phase_5": {
+      "box_count": 1,
+      "box_0": { "cx": 0.0, "cy": 7.25, "cz": 0.0, "hx": 5.4, "hy": 7.25, "hz": 0.8 }
+    },
+    "oracle_door_grand_phase_6": {
+      "box_count": 1,
+      "box_0": { "cx": 0.0, "cy": 7.25, "cz": 0.0, "hx": 5.4, "hy": 7.25, "hz": 0.8 }
+    },
+    "oracle_door_grand_phase_7": {
+      "box_count": 1,
+      "box_0": { "cx": 0.0, "cy": 7.25, "cz": 0.0, "hx": 5.4, "hy": 7.25, "hz": 0.8 }
+    },
+    "oracle_gate_grand_open_phase_0": {
+      "box_count": 2,
+      "box_0": { "cx": -4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 },
+      "box_1": { "cx": 4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 }
+    },
+    "oracle_gate_grand_open_phase_1": {
+      "box_count": 2,
+      "box_0": { "cx": -4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 },
+      "box_1": { "cx": 4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 }
+    },
+    "oracle_gate_grand_open_phase_2": {
+      "box_count": 2,
+      "box_0": { "cx": -4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 },
+      "box_1": { "cx": 4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 }
+    },
+    "oracle_gate_grand_open_phase_3": {
+      "box_count": 2,
+      "box_0": { "cx": -4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 },
+      "box_1": { "cx": 4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 }
+    },
+    "oracle_gate_grand_open_phase_4": {
+      "box_count": 2,
+      "box_0": { "cx": -4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 },
+      "box_1": { "cx": 4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 }
+    },
+    "oracle_gate_grand_open_phase_5": {
+      "box_count": 2,
+      "box_0": { "cx": -4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 },
+      "box_1": { "cx": 4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 }
+    },
+    "oracle_gate_grand_open_phase_6": {
+      "box_count": 2,
+      "box_0": { "cx": -4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 },
+      "box_1": { "cx": 4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 }
+    },
+    "oracle_gate_grand_open_phase_7": {
+      "box_count": 2,
+      "box_0": { "cx": -4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 },
+      "box_1": { "cx": 4.65, "cy": 7.25, "cz": 0.0, "hx": 0.75, "hy": 7.25, "hz": 2.72 }
+    },
+
     "_comment_kendrhir": "v1.0.142 (atelier Kendrhir, BD T1) : enceinte de rondins (module 4 m, ligne des fûts en z = 0, extérieur en -z), tours, contreforts obliques, donjon. La porte (Gate_Rampart_Wood_1) et les brèches sont posées sans collision par le générateur (passages libres).",
     "rampart_wood_1": {
       "box_count": 1,

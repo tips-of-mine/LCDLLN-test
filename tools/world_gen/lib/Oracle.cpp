@@ -25,8 +25,10 @@
 // T3-P005..007) :
 //   - rocher en CRISTAL BLEU : couche de cristal du terrain (zone.json crystal_layer, rendu
 //     client) et dalles de cristal maillées sur les parois et la couronne ;
-//   - huit grandes portes réinterprétées (Oracle_Door_Grand : vantaux peints, croissant, sans
-//     visage) sur socle de brique (Oracle_Door_Podium) ; escaliers ramenés à 6 m de large ;
+//   - huit grandes portes réinterprétées (Oracle_Door_Grand : vantaux peints, sans visage) sur
+//     socle de brique (Oracle_Door_Podium) ; escaliers ramenés à 6 m de large ; 12/12/2026 :
+//     chaque porte porte une phase de lune (Oracle_Door_Grand_Phase_<p>, porte SO ouverte :
+//     Oracle_Gate_Grand_Open_Phase_<p>), cycle complet autour du rocher (OracleMoonPhase) ;
 //   - SALLE DE L'ORACLE creusée au cœur du rocher (sol au niveau des portes) : parois
 //     sculptées, colonnes, dais gravé, colonne de brume figée et de lumière, chaînes, voûte
 //     de cristal ; on y entre à pied par la porte SO, OUVERTE à tous depuis le 09/12/2026
@@ -157,6 +159,27 @@ namespace tools::world_gen
 		constexpr double kBoulderMaxR = kApothem * (1.0 + kBoulderElong) + 10.0; ///< pied le plus éloigné
 		/// Vrai si la facette \p k (0..7) porte un escalier, un palier et une grande porte.
 		inline bool IsDoorFacet(int k) { return k >= 0 && k < kDoorFacetCount; }
+
+		// --- 12/12/2026 (décision du propriétaire) : cycle lunaire des huit portes. Chaque
+		// porte porte une phase (médaillon lumineux au cœur de la rosace : modèles
+		// Oracle_Door_Grand_Phase_<p> fermés et Oracle_Gate_Grand_Open_Phase_<p> ouverts,
+		// decor_props.py, réutilisables pour l'entrée des raids) ;
+		// lues autour du rocher, les huit forment un cycle complet : nouvelle lune au N,
+		// pleine lune au S, croissance par l'est (NE premier croissant, E premier quartier,
+		// SE gibbeuse croissante), décroissance par l'ouest (SO gibbeuse décroissante,
+		// O dernier quartier, NO dernier croissant). Phases = les 8 phases astronomiques du
+		// cycle moteur (src/shared/world/LunarCalendar.h).
+		/// Phase lunaire (0 nouvelle lune … 4 pleine lune … 7 dernier croissant) de la porte
+		/// de la facette \p k (0 = E, 2 = S, 4 = O, 6 = N).
+		constexpr int OracleMoonPhase(int k) { return ((k + 2) % 8 + 8) % 8; }
+		static_assert(OracleMoonPhase(6) == 0 && OracleMoonPhase(2) == 4 && OracleMoonPhase(0) == 2,
+			"cycle lunaire de l'Oracle : N nouvelle lune, S pleine lune, E premier quartier");
+		/// Nom du modèle de grande porte portant la phase de la facette \p k : \p base =
+		/// "Oracle_Door_Grand" (fermée) ou "Oracle_Gate_Grand_Open" (ouverte).
+		std::string OracleDoorMesh(const char* base, int k)
+		{
+			return std::string(base) + "_Phase_" + std::to_string(OracleMoonPhase(k));
+		}
 
 		double YawFacing(Vec2 f) { return std::atan2(-f.x, -f.z) * 180.0 / kPi; }   ///< axe -Z local vers f
 		double YawAlong(Vec2 d) { return std::atan2(-d.z, d.x) * 180.0 / kPi; }     ///< axe X local vers d
@@ -572,7 +595,8 @@ namespace tools::world_gen
 				// pied (plus de vortex ni de téléportation). Vantaux rabattus vers l'intérieur ;
 				// collision des seuls jambages et vantaux (catalogue de pièces).
 				const Vec2 gate = o + n * (S.r[k] + kDoorS - kOpenGateFrameOff);
-				Prop(w, "Oracle_Gate_Grand_Open", gate, YawFacing(n), 1.0, static_cast<uint8_t>(kSolid | kPiece), 0, 0.0,
+				Prop(w, OracleDoorMesh("Oracle_Gate_Grand_Open", k).c_str(), gate, YawFacing(n), 1.0,
+					static_cast<uint8_t>(kSolid | kPiece), 0, 0.0,
 					S.plainY + kDoorH + 0.05 - w.HeightAt(gate));
 				// La paroi du fond ne ferme plus que le dessus du linteau (sans collision : hors
 				// d'atteinte) ; le dégagement caché (kNotchClear) devient le passage vers le couloir.
@@ -589,7 +613,9 @@ namespace tools::world_gen
 			}
 			else
 			{
-				Prop(w, "Oracle_Door_Grand", door, YawFacing(n), 1.0, kSolid, 0, 4.6, S.plainY + kDoorH + 0.2 - w.HeightAt(door));
+				// 12/12/2026 — porte portant sa phase de lune (cycle lunaire des huit portes).
+				Prop(w, OracleDoorMesh("Oracle_Door_Grand", k).c_str(), door, YawFacing(n), 1.0, kSolid, 0, 4.6,
+					S.plainY + kDoorH + 0.2 - w.HeightAt(door));
 				// Paroi sculptée du fond de l'entaille, contre le dos de la porte (06/12/2026, kNotchClear).
 				Prop(w, "Oracle_Hall_Wall", back, YawFacing(n), kBackWallSc, static_cast<uint8_t>(kSolid | kPiece), 0, 0.0,
 					S.plainY + kDoorH - w.HeightAt(back));

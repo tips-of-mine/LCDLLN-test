@@ -48,26 +48,6 @@
      "index": 5
     }
    }
-  },
-  {
-   "doubleSided": true,
-   "name": "MI_Decor_Crystal_Glow",
-   "normalTexture": {
-    "index": 6
-   },
-   "pbrMetallicRoughness": {
-    "baseColorTexture": {
-     "index": 7
-    },
-    "metallicRoughnessTexture": {
-     "index": 8
-    }
-   },
-   "emissiveFactor": [
-    0.55,
-    0.55,
-    0.55
-   ]
   }
  ],
  "meshes": [
@@ -91,15 +71,6 @@
      },
      "indices": 7,
      "material": 1
-    },
-    {
-     "attributes": {
-      "POSITION": 8,
-      "NORMAL": 9,
-      "TEXCOORD_0": 10
-     },
-     "indices": 11,
-     "material": 2
     }
    ]
   }
@@ -128,18 +99,6 @@
   {
    "sampler": 0,
    "source": 5
-  },
-  {
-   "sampler": 0,
-   "source": 6
-  },
-  {
-   "sampler": 0,
-   "source": 7
-  },
-  {
-   "sampler": 0,
-   "source": 8
   }
  ],
  "images": [
@@ -172,21 +131,6 @@
    "mimeType": "image/png",
    "name": "T_Decor_Door_Oracle_ORM.png",
    "uri": "T_Decor_Door_Oracle_ORM.png"
-  },
-  {
-   "mimeType": "image/png",
-   "name": "T_Decor_Crystal_Glow_Normal.png",
-   "uri": "T_Decor_Crystal_Glow_Normal.png"
-  },
-  {
-   "mimeType": "image/png",
-   "name": "T_Decor_Crystal_Glow_BaseColor.png",
-   "uri": "T_Decor_Crystal_Glow_BaseColor.png"
-  },
-  {
-   "mimeType": "image/png",
-   "name": "T_Decor_Crystal_Glow_ORM.png",
-   "uri": "T_Decor_Crystal_Glow_ORM.png"
   }
  ],
  "accessors": [
@@ -257,40 +201,6 @@
    "componentType": 5123,
    "count": 12,
    "type": "SCALAR"
-  },
-  {
-   "bufferView": 8,
-   "componentType": 5126,
-   "count": 32,
-   "max": [
-    0.7139999866485596,
-    7.53000020980835,
-    -0.32999998331069946
-   ],
-   "min": [
-    -1.3600000143051147,
-    4.809999942779541,
-    -0.32999998331069946
-   ],
-   "type": "VEC3"
-  },
-  {
-   "bufferView": 9,
-   "componentType": 5126,
-   "count": 32,
-   "type": "VEC3"
-  },
-  {
-   "bufferView": 10,
-   "componentType": 5126,
-   "count": 32,
-   "type": "VEC2"
-  },
-  {
-   "bufferView": 11,
-   "componentType": 5123,
-   "count": 48,
-   "type": "SCALAR"
   }
  ],
  "bufferViews": [
@@ -341,30 +251,6 @@
    "byteLength": 24,
    "byteOffset": 5296,
    "target": 34963
-  },
-  {
-   "buffer": 0,
-   "byteLength": 384,
-   "byteOffset": 5320,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteLength": 384,
-   "byteOffset": 5704,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteLength": 256,
-   "byteOffset": 6088,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteLength": 96,
-   "byteOffset": 6344,
-   "target": 34963
   }
  ],
  "samplers": [
@@ -375,7 +261,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 6440,
+   "byteLength": 5320,
    "uri": "Oracle_Door_Grand_LOD1.bin"
   }
  ]

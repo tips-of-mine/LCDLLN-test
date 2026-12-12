@@ -1,6 +1,7 @@
 #pragma once
 
 #include "src/client/quest/QuestPoiTable.h"
+#include "src/client/quest/QuestTextCatalog.h"
 #include "src/client/ui_common/UIModel.h"
 #include "src/shared/core/Config.h"
 
@@ -185,6 +186,17 @@ namespace engine::client
 		/// cote renderer (QuestImGuiRenderer::RenderMinimap) ; 0 = inconnu/non
 		/// renseigne (couleur de repli grise).
 		uint8_t stepType = 0;
+		/// FIX.23 (12/12/2026) — PNJ à qui rendre la quête (quête « à rendre ») : marqueur vert.
+		bool turnIn = false;
+		/// FIX.23 — cible au-delà du rayon du radar : (u, v) est alors posé sur le BORD du
+		/// cercle, dans sa direction.
+		bool offRadar = false;
+		/// FIX.23 — distance horizontale joueur → cible (m).
+		float distanceM = 0.0f;
+		/// FIX.23 — direction unitaire joueur → cible dans le repère du radar
+		/// (dirU vers +u, dirV vers +v) ; (0, 0) si la cible est sous le joueur.
+		float dirU = 0.0f;
+		float dirV = 0.0f;
 	};
 
 	/// Zone metadata loaded from content for minimap rendering.
@@ -211,6 +223,9 @@ namespace engine::client
 		MinimapPoiView playerMarker{};
 		MinimapPoiView targetMarker{};
 		std::vector<MinimapPoiView> questPois;
+		/// FIX.23 — cible de guidage : le point le plus proche de la quête suivie (objectif
+		/// en cours, ou PNJ à qui la rendre). `visible = false` sans quête suivie ni point connu.
+		MinimapPoiView questGuide{};
 		std::string debugText;
 		bool layoutValid = false;
 	};
@@ -248,6 +263,11 @@ namespace engine::client
 		/// presenter (typiquement un singleton chargé au boot). `nullptr`
 		/// desactive les marqueurs de POI de quête sur la minimap.
 		void SetPoiTable(const QuestPoiTable* table) { m_poiTable = table; }
+
+		/// FIX.23 — Injecte le catalogue des quêtes, pour connaître le PNJ à qui rendre une
+		/// quête (\ref QuestTextCatalog::TurnInTarget) et le pointer sur le radar. Référence
+		/// non possédée ; `nullptr` = pas de guidage vers le PNJ de rendu.
+		void SetQuestCatalog(const QuestTextCatalog* catalog) { m_questCatalog = catalog; }
 
 		/// SP3 Task 3 — Redéfinit le rayon du radar minimap (mètres, centre
 		/// joueur -> bord). Câblé depuis `client.quest.minimap.radius_m` au
@@ -307,6 +327,7 @@ namespace engine::client
 		/// SP3 — table de POI minimap (positions par targetId), injectée via
 		/// \ref SetPoiTable. Non possédée ; `nullptr` = pas de marqueurs de POI.
 		const QuestPoiTable* m_poiTable = nullptr;
+		const QuestTextCatalog* m_questCatalog = nullptr; ///< FIX.23 (non possédé)
 		/// SP3 — rayon du radar minimap en mètres (centre joueur -> bord du
 		/// cadre). Valeur par défaut ; le câblage config (client.minimap.*)
 		/// est repoussé à la Task 3 du plan SP3.

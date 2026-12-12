@@ -5,7 +5,11 @@
 
 #include "src/client/quest/QuestUi.h"
 
+#include "src/shared/core/Config.h"
+#include "src/shared/platform/FileSystem.h"
+
 #include <cmath>
+#include <filesystem>
 #include <iostream>
 
 using engine::client::ShouldShowQuestInJournal;
@@ -224,6 +228,81 @@ int main()
 		Check(NearlyEqual(t2.x, cx, 0.01f), "repere 2 centre en x (haut)");
 		Check(t0.y < cy && t2.y < cy && t4.y < cy, "tous les reperes au-dessus du centre");
 		Check(NearlyEqual(t0.x - cx, -(t4.x - cx), 0.01f), "reperes 0 et 4 symetriques en x");
+	}
+
+	// FIX.23 — cible en diagonale hors rayon : posée sur le BORD du disque (et non dans le
+	// coin du carré [0,1]).
+	{
+		float u = 0.0f, v = 0.0f;
+		bool offRadar = false;
+		WorldToRadarUv(300.0f, 300.0f, 0.0f, 0.0f, 60.0f, u, v, offRadar);
+		const float r = std::sqrt((u - 0.5f) * (u - 0.5f) + (v - 0.5f) * (v - 0.5f));
+		Check(offRadar, "FIX.23 : diagonale hors rayon -> off-radar");
+		Check(NearlyEqual(r, 0.5f, 0.001f), "FIX.23 : diagonale posee sur le cercle (rayon 0,5 en UV)");
+		Check(NearlyEqual(u, v, 0.001f) && u > 0.5f, "FIX.23 : direction conservee (45 degres)");
+	}
+
+	// FIX.23 — presenter : quête suivie « à rendre » -> guidage vers le PNJ de rendu (vert),
+	// distance et direction ; quête en cours -> objectif ; aucune quête suivie -> pas de guide.
+	{
+		namespace fs = std::filesystem;
+		const fs::path root = fs::temp_directory_path() / "lcdlln_fix23_radar";
+		std::error_code ec;
+		fs::remove_all(root, ec);
+		fs::create_directories(root, ec);
+		engine::core::Config cfg;
+		cfg.SetValue("paths.content", engine::core::Config::Value{ root.string() });
+		using engine::platform::FileSystem;
+		Check(FileSystem::WriteAllTextContent(cfg, "ui/minimap_zones.txt", "0|textures/test.texr|4096\n"), "FIX.23 : zones");
+		Check(FileSystem::WriteAllTextContent(cfg, "quests/quest_definitions.json",
+			R"({ "quests": [ { "id": "appel", "giver": "npc:veilleur", "turnIn": "npc:pretresse", "prereqs": [], "steps": [] } ] })"),
+			"FIX.23 : definitions");
+		Check(FileSystem::WriteAllTextContent(cfg, "world/t/quest_poi.json",
+			R"({ "npc:pretresse": [[0, 300]], "npc:veilleur": [[40, 0]] })"), "FIX.23 : poi");
+
+		engine::client::QuestTextCatalog catalog;
+		Check(catalog.LoadRewards(cfg) && catalog.TurnInTarget("appel") == "npc:pretresse", "FIX.23 : PNJ de rendu lu");
+		engine::client::QuestPoiTable pois;
+		Check(pois.LoadFrom(cfg, "world/t/quest_poi.json"), "FIX.23 : table de POI chargee");
+
+		engine::client::QuestUiPresenter presenter;
+		Check(presenter.Init(cfg), "FIX.23 : presenter Init");
+		presenter.SetPoiTable(&pois);
+		presenter.SetQuestCatalog(&catalog);
+		presenter.SetMinimapRadius(200.0f);
+		presenter.UpdatePlayerWorldPosition(0.0f, 0.0f);
+
+		engine::client::UIModel model;
+		engine::client::UIQuestEntry q;
+		q.questId = "appel";
+		q.status = 3; // ReadyToTurnIn
+		model.quests.push_back(q);
+		presenter.ApplyModel(model, 0u);
+		presenter.SelectQuest("appel");
+		presenter.ApplyModel(model, 0u);
+		const auto& guide = presenter.GetState().questGuide;
+		Check(guide.visible && guide.turnIn, "FIX.23 : quete a rendre -> guide vers le PNJ de rendu");
+		Check(NearlyEqual(guide.distanceM, 300.0f, 0.5f) && guide.offRadar, "FIX.23 : distance 300 m, hors rayon");
+		Check(NearlyEqual(guide.dirU, 0.0f, 0.001f) && NearlyEqual(guide.dirV, 1.0f, 0.001f), "FIX.23 : direction vers +v");
+
+		// Objectif en cours (parler au veilleur, 40 m) : dans le rayon, pas de rendu.
+		model.quests[0].status = 2;
+		engine::client::UIQuestStep step;
+		step.stepType = 3; // Talk
+		step.targetId = "npc:veilleur";
+		step.requiredCount = 1;
+		model.quests[0].steps.push_back(step);
+		presenter.ApplyModel(model, 0u);
+		const auto& g2 = presenter.GetState().questGuide;
+		Check(g2.visible && !g2.turnIn && !g2.offRadar && NearlyEqual(g2.distanceM, 40.0f, 0.5f),
+			"FIX.23 : quete en cours -> objectif dans le rayon");
+
+		// Quête terminée côté objectifs mais pas encore « à rendre » : rien à pointer.
+		model.quests[0].steps[0].currentCount = 1;
+		presenter.ApplyModel(model, 0u);
+		Check(!presenter.GetState().questGuide.visible, "FIX.23 : aucun objectif restant -> pas de guide");
+		presenter.Shutdown();
+		fs::remove_all(root, ec);
 	}
 
 	if (g_failures != 0)

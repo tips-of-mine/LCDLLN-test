@@ -218,6 +218,23 @@ namespace
 		REQUIRE(p.LastCloseReason() == DialogueCloseReason::TooFar);
 	}
 
+	/// FIX.23 — dialogue ouvert à la portée d'interaction du PNJ (2,5 m) : il reste ouvert
+	/// jusqu'à cette portée + hystérésis, puis se ferme au-delà.
+	void Test_BreakDistanceFollowsInteractRadius()
+	{
+		DialoguePresenter p;
+		DialogueNpcRef npc{"Aldric", "Garde", 0};
+		npc.interactRadiusM = 2.5f;
+		p.OpenDialogue(MakeTwoNodeTree(), npc);
+		p.Tick(0.016f, 2.4f);
+		REQUIRE(p.IsActive());
+		p.Tick(0.016f, 2.59f);
+		REQUIRE(p.IsActive());
+		p.Tick(0.016f, 2.65f);
+		REQUIRE(!p.IsActive());
+		REQUIRE(p.LastCloseReason() == DialogueCloseReason::TooFar);
+	}
+
 	// =========================================================================
 	// Task 5 — auto-scroll
 	// =========================================================================
@@ -381,6 +398,9 @@ int main()
 
 	// SP2 — Task 4 : parsing du champ questKey
 	Test_QuestKeyDefaultsToEmptyWhenAbsent();
+
+	// FIX.23 — rupture de distance alignée sur la portée d'interaction
+	Test_BreakDistanceFollowsInteractRadius();
 
 	if (g_failed == 0)
 		std::printf("[OK] DialoguePresenterTests: all assertions passed\n");

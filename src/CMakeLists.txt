@@ -1459,6 +1459,11 @@ lcdlln_add_simple_test(party_system_mirror_tests
     ${CMAKE_SOURCE_DIR}/src/client/render/tests/CameraOcclusionFadeTests.cpp
     ${CMAKE_SOURCE_DIR}/src/client/render/CameraOcclusionFade.cpp)
 
+  # Playtest ORA-06 (12/12/2026) : rotation de la caméra orbitale au clavier
+  # (sens, vitesse et pas de temps bornés, pitch inchangé). Camera.cpp vient d'engine_core.
+  lcdlln_add_simple_test(orbital_camera_keyboard_tests
+    ${CMAKE_SOURCE_DIR}/src/client/render/tests/OrbitalCameraKeyboardTests.cpp)
+
   # Lot 5 (anti-vol step-up) : un mur (prop normal) n'est PAS escaladable
   # (step-up plafonne a maxStep) alors qu'un escalier (PropCylinder::stair) reste
   # gravissable (step-up jusqu'a maxClimb). Integre controller + collider a 60 Hz.

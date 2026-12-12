@@ -138,7 +138,14 @@
             "cast": "R",
             "interact": "E",
             "punch": "X",
-            "attack": ""
+            "attack": "",
+            "_comment_camera": "Playtest ORA-06 (12/12/2026) : rotation de la caméra au clavier (noms : Suppr, PgPrec, PgSuiv, lettres, chiffres, F1-F12…).",
+            "camera_left": "Suppr",
+            "camera_right": "PgSuiv"
+        },
+        "camera": {
+            "_comment": "Vitesse de rotation de la caméra au clavier, en degrés par seconde (bornée de 30 à 360).",
+            "key_turn_speed_deg": 120.0
         }
     },
     "_comment_player_movement": "Sous-projet B.1 — CharacterController params. Defaults sensibles si absent (CharacterController::Config). walk_speed/run_speed en m/s. gravity en m/s2 (signe negatif). jump_speed = impulse m/s a l'instant du jump. coyote_time_s = jump grace apres avoir quitte le sol. jump_buffer_s = jump grace si presse juste avant atterrissage.",

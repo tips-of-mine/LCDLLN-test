@@ -37,6 +37,9 @@ namespace engine::helpers
 			{engine::platform::Key::F_4,"F4"},{engine::platform::Key::F_5,"F5"},{engine::platform::Key::F_6,"F6"},
 			{engine::platform::Key::F_7,"F7"},{engine::platform::Key::F_8,"F8"},{engine::platform::Key::F_9,"F9"},
 			{engine::platform::Key::F_10,"F10"},{engine::platform::Key::F_11,"F11"},{engine::platform::Key::F_12,"F12"},
+			// Playtest ORA-06 (12/12/2026) : touches de rotation caméra par défaut.
+			{engine::platform::Key::Delete,"Suppr"},{engine::platform::Key::PageUp,"PgPrec"},
+			{engine::platform::Key::PageDown,"PgSuiv"},
 		};
 	}
 

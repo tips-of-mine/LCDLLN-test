@@ -2660,6 +2660,17 @@ namespace tools::world_gen
 				// Lot 4 — repères posés à la main (missions d'opération).
 				for (const auto& extra : w->questPoiExtras)
 					pois[extra.first].push_back(extra.second);
+				// FIX.24 (12/12/2026) — entrée d'une quête de donjon ou de raid : le vortex posé
+				// devant la porte. Le radar y guide quand l'objectif (ex. le Gardien des Échos)
+				// est dans une carte instanciée, donc sans point sur cette carte. Les vortex
+				// commandés par un mécanisme restent hors du fichier (entrées cachées), comme
+				// les arches de voyage (pas une quête).
+				for (const VortexDef& v : w->vortices)
+				{
+					if (v.kind == VortexDef::Kind::Voyage || !v.requiresMechanism.empty()) continue;
+					for (const std::string& q : v.requiredQuests)
+						pois["entry:" + q].push_back(v.position);
+				}
 			}
 			std::string j = "{\n";
 			size_t k = 0;

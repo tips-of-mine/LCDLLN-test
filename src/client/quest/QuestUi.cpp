@@ -704,6 +704,8 @@ namespace engine::client
 			if (quest.status != 2)
 				continue;
 
+			const size_t poisBefore = m_state.questPois.size();
+			bool stepsRemaining = false;
 			for (const UIQuestStep& step : quest.steps)
 			{
 				if (step.currentCount >= step.requiredCount)
@@ -711,6 +713,7 @@ namespace engine::client
 					// Étape déjà terminée : rien à pointer sur le radar.
 					continue;
 				}
+				stepsRemaining = true;
 
 				// Etape « tuer mob:X » : pointer les mobs VIVANTS correspondants (bien plus
 				// utile que des points de spawn statiques -- retour joueur 2026-07-04 :
@@ -754,6 +757,16 @@ namespace engine::client
 				const std::string label = BuildQuestStepLabel(step);
 				for (const QuestPoiPosition& pos : *positions)
 					addPoi(pos.x, pos.z, label, step.stepType, false);
+			}
+
+			// FIX.24 (12/12/2026) — objectif restant mais introuvable sur cette carte (ex. le
+			// Gardien des Échos, dans la salle instanciée) : guider vers l'ENTRÉE de la quête,
+			// le vortex de sa porte (« entry:<quête> » de quest_poi.json, carte du monde).
+			if (stepsRemaining && m_state.questPois.size() == poisBefore && m_poiTable)
+			{
+				if (const std::vector<QuestPoiPosition>* entries = m_poiTable->Positions("entry:" + quest.questId))
+					for (const QuestPoiPosition& pos : *entries)
+						addPoi(pos.x, pos.z, "Entree", 4 /*Enter*/, false);
 			}
 		}
 	}

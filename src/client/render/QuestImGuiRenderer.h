@@ -65,6 +65,12 @@ namespace engine::render
 		/// hauteur (pixels) : sa hauteur suit maintenant son contenu (jusqu'à 3 quêtes), le
 		/// décompte d'instance se place dessous (\ref engine::client::ComputeInstanceTrackerAnchor).
 		bool TrackerShown() const { return m_trackerShown; }
+
+		/// FIX.24 (12/12/2026) — journal de quêtes affiché ou masqué (croix de la fenêtre,
+		/// touche L, menu « Panneaux »). Le suivi et le radar restent affichés.
+		bool IsJournalVisible() const { return m_journalVisible; }
+		void SetJournalVisible(bool visible) { m_journalVisible = visible; }
+		void ToggleJournal() { m_journalVisible = !m_journalVisible; }
 		float TrackerHeight() const { return m_trackerHeight; }
 
 		/// Émet les commandes ImGui pour la frame courante. Suppose que
@@ -108,6 +114,7 @@ namespace engine::render
 		std::string m_abandonConfirmQuestId;
 		int m_minimapZoomIndex = 2; ///< Cran de zoom radar (défaut 600 m), poussé par Engine.
 		bool m_trackerShown = false;   ///< FIX.23 : suivi dessiné à la dernière frame
+		bool m_journalVisible = true;  ///< FIX.24 : journal affiché (croix, touche L, menu)
 		float m_trackerHeight = 0.0f;  ///< FIX.23 : hauteur dessinée du suivi (px)
 	};
 }

@@ -754,6 +754,14 @@ namespace engine
 					}
 				}
 
+				// --- L : journal de quêtes (FIX.24, 12/12/2026). Hors hôtel des ventes, où L
+				// met en vente l'objet survolé de l'inventaire.
+				if (keysAllowed && !uiModel.auction.isOpen && m_questImGui
+					&& m_input.WasPressed(engine::platform::Key::L))
+				{
+					m_questImGui->ToggleJournal();
+				}
+
 				// --- J : panneau combat avance (DPS meter + log filtrable).
 				if (keysAllowed && m_input.WasPressed(engine::platform::Key::J))
 				{
@@ -1782,6 +1790,9 @@ namespace engine
 		{
 			if (ImGui::BeginMenu("Panneaux"))
 			{
+				// FIX.24 — journal de quêtes (masquable par sa croix ou la touche L).
+				if (m_questImGui && ImGui::MenuItem("Journal de quêtes (L)", nullptr, m_questImGui->IsJournalVisible()))
+					m_questImGui->ToggleJournal();
 				if (ImGui::MenuItem("Personnage (F1)", nullptr,
 					m_characterWindowImGui && m_characterWindowImGui->IsVisible()))
 				{

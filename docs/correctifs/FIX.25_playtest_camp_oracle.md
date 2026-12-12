@@ -53,7 +53,7 @@ est inchangé ; le tangage (pitch) reste à la souris.
 - Assets : `tools/asset_pipeline/decor/{build_decor.py,decor_props.py,decor_specs.json,decor_textures.py}`,
   `Banner_Standing_1/2`, `Banner_Service_{auberge,ecurie,potions,armes,armures,temple}`,
   `T_Decor_Cloth_Pictos_*`, `Oracle_Menhir_Giant_1/2` (LOD et billboards), `catalog.json`
-- Lore : v1.0.156 → v1.0.157, `docs/world/LORE_BD.md` §16.83
+- Lore : v1.0.157 → v1.0.158, `docs/world/LORE_BD.md` §16.84
 
 ## Tests
 

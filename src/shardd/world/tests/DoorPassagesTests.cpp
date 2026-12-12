@@ -120,6 +120,24 @@ int main()
 			&& !net.Find(CellMap::Royaumes, "oracle_so_entree")->instanceExit, "passage ordinaire : ni modele ni sortie");
 	}
 
+	// Conditions lunaires (décision du propriétaire du 12/12/2026) : `lunar_phases`, phases 0..7
+	// du cycle des portes ; hors bornes et doublons ignorés ; absent = toute phase.
+	{
+		DoorPassages lune;
+		Check(lune.AddFromText(R"({ "schema_version": 1, "world": "royaumes", "passage_count": 1, "passages": [
+		  { "id": "raid_lune", "x": 500, "y": 0, "z": 0, "radius_m": 2.5, "to_x": 520, "to_y": 0, "to_z": 0,
+		    "lunar_phases": [4, 9, 4, 2] } ] })", err), "lune : chargement");
+		const DoorPassage* rl = lune.Find(CellMap::Royaumes, "raid_lune");
+		Check(rl && rl->lunarPhases.size() == 2 && rl->lunarPhases[0] == 4 && rl->lunarPhases[1] == 2,
+			"lune : phases lues (hors bornes et doublon ignores)");
+		Check(rl && DoorPassages::LunarAllows(*rl, 4) && DoorPassages::LunarAllows(*rl, 2), "lune : ouvert aux phases admises");
+		Check(rl && !DoorPassages::LunarAllows(*rl, 0) && !DoorPassages::LunarAllows(*rl, 0xFF), "lune : ferme hors phase et phase inconnue");
+		Check(so && so->lunarPhases.empty() && DoorPassages::LunarAllows(*so, 0) && DoorPassages::LunarAllows(*so, 0xFF),
+			"lune : passage sans condition lunaire ouvert a toute phase");
+		Check(rl && DoorPassages::LunarDeniedMessage(*rl) == "La porte reste close : elle ne s'ouvre qu'à la pleine lune ou au premier quartier.",
+			"lune : message de refus (articles selon le genre)");
+	}
+
 	if (g_fail == 0) std::printf("door_passages_tests: OK\n");
 	return g_fail == 0 ? 0 : 1;
 }

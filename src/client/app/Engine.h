@@ -92,6 +92,9 @@
 #include "src/client/render/WaterPass.h"
 #include "src/client/render/TransmissivePass.h"
 #include "src/client/render/VortexPass.h"
+#include "src/client/render/ScreenSpaceReflectionPass.h"
+#include "src/client/render/VisualMood.h"
+#include "src/client/render/TonemapPass.h"
 #include "src/client/render/DayNightCycle.h"
 #include "src/client/render/SkyPass.h"
 #include "src/client/render/gi/DdgiVolume.h"
@@ -1812,6 +1815,12 @@ namespace engine
 		/// ex. "lumiere") : met en évidence sa ville de départ sur la carte (v1.0.61).
 		/// Vide = personnage sans faction.
 		std::string m_localFactionId;
+		/// Conditions lunaires (12/12/2026) — vrai dès que le master a donné la phase de la lune
+		/// (opcodes 193/194) ou qu'un MJ l'a forcée (/sky moon) : avant, la phase est inconnue.
+		bool m_lunarPhaseKnown = false;
+		/// Conditions lunaires (12/12/2026) — phase courante du cycle des portes (0..7,
+		/// LunarCalendar::ToCyclePhase de la phase reçue du master), 0xFF tant qu'elle est inconnue.
+		uint8_t CurrentLunarCyclePhase() const;
 		/// Charge `world/<monde>/places.json` une seule fois (monde = zone active).
 		/// Effet de bord : lecture disque, log si absent. Main thread.
 		void EnsureWorldPlaces();
@@ -2359,6 +2368,32 @@ namespace engine
 		/// \param dt durée de la frame (s) ; \param inGame false : tout s'éteint.
 		/// Main thread.
 		void UpdateAmbienceAudio(float dt, bool inGame);
+		/// Rendu naturel (12/12/2026) — ambiance visuelle sous le joueur : carte résidente
+		/// (Enfers, Lune, intérieurs) sinon biome du lore de la cellule (recalcul toutes les
+		/// 0,5 s), atténuée par la pluie, fondue vers la cible (render.mood.transition_s).
+		/// Lue par le tonemapping (étalonnage) et l'éclairage (densité de brume lointaine).
+		/// \param dt durée de la frame (s) ; \param inGame false : retour au neutre.
+		/// Effet de bord : m_visualMood. Main thread.
+		void UpdateVisualMood(float dt, bool inGame);
+		/// Rendu naturel — remplit la courbe (AgX par défaut, render.tonemap.curve), le look
+		/// AgX, l'étalonnage de l'ambiance et le vignettage des push constants du tonemapping.
+		/// Effet de bord : cache du calibrage d'exposition AgX. Thread de rendu (lambda FG).
+		void FillNaturalTonemap(engine::render::TonemapPass::TonemapParams& tp);
+		/// Rendu naturel — intensité de pluie [0, 1] (pluie ou orage) pour l'ambiance et
+		/// les sols mouillés (reflets). 0 sur la Lune et hors météo.
+		float CurrentRainAmount() const;
+		/// Ambiance visuelle courante (fondue) ; neutre hors jeu.
+		engine::render::MoodGrade m_visualMood{};
+		/// Ambiance cible sous le joueur (recalculée toutes les 0,5 s).
+		engine::render::MoodKind m_visualMoodKind = engine::render::MoodKind::Plain;
+		float m_visualMoodTimer = 0.0f; ///< prochain recalcul de la cible (s)
+		/// Cache du calibrage AgX (recalculé si le look change dans la config).
+		float m_agxMatchPower = -1.0f;
+		float m_agxMatchSat   = -1.0f;
+		float m_agxMatchValue = 1.0f;
+		/// Rendu naturel — reflets en espace écran (sols mouillés, métal, dalles), dessinés
+		/// dans la passe « Water » juste après la copie de la scène (avant l'eau).
+		engine::render::ScreenSpaceReflectionPass m_ssrPass;
 		std::array<uint32_t, engine::audio::kAmbienceLayerCount> m_ambienceVoices{}; ///< voix par couche (0 = muette)
 		std::array<float, engine::audio::kAmbienceLayerCount> m_ambienceLevels{};    ///< dernier volume demandé
 		float m_ambienceTimer = 0.0f;   ///< SND.4 — prochain recalcul (s)
@@ -2743,6 +2778,9 @@ namespace engine
 			/// 09/12/2026 — objet à deux états qui commande le passage (`requires_mechanism`) :
 			/// tant qu'il est fermé, le vortex n'est ni dessiné ni éclairé. Vide = aucun.
 			std::string requiredMechanism;
+			/// Conditions lunaires (12/12/2026) — phases du cycle des portes (0..7) hors
+			/// desquelles le vortex est terne (`lunar_phases`). Vide = toute phase.
+			std::vector<uint8_t> lunarPhases;
 			float glow = -1.0f;                      ///< éclat lissé [0, 1] ; < 0 = pas encore évalué
 		};
 		std::vector<PortalVortex> m_portalVortices;

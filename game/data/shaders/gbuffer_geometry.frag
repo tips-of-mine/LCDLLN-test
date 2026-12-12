@@ -35,7 +35,7 @@ layout(push_constant) uniform PushConstants {
     mat4 viewProj;
     uint materialIndex;
     float fade;     // 1.0 = opaque (anti-occlusion caméra)
-    uint _pad1;
+    uint surfaceClass; // rendu naturel (12/12/2026) : 1 = peau (avatars animés), 0 = selon le matériau
     uint _pad2;
 } pc;
 
@@ -107,7 +107,15 @@ void main()
         mat3 TBN = mat3(T * invmax, B * invmax, N);
         N = normalize(TBN * normalSample);
     }
-    outNormal = vec4(N * 0.5 + 0.5, 1.0);
+    // Rendu naturel (12/12/2026) — classe de surface dans les 2 bits d'alpha de
+    // GBufferB (lue par lighting.frag) : 1/3 = peau (avatars animés), 2/3 = feuillage
+    // (matériaux à découpe alpha : feuilles, herbes), 1 = standard (inchangé).
+    float surfaceA = 1.0;
+    if (pc.surfaceClass == 1u)
+        surfaceA = 1.0 / 3.0;
+    else if ((mat.flags & 4u) != 0u)
+        surfaceA = 2.0 / 3.0;
+    outNormal = vec4(N * 0.5 + 0.5, surfaceA);
 
     // ---- ORM --------------------------------------------------------------
     outORM = vec4(texture(uTextures[mat.ormIndex], tiledUv).rgb, 1.0);

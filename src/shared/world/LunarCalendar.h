@@ -33,6 +33,18 @@ namespace engine::server::world
 	/// Nombre de phases dans le cycle.
 	inline constexpr uint8_t kLunarPhaseCount = 16u;
 
+	/// Conditions lunaires (décision du propriétaire du 12/12/2026) — nombre de phases du
+	/// « cycle des portes » : les 8 phases astronomiques, telles que les portent les huit
+	/// grandes portes de l'Oracle (0 nouvelle lune, 1 premier croissant, 2 premier quartier,
+	/// 3 gibbeuse croissante, 4 pleine lune, 5 gibbeuse décroissante, 6 dernier quartier,
+	/// 7 dernier croissant). Ce sont ces indices qu'écrivent les données (lumières de cellule
+	/// `lunar_phase`, quêtes `lunarPhases`, passages `lunar_phases`).
+	inline constexpr uint8_t kLunarCyclePhaseCount = 8u;
+
+	/// Valeur « phase inconnue » (aucune phase reçue du master) : une condition lunaire
+	/// n'est alors pas vérifiée.
+	inline constexpr uint8_t kLunarPhaseUnknown = 0xFFu;
+
 	class LunarCalendar
 	{
 	public:
@@ -66,6 +78,37 @@ namespace engine::server::world
 			constexpr float kPi = 3.14159265358979323846f;
 			const float t = (static_cast<float>(phase) - 7.0f) * (kPi / 8.0f);
 			return 0.5f * (1.0f + std::cos(t));
+		}
+
+		/// Phase du cycle des portes (0..7, voir kLunarCyclePhaseCount) d'une phase moteur
+		/// \p phase (0..15). La pleine lune du moteur est l'index 7 (illumination 1) et la
+		/// nouvelle lune l'index 15 (illumination 0) : chaque phase du cycle des portes couvre
+		/// deux phases moteur, centrées sur ces extrêmes — {15, 0} nouvelle lune, {1, 2} premier
+		/// croissant, {3, 4} premier quartier, {5, 6} gibbeuse croissante, {7, 8} pleine lune,
+		/// {9, 10} gibbeuse décroissante, {11, 12} dernier quartier, {13, 14} dernier croissant.
+		/// \return kLunarPhaseUnknown si \p phase ≥ 16.
+		static constexpr uint8_t ToCyclePhase(uint8_t phase)
+		{
+			if (phase >= kLunarPhaseCount) return kLunarPhaseUnknown;
+			return static_cast<uint8_t>(((phase + 1u) % kLunarPhaseCount) / 2u);
+		}
+
+		/// Nom français d'une phase du cycle des portes (0..7), pour les messages aux joueurs ;
+		/// « phase inconnue » au-delà.
+		static constexpr const char* CyclePhaseName(uint8_t cyclePhase)
+		{
+			switch (cyclePhase)
+			{
+			case 0: return "nouvelle lune";
+			case 1: return "premier croissant";
+			case 2: return "premier quartier";
+			case 3: return "gibbeuse croissante";
+			case 4: return "pleine lune";
+			case 5: return "gibbeuse décroissante";
+			case 6: return "dernier quartier";
+			case 7: return "dernier croissant";
+			default: return "phase inconnue";
+			}
 		}
 
 		/// Retourne le timestamp ms du prochain changement de phase.

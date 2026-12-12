@@ -63,10 +63,20 @@ layout(set = 0, binding = 9) uniform sampler2D   ddgiIrradiance; // M45.7 atlas 
 // binding 11 : UBO cascades (std140). shadowParams : x=useShadows, y=texelSize
 //   (1/résolution), z=biasConstant, w=biasSlopeMax.
 layout(set = 0, binding = 10) uniform sampler2D uShadowMaps[4];
+//
+// Rendu naturel (12/12/2026) — champs ajoutés en fin d'UBO (LightingPass::ShadowUbo) :
+//   viewProj      : vue-projection caméra (ombres de contact en espace écran).
+//   softParams    : x = ombres douces PCSS (0/1), y = taille apparente du soleil
+//                   (pénombre en m par m de distance à l'occulteur), z = longueur des
+//                   ombres de contact (m, 0 = désactivées), w = indice de frame (bruit).
+//   surfaceParams : x = translucidité du feuillage, y = diffusion de la peau, zw réservés.
 layout(set = 0, binding = 11) uniform ShadowUbo
 {
     mat4 lightViewProj[4];
     vec4 shadowParams;
+    mat4 viewProj;
+    vec4 softParams;
+    vec4 surfaceParams;
 } uShadow;
 
 // ---- Lumières ponctuelles (point lights) ------------------------------------
@@ -370,10 +380,38 @@ float SampleShadowDepth(int i, vec2 uv)
     return texture(uShadowMaps[3], uv).r;
 }
 
+// Rendu naturel (12/12/2026) — bruit de gradient entrelacé (Jimenez 2014), décalé
+// à chaque frame : la rotation des motifs d'échantillonnage change d'une frame à
+// l'autre et le TAA lisse le grain.
+float InterleavedGradientNoise(vec2 pixel)
+{
+    pixel += 5.588238 * mod(uShadow.softParams.w, 64.0);
+    return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
+}
+
+// Disque de Poisson (16 points dans le disque unité).
+const vec2 kPoisson[16] = vec2[16](
+    vec2(-0.94201624, -0.39906216), vec2( 0.94558609, -0.76890725),
+    vec2(-0.09418410, -0.92938870), vec2( 0.34495938,  0.29387760),
+    vec2(-0.91588581,  0.45771432), vec2(-0.81544232, -0.87912464),
+    vec2(-0.38277543,  0.27676845), vec2( 0.97484398,  0.75648379),
+    vec2( 0.44323325, -0.97511554), vec2( 0.53742981, -0.47373420),
+    vec2(-0.26496911, -0.41893023), vec2( 0.79197514,  0.19090188),
+    vec2(-0.24188840,  0.99706507), vec2(-0.81409955,  0.91437590),
+    vec2( 0.19984126,  0.78641367), vec2( 0.14383161, -0.14100790));
+
+// Pénombre maximale (texels) et distance de recherche des occulteurs (m) du PCSS.
+const float kPcssMaxFilterTexels = 7.0;
+const float kPcssSearchDistanceM = 18.0;
+
 // CSM — visibilité du soleil. Sélectionne la première cascade i (0→3) où P se
 // projette dans [0,1]² (UV) et [0,1] (profondeur) [containment]. Hors de toutes
-// -> éclairé (1.0). PCF 3×3 (9 taps, pas = shadowParams.y) ; compare manuel sur
-// profondeur Vulkan [0,1] (cf. volumetric_fog.frag) ; biais slope-scaled.
+// -> éclairé (1.0). Compare manuel sur profondeur Vulkan [0,1] (cf.
+// volumetric_fog.frag) ; biais slope-scaled.
+// Rendu naturel (12/12/2026) — ombres douces à pénombre variable (PCSS) : la
+// pénombre s'élargit avec la distance à l'occulteur (nette au pied d'un arbre, floue
+// au bout de son ombre), comme sous un vrai soleil. Cascades 0 à 2 seulement ; la
+// cascade 3 (lointaine) et le mode historique (softParams.x = 0) gardent le PCF 3×3.
 // \param P     Position monde du fragment.
 // \param NdotL normale·soleil (>=0), pour le biais.
 // \return [0,1] : 1 = éclairé, 0 = ombré.
@@ -395,6 +433,49 @@ float ShadowVisibility(vec3 P, float NdotL)
             refDepth < 0.0 || refDepth > 1.0)
             continue; // pas dans cette cascade -> essaie la suivante
 
+        if (uShadow.softParams.x > 0.5 && i < 3)
+        {
+            // Échelles monde de la cascade (projection orthographique) : mètres par
+            // unité d'UV (ligne 0) et par unité de profondeur (ligne 2).
+            mat4  m = uShadow.lightViewProj[i];
+            float worldPerUv    = 2.0 / max(length(vec3(m[0][0], m[1][0], m[2][0])), 1e-6);
+            float worldPerDepth = 1.0 / max(length(vec3(m[0][2], m[1][2], m[2][2])), 1e-6);
+            float lightSize     = uShadow.softParams.y;
+
+            float angle = InterleavedGradientNoise(gl_FragCoord.xy) * 6.2831853;
+            mat2  rot   = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
+
+            // 1) Recherche des occulteurs (profondeur moyenne).
+            float searchUv = clamp(lightSize * kPcssSearchDistanceM / worldPerUv,
+                                   2.0 * texel, kPcssMaxFilterTexels * texel);
+            float blockerSum = 0.0;
+            float blockerCount = 0.0;
+            for (int k = 0; k < 16; k += 2)
+            {
+                float occ = SampleShadowDepth(i, uv + rot * kPoisson[k] * searchUv);
+                if (occ < refDepth - bias) { blockerSum += occ; blockerCount += 1.0; }
+            }
+            if (blockerCount < 0.5)
+                return 1.0; // aucun occulteur : plein soleil
+
+            // 2) Pénombre (m) = distance à l'occulteur × taille apparente du soleil.
+            float blockerDepth = blockerSum / blockerCount;
+            float penumbraM = max(refDepth - blockerDepth, 0.0) * worldPerDepth * lightSize;
+            float filterUv  = clamp(penumbraM / worldPerUv, texel, kPcssMaxFilterTexels * texel);
+            // Biais élargi avec le filtre (évite l'acné sur les pentes).
+            float filterTexels = filterUv / max(texel, 1e-8);
+            float biasF = bias * mix(1.0, 2.0, clamp((filterTexels - 1.0) / 6.0, 0.0, 1.0));
+
+            // 3) Filtrage (16 points de Poisson tournés).
+            float vis = 0.0;
+            for (int k = 0; k < 16; ++k)
+            {
+                float occ = SampleShadowDepth(i, uv + rot * kPoisson[k] * filterUv);
+                vis += (refDepth - biasF <= occ) ? 1.0 : 0.0;
+            }
+            return vis / 16.0;
+        }
+
         float vis = 0.0;
         for (int dy = -1; dy <= 1; ++dy)
         for (int dx = -1; dx <= 1; ++dx)
@@ -408,6 +489,47 @@ float ShadowVisibility(vec3 P, float NdotL)
     return 1.0; // hors de toutes les cascades -> éclairé
 }
 
+// Rendu naturel (12/12/2026) — ombres de contact en espace écran : marche courte du
+// pixel vers le soleil dans le tampon de profondeur. Ancre les personnages, pieds de
+// meubles, cailloux et herbes au sol, détails trop fins pour les cascades.
+// \param P     Position monde du fragment.
+// \param L     Direction vers le soleil (unitaire).
+// \param camDist Distance caméra -> P (m).
+// \return [0,1] : 1 = éclairé, 0 = ombré.
+float ContactShadow(vec3 P, vec3 L, float camDist)
+{
+    float lengthM = uShadow.softParams.z;
+    if (lengthM <= 0.0 || camDist > 50.0)
+        return 1.0;
+    const int kSteps = 12;
+    float stepM  = lengthM / float(kSteps);
+    float jitter = InterleavedGradientNoise(gl_FragCoord.xy + vec2(17.0, 31.0));
+    // Départ décollé de la surface (évite l'auto-ombrage).
+    vec3  start = P + L * (0.02 + 0.002 * camDist);
+    float occluded = 0.0;
+    for (int s = 0; s < kSteps; ++s)
+    {
+        vec3 Q = start + L * (stepM * (float(s) + jitter));
+        vec4 clip = uShadow.viewProj * vec4(Q, 1.0);
+        if (clip.w <= 1e-4) break;
+        vec3 ndc = clip.xyz / clip.w;
+        vec2 uv = ndc.xy * 0.5 + 0.5;
+        if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0) break;
+        float sceneDepth = texture(depthTex, uv).r;
+        if (sceneDepth >= 1.0 || sceneDepth >= ndc.z) continue; // rien devant le point
+        // Épaisseur : l'occulteur doit être juste devant le point (pas un mur lointain).
+        vec4 sp = pc.invVP * vec4(ndc.xy, sceneDepth, 1.0);
+        sp /= sp.w;
+        float dq = length(Q - pc.cameraPos.xyz);
+        float ds = length(sp.xyz - pc.cameraPos.xyz);
+        float thickness = 0.25 + 0.01 * dq;
+        if (dq - ds > 0.01 && dq - ds < thickness) { occluded = 1.0; break; }
+    }
+    // Fondu avec la distance (le tampon de profondeur perd en précision au loin).
+    float fade = 1.0 - smoothstep(30.0, 50.0, camDist);
+    return 1.0 - occluded * fade * 0.85;
+}
+
 // ---- Main -------------------------------------------------------------------
 void main()
 {
@@ -415,7 +537,11 @@ void main()
     vec4  baseAlbedo = texture(gbufA, inUV);
     vec4  decalOverlay = texture(decalOverlayTex, inUV);
     vec3  albedo    = mix(baseAlbedo.rgb, decalOverlay.rgb, decalOverlay.a);
-    vec3  gbufBsamp = texture(gbufB, inUV).rgb;
+    vec4  gbufBfull = texture(gbufB, inUV);
+    vec3  gbufBsamp = gbufBfull.rgb;
+    // Rendu naturel (12/12/2026) — classe de surface (2 bits d'alpha de GBufferB) :
+    // 3 ou 0 = standard, 2 = feuillage (translucide), 1 = peau (diffusion).
+    int   surfaceClass = int(gbufBfull.a * 3.0 + 0.5);
     vec3  normalW   = normalize(gbufBsamp * 2.0 - 1.0);     // decode [0,1]->[-1,1]
     vec4  orm       = texture(gbufC, inUV);
     float ao_tex    = orm.r;   // AO from ORM texture
@@ -482,7 +608,32 @@ void main()
     // CSM — atténue le SEUL soleil direct par les ombres cascades. Ambient/IBL/DDGI
     // non ombrés. Gating : shadowParams.x <= 0.5 (shadows off / maps invalides) -> 1.
     float vis = (uShadow.shadowParams.x > 0.5) ? ShadowVisibility(P, NdotL) : 1.0;
+    // Rendu naturel — ombres de contact (pas sur le feuillage : brins trop fins, bruit).
+    float camDist = length(pc.cameraPos.xyz - P);
+    if (NdotL > 0.0 && vis > 0.01 && surfaceClass != 2)
+        vis *= ContactShadow(P, L, camDist);
     vec3  Lo = (diffuse + specular) * pc.lightColor.rgb * NdotL * vis;
+
+    // Rendu naturel — feuillage translucide : la lumière traverse les feuilles et les
+    // herbes vues à contre-jour (lueur vert-jaune des sous-bois ensoleillés).
+    if (surfaceClass == 2 && uShadow.surfaceParams.x > 0.0)
+    {
+        float back = max(dot(-normalW, L), 0.0);            // soleil sur la face arrière
+        float glow = pow(max(dot(V, -L), 0.0), 6.0);        // regard tourné vers le soleil
+        float trans = back * 0.6 + glow * 1.4;
+        Lo += albedo * vec3(1.0, 1.05, 0.75) * (trans / PI) * uShadow.surfaceParams.x
+            * pc.lightColor.rgb * vis;
+    }
+    // Rendu naturel — peau : diffusion sous la surface approchée (éclairage enveloppant
+    // teinté de rouge à la limite ombre/lumière), qui ôte l'aspect plastique.
+    if (surfaceClass == 1 && metallic < 0.3 && uShadow.surfaceParams.y > 0.0)
+    {
+        const float kWrap = 0.5;
+        float wrapped = max((dot(normalW, L) + kWrap) / (1.0 + kWrap), 0.0);
+        vec3  extra = max(wrapped - NdotL, 0.0) * vec3(1.0, 0.38, 0.25);
+        Lo += kD * albedo / PI * extra * uShadow.surfaceParams.y * pc.lightColor.rgb
+            * mix(vis, 1.0, 0.3);
+    }
 
     // ---- Point lights (additif, gated count>0, sans ombre) ------------------
     // Même BRDF Cook-Torrance que le soleil (D/G/F réutilisés). Skip si hors du

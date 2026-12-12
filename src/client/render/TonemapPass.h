@@ -18,19 +18,27 @@ namespace engine::render
 	///
 	/// Pipeline: fullscreen triangle (3 vertices, no vertex buffer).
 	/// Descriptor set 0: binding 0 = SceneColor_HDR, binding 1 = LUT (optional, M08.4).
-	/// Push constants: exposure (float), strength (float) for LUT blend.
+	/// Push constants: exposure, LUT strength, courbe (AgX / ACES historique), look AgX,
+	/// étalonnage de l'ambiance et vignettage (80 o, rendu naturel du 12/12/2026).
 	///
 	/// Added in M03.4; LUT support in M08.4.
 	class TonemapPass
 	{
 	public:
 		/// Push constants sent to the tonemap fragment shader each frame.
+		/// Valeurs par défaut = rendu historique exact (ACES, sans étalonnage ni vignettage).
 		struct TonemapParams
 		{
-			float exposure; ///< Linear exposure multiplier applied before the curve.
-			float strength; ///< LUT blend strength 0..1 (0 = no LUT). M08.4.
+			float exposure = 1.0f;   ///< Linear exposure multiplier applied before the curve.
+			float strength = 0.0f;   ///< LUT blend strength 0..1 (0 = no LUT). M08.4.
+			float curve    = 0.0f;   ///< 0 = ACES Narkowicz + gamma 2,2 ; 1 = AgX + sRGB exact.
+			float agxMatch = 1.0f;   ///< Multiplicateur AgX (tone::AgxExposureMatch) : gris moyen aligné.
+			float look[4]       = { 1.0f, 1.0f, 0.0f, 0.0f }; ///< x puissance AgX, y saturation AgX, z vignettage, w étalonnage actif (0/1).
+			float filterSat[4]  = { 1.0f, 1.0f, 1.0f, 1.0f }; ///< rgb balance des blancs, a saturation.
+			float shadowTint[4] = { 1.0f, 1.0f, 1.0f, 0.0f }; ///< rgb teinte des ombres, a force.
+			float tone[4]       = { 1.0f, 1.0f, 0.0f, 0.0f }; ///< x contraste, y largeur/hauteur.
 		};
-		static_assert(sizeof(TonemapParams) == 8, "TonemapParams must be exactly 8 bytes");
+		static_assert(sizeof(TonemapParams) == 80, "TonemapParams must match tonemap.frag (80 bytes)");
 
 		TonemapPass() = default;
 		TonemapPass(const TonemapPass&) = delete;

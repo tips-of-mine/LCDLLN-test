@@ -1077,6 +1077,13 @@ namespace engine::server
 		double CurrentGameSeconds() const;
 		double GameSecondsPerRealSecond() const;
 
+		/// Conditions lunaires (décision du propriétaire du 12/12/2026) — phase courante du
+		/// cycle des portes (0 nouvelle lune … 4 pleine lune … 7 dernier croissant), calculée
+		/// comme le master (LunarCalendar sur l'horloge monde, clés game.worldclock.*). Les
+		/// réglages d'horloge faits à chaud au master (/settime, /timescale, /pausetime) ne
+		/// sont pas vus par le shard, comme pour les horaires des PNJ.
+		uint8_t CurrentLunarCyclePhase() const;
+
 		/// Return true when at least one player is close enough to activate the spawner.
 		bool IsSpawnerActivatedByPlayers(const SpawnerRuntimeState& spawner) const;
 
@@ -1638,7 +1645,7 @@ namespace engine::server
 
 		/// Ce que les conditions d'accès d'une quête regardent chez \p client (faction, classe,
 		/// niveau). Les vues pointent dans \p client : ne pas garder au-delà de l'appel.
-		static QuestPlayerProfile QuestProfileOf(const ConnectedClient& client);
+		QuestPlayerProfile QuestProfileOf(const ConnectedClient& client) const;
 
 		/// Aide après réussite : quand \p actor termine la quête \p def, chaque membre de son
 		/// groupe à portée de partage qui l'a déjà terminée touche 25 % de son expérience, une

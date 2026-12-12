@@ -357,6 +357,7 @@ namespace tools::world_gen::toolbox
 		p.requiredQuests = spec.requiredQuests; p.minGroup = 0; p.deniedMessage = spec.deniedMessage;
 		p.toInstance = spec.toInstance; p.instanceExit = spec.instanceExit;
 		p.requiresMechanism = spec.requiresMechanism;
+		p.lunarPhases = spec.lunarPhases;
 		w.passages.push_back(std::move(p));
 	}
 

@@ -17,6 +17,8 @@
 // v1.0.141: rocher de l'Oracle — quand ubo.terrainOrigin.z > 1.5, le canal A est rendu en
 //   CRISTAL bleu (crystalColor, facettes procédurales) là où la roche (canal B) est aussi
 //   présente ; la neige pure et la pierre blanche des escaliers restent inchangées.
+// Playtest ORA-04 (12/12/2026) : facettes fines (≈ 4,5 m) dans la couleur et la normale du
+//   cristal, bleu un peu plus clair, très faible lueur propre la nuit (GBufferC.a).
 //
 // Outputs into 4 GBuffer attachments compatible with GeometryPass layout:
 //   location 0 (GBufferA)        : albedo RGBA8
@@ -142,7 +144,29 @@ vec3 crystalColor(vec3 p)
     vec3 e = abs(fract(q) - 0.5);
     float crack = smoothstep(0.44, 0.495, max(e.x, max(e.y, e.z)));
     float n = lavaNoise(p.xz * 0.25 + p.y * 0.11);
-    return mix(base * (0.85 + 0.3 * n), base * 0.45, crack * 0.75);
+    // Playtest ORA-04 (12/12/2026, « grandes surfaces lisses presque sans détail ») : seconde
+    // échelle de facettes (≈ 4,5 m) qui module le ton des grandes cellules (≈ 22 m) et y
+    // trace de fines fissures ; bleu un peu plus clair (aplats gris sous la perspective).
+    vec3 qf = p * 0.22 + vec3(warp.y, warp.x, warp.y) * 0.8;
+    vec3 cf = floor(qf);
+    float ff = lavaHash(cf.xz + cf.y * 13.7);
+    vec3 ef = abs(fract(qf) - 0.5);
+    float crackF = smoothstep(0.46, 0.497, max(ef.x, max(ef.y, ef.z)));
+    vec3 col = base * 1.18 * (0.78 + 0.3 * n) * (0.86 + 0.28 * ff);
+    col = mix(col, col * 0.62, crackF * 0.55);
+    return mix(col, base * 0.45, crack * 0.75);
+}
+
+// Playtest ORA-04 — normale de facette du cristal : chaque petite cellule (≈ 4,5 m) incline
+// la normale d'un angle propre, pour que les facettes accrochent la lumière différemment
+// (le relief du rocher n'est plus un aplat). Même découpage que crystalColor.
+vec3 crystalFacetNormal(vec3 p, vec3 n)
+{
+    vec2 warp = vec2(lavaNoise(p.xz * 0.013 + p.y * 0.007), lavaNoise(p.zx * 0.011 - p.y * 0.009));
+    vec3 qf = p * 0.22 + vec3(warp.y, warp.x, warp.y) * 0.8;
+    vec3 cf = floor(qf);
+    vec3 tilt = vec3(lavaHash(cf.xz + cf.y * 3.1), lavaHash(cf.zy + cf.x * 5.7), lavaHash(cf.yx + cf.z * 9.3)) - 0.5;
+    return normalize(n + tilt * 0.55);
 }
 
 // Couleur de la lave au point (m, repère de rendu) et part en fusion (0..1, émissive).
@@ -282,6 +306,9 @@ void main()
     // Decode blended detail normal and combine with macro normal
     vec3 detailNWorld = normalize(detailN * 2.0 - 1.0);
     vec3 blendedN     = normalize(macroN + detailNWorld);
+    // Playtest ORA-04 : facettes du cristal (rocher de l'Oracle) inclinées une à une.
+    if (crystalK > 0.0)
+        blendedN = normalize(mix(blendedN, crystalFacetNormal(vWorldPos, macroN), crystalK * w.a));
     outNormal = vec4(blendedN * 0.5 + 0.5, 1.0);
 
     // ── Sample and blend ORM (triplanar per layer) ────────────────────────────
@@ -297,6 +324,11 @@ void main()
     // lente pulsation de la lueur.
     float pulse    = 0.85 + 0.15 * sin(ubo.terrainOrigin.w * 1.7 + molten * 6.2831);
     float emissive = lavaMode ? clamp(w.a * molten * pulse, 0.0, 1.0) : 0.0;
+    // Playtest ORA-04 (« la nuit, la base de l'édifice se confond avec le sol ») : très faible
+    // lueur propre du cristal (≈ 20 % de son albedo après lighting.frag), invisible en plein
+    // jour, qui détache la « colossale muraille bleue » du sable la nuit.
+    if (crystalK > 0.0)
+        emissive = max(emissive, 0.035 * crystalK * w.a);
     // EAU.6 — sol mouillé plus lisse (reflets du ciel sur le sable humide).
     orm.g = mix(orm.g, min(orm.g, 0.35), coastWet);
     outORM = vec4(orm.rgb, 1.0 - emissive);

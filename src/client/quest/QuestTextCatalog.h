@@ -74,6 +74,10 @@ namespace engine::client
 		/// Récompenses de la quête \p questId (`known = false` si inconnue).
 		QuestRewardSummary Reward(std::string_view questId) const;
 
+		/// FIX.23 — PNJ à qui rendre la quête (`turnIn` de quest_definitions.json, ex.
+		/// « npc:oracle_pretresse »), lu par \ref LoadRewards ; vide si inconnu.
+		std::string TurnInTarget(std::string_view questId) const;
+
 	private:
 		/// Charge et parse un fichier de textes de quêtes à un chemin de contenu
 		/// donné. Remplace \ref m_entries en cas de succès uniquement.
@@ -81,5 +85,6 @@ namespace engine::client
 
 		std::unordered_map<std::string, QuestTextEntry> m_entries;
 		std::unordered_map<std::string, QuestRewardSummary> m_rewards; ///< FIX.22
+		std::unordered_map<std::string, std::string> m_turnIns;        ///< FIX.23 : quête → PNJ de rendu
 	};
 }

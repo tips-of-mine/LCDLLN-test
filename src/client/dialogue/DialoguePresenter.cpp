@@ -88,7 +88,7 @@ namespace engine::client
 			return;
 
 		// Rupture de distance (filet de sécurité), avec hystérésis anti-clignotement.
-		if (distanceMeters > (kMaxDistanceMeters + kHysteresisMeters))
+		if (distanceMeters > (std::max(kMaxDistanceMeters, m_npc.interactRadiusM) + kHysteresisMeters))
 		{
 			Close(DialogueCloseReason::TooFar);
 			return;

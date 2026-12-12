@@ -12,6 +12,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <string>
+#include <vector>
 
 #if defined(_WIN32)
 #	include "imgui.h"
@@ -37,6 +39,111 @@ namespace engine::render
 		constexpr uint8_t kQuestStepTypeCollect = 2;
 		constexpr uint8_t kQuestStepTypeTalk = 3;
 		constexpr uint8_t kQuestStepTypeEnter = 4;
+
+		// --- FIX.23 (12/12/2026) : habillage « parchemin et cadre or » (maquette validée) ---
+
+		/// Pastille ronde colorée portant une lettre (« ! », « ? »), centrée en \p c.
+		void DrawQuestBadge(ImDrawList* dl, const ImVec2& c, float r, const LnTheme::Rgba& fill, const char* letter)
+		{
+			dl->AddCircleFilled(c, r, LnTheme::ToU32(fill), 20);
+			const ImVec2 ls = ImGui::CalcTextSize(letter);
+			dl->AddText(ImVec2(c.x - ls.x * 0.5f, c.y - ls.y * 0.5f), LnTheme::ToU32(LnTheme::Parchment::kMarkInk), letter);
+		}
+
+		/// Libellé de section atténué (« OBJECTIFS », « RÉCOMPENSES »).
+		void ParchmentSection(const char* text)
+		{
+			ImGui::PushStyleColor(ImGuiCol_Text, LnTheme::ToImVec4(LnTheme::Parchment::kInkSoft));
+			ImGui::TextUnformatted(text);
+			ImGui::PopStyleColor();
+		}
+
+		/// Ligne cliquable du journal : pastille, titre replié, étiquette à droite.
+		/// \return true si la ligne est cliquée.
+		bool JournalRow(const char* id, bool selected, bool ready, const std::string& title, const char* tag, float width)
+		{
+			ImDrawList* dl = ImGui::GetWindowDrawList();
+			const float pad = 8.0f;
+			const float badgeR = ImGui::GetFontSize() * 0.5f;
+			const float tagW = ImGui::CalcTextSize(tag).x + pad;
+			const float textX = pad + 2.0f * badgeR + 8.0f;
+			const float wrapW = std::max(40.0f, width - textX - tagW - pad);
+			const float h = ImGui::CalcTextSize(title.c_str(), nullptr, false, wrapW).y + 12.0f;
+			const ImVec2 p0 = ImGui::GetCursorScreenPos();
+			ImGui::PushID(id);
+			const bool pressed = ImGui::InvisibleButton("##row", ImVec2(width, h));
+			const bool hovered = ImGui::IsItemHovered();
+			ImGui::PopID();
+			const ImVec2 p1(p0.x + width, p0.y + h);
+			using namespace LnTheme::Parchment;
+			dl->AddRectFilled(p0, p1, LnTheme::ToU32(selected ? kRowActive : (hovered ? kRowHover : kRow)), 5.0f);
+			dl->AddRect(p0, p1, LnTheme::ToU32(selected || hovered ? kGold : LnTheme::Rgba{ kGold.r, kGold.g, kGold.b, 0.5f }), 5.0f);
+			const float midY = p0.y + h * 0.5f;
+			DrawQuestBadge(dl, ImVec2(p0.x + pad + badgeR, midY), badgeR, ready ? kQuestDone : kQuestNew, ready ? "?" : "!");
+			dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(p0.x + textX, p0.y + 6.0f),
+				LnTheme::ToU32(ready ? kQuestDone : kInk), title.c_str(), nullptr, wrapW);
+			const ImVec2 ts = ImGui::CalcTextSize(tag);
+			dl->AddText(ImVec2(p1.x - pad - ts.x, midY - ts.y * 0.5f), LnTheme::ToU32(ready ? kQuestDone : kInkSoft), tag);
+			ImGui::Dummy(ImVec2(0.0f, 1.0f));
+			return pressed;
+		}
+
+		/// Case d'objectif (cochée si atteint) suivie du libellé replié.
+		void ObjectiveLine(const std::string& label, bool done, float width)
+		{
+			using namespace LnTheme::Parchment;
+			ImDrawList* dl = ImGui::GetWindowDrawList();
+			const float box = ImGui::GetFontSize() * 0.85f;
+			const ImVec2 p0 = ImGui::GetCursorScreenPos();
+			const ImVec2 b0(p0.x, p0.y + 2.0f), b1(b0.x + box, b0.y + box);
+			dl->AddRectFilled(b0, b1, LnTheme::ToU32(done ? kQuestDone : kRow), 2.0f);
+			dl->AddRect(b0, b1, LnTheme::ToU32(done ? kQuestDone : kGold), 2.0f);
+			if (done)
+			{
+				// Coche dessinée (pas de glyphe : la police du jeu n'a pas toujours ✓).
+				dl->AddLine(ImVec2(b0.x + box * 0.2f, b0.y + box * 0.55f), ImVec2(b0.x + box * 0.42f, b0.y + box * 0.78f),
+					LnTheme::ToU32(kMarkInk), 2.0f);
+				dl->AddLine(ImVec2(b0.x + box * 0.42f, b0.y + box * 0.78f), ImVec2(b0.x + box * 0.82f, b0.y + box * 0.25f),
+					LnTheme::ToU32(kMarkInk), 2.0f);
+			}
+			ImGui::Dummy(ImVec2(box + 6.0f, box));
+			ImGui::SameLine();
+			ImGui::PushStyleColor(ImGuiCol_Text, LnTheme::ToImVec4(done ? kQuestDone : kInk));
+			ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + std::max(40.0f, width - box - 6.0f));
+			ImGui::TextUnformatted(label.c_str());
+			ImGui::PopTextWrapPos();
+			ImGui::PopStyleColor();
+		}
+
+		/// Couleurs de fenêtre parchemin (13 couleurs, 5 variables) ; à dépiler par
+		/// PopParchmentWindowStyle. \p bgAlpha : opacité du fond.
+		void PushParchmentWindowStyle(float bgAlpha)
+		{
+			using namespace LnTheme::Parchment;
+			ImGui::PushStyleColor(ImGuiCol_WindowBg, LnTheme::ToImVec4(LnTheme::Rgba{ kBg.r, kBg.g, kBg.b, bgAlpha }));
+			ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+			ImGui::PushStyleColor(ImGuiCol_Border, LnTheme::ToImVec4(kGold));
+			ImGui::PushStyleColor(ImGuiCol_Separator, LnTheme::ToImVec4(kGold));
+			ImGui::PushStyleColor(ImGuiCol_Text, LnTheme::ToImVec4(kInk));
+			ImGui::PushStyleColor(ImGuiCol_TitleBg, LnTheme::ToImVec4(kRowActive));
+			ImGui::PushStyleColor(ImGuiCol_TitleBgActive, LnTheme::ToImVec4(kRowActive));
+			ImGui::PushStyleColor(ImGuiCol_TitleBgCollapsed, LnTheme::ToImVec4(kRowActive));
+			ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, ImVec4(0.0f, 0.0f, 0.0f, 0.06f));
+			ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, LnTheme::ToImVec4(LnTheme::Rgba{ kGold.r, kGold.g, kGold.b, 0.65f }));
+			ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, LnTheme::ToImVec4(kGold));
+			ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabActive, LnTheme::ToImVec4(kGold));
+			ImGui::PushStyleColor(ImGuiCol_ResizeGrip, LnTheme::ToImVec4(LnTheme::Rgba{ kGold.r, kGold.g, kGold.b, 0.5f }));
+			ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2.0f);
+			ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 8.0f);
+			ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14.0f, 10.0f));
+			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f, 5.0f));
+			ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 11.0f);
+		}
+		void PopParchmentWindowStyle()
+		{
+			ImGui::PopStyleVar(5);
+			ImGui::PopStyleColor(13);
+		}
 	}
 
 	void QuestImGuiRenderer::BindQuestUi(engine::client::QuestUiPresenter* presenter,
@@ -62,6 +169,7 @@ namespace engine::render
 		if (!inWorldShard)
 			return;
 
+		m_trackerShown = false; // FIX.23 : remis à vrai par RenderTracker s'il dessine
 		RenderJournal();
 		// Le tracker et le radar forment le « cluster carte » masquable par le
 		// joueur (avec la boussole, gérée côté Engine). Le journal et le panneau
@@ -76,166 +184,187 @@ namespace engine::render
 
 	void QuestImGuiRenderer::RenderJournal()
 	{
+		// FIX.23 (12/12/2026) — journal « parchemin et cadre or » (maquette validée) : liste des
+		// quêtes en cours avec pastille (« ! » en cours, « ? » à rendre) et progression, puis le
+		// détail de la quête choisie (type, minuteur, récit, objectifs cochés, récompenses,
+		// abandon confirmé). Fenêtre repliable et déplaçable comme avant.
 		const engine::client::QuestUiState& state = m_presenter->GetState();
 		if (!state.layoutValid)
 			return;
+		using namespace LnTheme::Parchment;
 
 		const engine::client::QuestUiRect& bounds = state.journalPanelBounds;
 		ImGui::SetNextWindowPos(ImVec2(bounds.x, bounds.y), ImGuiCond_FirstUseEver);
-		ImGui::SetNextWindowSize(ImVec2(bounds.width, bounds.height), ImGuiCond_FirstUseEver);
-		ImGui::SetNextWindowBgAlpha(0.90f);
-
-		ImGui::PushStyleColor(ImGuiCol_WindowBg, ToImVec4(LnTheme::PanelBg(0.90f)));
-		ImGui::PushStyleColor(ImGuiCol_Border, ToImVec4(LnTheme::kBorder));
+		ImGui::SetNextWindowSize(ImVec2(std::max(bounds.width, 380.0f), std::max(bounds.height, 460.0f)), ImGuiCond_FirstUseEver);
+		PushParchmentWindowStyle(0.96f);
 
 		const ImGuiWindowFlags flags = ImGuiWindowFlags_NoFocusOnAppearing;
-		if (ImGui::Begin("Journal de quetes##ln_quest_journal", nullptr, flags))
+		if (ImGui::Begin("Journal de quêtes###ln_quest_journal_v2", nullptr, flags))
 		{
-			// Liste : uniquement Active / ReadyToTurnIn (Offered exclu -- pas
-			// encore acceptée, elle vit dans le panneau donneur tant qu'elle
-			// n'est pas acceptée).
-			ImGui::BeginChild("##ln_quest_journal_list", ImVec2(0.f, ImGui::GetContentRegionAvail().y * 0.45f), true);
+			const float contentW = ImGui::GetContentRegionAvail().x;
+
+			// Quêtes affichées : Active / ReadyToTurnIn (Offered vit dans le dialogue du PNJ).
+			size_t shown = 0;
+			for (const engine::client::QuestJournalEntryView& entry : state.journalEntries)
+				if (entry.status == kQuestStatusActive || entry.status == kQuestStatusReadyToTurnIn)
+					++shown;
+			ImGui::PushStyleColor(ImGuiCol_Text, LnTheme::ToImVec4(kInkSoft));
+			ImGui::Text("%zu %s", shown, shown > 1 ? "quêtes en cours" : "quête en cours");
+			ImGui::PopStyleColor();
+			ImGui::Separator();
+
+			// Liste : un quart de la hauteur au plus, défilante au-delà.
+			const float listH = std::min(ImGui::GetContentRegionAvail().y * 0.38f,
+				static_cast<float>(std::max<size_t>(shown, 1)) * (ImGui::GetFontSize() + 18.0f) + 4.0f);
+			ImGui::BeginChild("##ln_quest_journal_list", ImVec2(0.f, listH), false);
 			for (const engine::client::QuestJournalEntryView& entry : state.journalEntries)
 			{
 				if (entry.status != kQuestStatusActive && entry.status != kQuestStatusReadyToTurnIn)
 					continue;
-
-				const std::string title = m_textCatalog->Title(entry.questId);
-				char label[256];
-				std::snprintf(label, sizeof(label), "%s (%u/%u)##%s",
-					title.c_str(), entry.completedSteps, entry.totalSteps, entry.questId.c_str());
-
-				const bool readyToTurnIn = (entry.status == kQuestStatusReadyToTurnIn);
-				if (readyToTurnIn)
-					ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(LnTheme::kSuccess));
-
-				if (ImGui::Selectable(label, entry.selected))
+				const bool ready = (entry.status == kQuestStatusReadyToTurnIn);
+				char tag[32];
+				if (ready)
+					std::snprintf(tag, sizeof(tag), "à rendre");
+				else
+					std::snprintf(tag, sizeof(tag), "%u/%u", entry.completedSteps, entry.totalSteps);
+				const std::string rowId = "jq_" + entry.questId;
+				if (JournalRow(rowId.c_str(), entry.selected, ready, m_textCatalog->Title(entry.questId), tag,
+					ImGui::GetContentRegionAvail().x))
 				{
 					m_presenter->SelectQuest(entry.questId);
+					m_abandonConfirmQuestId.clear();
 				}
-
-				if (readyToTurnIn)
-					ImGui::PopStyleColor();
 			}
 			ImGui::EndChild();
-
 			ImGui::Separator();
 
-			// Détail : titre / description / étapes (StepLabel) / récompenses.
-			// Textes issus du QuestTextCatalog (Task 1) -- jamais synthétisés ici.
+			// Détail, défilant si le texte est long.
 			ImGui::BeginChild("##ln_quest_journal_detail", ImVec2(0.f, 0.f), false);
-			if (!state.selectedQuestId.empty())
+			const float detailW = ImGui::GetContentRegionAvail().x - 14.0f;
+			if (!state.selectedQuestId.empty() && shown > 0)
 			{
-				const std::string title = m_textCatalog->Title(state.selectedQuestId);
-				const std::string description = m_textCatalog->Description(state.selectedQuestId);
+				const std::string& qid = state.selectedQuestId;
+				ImGui::SetWindowFontScale(1.2f);
+				ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + detailW);
+				ImGui::TextUnformatted(m_textCatalog->Title(qid).c_str());
+				ImGui::PopTextWrapPos();
+				ImGui::SetWindowFontScale(1.0f);
 
-				ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(LnTheme::kAccent));
-				ImGui::TextWrapped("%s", title.c_str());
-				ImGui::PopStyleColor();
+				const engine::client::UIModel& model = m_uiModelBinding->GetModel();
+				const engine::client::UIQuestEntry* quest = nullptr;
+				for (const engine::client::UIQuestEntry& q : model.quests)
+					if (q.questId == qid) { quest = &q; break; }
 
 				// Lot 3 (08/12/2026) — type de la quête et temps restant (quête à délai).
-				for (const engine::client::UIQuestEntry& quest : m_uiModelBinding->GetModel().quests)
+				if (quest != nullptr)
 				{
-					if (quest.questId != state.selectedQuestId)
-						continue;
-					const char* kindLabel = engine::client::QuestKindLabel(quest.kind);
+					const char* kindLabel = engine::client::QuestKindLabel(quest->kind);
 					if (kindLabel[0] != '\0')
 					{
-						ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(LnTheme::kMuted));
+						ImGui::PushStyleColor(ImGuiCol_Text, LnTheme::ToImVec4(kInkSoft));
 						ImGui::TextUnformatted(kindLabel);
 						ImGui::PopStyleColor();
 					}
-					if (quest.remainingSeconds != 0u && quest.status == 2u)
+					if (quest->remainingSeconds != 0u && quest->status == 2u)
 					{
 						const uint64_t nowMs = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
 							std::chrono::steady_clock::now().time_since_epoch()).count());
-						const uint32_t left = engine::client::QuestSecondsLeft(quest.remainingSeconds, quest.remainingStampMs, nowMs);
+						const uint32_t left = engine::client::QuestSecondsLeft(quest->remainingSeconds, quest->remainingStampMs, nowMs);
 						// Sous 30 s, le décompte passe en couleur d'alerte.
-						ImGui::PushStyleColor(ImGuiCol_Text, left <= 30u ? ImVec4(0.95f, 0.35f, 0.25f, 1.0f) : ToImVec4(LnTheme::kAccent));
+						ImGui::PushStyleColor(ImGuiCol_Text, LnTheme::ToImVec4(left <= 30u ? kDanger : kQuestNew));
 						ImGui::Text("Temps restant : %s", engine::client::FormatQuestCountdown(left).c_str());
 						ImGui::PopStyleColor();
 					}
-					break;
 				}
 
+				const std::string description = m_textCatalog->Description(qid);
 				if (!description.empty())
 				{
-					ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
+					ImGui::Spacing();
+					ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + detailW);
 					ImGui::TextUnformatted(description.c_str());
 					ImGui::PopTextWrapPos();
 				}
 
 				ImGui::Spacing();
-				ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(LnTheme::kMuted));
-				ImGui::TextUnformatted("Etapes :");
-				ImGui::PopStyleColor();
+				ParchmentSection("OBJECTIFS");
 				for (size_t i = 0; i < state.selectedQuestSteps.size(); ++i)
 				{
 					const engine::client::QuestStepView& step = state.selectedQuestSteps[i];
-					// StepLabel inclut DÉJÀ le compteur (template quest_texts.fr.json
-					// « … {current}/{required} », ou fallback « current/required »).
-					// Ne pas ré-ajouter « (x/y) » ici sinon double affichage « 9/10 (9/10) ».
-					const std::string stepLabel = m_textCatalog->StepLabel(
-						state.selectedQuestId, i, step.currentCount, step.requiredCount);
-					if (step.completed)
-						ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(LnTheme::kSuccess));
-					ImGui::BulletText("%s", stepLabel.c_str());
-					if (step.completed)
-						ImGui::PopStyleColor();
+					// StepLabel inclut DÉJÀ le compteur (« … {current}/{required} »).
+					ObjectiveLine(m_textCatalog->StepLabel(qid, i, step.currentCount, step.requiredCount), step.completed, detailW);
 				}
-
-				// Récompenses : lues directement sur le modèle (le QuestUiState du
-				// presenter n'expose pas les récompenses, seulement les étapes).
-				const engine::client::UIModel& model = m_uiModelBinding->GetModel();
-				for (const engine::client::UIQuestEntry& quest : model.quests)
+				if (state.selectedQuestStatus == kQuestStatusReadyToTurnIn)
 				{
-					if (quest.questId != state.selectedQuestId)
-						continue;
-
-					if (quest.rewardExperience > 0 || quest.rewardGold > 0 || !quest.rewardItems.empty())
-					{
-						ImGui::Spacing();
-						ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(LnTheme::kMuted));
-						ImGui::TextUnformatted("Recompenses :");
-						ImGui::PopStyleColor();
-						if (quest.rewardExperience > 0)
-							ImGui::BulletText("%u XP", quest.rewardExperience);
-						if (quest.rewardGold > 0)
-							ImGui::BulletText("%s", engine::client::FormatCoinsText(quest.rewardGold).c_str());
-						for (const auto& item : quest.rewardItems)
-						{
-							ImGui::BulletText("Objet #%u x%u", item.itemId, item.quantity);
-						}
-					}
-					break;
+					ImGui::PushStyleColor(ImGuiCol_Text, LnTheme::ToImVec4(kQuestDone));
+					ImGui::TextUnformatted("Quête terminée : à rendre.");
+					ImGui::PopStyleColor();
 				}
 
-				// Lot 3 — abandon : deux clics (le second confirme), la progression est perdue.
+				// Récompenses (modèle ; à défaut, quest_definitions.json via le catalogue).
+				uint32_t xp = quest ? quest->rewardExperience : 0u;
+				uint32_t gold = quest ? quest->rewardGold : 0u;
+				if (xp == 0u && gold == 0u)
+				{
+					const engine::client::QuestRewardSummary r = m_textCatalog->Reward(qid);
+					if (r.known) { xp = r.experience; gold = r.gold; }
+				}
+				if (xp > 0u || gold > 0u || (quest && !quest->rewardItems.empty()))
+				{
+					ImGui::Spacing();
+					ParchmentSection("RÉCOMPENSES");
+					std::string line;
+					if (xp > 0u) line += std::to_string(xp) + " XP";
+					if (gold > 0u) line += (line.empty() ? "" : "   ·   ") + engine::client::FormatCoinsText(gold);
+					if (quest)
+						for (const auto& item : quest->rewardItems)
+							line += (line.empty() ? "" : "   ·   ") + std::string("Objet #") + std::to_string(item.itemId)
+								+ " x" + std::to_string(item.quantity);
+					ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + detailW);
+					ImGui::TextUnformatted(line.c_str());
+					ImGui::PopTextWrapPos();
+				}
+
+				// Lot 3 — abandon en deux temps : bouton discret, puis confirmation explicite.
 				if (engine::client::IsQuestAbandonable(state.selectedQuestStatus) && m_giverAction)
 				{
 					ImGui::Spacing();
-					ImGui::Separator();
-					const bool confirming = (m_abandonConfirmQuestId == state.selectedQuestId);
-					char abandonId[200];
-					std::snprintf(abandonId, sizeof(abandonId), "%s##abandon_%s",
-						confirming ? "Confirmer l'abandon (progression perdue)" : "Abandonner la quete",
-						state.selectedQuestId.c_str());
-					if (confirming)
-						ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.16f, 0.12f, 0.95f));
-					const bool clicked = ImGui::SmallButton(abandonId);
-					if (confirming)
-						ImGui::PopStyleColor();
+					ImGui::Spacing();
+					const bool confirming = (m_abandonConfirmQuestId == qid);
+					ImGui::PushStyleColor(ImGuiCol_Text, LnTheme::ToImVec4(confirming ? kMarkInk : kDanger));
+					ImGui::PushStyleColor(ImGuiCol_Button, confirming ? LnTheme::ToImVec4(kDanger) : ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+					ImGui::PushStyleColor(ImGuiCol_ButtonHovered, LnTheme::ToImVec4(LnTheme::Rgba{ kDanger.r, kDanger.g, kDanger.b, confirming ? 0.85f : 0.15f }));
+					ImGui::PushStyleColor(ImGuiCol_ButtonActive, LnTheme::ToImVec4(kDanger));
+					ImGui::PushStyleColor(ImGuiCol_Border, LnTheme::ToImVec4(kDanger));
+					ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
+					ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0f);
+					const std::string abandonId = std::string(confirming ? "Confirmer : la progression sera perdue" : "Abandonner la quête")
+						+ "##abandon_" + qid;
+					const bool clicked = ImGui::Button(abandonId.c_str());
+					ImGui::PopStyleVar(2);
+					ImGui::PopStyleColor(5);
 					if (clicked)
 					{
 						if (confirming)
 						{
-							m_giverAction(state.selectedQuestId, engine::client::kQuestActionAbandon);
+							m_giverAction(qid, engine::client::kQuestActionAbandon);
 							m_abandonConfirmQuestId.clear();
 						}
 						else
 						{
-							m_abandonConfirmQuestId = state.selectedQuestId;
+							m_abandonConfirmQuestId = qid;
 						}
+					}
+					if (confirming)
+					{
+						ImGui::SameLine();
+						ImGui::PushStyleColor(ImGuiCol_Button, LnTheme::ToImVec4(kRow));
+						ImGui::PushStyleColor(ImGuiCol_ButtonHovered, LnTheme::ToImVec4(kRowHover));
+						ImGui::PushStyleColor(ImGuiCol_ButtonActive, LnTheme::ToImVec4(kRowActive));
+						const std::string cancelId = "Annuler##abandon_cancel_" + qid;
+						if (ImGui::Button(cancelId.c_str()))
+							m_abandonConfirmQuestId.clear();
+						ImGui::PopStyleColor(3);
 					}
 				}
 				else
@@ -245,33 +374,51 @@ namespace engine::render
 			}
 			else
 			{
-				ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(LnTheme::kMuted));
-				ImGui::TextUnformatted("Aucune quete selectionnee.");
+				ImGui::SetWindowFontScale(1.2f);
+				ImGui::TextUnformatted("Aucune quête en cours");
+				ImGui::SetWindowFontScale(1.0f);
+				ImGui::PushStyleColor(ImGuiCol_Text, LnTheme::ToImVec4(kInkSoft));
+				ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + detailW);
+				ImGui::TextUnformatted(shown > 0 ? "Choisissez une quête dans la liste."
+					: "Parlez aux personnages marqués d'un « ! » pour recevoir une quête.");
+				ImGui::PopTextWrapPos();
 				ImGui::PopStyleColor();
 			}
 			ImGui::EndChild();
+			(void)contentW;
 		}
 		ImGui::End();
-
-		ImGui::PopStyleColor(2);
+		PopParchmentWindowStyle();
 	}
 
 	void QuestImGuiRenderer::RenderTracker()
 	{
+		// FIX.23 (12/12/2026) — suivi « parchemin » : jusqu'à 3 quêtes en cours ou à rendre, la
+		// quête choisie dans le journal en premier ; objectif atteint en vert, quête terminée
+		// « À rendre ». Non cliquable (ne gêne pas le jeu). Hauteur = contenu, exposée par
+		// TrackerHeight() pour placer le décompte d'instance dessous.
 		const engine::client::QuestUiState& state = m_presenter->GetState();
-		if (!state.layoutValid || state.trackerSteps.empty())
+		if (!state.layoutValid)
+			return;
+		using namespace LnTheme::Parchment;
+
+		const engine::client::UIModel& model = m_uiModelBinding->GetModel();
+		std::vector<const engine::client::UIQuestEntry*> tracked;
+		for (const engine::client::UIQuestEntry& q : model.quests)
+			if ((q.status == 2u || q.status == 3u) && q.questId == state.selectedQuestId)
+				tracked.push_back(&q);
+		for (const engine::client::UIQuestEntry& q : model.quests)
+		{
+			if (tracked.size() >= 3u) break;
+			if ((q.status == 2u || q.status == 3u) && q.questId != state.selectedQuestId)
+				tracked.push_back(&q);
+		}
+		if (tracked.empty())
 			return;
 
-		// Position : empilé SOUS le radar minimap, coin haut-droit, aligné à droite.
-		// Corrige le chevauchement (retour joueur 2026-07-08 : « collision entre le
-		// suivi de quêtes et le mini radar »). CAUSE : l'ancien calcul recomposait à
-		// la main le bas du radar (16 + 70 + 8 + 200 = 294) alors que le radar réel
-		// descend jusqu'à y0(140) + taille(200) = 340 → le tracker montait ~34 px
-		// trop haut. FIX : on lit le VRAI rectangle du radar via ComputeRadarScreenRect
-		// (même source que RenderMinimap et le hit-test de zoom) → zéro dérive. Si le
-		// radar est désactivé, on retombe sous le dégagement HUD haut (marge + météo).
-		// Cond_Always : le HUD doit suivre résolution/config sans se figer sur une
-		// position imgui.ini périmée (fenêtre NoMove + NoSavedSettings de toute façon).
+		// Position : empilé SOUS le radar minimap, coin haut-droit, aligné à droite
+		// (rectangle réel du radar via ComputeRadarScreenRect : zéro dérive ; retour joueur
+		// 2026-07-08). Radar désactivé : sous le dégagement HUD haut (marge + météo).
 		const ImGuiIO& io = ImGui::GetIO();
 		const float trackerMargin = 16.0f;
 		const float weatherHudHeightPx = 70.0f;
@@ -281,14 +428,10 @@ namespace engine::render
 			? (radarRect.y0 + radarRect.size)
 			: (trackerMargin + weatherHudHeightPx);
 		const float trackerW = state.trackerBounds.width;
-		const float trackerH = state.trackerBounds.height;
 		ImGui::SetNextWindowPos(
 			ImVec2(io.DisplaySize.x - trackerMargin - trackerW, radarBottom + 12.0f), ImGuiCond_Always);
-		ImGui::SetNextWindowSize(ImVec2(trackerW, trackerH), ImGuiCond_Always);
-		ImGui::SetNextWindowBgAlpha(0.78f);
-
-		ImGui::PushStyleColor(ImGuiCol_WindowBg, ToImVec4(LnTheme::PanelBg(0.78f)));
-		ImGui::PushStyleColor(ImGuiCol_Border, ToImVec4(LnTheme::kBorder));
+		ImGui::SetNextWindowSizeConstraints(ImVec2(trackerW, 0.0f), ImVec2(trackerW, io.DisplaySize.y * 0.5f));
+		PushParchmentWindowStyle(0.90f);
 
 		const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration
 			| ImGuiWindowFlags_NoMove
@@ -296,33 +439,59 @@ namespace engine::render
 			| ImGuiWindowFlags_NoFocusOnAppearing
 			| ImGuiWindowFlags_NoBringToFrontOnFocus
 			| ImGuiWindowFlags_NoNav
-			| ImGuiWindowFlags_NoInputs;
+			| ImGuiWindowFlags_NoInputs
+			| ImGuiWindowFlags_AlwaysAutoResize;
 
 		if (ImGui::Begin("##ln_quest_tracker", nullptr, flags))
 		{
-			ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(LnTheme::kMuted));
-			ImGui::TextUnformatted("Suivi de quetes");
-			ImGui::PopStyleColor();
-			ImGui::Separator();
-
-			// 09/12/2026 — même libellé que le journal (quest_texts.fr.json, compteur inclus) au
-			// lieu de l'identifiant brut de la cible (« TALK NPC:… », « KILL MOB:170 »). Le suivi
-			// montre la quête sélectionnée dans le journal : les étapes sont dans le même ordre.
-			for (size_t i = 0; i < state.trackerSteps.size(); ++i)
+			ParchmentSection("SUIVI DES QUÊTES");
+			const float w = trackerW - 28.0f;
+			ImDrawList* dl = ImGui::GetWindowDrawList();
+			for (const engine::client::UIQuestEntry* q : tracked)
 			{
-				const engine::client::QuestStepView& step = state.trackerSteps[i];
-				const std::string stepLabel = m_textCatalog->StepLabel(
-					state.selectedQuestId, i, step.currentCount, step.requiredCount);
-				if (step.completed)
-					ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(LnTheme::kSuccess));
-				ImGui::TextWrapped("%s", stepLabel.c_str());
-				if (step.completed)
+				const bool ready = (q->status == 3u);
+				ImGui::Spacing();
+				const float badgeR = ImGui::GetFontSize() * 0.45f;
+				const ImVec2 p = ImGui::GetCursorScreenPos();
+				DrawQuestBadge(dl, ImVec2(p.x + badgeR, p.y + ImGui::GetFontSize() * 0.5f), badgeR,
+					ready ? kQuestDone : kQuestNew, ready ? "?" : "!");
+				ImGui::Dummy(ImVec2(2.0f * badgeR + 4.0f, ImGui::GetFontSize()));
+				ImGui::SameLine();
+				ImGui::PushStyleColor(ImGuiCol_Text, LnTheme::ToImVec4(ready ? kQuestDone : kInk));
+				ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + w - 2.0f * badgeR - 4.0f);
+				ImGui::TextUnformatted(m_textCatalog->Title(q->questId).c_str());
+				ImGui::PopTextWrapPos();
+				ImGui::PopStyleColor();
+
+				ImGui::Indent(2.0f * badgeR + 4.0f);
+				ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + w - 2.0f * badgeR - 4.0f);
+				if (ready)
+				{
+					ImGui::PushStyleColor(ImGuiCol_Text, LnTheme::ToImVec4(kQuestDone));
+					ImGui::TextUnformatted("À rendre");
 					ImGui::PopStyleColor();
+				}
+				else
+				{
+					for (size_t i = 0; i < q->steps.size(); ++i)
+					{
+						const engine::client::UIQuestStep& step = q->steps[i];
+						const bool done = step.requiredCount > 0 && step.currentCount >= step.requiredCount;
+						// Même libellé que le journal (quest_texts, compteur inclus).
+						const std::string label = m_textCatalog->StepLabel(q->questId, i, step.currentCount, step.requiredCount);
+						ImGui::PushStyleColor(ImGuiCol_Text, LnTheme::ToImVec4(done ? kQuestDone : kInkSoft));
+						ImGui::TextUnformatted(label.c_str());
+						ImGui::PopStyleColor();
+					}
+				}
+				ImGui::PopTextWrapPos();
+				ImGui::Unindent(2.0f * badgeR + 4.0f);
 			}
+			m_trackerShown = true;
+			m_trackerHeight = ImGui::GetWindowSize().y;
 		}
 		ImGui::End();
-
-		ImGui::PopStyleColor(2);
+		PopParchmentWindowStyle();
 	}
 
 	void QuestImGuiRenderer::RenderMinimap()
@@ -363,41 +532,80 @@ namespace engine::render
 		dl->AddLine(ImVec2(center.x - 6.0f, center.y), ImVec2(center.x + 6.0f, center.y), LnTheme::ToU32(LnTheme::kMuted), 1.0f);
 		dl->AddLine(ImVec2(center.x, center.y - 6.0f), ImVec2(center.x, center.y + 6.0f), LnTheme::ToU32(LnTheme::kMuted), 1.0f);
 
-		// Marqueurs de POI de quete, teintes par type d'etape.
+		// FIX.23 (12/12/2026) — marqueurs et guidage de la quête suivie (maquette validée) :
+		//  - dans le disque : icône par type (« ? » vert à rendre, « ! » or à aller voir ou
+		//    atteindre, point rouge à abattre, point or à ramasser) ;
+		//  - cible de guidage hors du disque : ARC LUMINEUX sur le bord dans sa direction,
+		//    d'autant plus large et épais qu'elle est proche, + PASTILLE de la cible sur le
+		//    bord + distance en mètres ;
+		//  - cible de guidage dans le disque : halo autour du radar + distance sous l'icône.
+		// (Retour joueur 2026-07-08 « seulement des points, pas de texte » : levé le 12/12/2026,
+		// le joueur a demandé la distance en mètres et les icônes.)
+		const ImU32 inkMark = LnTheme::ToU32(LnTheme::Parchment::kMarkInk);
+		const ImU32 colObjective = LnTheme::ToU32(LnTheme::Parchment::kQuestNew);
+		const ImU32 colTurnIn = LnTheme::ToU32(LnTheme::Parchment::kQuestDone);
+		const ImU32 colKill = LnTheme::ToU32(LnTheme::Parchment::kQuestKill);
+		auto drawBadge = [&](const ImVec2& p, float r, ImU32 fill, const char* letter)
+		{
+			dl->AddCircleFilled(p, r, fill, 20);
+			dl->AddCircle(p, r, IM_COL32(233, 223, 200, 230), 20, 1.5f);
+			const ImVec2 ls = ImGui::CalcTextSize(letter);
+			dl->AddText(ImVec2(p.x - ls.x * 0.5f, p.y - ls.y * 0.5f), inkMark, letter);
+		};
+		auto drawMarker = [&](const engine::client::MinimapPoiView& poi, const ImVec2& p, float badgeR)
+		{
+			if (poi.turnIn)
+				drawBadge(p, badgeR, colTurnIn, "?");
+			else if (poi.stepType == kQuestStepTypeKill)
+				dl->AddCircleFilled(p, 4.5f, colKill);
+			else if (poi.stepType == kQuestStepTypeTalk || poi.stepType == kQuestStepTypeEnter)
+				drawBadge(p, badgeR, colObjective, "!");
+			else
+				dl->AddCircleFilled(p, 4.5f, colObjective); // ramasser / inconnu
+		};
+
 		for (const engine::client::MinimapPoiView& poi : state.questPois)
 		{
-			if (!poi.visible)
+			// Hors du disque : seule la cible de guidage est montrée (sur le bord, plus bas).
+			if (!poi.visible || poi.offRadar)
 				continue;
+			drawMarker(poi, ImVec2(x0 + poi.u * sizePx, y0 + poi.v * sizePx), 8.0f);
+		}
 
-			// Clip circulaire : un POI hors du disque (u,v clampés au coin carré par
-			// WorldToRadarUv quand off-radar) ne doit pas s'afficher dans les coins.
-			const float pdu = poi.u - 0.5f;
-			const float pdv = poi.v - 0.5f;
-			if (pdu * pdu + pdv * pdv > 0.25f)
-				continue;
-
-			ImU32 color = IM_COL32(180, 180, 180, 255); // repli : collect/inconnu = gris
-			switch (poi.stepType)
+		const engine::client::MinimapPoiView& guide = state.questGuide;
+		if (guide.visible)
+		{
+			const ImU32 guideCol = guide.turnIn ? colTurnIn : (guide.stepType == kQuestStepTypeKill ? colKill : colObjective);
+			char distText[32];
+			std::snprintf(distText, sizeof(distText), "%.0f m", guide.distanceM);
+			const ImVec2 ds = ImGui::CalcTextSize(distText);
+			if (guide.offRadar && (guide.dirU != 0.0f || guide.dirV != 0.0f))
 			{
-			case kQuestStepTypeKill:
-				color = IM_COL32(220, 60, 60, 255); // rouge
-				break;
-			case kQuestStepTypeTalk:
-				color = IM_COL32(230, 200, 60, 255); // jaune
-				break;
-			case kQuestStepTypeEnter:
-				color = IM_COL32(70, 140, 230, 255); // bleu
-				break;
-			case kQuestStepTypeCollect:
-			default:
-				break; // gris (repli ci-dessus)
+				// Proximité 0 (loin : 5 rayons et plus) → 1 (juste au-delà du bord).
+				const float radiusM = engine::client::RadiusForZoomIndex(m_minimapZoomIndex);
+				const float beyond = radiusM > 0.0f ? (guide.distanceM - radiusM) / (4.0f * radiusM) : 1.0f;
+				const float near01 = 1.0f - std::clamp(beyond, 0.0f, 1.0f);
+				const float halfArc = (12.0f + 28.0f * near01) * 3.14159265f / 180.0f; // 12° → 40°
+				const float thick = 4.0f + 3.0f * near01;                                // 4 → 7 px
+				const float a = std::atan2(guide.dirV, guide.dirU);
+				const ImU32 glow = (guideCol & 0x00FFFFFFu) | (static_cast<ImU32>(50 + 40 * near01) << 24);
+				dl->PathArcTo(center, radiusPx, a - halfArc * 1.35f, a + halfArc * 1.35f, 32);
+				dl->PathStroke(glow, ImDrawFlags_None, thick * 2.4f);
+				dl->PathArcTo(center, radiusPx, a - halfArc, a + halfArc, 32);
+				dl->PathStroke(guideCol, ImDrawFlags_None, thick);
+				// Pastille de la cible sur le bord, distance juste à l'intérieur.
+				const ImVec2 edge(center.x + guide.dirU * radiusPx, center.y + guide.dirV * radiusPx);
+				drawMarker(guide, edge, 10.0f);
+				const ImVec2 inner(center.x + guide.dirU * (radiusPx - 30.0f), center.y + guide.dirV * (radiusPx - 30.0f));
+				dl->AddText(ImVec2(inner.x - ds.x * 0.5f, inner.y - ds.y * 0.5f), IM_COL32(233, 223, 200, 240), distText);
 			}
-
-			// Retour joueur 2026-07-08 : « je ne veux que des points colorés dans le
-			// radar, pas de texte ». On ne dessine QUE la pastille teintée par type
-			// d'étape ; le libellé reste disponible dans le tracker/journal.
-			const ImVec2 p(x0 + poi.u * sizePx, y0 + poi.v * sizePx);
-			dl->AddCircleFilled(p, 4.5f, color);
+			else
+			{
+				// Dans le rayon : halo discret autour du radar, distance sous l'icône.
+				dl->AddCircle(center, radiusPx + 3.0f, (guideCol & 0x00FFFFFFu) | (140u << 24), 48, 3.0f);
+				const ImVec2 p(x0 + guide.u * sizePx, y0 + guide.v * sizePx);
+				dl->AddText(ImVec2(p.x - ds.x * 0.5f, p.y + 11.0f), IM_COL32(233, 223, 200, 240), distText);
+			}
 		}
 
 		// Marqueur joueur : petit triangle plein au centre du radar (toujours

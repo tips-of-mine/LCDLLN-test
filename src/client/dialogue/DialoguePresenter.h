@@ -14,6 +14,12 @@ namespace engine::client
 		std::string label; ///< Nom affiché.
 		std::string role;  ///< Sous-titre (ex. "Garde du pont").
 		int         entityIndex = -1; ///< Index dans m_interactables (pour distance).
+		/// FIX.23 (12/12/2026) — portée d'interaction du PNJ (m, rayon d'appui sur E). La
+		/// rupture de distance part du plus grand de cette portée et de kMaxDistanceMeters :
+		/// sinon un dialogue ouvert à 2,5 m (portée par défaut) se refermait aussitôt (seuil
+		/// 1,6 m), et la liste de quêtes du shard, arrivée après, ouvrait l'ancien panneau
+		/// « Quêtes du PNJ ». 0 = seuil nominal seul.
+		float       interactRadiusM = 0.0f;
 	};
 
 	/// Raison de fermeture du dialogue.

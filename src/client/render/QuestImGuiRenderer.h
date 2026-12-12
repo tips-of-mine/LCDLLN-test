@@ -61,6 +61,12 @@ namespace engine::render
 		/// le repère surligné. Borné par \ref engine::client::ClampZoomIndex au rendu.
 		void SetMinimapZoomIndex(int index) { m_minimapZoomIndex = index; }
 
+		/// FIX.23 — le suivi des quêtes a-t-il été dessiné à la dernière frame, et à quelle
+		/// hauteur (pixels) : sa hauteur suit maintenant son contenu (jusqu'à 3 quêtes), le
+		/// décompte d'instance se place dessous (\ref engine::client::ComputeInstanceTrackerAnchor).
+		bool TrackerShown() const { return m_trackerShown; }
+		float TrackerHeight() const { return m_trackerHeight; }
+
 		/// Émet les commandes ImGui pour la frame courante. Suppose que
 		/// \c m_worldEditorImGui->NewFrame a déjà été appelé.
 		/// No-op si le presenter n'est pas bindé.
@@ -101,5 +107,7 @@ namespace engine::render
 		/// clic) ; vide = aucune. Remis à vide quand la sélection du journal change.
 		std::string m_abandonConfirmQuestId;
 		int m_minimapZoomIndex = 2; ///< Cran de zoom radar (défaut 600 m), poussé par Engine.
+		bool m_trackerShown = false;   ///< FIX.23 : suivi dessiné à la dernière frame
+		float m_trackerHeight = 0.0f;  ///< FIX.23 : hauteur dessinée du suivi (px)
 	};
 }

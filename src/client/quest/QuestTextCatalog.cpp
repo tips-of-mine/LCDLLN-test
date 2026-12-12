@@ -485,6 +485,7 @@ namespace engine::client
 				? static_cast<uint32_t>(v->numberValue) : 0u;
 		};
 		std::unordered_map<std::string, QuestRewardSummary> parsed;
+		std::unordered_map<std::string, std::string> turnIns;
 		for (const JsonValue& q : quests->arrayValue)
 		{
 			const JsonValue* id = FindObjectMember(q, "id");
@@ -500,8 +501,12 @@ namespace engine::client
 					r.itemCount = items->arrayValue.size();
 			}
 			parsed[id->stringValue] = r;
+			if (const JsonValue* turnIn = FindObjectMember(q, "turnIn"); turnIn != nullptr
+				&& turnIn->type == JsonType::String && !turnIn->stringValue.empty())
+				turnIns[id->stringValue] = turnIn->stringValue;
 		}
 		m_rewards = std::move(parsed);
+		m_turnIns = std::move(turnIns);
 		return true;
 	}
 
@@ -509,6 +514,12 @@ namespace engine::client
 	{
 		const auto it = m_rewards.find(std::string(questId));
 		return it == m_rewards.end() ? QuestRewardSummary{} : it->second;
+	}
+
+	std::string QuestTextCatalog::TurnInTarget(std::string_view questId) const
+	{
+		const auto it = m_turnIns.find(std::string(questId));
+		return it == m_turnIns.end() ? std::string() : it->second;
 	}
 
 	std::string QuestTextCatalog::Title(std::string_view questId) const

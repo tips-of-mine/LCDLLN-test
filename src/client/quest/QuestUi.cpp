@@ -30,8 +30,12 @@ namespace engine::client
 
 		if (outOffRadar)
 		{
-			outU = std::clamp(outU, 0.0f, 1.0f);
-			outV = std::clamp(outV, 0.0f, 1.0f);
+			// FIX.23 — le radar est un DISQUE : une cible hors rayon est posée sur le bord du
+			// cercle, dans sa direction (l'ancien bornage au carré [0,1] la plaçait dans les
+			// coins, hors du disque, pour une cible en diagonale).
+			const float k = radiusM / dist;
+			outU = 0.5f + (dx * k) / (2.0f * radiusM);
+			outV = 0.5f + (dz * k) / (2.0f * radiusM);
 		}
 	}
 
@@ -649,24 +653,56 @@ namespace engine::client
 
 		// SP3 — marqueurs de POI de quête : positions résolues via la table
 		// de POI injectée (\ref m_poiTable), une par targetId d'étape active
-		// et non terminée. Remplace l'ancien placeholder `zone:` central.
+		// et non terminée. FIX.23 (12/12/2026) : chaque point porte aussi sa distance et sa
+		// direction ; la quête « à rendre » pointe le PNJ de rendu (vert) ; le point le plus
+		// proche devient la cible de guidage (\ref QuestUiState::questGuide).
+		auto addPoi = [&](float worldX, float worldZ, const std::string& label, uint8_t stepType, bool turnIn)
+		{
+			MinimapPoiView poi{};
+			bool offRadar = false;
+			WorldToRadarUv(worldX, worldZ, playerX, playerZ, m_minimapRadiusM, poi.u, poi.v, offRadar);
+			const float dx = worldX - playerX;
+			const float dz = worldZ - playerZ;
+			const float dist = std::sqrt(dx * dx + dz * dz);
+			poi.label = label;
+			poi.visible = true;
+			// SP3 Task 3 — miroir de QuestStepType, consommé par le renderer pour teinter le marqueur.
+			poi.stepType = stepType;
+			poi.turnIn = turnIn;
+			poi.offRadar = offRadar;
+			poi.distanceM = dist;
+			if (dist > 1e-3f)
+			{
+				poi.dirU = dx / dist;
+				poi.dirV = dz / dist;
+			}
+			if (!m_state.questGuide.visible || dist < m_state.questGuide.distanceM)
+				m_state.questGuide = poi;
+			m_state.questPois.push_back(std::move(poi));
+		};
+		m_state.questGuide = {};
+
 		for (const UIQuestEntry& quest : model.quests)
 		{
-			if (quest.status != 2)
-			{
-				// 2 == QuestStatus::Active. UIQuestEntry.status est le status
-				// wire système B copié par UIModelBinding::ApplyQuestDelta
-				// (Locked=0, Offered=1, Active=2, ReadyToTurnIn=3, Completed=4 ;
-				// cf. QuestRuntime.h). Seules les quêtes ACCEPTÉES et EN COURS
-				// affichent des marqueurs de POI (pas Offered/Locked/Completed).
-				continue;
-			}
+			// Statuts wire (QuestRuntime.h) : Locked=0, Offered=1, Active=2, ReadyToTurnIn=3,
+			// Completed=4. Seule la quête SUIVIE (sélectionnée dans le journal) est pointée,
+			// en cours (objectifs) ou à rendre (PNJ de rendu). Choix du joueur.
 			if (quest.questId != m_selectedQuestId)
+				continue;
+
+			if (quest.status == 3)
 			{
-				// Radar aligné sur le tracker : seuls les POI de la quête SUIVIE
-				// (sélectionnée dans le Journal) apparaissent. Choix du joueur.
+				// FIX.23 — quête à rendre : guider vers le PNJ de rendu.
+				const std::string turnInId = m_questCatalog ? m_questCatalog->TurnInTarget(quest.questId) : std::string();
+				const std::vector<QuestPoiPosition>* positions =
+					(!turnInId.empty() && m_poiTable) ? m_poiTable->Positions(turnInId) : nullptr;
+				if (positions)
+					for (const QuestPoiPosition& pos : *positions)
+						addPoi(pos.x, pos.z, "A rendre", 3 /*Talk*/, true);
 				continue;
 			}
+			if (quest.status != 2)
+				continue;
 
 			for (const UIQuestStep& step : quest.steps)
 			{
@@ -679,7 +715,8 @@ namespace engine::client
 				// Etape « tuer mob:X » : pointer les mobs VIVANTS correspondants (bien plus
 				// utile que des points de spawn statiques -- retour joueur 2026-07-04 :
 				// « pas d'info radar pendant la quete »). Les mobs bougent/meurent, on lit
-				// donc les entites repliquees en direct (model.remoteEntities).
+				// donc les entites repliquees en direct (model.remoteEntities). FIX.23 : sans
+				// mob vivant à portée de réplication, repli sur les points d'apparition connus.
 				if (step.stepType == 1 /*Kill*/ && step.targetId.rfind("mob:", 0) == 0)
 				{
 					uint32_t archetypeId = 0;
@@ -693,22 +730,17 @@ namespace engine::client
 					if (parsed)
 					{
 						const std::string mobLabel = BuildQuestStepLabel(step);
+						bool anyAlive = false;
 						for (const UIRemoteEntity& re : model.remoteEntities)
 						{
 							if (re.archetypeId != archetypeId) continue; // mauvaise creature
 							if (re.playerClientId != 0u) continue;        // pas un joueur
 							if ((re.stateFlags & 1u) != 0u) continue;     // pas un mob mort
-							float mu = 0.0f, mv = 0.0f; bool moff = false;
-							WorldToRadarUv(re.positionX, re.positionZ, playerX, playerZ, m_minimapRadiusM, mu, mv, moff);
-							MinimapPoiView mpoi{};
-							mpoi.u = mu;
-							mpoi.v = mv;
-							mpoi.label = mobLabel;
-							mpoi.visible = true;
-							mpoi.stepType = step.stepType;
-							m_state.questPois.push_back(std::move(mpoi));
+							addPoi(re.positionX, re.positionZ, mobLabel, step.stepType, false);
+							anyAlive = true;
 						}
-						continue; // etape traitee par les mobs vivants (pas de POI statique)
+						if (anyAlive)
+							continue; // etape traitee par les mobs vivants
 					}
 				}
 
@@ -721,22 +753,7 @@ namespace engine::client
 
 				const std::string label = BuildQuestStepLabel(step);
 				for (const QuestPoiPosition& pos : *positions)
-				{
-					float u = 0.0f;
-					float v = 0.0f;
-					bool offRadar = false;
-					WorldToRadarUv(pos.x, pos.z, playerX, playerZ, m_minimapRadiusM, u, v, offRadar);
-
-					MinimapPoiView poi{};
-					poi.u = u;
-					poi.v = v;
-					poi.label = label;
-					poi.visible = true;
-					// SP3 Task 3 — miroir de QuestStepType, consomme par
-					// QuestImGuiRenderer::RenderMinimap pour teinter le marqueur.
-					poi.stepType = step.stepType;
-					m_state.questPois.push_back(std::move(poi));
-				}
+					addPoi(pos.x, pos.z, label, step.stepType, false);
 			}
 		}
 	}

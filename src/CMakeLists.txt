@@ -1464,6 +1464,11 @@ lcdlln_add_simple_test(party_system_mirror_tests
   lcdlln_add_simple_test(orbital_camera_keyboard_tests
     ${CMAKE_SOURCE_DIR}/src/client/render/tests/OrbitalCameraKeyboardTests.cpp)
 
+  # Playtest ORA-01/02 (12/12/2026) : encodage du vent des étoffes (ClothWind.h,
+  # en-tête pur) tel que le décode gbuffer_geometry.vert.
+  lcdlln_add_simple_test(cloth_wind_tests
+    ${CMAKE_SOURCE_DIR}/src/client/render/tests/ClothWindTests.cpp)
+
   # Lot 5 (anti-vol step-up) : un mur (prop normal) n'est PAS escaladable
   # (step-up plafonne a maxStep) alors qu'un escalier (PropCylinder::stair) reste
   # gravissable (step-up jusqu'a maxClimb). Integre controller + collider a 60 Hz.

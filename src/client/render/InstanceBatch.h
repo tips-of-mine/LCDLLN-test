@@ -39,5 +39,10 @@ namespace engine::render
 		uint32_t materialIndex = 0;
 		/// Fondu tramé (anti-occlusion caméra) appliqué à tout le lot : 1.0 = opaque.
 		float fade = 1.0f;
+		/// Tissus au vent (playtest ORA-01/02, 12/12/2026) : true si le matériau du lot est
+		/// une étoffe (MI_Decor_Cloth_*). Le vertex shader fait alors flotter les sommets
+		/// selon le poids porté par COLOR_0 (poids = 1 − alpha : alpha 1 = attaché, immobile ;
+		/// alpha 0 = bord libre). Un mesh sans COLOR_0 (alpha 1) reste donc immobile.
+		bool windSway = false;
 	};
 }

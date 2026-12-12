@@ -14,9 +14,9 @@ layout(push_constant) uniform PushConstants {
 	mat4 prevViewProj;  // 0..63
 	mat4 viewProj;      // 64..127
 	uint materialIndex;
-	uint _pad0;
-	uint _pad1;
-	uint _pad2;
+	uint _pad0;        // fade (lu par le fragment shader)
+	uint clothTime;    // tissus au vent : bits de (temps + 1), 0 = lot immobile (ClothWind.h)
+	uint clothWind;    // tissus au vent : angle 16 bits | force en millièmes << 16
 } pc;
 
 layout(location = 0) out vec3 vNormal;
@@ -26,10 +26,41 @@ layout(location = 3) out vec4 vCurrClip;
 layout(location = 4) out vec4 vColor;
 layout(location = 5) out vec3 vWorldPos; // position MONDE (pour la base TBN cotangente du frag)
 
+// Playtest ORA-01/02 (12/12/2026) — étoffes au vent. Déplacement MONDE d'un sommet de
+// poids w (0 = attaché, 1 = bord libre) au temps t : battement le long de la normale de
+// l'étoffe (ondes qui descendent le tissu) et poussée horizontale dans le sens du vent.
+// phase : décalage propre à l'instance (pas de bannières qui battent à l'unisson).
+// localPos : position objet (fait courir l'onde le long du tissu).
+vec3 clothSway(float t, float w, vec3 n, vec2 windDir, float strength, float phase, vec3 localPos)
+{
+	float s = clamp(strength, 0.0, 4.0);
+	float wave = sin(t * (2.6 + 0.5 * s) + phase - localPos.y * 2.4 + localPos.x * 1.7)
+	           + 0.45 * sin(t * (5.3 + 0.7 * s) + phase * 1.7 - localPos.y * 4.1);
+	float flutter = 0.07 * (0.6 + 0.4 * s) * wave;
+	float lean = 0.10 * s * (0.75 + 0.25 * sin(t * 0.9 + phase));
+	vec3 nn = length(n) > 1e-4 ? normalize(n) : vec3(0.0);
+	return w * (nn * flutter + vec3(windDir.x, 0.0, windDir.y) * lean);
+}
+
 void main() {
 	mat4 instanceMatrix = mat4(instanceRow0, instanceRow1, instanceRow2, instanceRow3);
 	vec4 worldPos = instanceMatrix * vec4(inPosition, 1.0);
-	vec4 prevClip = pc.prevViewProj * worldPos;
+	vec4 prevWorldPos = worldPos;
+	float clothW = 1.0 - clamp(inColor.a, 0.0, 1.0);
+	if (pc.clothTime != 0u && clothW > 0.0)
+	{
+		float t = uintBitsToFloat(pc.clothTime) - 1.0;
+		float ang = float(pc.clothWind & 0xFFFFu) / 65535.0 * 6.28318530718;
+		float strength = float(pc.clothWind >> 16) / 1000.0;
+		vec2 windDir = vec2(cos(ang), sin(ang));
+		vec3 n = mat3(instanceMatrix) * inNormal;
+		float phase = dot(instanceRow3.xz, vec2(0.37, 0.61));
+		worldPos.xyz += clothSway(t, clothW, n, windDir, strength, phase, inPosition);
+		// Position de la frame précédente (horloge de l'eau : 1/60 s par frame) pour des
+		// vecteurs de mouvement justes (TAA sans traînée).
+		prevWorldPos.xyz += clothSway(t - 1.0 / 60.0, clothW, n, windDir, strength, phase, inPosition);
+	}
+	vec4 prevClip = pc.prevViewProj * prevWorldPos;
 	vec4 currClip = pc.viewProj * worldPos;
 	gl_Position = currClip;
 	// Normale en espace MONDE : mat3(instanceMatrix) applique la rotation (+

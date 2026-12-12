@@ -58,12 +58,18 @@ namespace engine::render
 		/// + shadowParams (16 o) = 272 o. SÉPARÉ de LightParams (push-constant figé
 		/// à 224 o). shadowParams : x=useShadows(0/1), y=texelSize(1/résolution),
 		/// z=biasConstant, w=biasSlopeMax. Voir lighting.frag binding 11.
+		/// Rendu naturel (12/12/2026) : champs ajoutés EN FIN (std140, 368 o au total) —
+		/// viewProj caméra (ombres de contact), softParams, surfaceParams. Valeurs nulles
+		/// (défaut) = rendu historique (PCF 3×3, ni contact, ni translucidité).
 		struct ShadowUbo
 		{
 			float lightViewProj[16 * 4]; ///< 4 matrices colonne-major (cascade 0..3), 256 o.
 			float shadowParams[4];       ///< x=useShadows, y=texelSize, z=biasConstant, w=biasSlopeMax.
+			float viewProj[16];          ///< vue-projection caméra (colonne-major), ombres de contact.
+			float softParams[4];         ///< x=PCSS (0/1), y=taille apparente du soleil, z=longueur contact (m), w=indice de frame.
+			float surfaceParams[4];      ///< x=translucidité feuillage, y=diffusion peau, zw réservés.
 		};
-		static_assert(sizeof(ShadowUbo) == 272, "ShadowUbo must be exactly 272 bytes (256 + 16)");
+		static_assert(sizeof(ShadowUbo) == 368, "ShadowUbo must be exactly 368 bytes (256 + 16 + 64 + 16 + 16)");
 
 		/// CPU-side de l'UBO point lights (binding 12, std140). SÉPARÉ de LightParams
 		/// (push-constant 224 o) et de ShadowUbo. count.x = nb lumières [0..64] ;

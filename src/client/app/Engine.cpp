@@ -1012,6 +1012,7 @@ namespace engine
 			m_waterPass.Destroy(m_vkDeviceContext.GetDevice());
 			m_transmissivePass.Destroy(m_vkDeviceContext.GetDevice());
 			m_vortexPass.Destroy(m_vkDeviceContext.GetDevice());
+			m_ssrPass.Destroy(m_vkDeviceContext.GetDevice());
 			// Textures muettes WaterPass (normalMap + skybox cube).
 			{
 				VkDevice dev = m_vkDeviceContext.GetDevice();
@@ -1425,6 +1426,7 @@ namespace engine
 				m_waterPass.InvalidateFramebufferCache(m_vkDeviceContext.GetDevice());
 				m_transmissivePass.InvalidateFramebufferCache(m_vkDeviceContext.GetDevice());
 				m_vortexPass.InvalidateFramebufferCache(m_vkDeviceContext.GetDevice());
+				m_ssrPass.InvalidateFramebufferCache(m_vkDeviceContext.GetDevice());
 				// Audit 2026-06-10 (Lot B2) — UnderwaterPass cache désormais son
 				// framebuffer (pattern WaterPass) ; pas membre de DeferredPipeline,
 				// donc invalidation ici comme m_waterPass.
@@ -1837,6 +1839,7 @@ namespace engine
 		m_audioEngine.SetListener(out.camera.position, listenerVelocity);
 		UpdateAudioListener(out.camera); // SND.2 — orientation de l'oreille
 		UpdateAmbienceAudio(static_cast<float>(dt), m_authUi.IsInWorldShard() && !m_editorEnabled); // SND.4
+		UpdateVisualMood(static_cast<float>(dt), m_authUi.IsInWorldShard() && !m_editorEnabled); // rendu naturel
 		if (m_authUi.IsInWorldShard() && !m_editorEnabled)
 			UpdateSurfAudio(); // EAU.6 — ressac calé sur les vagues de bord
 		UpdateCombatAudio(m_authUi.IsInWorldShard() && !m_editorEnabled); // SND.5

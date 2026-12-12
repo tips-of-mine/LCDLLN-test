@@ -635,14 +635,17 @@ void SkinnedRenderer::Record(VkDevice device, VkCommandBuffer cmd,
         float viewProj[16];
         uint32_t materialIndex;
         float    fade;      // toujours 1.0 : l'avatar n'est jamais fondu
-        uint32_t pad1;
+        uint32_t surfaceClass; // rendu naturel (12/12/2026) : 1 = peau (gbuffer_geometry.frag)
         uint32_t pad2;
     } pc;
     static_assert(sizeof(PushConstants) == 144, "PushConstants must match shader layout");
     std::memcpy(pc.prevViewProj, prevViewProj, sizeof(float) * 16);
     std::memcpy(pc.viewProj, viewProj, sizeof(float) * 16);
     pc.fade = 1.0f;
-    pc.pad1 = pc.pad2 = 0;
+    // Rendu naturel : les avatars animés portent la classe « peau » (diffusion douce sur
+    // les parties non métalliques ; lighting.frag l'ignore sur le métal).
+    pc.surfaceClass = 1u;
+    pc.pad2 = 0;
 
     // 7. Bind des vertex buffers : per-vertex @ binding 0 (mesh), per-instance
     //    @ binding 1 (matrice modèle). Cf. layout vertex input dans Init.

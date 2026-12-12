@@ -71,6 +71,18 @@ int main()
 		check(door && door->boxes.size() == 1 && std::fabs(door->boxes[0].hz - 0.8f) < 1e-4f
 				&& std::fabs(door->boxes[0].hx - 5.4f) < 1e-4f, "reel: grande porte 10,8 x 1,6 m");
 		check(real.Lookup("Oracle_Hall_Wall") != nullptr, "reel: paroi de la salle toujours au catalogue");
+		// 12/12/2026 — cycle lunaire des huit portes : chaque phase existe fermée et ouverte
+		// (modèles réutilisables pour l'entrée des raids) ; le catalogue cherche le nom exact,
+		// chaque variante doit avoir ses boîtes (sinon « door » redevient un passage).
+		for (int phase = 0; phase < 8; ++phase)
+		{
+			const std::string closedName = "Oracle_Door_Grand_Phase_" + std::to_string(phase);
+			const std::string openName = "Oracle_Gate_Grand_Open_Phase_" + std::to_string(phase);
+			const auto* closed = real.Lookup(closedName);
+			const auto* open = real.Lookup(openName);
+			check(closed != nullptr && !closed->passable && closed->boxes.size() == 1, "reel: porte fermee de phase pleine");
+			check(open != nullptr && !open->passable && open->boxes.size() == 2, "reel: porte ouverte de phase, deux jambages");
+		}
 	}
 
 	if (g_fail == 0) std::printf("BuildingCollisionCatalogTests: OK\n");

@@ -1092,6 +1092,7 @@ scripts : [`OUTILS_LORE.md`](OUTILS_LORE.md) ; index : [`README.md`](README.md).
 | [16.79](#1679-portes-et-portails-de-loracle-v10153) | v1.0.153 | Portes et portails de l'Oracle | Grande porte SO ouverte à tous, sans portail ; plus de cercle au sol ; portail dans le plan de sa porte ; portail d'un levier caché tant que le levier est fermé ; décompte de donjon à droite |
 | [16.80](#1680-escorte-et-infiltration-v10154) | v1.0.154 | Escorte et infiltration | PNJ escorté mortel sur trajet fixe ; cône de vision, mi-portée accroupi, jauge de 3 s ; échec à l'alerte générale seulement ; nouvelle tentative après 10 min ; deux épreuves de plus |
 | [16.81](#1681-opérations-multifactions-difficultés-de-donjon-chariot-v10155) | v1.0.155 | Opérations, difficultés, chariot | Mission = quête réservée à des factions ; objet unique à port limité ; reliquaire disputé ; trois difficultés par donjon ; chariot du pèlerin ; quêtes de la Lune réservées |
+| [16.82](#1682-cycle-lunaire-des-huit-portes-de-loracle-v10156) | v1.0.156 | Cycle lunaire des portes de l'Oracle | Une phase de lune par porte : nouvelle lune (noire) au N, pleine lune au S, croissance par l'est ; chaque phase en porte fermée et ouverte, réutilisable pour les raids. |
 
 ### 16.1 Corrections v1.0.72
 
@@ -5581,7 +5582,7 @@ ramenées à la BD.
 | Élément | Avant (16.62, 16.65) | v1.0.140 |
 |---|---|---|
 | Rocher | Roche pâle du splat, bleu des seules lumières | Canal A du splat rendu en **cristal bleu** sous la roche peinte (zone.json `render.terrain.crystal_layer`, `terrain.frag`) ; 56 dalles de cristal (`decor_219`) au pied des parois et sur la couronne |
-| Portes | Façade de murs de brique, porte ronde | 8 **grandes portes** peintes 10 × 14,5 m (`decor_221` : phases de lune, rosace, croissant lumineux, glyphes inventés) sur **socle de brique** rouge sombre (`decor_222`) ; amas de cristaux de part et d'autre |
+| Portes | Façade de murs de brique, porte ronde | 8 **grandes portes** peintes 10 × 14,5 m (`decor_221` : phases de lune, rosace, glyphes inventés ; v1.0.156 : une phase de lune lumineuse propre à chaque porte, §16.82) sur **socle de brique** rouge sombre (`decor_222`) ; amas de cristaux de part et d'autre |
 | Escaliers | 12 m de large (33 pièces) | **6 m** (15 rangs de 2 pièces de 3 m), palier entaillé de 10 m au lieu de 16 |
 | Intérieur | Aucun (porte fermée sur la roche) | **Salle de l'Oracle** : cratère de 50 m de rayon au niveau des paliers, 16 parois sculptées à niches (`decor_224`), 16 colonnes (`decor_223`), dais gravé à gradins (`decor_225`), colonne de brume figée et de lumière (`decor_227`, sans figure), chaînes (`decor_228`), amas de cristaux (`decor_220`), voûte de cristal (`decor_226`) ; zone d'ambiance sombre, lumière froide |
 | Raid | — | **Salle des Échos** sous la facette est (94 m du centre, rayon 28 m) : Gardien des Échos (créature 170, niveau 20) et 4 échos de cristal (171, niveau 18) |
@@ -6148,6 +6149,43 @@ lieu neutre, et la lice est hors de son périmètre (plus de 700 m du rocher).
 `quest_epreuve_reliquaire_veille`, `exploit_salle_echos_heroique`, `exploit_salle_echos_mythique` ; notes de
 `quest_epreuve_escorte`, des trois quêtes de la Lune, de `raid_salle_des_echos` et de
 `regle_quetes_donjons_operations` et de `lieu_oracle` ; 10 entrées au registre des décisions.
+
+### 16.82 Cycle lunaire des huit portes de l'Oracle (v1.0.156)
+
+**Demande du propriétaire du 12/12/2026**, sur captures en jeu : les huit grandes portes portaient toutes le même
+croissant lumineux ; elles doivent représenter ensemble un cycle lunaire complet.
+
+| Porte | Phase (index du médaillon) | Remarque |
+|---|---|---|
+| N | Nouvelle lune (0) | disque entièrement noir, sans halo lumineux (précision du propriétaire) |
+| NE | Premier croissant (1) | |
+| E | Premier quartier (2) | porte de la salle des Échos |
+| SE | Gibbeuse croissante (3) | |
+| S | Pleine lune (4) | |
+| SO | Gibbeuse décroissante (5) | porte ouverte : la phase est sur les deux vantaux rabattus |
+| O | Dernier quartier (6) | |
+| NO | Dernier croissant (7) | |
+
+La lune croît par l'est (côté de son lever) et décroît par l'ouest ; une phase croissante est éclairée à droite pour
+celui qui regarde la porte. Les huit phases sont les huit phases astronomiques du cycle lunaire du moteur
+(`src/shared/world/LunarCalendar.h`, 16 étapes).
+
+**En jeu** : le croissant en relief, identique partout, est retiré, et le croissant peint du cœur de la rosace devient un
+disque noir (texture `Door_Oracle`). Chaque phase est un modèle de porte complet, **fermé** (`Oracle_Door_Grand_Phase_<p>`)
+et **ouvert** (`Oracle_Gate_Grand_Open_Phase_<p>`) : seize modèles (décor n° 221), réutilisables pour l'entrée de chaque
+raid (demande du propriétaire). La phase est un médaillon de 2,72 m au cœur de la rosace (relief émissif `Crystal_Glow` sur
+fond noir) ; sur une porte ouverte, il est sur la face peinte de chaque vantail rabattu. `tools/world_gen/lib/Oracle.cpp`
+(`OracleMoonPhase`, `OracleDoorMesh`) pose la bonne variante sur chaque facette ; chaque variante a ses boîtes de collision
+(`game/data/collision/building_pieces.json`). Les modèles neutres `Oracle_Door_Grand` et `Oracle_Gate_Grand_Open` restent
+au catalogue.
+
+**Suite décidée (chantier séparé)** : « conditions lunaires » — la porte de la phase du moment brille davantage, et
+une quête, un passage ou un raid pourra exiger une phase (le shard calcule la phase avec `LunarCalendar`, déjà
+partagé). Intention du propriétaire : un grand raid, caché ou fermé dans le découpage de la carte, dont les portes
+s'activent au rythme de ce cycle et de l'Oracle (non réalisé ici).
+
+**Lore** : v1.0.155 → v1.0.156 ; note de `ville_oracle_camp` ; fiche `decor_221` (meshes) ; 1 entrée au registre
+des décisions.
 
 ## 17. Questions ouvertes
 

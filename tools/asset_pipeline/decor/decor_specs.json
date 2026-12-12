@@ -9913,6 +9913,342 @@
       "ref": "T2-P046-C1, T3-P006 (porte ouverte ; décision du propriétaire du 09/12/2026 : la porte sud-ouest de l'Oracle se franchit à pied)"
     },
     {
+      "id": "Oracle_Door_Grand_Phase_0",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_door_grand",
+      "seed": 21730,
+      "budget": "building",
+      "exact": true,
+      "phase": 0,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1 ; porte fermée, phase 0 : nouvelle lune — cycle lunaire des huit portes de l'Oracle, modèle réutilisable pour l'entrée des raids (décision du propriétaire du 12/12/2026)"
+    },
+    {
+      "id": "Oracle_Door_Grand_Phase_1",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_door_grand",
+      "seed": 21731,
+      "budget": "building",
+      "exact": true,
+      "phase": 1,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1 ; porte fermée, phase 1 : premier croissant — cycle lunaire des huit portes de l'Oracle, modèle réutilisable pour l'entrée des raids (décision du propriétaire du 12/12/2026)"
+    },
+    {
+      "id": "Oracle_Door_Grand_Phase_2",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_door_grand",
+      "seed": 21732,
+      "budget": "building",
+      "exact": true,
+      "phase": 2,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1 ; porte fermée, phase 2 : premier quartier — cycle lunaire des huit portes de l'Oracle, modèle réutilisable pour l'entrée des raids (décision du propriétaire du 12/12/2026)"
+    },
+    {
+      "id": "Oracle_Door_Grand_Phase_3",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_door_grand",
+      "seed": 21733,
+      "budget": "building",
+      "exact": true,
+      "phase": 3,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1 ; porte fermée, phase 3 : gibbeuse croissante — cycle lunaire des huit portes de l'Oracle, modèle réutilisable pour l'entrée des raids (décision du propriétaire du 12/12/2026)"
+    },
+    {
+      "id": "Oracle_Door_Grand_Phase_4",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_door_grand",
+      "seed": 21734,
+      "budget": "building",
+      "exact": true,
+      "phase": 4,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1 ; porte fermée, phase 4 : pleine lune — cycle lunaire des huit portes de l'Oracle, modèle réutilisable pour l'entrée des raids (décision du propriétaire du 12/12/2026)"
+    },
+    {
+      "id": "Oracle_Door_Grand_Phase_5",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_door_grand",
+      "seed": 21735,
+      "budget": "building",
+      "exact": true,
+      "phase": 5,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1 ; porte fermée, phase 5 : gibbeuse décroissante — cycle lunaire des huit portes de l'Oracle, modèle réutilisable pour l'entrée des raids (décision du propriétaire du 12/12/2026)"
+    },
+    {
+      "id": "Oracle_Door_Grand_Phase_6",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_door_grand",
+      "seed": 21736,
+      "budget": "building",
+      "exact": true,
+      "phase": 6,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1 ; porte fermée, phase 6 : dernier quartier — cycle lunaire des huit portes de l'Oracle, modèle réutilisable pour l'entrée des raids (décision du propriétaire du 12/12/2026)"
+    },
+    {
+      "id": "Oracle_Door_Grand_Phase_7",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_door_grand",
+      "seed": 21737,
+      "budget": "building",
+      "exact": true,
+      "phase": 7,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1 ; porte fermée, phase 7 : dernier croissant — cycle lunaire des huit portes de l'Oracle, modèle réutilisable pour l'entrée des raids (décision du propriétaire du 12/12/2026)"
+    },
+    {
+      "id": "Oracle_Gate_Grand_Open_Phase_0",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_gate_grand_open",
+      "seed": 21740,
+      "budget": "building",
+      "exact": true,
+      "phase": 0,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1, T3-P006 ; porte ouverte, phase 0 : nouvelle lune — cycle lunaire des huit portes de l'Oracle, modèle réutilisable pour l'entrée des raids (décision du propriétaire du 12/12/2026)"
+    },
+    {
+      "id": "Oracle_Gate_Grand_Open_Phase_1",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_gate_grand_open",
+      "seed": 21741,
+      "budget": "building",
+      "exact": true,
+      "phase": 1,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1, T3-P006 ; porte ouverte, phase 1 : premier croissant — cycle lunaire des huit portes de l'Oracle, modèle réutilisable pour l'entrée des raids (décision du propriétaire du 12/12/2026)"
+    },
+    {
+      "id": "Oracle_Gate_Grand_Open_Phase_2",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_gate_grand_open",
+      "seed": 21742,
+      "budget": "building",
+      "exact": true,
+      "phase": 2,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1, T3-P006 ; porte ouverte, phase 2 : premier quartier — cycle lunaire des huit portes de l'Oracle, modèle réutilisable pour l'entrée des raids (décision du propriétaire du 12/12/2026)"
+    },
+    {
+      "id": "Oracle_Gate_Grand_Open_Phase_3",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_gate_grand_open",
+      "seed": 21743,
+      "budget": "building",
+      "exact": true,
+      "phase": 3,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1, T3-P006 ; porte ouverte, phase 3 : gibbeuse croissante — cycle lunaire des huit portes de l'Oracle, modèle réutilisable pour l'entrée des raids (décision du propriétaire du 12/12/2026)"
+    },
+    {
+      "id": "Oracle_Gate_Grand_Open_Phase_4",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_gate_grand_open",
+      "seed": 21744,
+      "budget": "building",
+      "exact": true,
+      "phase": 4,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1, T3-P006 ; porte ouverte, phase 4 : pleine lune — cycle lunaire des huit portes de l'Oracle, modèle réutilisable pour l'entrée des raids (décision du propriétaire du 12/12/2026)"
+    },
+    {
+      "id": "Oracle_Gate_Grand_Open_Phase_5",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_gate_grand_open",
+      "seed": 21745,
+      "budget": "building",
+      "exact": true,
+      "phase": 5,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1, T3-P006 ; porte ouverte, phase 5 : gibbeuse décroissante — cycle lunaire des huit portes de l'Oracle, modèle réutilisable pour l'entrée des raids (décision du propriétaire du 12/12/2026)"
+    },
+    {
+      "id": "Oracle_Gate_Grand_Open_Phase_6",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_gate_grand_open",
+      "seed": 21746,
+      "budget": "building",
+      "exact": true,
+      "phase": 6,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1, T3-P006 ; porte ouverte, phase 6 : dernier quartier — cycle lunaire des huit portes de l'Oracle, modèle réutilisable pour l'entrée des raids (décision du propriétaire du 12/12/2026)"
+    },
+    {
+      "id": "Oracle_Gate_Grand_Open_Phase_7",
+      "num": 221,
+      "family": "religieux",
+      "builder": "oracle_gate_grand_open",
+      "seed": 21747,
+      "budget": "building",
+      "exact": true,
+      "phase": 7,
+      "width_m": [
+        10.4,
+        11.0
+      ],
+      "height_m": [
+        14.3,
+        14.7
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P046-C1, T3-P006 ; porte ouverte, phase 7 : dernier croissant — cycle lunaire des huit portes de l'Oracle, modèle réutilisable pour l'entrée des raids (décision du propriétaire du 12/12/2026)"
+    },
+    {
       "id": "Oracle_Door_Podium",
       "num": 222,
       "family": "religieux",

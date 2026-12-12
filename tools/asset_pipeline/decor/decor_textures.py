@@ -1256,7 +1256,7 @@ def door_oracle(name="Door_Oracle", seed=124, size=1024):
     """Vantaux de la grande porte (réinterprétation de T2-P046, validée : emblème
     abstrait, pas de visage) : champ bleu-gris peint, rangée de phases de lune et
     disque solaire en haut, rosace d'anneaux rouge sombre et ivoire à graduations,
-    croissant ivoire au centre, colonnes de glyphes inventés sur les bords. La
+    cœur sombre (fond du médaillon de phase), colonnes de glyphes inventés sur les bords. La
     texture couvre les deux vantaux (u 0..1 = largeur totale)."""
     h = w = size
     rng = np.random.default_rng(seed)
@@ -1287,14 +1287,12 @@ def door_oracle(name="Door_Oracle", seed=124, size=1024):
         r0, r1 = w * (0.285 if k % 2 else 0.295), w * 0.355
         d.line([(cx + r0 * math.cos(a), cy + r0 * math.sin(a)), (cx + r1 * math.cos(a), cy + r1 * math.sin(a))],
                fill=dark if k % 3 else ivory, width=3)
-    # croissant central (emblème abstrait)
+    # cœur de la rosace : disque sombre (12/12/2026, cycle lunaire des huit portes). Le
+    # croissant peint, identique sur toutes les portes, est retiré : chaque porte porte sa
+    # phase sur un médaillon lumineux (decor_props.py, _moon_medallion), dont le fond
+    # sombre échantillonne ce disque (u 0,5 ± 0,17 ; v 0,45).
     R = int(w * 0.17)
-    mask = Image.new("L", (w, h), 0)
-    md = ImageDraw.Draw(mask)
-    md.ellipse([cx - R, cy - R, cx + R, cy + R], fill=255)
-    md.ellipse([cx - R + int(R * 0.55), cy - R - int(R * 0.1), cx + R + int(R * 0.55), cy + R - int(R * 0.1)], fill=0)
-    img.paste(Image.new("RGB", (w, h), ivory), (0, 0), mask)
-    d.arc([cx - R, cy - R, cx + R, cy + R], 60, 300, fill=dark, width=4)
+    d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=(10, 11, 16))   # noir : la nouvelle lune
     # glyphes inventés sur les bords
     for side in (0.07, 0.93):
         for k in range(14):

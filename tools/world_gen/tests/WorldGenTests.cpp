@@ -5708,6 +5708,27 @@ namespace
 			Check(phased == 8 && wrongPhase == 0 && distinct == 8,
 				"oracle 12/12/2026 : cycle lunaire des 8 portes (N nouvelle lune, S pleine lune, croissance par l'est, SO ouverte)");
 		}
+		// 12/12/2026 (conditions lunaires) — une lumière de lune par porte, allumée par le client
+		// pendant la seule phase de cette porte (lunar_phase = phase du médaillon), devant la
+		// porte et à hauteur de la rosace.
+		{
+			int moonLights = 0, wrongLight = 0;
+			bool seenLight[8] = {};
+			for (const PointLightDef& l : w->pointLights)
+			{
+				if (l.lunarPhase < 0) continue;
+				++moonLights;
+				const double a = std::atan2(l.position.z - o.z, l.position.x - o.x);
+				const int k = (static_cast<int>(std::lround(a / (3.141592653589793 / 4.0))) % 8 + 8) % 8;
+				const bool ok = l.lunarPhase <= 7 && l.lunarPhase == (k + 2) % 8 && l.id.find("_lune_") != std::string::npos
+					&& !l.autoNight && l.y > w->HeightAt(l.position) + 4.0;
+				if (ok) seenLight[l.lunarPhase] = true; else ++wrongLight;
+			}
+			int lit = 0;
+			for (bool b2 : seenLight) lit += b2 ? 1 : 0;
+			Check(moonLights == 8 && wrongLight == 0 && lit == 8,
+				"oracle 12/12/2026 : une lumiere de lune par porte, allumee a la seule phase de la porte");
+		}
 		Check(stairsNoCollision == 0, "oracle 06/12/2026 : marches des escaliers solides (on ne s'y enfonce plus)");
 		Check(stones >= 18 && stones <= 22 && giantStones == stones && blueStones >= 9,
 			"oracle v1.0.146 : une vingtaine de menhirs geants (40 m) meles aux tentes");

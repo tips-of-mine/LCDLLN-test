@@ -70,6 +70,7 @@ namespace engine::client
 		case 2: return "reservee a une autre classe";
 		case 3: return "niveau trop bas";
 		case 4: return "niveau trop eleve";
+		case 5: return "pas a cette phase de la lune"; // 12/12/2026 — conditions lunaires
 		default: return "conditions non remplies";
 		}
 	}

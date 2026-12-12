@@ -6,6 +6,7 @@
 // ServerAppInternal.h.
 
 #include "src/shardd/app/ServerAppInternal.h"
+#include "src/shared/world/LunarCalendar.h"
 
 namespace engine::server
 {
@@ -317,6 +318,19 @@ namespace engine::server
 		const uint64_t nowMs = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
 			std::chrono::system_clock::now().time_since_epoch()).count());
 		return engine::world::GameSeconds(nowMs, m_worldClockParams);
+	}
+
+	uint8_t ServerApp::CurrentLunarCyclePhase() const
+	{
+		// Même calcul que le master (LunarHandler::ComputePhaseNow, horloge monde branchée).
+		const double gameSec = CurrentGameSeconds();
+		const uint64_t gameMs = gameSec > 0.0 ? static_cast<uint64_t>(gameSec * 1000.0) : 0ull;
+		const uint64_t periodMs = m_worldClockParams.lunarPeriodGameSec > 0.0
+			? static_cast<uint64_t>(m_worldClockParams.lunarPeriodGameSec * 1000.0) : 0ull;
+		if (periodMs == 0ull)
+			return engine::server::world::kLunarPhaseUnknown;
+		using engine::server::world::LunarCalendar;
+		return LunarCalendar::ToCyclePhase(LunarCalendar::Compute(gameMs, 0ull, periodMs).phase);
 	}
 
 	double ServerApp::GameSecondsPerRealSecond() const

@@ -26,6 +26,11 @@ namespace engine::render
 		float           color[3]        = { 1.0f, 0.85f, 0.4f }; ///< Linear RGB.
 		float           baseIntensity   = 2.0f;  ///< Peak intensity (reached at fade = 1).
 		bool            autoNightLight  = true;  ///< If true: on 18:00-6:00, off 6:00-18:00.
+		/// Conditions lunaires (12/12/2026) — phase du cycle des portes (0..7,
+		/// src/shared/world/LunarCalendar.h) pendant laquelle la lumière est allumée (porte de
+		/// l'Oracle de la phase du moment) ; -1 = sans condition lunaire (autoNightLight seul).
+		/// Une lumière lunaire est éteinte tant que la phase est inconnue.
+		int8_t          lunarPhase      = -1;
 	};
 
 	/// One active point light with its current fade-adjusted intensity (M38.3).
@@ -104,6 +109,11 @@ namespace engine::render
 
 		bool IsInitialized() const { return m_initialized; }
 
+		/// Conditions lunaires (12/12/2026) — phase courante du cycle des portes (0..7 ;
+		/// 0xFF = inconnue : les lumières lunaires restent éteintes). Lue au Tick suivant ;
+		/// un changement passe par le fondu habituel (60 s). Main thread.
+		void SetLunarCyclePhase(uint8_t cyclePhase) { m_lunarCyclePhase = cyclePhase; }
+
 		/// Total number of loaded light definitions.
 		size_t GetLightCount() const { return m_lights.size(); }
 
@@ -154,6 +164,7 @@ namespace engine::render
 		std::vector<ActivePointLight> m_activeLights;
 		float                       m_windowEmissive = 0.0f;
 		bool                        m_initialized    = false;
+		uint8_t                     m_lunarCyclePhase = 0xFFu; ///< 12/12/2026 — phase 0..7, 0xFF inconnue
 	};
 
 } // namespace engine::render

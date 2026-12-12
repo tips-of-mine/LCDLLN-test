@@ -93,6 +93,9 @@ namespace engine::server
 			m_config.GetInt("game.worldclock.epoch_ms", 1767225600000ll));
 		m_worldClockParams.timeScaleRealMinPerDay = static_cast<float>(
 			m_config.GetDouble("game.worldclock.timescale_real_min_per_day", 60.0));
+		// Conditions lunaires (12/12/2026) : même période lunaire que le master.
+		m_worldClockParams.lunarPeriodGameSec =
+			m_config.GetDouble("game.worldclock.lunar_period_game_days", 16.0) * 86400.0;
 		// Combat SP1 — le catalogue d'archétypes doit être chargé avant les
 		// spawners pour valider leurs références (politique stricte : catalogue
 		// absent/corrompu = le shard ne boote pas).

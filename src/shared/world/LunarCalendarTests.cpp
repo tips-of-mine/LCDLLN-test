@@ -8,6 +8,8 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <string>
 
 using engine::server::world::LunarCalendar;
 using engine::server::world::LunarPhaseInfo;
@@ -134,6 +136,30 @@ namespace
 		assert(next == phaseDurationMs);
 		std::puts("[OK] TestNextChangeTsAdvances");
 	}
+
+	/// Conditions lunaires (12/12/2026) : chaque phase du cycle des portes couvre deux phases
+	/// moteur ; pleine lune autour de l'index 7, nouvelle lune autour de l'index 15.
+	void TestCyclePhaseMapping()
+	{
+		static_assert(LunarCalendar::ToCyclePhase(15) == 0 && LunarCalendar::ToCyclePhase(0) == 0);
+		static_assert(LunarCalendar::ToCyclePhase(7) == 4 && LunarCalendar::ToCyclePhase(8) == 4);
+		static_assert(LunarCalendar::ToCyclePhase(16) == engine::server::world::kLunarPhaseUnknown);
+		int count[8] = {};
+		for (uint8_t p = 0; p < kLunarPhaseCount; ++p)
+		{
+			const uint8_t c = LunarCalendar::ToCyclePhase(p);
+			if (c >= 8) { std::puts("[FAIL] TestCyclePhaseMapping : hors 0..7"); std::exit(1); }
+			++count[c];
+		}
+		for (int c = 0; c < 8; ++c)
+			if (count[c] != 2) { std::puts("[FAIL] TestCyclePhaseMapping : 2 phases moteur par phase"); std::exit(1); }
+		// La pleine lune du cycle (4) est la plus éclairée, la nouvelle lune (0) la plus sombre.
+		if (!(LunarCalendar::ComputeIllumination(7) > 0.99f && LunarCalendar::ComputeIllumination(15) < 0.01f))
+		{ std::puts("[FAIL] TestCyclePhaseMapping : extremes"); std::exit(1); }
+		if (std::string(LunarCalendar::CyclePhaseName(4)) != "pleine lune")
+		{ std::puts("[FAIL] TestCyclePhaseMapping : nom"); std::exit(1); }
+		std::puts("[OK] TestCyclePhaseMapping");
+	}
 }
 
 int main()
@@ -149,6 +175,7 @@ int main()
 	TestRealNowBeforeCycleStart();
 	TestZeroCycleDuration();
 	TestNextChangeTsAdvances();
+	TestCyclePhaseMapping();
 	std::puts("[ALL OK] LunarCalendarTests");
 	return 0;
 }

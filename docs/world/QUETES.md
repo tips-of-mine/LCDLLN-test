@@ -37,6 +37,19 @@ comme avant.
 | `minLevel`, `maxLevel` | entiers, 0 = sans borne | niveau du personnage, bornes incluses |
 | `timeLimitSeconds` | entier, 0 = sans délai | délai à partir de l'acceptation ; dépassé, la quête échoue |
 | `failOnDeath` | booléen | la mort du personnage fait échouer la quête en cours |
+| `lunarPhases` | liste d'entiers 0..7, sans doublon (12/12/2026) | la quête ne s'accepte que pendant ces phases de la lune ; hors de ces phases, elle est grisée chez le PNJ (« pas a cette phase de la lune ») ; une quête déjà acceptée n'est jamais retirée |
+
+Phases de la lune (cycle des portes, `src/shared/world/LunarCalendar.h`) : 0 nouvelle lune, 1 premier croissant,
+2 premier quartier, 3 gibbeuse croissante, 4 pleine lune, 5 gibbeuse décroissante, 6 dernier quartier, 7 dernier
+croissant. Ce sont les phases des huit grandes portes de l'Oracle (N 0, NE 1, E 2, SE 3, S 4, SO 5, O 6, NO 7). Un
+cycle complet dure 16 jours de jeu (`game.worldclock.lunar_period_game_days`), soit 16 h réelles au rythme par
+défaut : chaque phase dure 2 jours de jeu (2 h réelles). Le shard calcule la phase comme le master (horloge monde,
+mêmes clés de configuration) ; les réglages faits à chaud au master (`/settime`, `/timescale`, `/pausetime`) ne
+sont pas vus du shard, comme pour les horaires des PNJ. `/sky moon <0..15>` ne change que l'affichage local (lueur
+des portes comprise), pas les conditions.
+
+Les conditions lunaires s'écrivent à la main, comme `factions`, sur décision du propriétaire (pas de recopie
+depuis le lore).
 
 `kind` vient du lore quand la quête y a une fiche : voir §9.
 

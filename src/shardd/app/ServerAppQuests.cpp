@@ -313,6 +313,7 @@ namespace engine::server
 			case QuestEligibility::WrongClass:   why = "Cette quête n'est pas proposée à votre classe."; break;
 			case QuestEligibility::LevelTooLow:  why = "Votre niveau est trop bas pour cette quête."; break;
 			case QuestEligibility::LevelTooHigh: why = "Votre niveau est trop élevé pour cette quête."; break;
+			case QuestEligibility::WrongLunarPhase: why = "Cette quête ne s'accepte pas à cette phase de la lune."; break;
 			default: break;
 			}
 			SendChatSystemNotice(*client, why);

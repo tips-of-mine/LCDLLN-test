@@ -1093,6 +1093,7 @@ scripts : [`OUTILS_LORE.md`](OUTILS_LORE.md) ; index : [`README.md`](README.md).
 | [16.80](#1680-escorte-et-infiltration-v10154) | v1.0.154 | Escorte et infiltration | PNJ escorté mortel sur trajet fixe ; cône de vision, mi-portée accroupi, jauge de 3 s ; échec à l'alerte générale seulement ; nouvelle tentative après 10 min ; deux épreuves de plus |
 | [16.81](#1681-opérations-multifactions-difficultés-de-donjon-chariot-v10155) | v1.0.155 | Opérations, difficultés, chariot | Mission = quête réservée à des factions ; objet unique à port limité ; reliquaire disputé ; trois difficultés par donjon ; chariot du pèlerin ; quêtes de la Lune réservées |
 | [16.82](#1682-cycle-lunaire-des-huit-portes-de-loracle-v10156) | v1.0.156 | Cycle lunaire des portes de l'Oracle | Une phase de lune par porte : nouvelle lune (noire) au N, pleine lune au S, croissance par l'est ; chaque phase en porte fermée et ouverte, réutilisable pour les raids. |
+| [16.83](#1683-conditions-lunaires-v10157) | v1.0.157 | Conditions lunaires | La porte de l'Oracle de la phase du moment brille ; quêtes, passages et raids peuvent exiger des phases de la lune. |
 
 ### 16.1 Corrections v1.0.72
 
@@ -6186,6 +6187,26 @@ s'activent au rythme de ce cycle et de l'Oracle (non réalisé ici).
 
 **Lore** : v1.0.155 → v1.0.156 ; note de `ville_oracle_camp` ; fiche `decor_221` (meshes) ; 1 entrée au registre
 des décisions.
+
+### 16.83 Conditions lunaires (v1.0.157)
+
+**Demande du propriétaire du 12/12/2026** (suite du §16.82, réalisée d'une traite) : la phase de la lune du jeu doit
+compter, pour ouvrir des quêtes ou des raids à des moments précis.
+
+| Élément | Règle |
+|---|---|
+| Phases | cycle des portes 0..7 (0 nouvelle lune, 1 premier croissant, 2 premier quartier, 3 gibbeuse croissante, 4 pleine lune, 5 gibbeuse décroissante, 6 dernier quartier, 7 dernier croissant), chacune couvrant deux des 16 phases du moteur (`LunarCalendar::ToCyclePhase`) |
+| Durée | un cycle = 16 jours de jeu (16 h réelles au rythme par défaut) ; une phase = 2 jours de jeu |
+| Porte de l'Oracle | la porte dont la phase est celle du moment s'éclaire d'une lumière de lune (devant le médaillon, portée 18 m), fondu d'une minute au changement de phase ; les autres gardent la lueur de leur médaillon |
+| Quête | clé `lunarPhases` : acceptable à ces phases seulement, grisée sinon chez le PNJ (« pas a cette phase de la lune ») ; une quête acceptée n'est jamais retirée |
+| Passage, entrée de raid | clé `lunar_phases` : porte close hors de ces phases (« La porte reste close : elle ne s'ouvre qu'à la pleine lune. ») ; le vortex qui la marque reste terne |
+| Autorité | le shard calcule la phase comme le master (horloge monde, `game.worldclock.*`) ; `/sky moon` du MJ ne change que l'affichage local |
+
+Aucun contenu existant n'est restreint par cette livraison : la mécanique est prête pour le grand raid à venir, caché
+ou fermé dans le découpage de la carte, dont les portes s'activeront au rythme de ce cycle et de l'Oracle
+(intention du propriétaire). Détail des clés : [`QUETES.md`](QUETES.md) §2 et [`PORTAILS.md`](PORTAILS.md) §2.
+
+**Lore** : v1.0.156 → v1.0.157 ; note de `ville_oracle_camp` ; 1 entrée au registre des décisions.
 
 ## 17. Questions ouvertes
 

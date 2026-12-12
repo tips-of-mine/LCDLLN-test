@@ -291,6 +291,25 @@ namespace tools::world_gen
 			toolbox::PlaceProp(w, mesh, p, yaw, scale, flags, cull, collisionR, y, tilt); // boîte à outils
 		}
 
+		/// Bannière unie sur mât (playtest ORA-01, 12/12/2026) : \p mesh (Banner_Standing_*)
+		/// plantée au sol en \p p, étoffe face à \p facing. Solide (poteau, rayon 0,15 m) ;
+		/// réserve 0,7 m autour pour que les tentes posées ensuite ne la traversent pas.
+		/// Effet de bord : w.scatter, occupation.
+		void StandingBanner(World& w, const char* mesh, Vec2 p, Vec2 facing)
+		{
+			Prop(w, mesh, p, YawFacing(facing), 1.0, kSolid, 1, 0.15);
+			w.Occupy(p, 0.7);
+		}
+
+		/// Bannière de service sur mât (playtest ORA-02, 12/12/2026 : pictogramme du service
+		/// \p svc peint sur l'étoffe, nom localisé au survol) : Banner_Service_<svc> en \p p,
+		/// étoffe face à \p facing. Effet de bord : w.scatter, occupation.
+		void ServiceBanner(World& w, const std::string& svc, Vec2 p, Vec2 facing)
+		{
+			const std::string mesh = "Banner_Service_" + svc;
+			StandingBanner(w, mesh.c_str(), p, facing);
+		}
+
 		/// Vortex de portail (06/12/2026) : repère visuel d'une entrée de quête ou de raid, ou de
 		/// la sortie d'une quête non terminée, posé sur le déclencheur du passage (\p p, sol à
 		/// \p groundY), disque face à \p facing. Rayon = celui du déclencheur (on y entre en
@@ -676,6 +695,8 @@ namespace tools::world_gen
 				if (g == 0) // temple : autel et cierges devant l'entrée (côté chemin de ronde)
 				{
 					const Vec2 out = Dir(a);
+					// Playtest ORA-02 : bannière du temple sur mât, devant la tente, hors de son emprise.
+					ServiceBanner(w, "temple", p + out * (ts * 1.1 + 2.0) + Vec2{ -out.z, out.x } * 4.0, out);
 					Prop(w, "Table_Large", p + out * 0.5, YawFacing(out), 1.0, kSolid, 1, 1.2);
 					Prop(w, "Chalice", p + out * 0.5, 0.0, 1.0, 0, 2, 0.0, 0.81);
 					for (int side = -1; side <= 1; side += 2)
@@ -762,7 +783,10 @@ namespace tools::world_gen
 			Prop(w, "Barrel", L.innDoor - side * 2.6 + u * 1.0, 0.0, 1.0, kSolid, 1, 0.4);
 			Prop(w, "Barrel", L.innDoor - side * 3.4 + u * 1.8, 40.0, 1.0, kSolid, 1, 0.4);
 			Prop(w, "Cauldron", p - side * 5.0, 0.0, 1.3, kSolid, 1, 0.7);
-			Prop(w, "Banner_1", p + u * 8.2, YawFacing(u), 1.0, 0, 1, 0.0, 4.2);
+			// Playtest ORA-01/02 (12/12/2026) : bannière de service sur mât, plantée au sol à côté
+			// de l'entrée (côté chemin de ronde), pictogramme face aux arrivants ; remplace la
+			// bannière murale qui flottait à 4,2 m sans support.
+			ServiceBanner(w, "auberge", L.innDoor - u * 2.2 - side * 5.2, u * -1.0);
 			Prop(w, "Torch_Metal", L.innDoor + side * 1.6, YawFacing(u), 1.0, 0, 1, 0.0, 1.4);
 			Light(w, c.id + "_auberge", L.innDoor + side * 1.6, S.plainY + 1.9, 9.0, 1.8, 1.0, 0.55, 0.18, "torch");
 			w.Occupy(L.innDoor + side * 3.4, 2.2);
@@ -780,6 +804,9 @@ namespace tools::world_gen
 				const double a = aMain - 0.07 - 0.048 * k;
 				const Vec2 u = Dir(a), p = o + u * 227.0, f = u * -1.0, side{ -u.z, u.x };
 				L.stallFronts.push_back(Stall(w, p, f, kGoods[k].cart));
+				// Playtest ORA-02 : bannière du service sur mât, du côté libre de l'étal.
+				static const char* kGoodsSvc[3] = { "potions", "armes", "armures" };
+				ServiceBanner(w, kGoodsSvc[k], p - side * (kGoods[k].cart ? 4.4 : 3.2) + f * 0.3, f);
 				Prop(w, kGoods[k].a, p + side * 1.6 + u * 0.3, YawFacing(f), 1.0, 0, 1);
 				Prop(w, kGoods[k].b, p - side * (kGoods[k].cart ? 2.8 : 1.5) - u * 0.2, YawFacing(f), 1.0, 0, 2);
 				Prop(w, kGoods[k].c2, p + side * 2.4 - u * 0.6, YawFacing(f), 1.0, kSolid, 1, 0.5);
@@ -806,7 +833,9 @@ namespace tools::world_gen
 				L.stallFronts.push_back(Stall(w, p, f, k % 3 == 2));
 				Prop(w, "Table_Large", p + f * 0.2 + swDir * 2.4, YawFacing(f), 0.7, kSolid, 1, 0.8);
 				Prop(w, kProps[k], p + f * 0.2 + swDir * 2.4, rng.Range(0.0, 360.0), 1.0, 0, 2, 0.0, 0.57);
-				Prop(w, (k % 2) ? "Banner_2" : "Banner_1", p - f * 0.6, YawFacing(f), 1.0, 0, 1, 0.0, 3.4);
+				// Playtest ORA-01 : bannière unie sur mât, plantée derrière l'étal (avant : bannière
+				// murale à 3,4 m, sans support).
+				StandingBanner(w, (k % 2) ? "Banner_Standing_2" : "Banner_Standing_1", p - f * 2.2, f);
 				if (k % 2 == 0) Prop(w, "CandleStick_Stand", p + f * 1.2 - swDir * 1.6, 0.0, 1.0, 0, 1);
 			}
 			for (int k = 0; k < 2; ++k)
@@ -897,6 +926,9 @@ namespace tools::world_gen
 					Prop(w, "Bucket_Wooden_1", fc - toRoad * 4.2 - az * 1.6, 0.0, 1.0, 0, 2);
 					Prop(w, "Bucket_Wooden_1", fc - toRoad * 3.6 - az * 2.4, 70.0, 1.0, 0, 2);
 					Prop(w, "Prop_Wagon", fc + az * 8.0, yawAx, 1.0, kSolid, 1, 1.4);
+					// Playtest ORA-02 (choix du propriétaire : une bannière par enclos) : à l'entrée,
+					// côté route, pictogramme vers la route.
+					ServiceBanner(w, "ecurie", fc + toRoad * 7.2 + az * 2.6, toRoad);
 					++made;
 					break;
 				}
@@ -1047,8 +1079,8 @@ namespace tools::world_gen
 					L.homeDoors.push_back(t - u * (hz + 1.0));
 					++tents;
 					const Vec2 side{ -u.z, u.x };
-					if (rng.Chance(0.16)) // fanion au mât arrière
-						Prop(w, rng.Chance(0.5) ? "Banner_1" : "Banner_2", t + u * (hz - 0.4), YawFacing(side), 1.0, 0, 1, 0.0, 3.9);
+					if (rng.Chance(0.16)) // bannière sur mât derrière la tente (ORA-01 : avant, murale à 3,9 m sans support)
+						StandingBanner(w, rng.Chance(0.5) ? "Banner_Standing_1" : "Banner_Standing_2", t + u * (hz + 1.0), side);
 					else if (rng.Chance(0.07)) // v1.0.141 : mât à long fanion jaune (T2-P045)
 					{
 						Prop(w, "Pennant_Pole_1", t + u * (hz + 0.8), rng.Range(0.0, 360.0), 1.0, 0, 0);

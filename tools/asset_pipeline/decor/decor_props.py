@@ -350,6 +350,100 @@ def _cloth(part, x0, x1, ztop, zbot, lod, y=0.0, pointed=True):
             part.cn.append(None)
 
 
+# ------------------------------------------------- bannières sur mât (12/12/2026)
+# Playtest du camp de l'Oracle (ORA-01) : les bannières murales Banner_1/2 étaient posées
+# en plein air, sans mur ni mât. Bannière sur mât : poteau planté, potence, étoffe qui
+# flotte au vent (poids de flottement exportés en COLOR_0, cf. Part.wind dans
+# build_decor.py). Convention du moteur : l'étoffe est dans le plan X-Z Blender, donc
+# face à l'axe Z local glTF (axe de battement de gbuffer_geometry.vert).
+# ORA-02 (choix du propriétaire) : bannière de service = pictogramme du service peint
+# sur l'étoffe (atlas Cloth_Pictos, case spec["picto"], ordre SIGN_SERVICES).
+_BANNER_POLE_H = 4.5     # hauteur du poteau (m) : bas de l'étoffe à ≈ 2,2 m, au-dessus des têtes
+_BANNER_ARM = 1.12       # portée de la potence depuis l'axe du poteau
+_BANNER_CLOTH = (0.20, 1.05, 1.70)   # x0, x1 de l'étoffe, longueur (0,85 x 1,7 m)
+
+
+def _cloth_sheet(part, x0, x1, ztop, length, lod, y, tile=None, back=False, cols=8, rows=4):
+    """Étoffe pendante (une face) avec poids de flottement : 0 au bord haut (attaché),
+    croissant jusqu'à 1 au bas. \p tile : case de l'atlas (U,V restreints) ou None (toile
+    unie, UV plein). \p back : face arrière (sens d'enroulement et U inversés pour lire le
+    pictogramme à l'endroit). Pointe en bas (bord inférieur en V)."""
+    nx, nz = {0: (6, 10), 1: (3, 5), 2: (1, 2)}[lod]
+    if tile is None:
+        u0, u1, v0, v1 = 0.0, 1.0, 0.0, 1.0
+    else:
+        r, c = divmod(int(tile), cols)
+        u0, u1 = c / cols + 0.002, (c + 1) / cols - 0.002
+        v1, v0 = 1 - r / rows - 0.002, 1 - (r + 1) / rows + 0.002
+    grid, wts, uvs = [], [], []
+    for j in range(nz + 1):
+        t = j / nz
+        row, wrow, uvrow = [], [], []
+        for i in range(nx + 1):
+            u = i / nx
+            x = x0 + (x1 - x0) * u
+            z = ztop - length * t
+            if j == nz:
+                z -= length * 0.10 * (1 - abs(u - 0.5) * 2)       # pointe
+            yy = y + 0.025 * math.sin(u * math.pi * 2.0) * t         # pli au repos
+            row.append(Vector((x, yy, z)))
+            wrow.append(min(1.0, t ** 1.15))
+            uu = u1 - (u1 - u0) * u if back else u0 + (u1 - u0) * u
+            uvrow.append((uu, v1 - (v1 - v0) * t))
+        grid.append(row)
+        wts.append(wrow)
+        uvs.append(uvrow)
+    for j in range(nz):
+        for i in range(nx):
+            k = len(part.v)
+            quad = [(j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)]
+            if back:
+                quad = list(reversed(quad))
+            part.v += [grid[a][b] for a, b in quad]
+            part.f.append((k, k + 1, k + 2, k + 3))
+            part.uv.append([uvs[a][b] for a, b in quad])
+            part.cn.append(None)
+            part.wind.append([wts[a][b] for a, b in quad])
+
+
+def _banner_on_pole(m, lod, cloth_tex, tile):
+    """Poteau, potence, jambe de force, chapeau, tringle et étoffe double face."""
+    d = m.p("Wood_Dark")
+    H, arm = _BANNER_POLE_H, _BANNER_ARM
+    cyl(d, (0, 0, -0.25), (0, 0, H), 0.055, 0.045, S(lod, 8))                     # poteau (enfoncé)
+    if lod < 2:                                                                  # pied en croix
+        box(d, (-0.36, -0.04, 0.0), (0.36, 0.04, 0.08))
+        box(d, (-0.04, -0.36, 0.0), (0.04, 0.36, 0.08))
+    box(d, (0.0, -0.035, H - 0.36), (arm, 0.035, H - 0.28))                     # potence
+    if lod < 2:
+        API["tube"](d, [Vector((0.03, 0, H - 0.95)), Vector((0.62, 0, H - 0.33))], [0.025, 0.025], S(lod, 5))
+        cyl(m.p("Iron"), (0, 0, H), (0, 0, H + 0.14), 0.05, 0.005, S(lod, 8))   # pointe de fer
+    x0, x1, length = _BANNER_CLOTH
+    ztop = H - 0.40
+    cyl(d, (x0 - 0.05, 0, ztop), (x1 + 0.05, 0, ztop), 0.018, 0.018, S(lod, 6))  # tringle
+    for k in range(2):                                                           # attaches
+        x = x0 + 0.08 if k == 0 else x1 - 0.08
+        cyl(m.p("Iron"), (x, 0, ztop), (x, 0, H - 0.32), 0.006, 0.006, 4, False)
+    part = m.p(cloth_tex)
+    _cloth_sheet(part, x0, x1, ztop - 0.02, length, lod, -0.006, tile, back=False)
+    _cloth_sheet(part, x0, x1, ztop - 0.02, length, lod, 0.006, tile, back=True)
+    part.smooth = True
+
+
+def p_banner_standing(spec, lod):
+    """Bannière unie sur mât (étoffe spec["cloth"], Cloth_Red par défaut)."""
+    m = M()
+    _banner_on_pole(m, lod, spec.get("cloth", "Cloth_Red"), None)
+    return m.out()
+
+
+def p_banner_service(spec, lod):
+    """Bannière de service sur mât : pictogramme peint (atlas Cloth_Pictos)."""
+    m = M()
+    _banner_on_pole(m, lod, "Cloth_Pictos", int(spec["picto"]))
+    return m.out()
+
+
 def p_banner_cloth(spec, lod):
     m = M()
     h = spec["bbox_ref"][3] - spec["bbox_ref"][2]

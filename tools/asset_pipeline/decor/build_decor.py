@@ -41,6 +41,11 @@ class Part:
         self.mat = mat
         self.v, self.f, self.uv, self.cn = [], [], [], []
         self.smooth = True
+        # Tissus au vent (playtest ORA-01/02, 12/12/2026) : poids de flottement par coin
+        # de face (0 = attaché, 1 = bord libre), une liste par face, alignée sur self.f.
+        # Vide = immobile. Exporté en COLOR_0 (alpha = 1 − poids, RGB blanc) : le moteur
+        # (gbuffer_geometry.vert) fait flotter les sommets des matériaux MI_Decor_Cloth_*.
+        self.wind = []
 
     def quad(self, a, b, c, d, uvs, normal=None):
         i = len(self.v)
@@ -185,7 +190,7 @@ def material(tex, alpha):
 
 def to_object(name, parts):
     """Assemble les Part en un objet maillage (un slot matériau par Part)."""
-    verts, faces, uvs, mats, cns, smooth = [], [], [], [], [], []
+    verts, faces, uvs, mats, cns, smooth, winds = [], [], [], [], [], [], []
     slots = []
     for p in parts:
         if not p.f:
@@ -195,12 +200,14 @@ def to_object(name, parts):
         mi = slots.index(p.mat)
         off = len(verts)
         verts += [tuple(v) for v in p.v]
-        for f, uv, cn in zip(p.f, p.uv, p.cn):
+        pw = p.wind if len(p.wind) == len(p.f) else [None] * len(p.f)
+        for f, uv, cn, wd in zip(p.f, p.uv, p.cn, pw):
             faces.append(tuple(i + off for i in f))
             uvs.append(uv)
             mats.append(mi)
             cns.append(cn)
             smooth.append(p.smooth)
+            winds.append(wd)
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts, [], faces)
     me.update()
@@ -213,6 +220,14 @@ def to_object(name, parts):
         poly.use_smooth = smooth[pi]
         for k, l in enumerate(poly.loop_indices):
             uvl.data[l].uv = uvs[pi][k]
+    if any(wd is not None for wd in winds):
+        # Tissus au vent : COLOR_0 par coin, alpha = 1 − poids (1 = immobile partout ailleurs).
+        col = me.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="CORNER")
+        for pi, poly in enumerate(me.polygons):
+            for k, l in enumerate(poly.loop_indices):
+                wgt = winds[pi][k] if winds[pi] is not None else 0.0
+                col.data[l].color = (1.0, 1.0, 1.0, 1.0 - max(0.0, min(1.0, wgt)))
+        me.color_attributes.active_color = col
     if any(c is not None for c in cns):
         # Normales personnalisées : feuillage -> « outward » ; autres faces -> normale de face.
         loop_n = [None] * len(me.loops)
@@ -1046,9 +1061,14 @@ def export(ob, path, alpha_mats):
     for o in bpy.context.scene.objects:
         o.select_set(o == ob)
     bpy.context.view_layer.objects.active = ob
+    # Tissus au vent (12/12/2026) : COLOR_0 exporté seulement pour les meshes qui portent
+    # des poids de flottement ; les autres exports restent identiques (pas de COLOR_0).
+    extra = {}
+    if ob.type == "MESH" and len(ob.data.color_attributes) > 0:
+        extra["export_vertex_color"] = "ACTIVE"
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLTF_SEPARATE", use_selection=True,
                               export_materials="EXPORT", export_keep_originals=True, export_yup=True,
-                              export_apply=True, export_texcoords=True, export_normals=True)
+                              export_apply=True, export_texcoords=True, export_normals=True, **extra)
     # Post-traitement : feuillages en MASK (le moteur découpe à 0,5), URI nus.
     with open(path, encoding="utf-8") as f:
         g = json.load(f)

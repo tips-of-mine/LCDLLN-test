@@ -769,6 +769,32 @@ int main()
 			&& CheckQuestEligibility(*cond, QuestPlayerProfile{ "justice", "mage", 20 }) == QuestEligibility::Ok, "lot 3 : bornes de niveau incluses");
 		Check(CheckQuestEligibility(*objets, QuestPlayerProfile{ "", "", 1 }) == QuestEligibility::Ok, "lot 3 : quête sans condition ouverte à tous");
 
+		// --- Conditions lunaires (décision du propriétaire du 12/12/2026) : clé `lunarPhases`.
+		{
+			QuestRuntime lunar = MakeRuntimeWithFixture(R"JSON({ "quests": [
+        { "id": "pleine", "giver": "npc:a", "turnIn": "npc:a", "lunarPhases": [4, 3],
+          "steps": [ { "type": "talk", "target": "npc:a" } ], "rewards": { "xp": 10 } } ] })JSON");
+			Check(lunar.Init(), "lune 12/12/2026 : clé lunarPhases chargée");
+			const auto* pleine = lunar.FindQuestDefinition("pleine");
+			Check(pleine != nullptr && pleine->lunarPhases.size() == 2, "lune 12/12/2026 : phases lues");
+			if (pleine != nullptr)
+			{
+				Check(CheckQuestEligibility(*pleine, QuestPlayerProfile{ "", "", 1, 4 }) == QuestEligibility::Ok
+					&& CheckQuestEligibility(*pleine, QuestPlayerProfile{ "", "", 1, 3 }) == QuestEligibility::Ok,
+					"lune 12/12/2026 : quête acceptable aux phases admises");
+				Check(CheckQuestEligibility(*pleine, QuestPlayerProfile{ "", "", 1, 0 }) == QuestEligibility::WrongLunarPhase,
+					"lune 12/12/2026 : quête grisée hors de ses phases");
+				Check(CheckQuestEligibility(*pleine, QuestPlayerProfile{ "", "", 1 }) == QuestEligibility::Ok,
+					"lune 12/12/2026 : phase inconnue, pas de blocage");
+			}
+			Check(CheckQuestEligibility(*objets, QuestPlayerProfile{ "", "", 1, 0 }) == QuestEligibility::Ok,
+				"lune 12/12/2026 : quête sans condition lunaire ouverte à toute phase");
+			QuestRuntime bad = MakeRuntimeWithFixture(R"JSON({ "quests": [
+        { "id": "mauvaise", "giver": "npc:a", "turnIn": "npc:a", "lunarPhases": [8],
+          "steps": [ { "type": "talk", "target": "npc:a" } ], "rewards": { "xp": 10 } } ] })JSON");
+			Check(!bad.Init(), "lune 12/12/2026 : phase hors de 0..7 refusée au chargement");
+		}
+
 		auto Find = [](std::vector<QuestState>& states, const char* id) -> QuestState* {
 			for (QuestState& st : states) if (st.questId == id) return &st;
 			return nullptr;

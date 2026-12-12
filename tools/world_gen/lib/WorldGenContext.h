@@ -166,6 +166,10 @@ namespace tools::world_gen
 		/// v1.0.141 — vrai : allumée la nuit seulement (client, `auto_night_light`) ; faux :
 		/// jour et nuit (fond du gouffre, salles de l'Oracle, lueurs du rocher).
 		bool autoNight = false;
+		/// Conditions lunaires (12/12/2026) — phase du cycle des portes (0..7, LunarCalendar.h :
+		/// 0 nouvelle lune … 4 pleine lune … 7 dernier croissant) : la lumière ne s'allume que
+		/// pendant cette phase (client, `lunar_phase`). -1 = sans condition lunaire.
+		int lunarPhase = -1;
 	};
 
 	/// Zone d'ambiance locale (v1.0.107 : « sombre » au fond du gouffre), écrite dans
@@ -208,6 +212,9 @@ namespace tools::world_gen
 		/// Boîte à outils (07/12/2026) — mécanisme de la même carte (w.mechanisms) qui doit être
 		/// ouvert pour passer (herse levée, trappe ouverte) ; vide = aucune condition.
 		std::string requiresMechanism;
+		/// Conditions lunaires (12/12/2026) — phases du cycle des portes (0..7) pendant
+		/// lesquelles le passage s'ouvre (`lunar_phases`) ; vide = à toute phase.
+		std::vector<int> lunarPhases;
 	};
 
 	/// Boîte à outils (07/12/2026) — OBJET À DEUX ÉTATS (levier, herse, trappe, coffre, zone de
@@ -312,6 +319,9 @@ namespace tools::world_gen
 		/// est fermé, le vortex n'est PAS dessiné (un portail affiché doit être utilisable).
 		/// Vide = aucune condition. Même identifiant que PassageDef::requiresMechanism.
 		std::string requiresMechanism;
+		/// Conditions lunaires (12/12/2026) — mêmes phases (0..7) que le passage qu'il marque
+		/// (`lunar_phases`) : hors de ces phases, le vortex est terne. Vide = à toute phase.
+		std::vector<int> lunarPhases;
 	};
 
 	/// Boîte à outils (06/12/2026) — bloqueur invisible : mur de collision SANS mesh, écrit dans

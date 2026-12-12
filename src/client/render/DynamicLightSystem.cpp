@@ -120,7 +120,12 @@ namespace engine::render
 		for (LightRuntime& lr : m_lights)
 		{
 			// ---- Determine target state ----------------------------------------
-			if (lr.def.autoNightLight)
+			// Conditions lunaires (12/12/2026) : allumée pendant sa seule phase du cycle des portes.
+			if (lr.def.lunarPhase >= 0)
+			{
+				lr.targetOn = m_lunarCyclePhase == static_cast<uint8_t>(lr.def.lunarPhase);
+			}
+			else if (lr.def.autoNightLight)
 			{
 				lr.targetOn = night;
 			}
@@ -188,6 +193,12 @@ namespace engine::render
 			// quand le joueur arrive ; une lumière de nuit suit le fondu habituel.
 			lr.currentFade = d.autoNightLight ? 0.0f : 1.0f;
 			lr.targetOn = !d.autoNightLight;
+			// 12/12/2026 — lumière lunaire : déjà dans son état à l'arrivée (pas de fondu au chargement).
+			if (d.lunarPhase >= 0)
+			{
+				lr.targetOn = m_lunarCyclePhase == static_cast<uint8_t>(d.lunarPhase);
+				lr.currentFade = lr.targetOn ? 1.0f : 0.0f;
+			}
 			m_lights.push_back(std::move(lr));
 		}
 		m_activeLights.reserve(m_lights.size());

@@ -52,6 +52,7 @@ Règles d'affichage arrêtées le 09/12/2026 (retours du propriétaire sur captu
 | Pas de cercle au sol | seul le disque est dessiné (`VortexPass`, mode 0) |
 | Dans le plan de la porte | le vortex se pose sur la porte, le déclencheur du passage reste devant et le couvre (`kDoorVortexS` de `Oracle.cpp`) |
 | Un portail affiché est utilisable | un vortex dont le passage dépend d'un objet à deux états porte `requires_mechanism` : le client ne le dessine qu'une fois cet objet ouvert (`PlaceVortex(..., requiresMechanism)`) |
+| Conditions lunaires (12/12/2026) | un passage `lunar_phases` (phases 0..7 du cycle des portes, voir `QUETES.md` §2) ne s'ouvre que pendant ces phases ; le shard refuse sinon avec « La porte reste close : elle ne s'ouvre qu'à la pleine lune. ». Son vortex porte les mêmes phases (`VortexDef::lunarPhases`) et reste terne hors de ces phases |
 
 ## 3. Les portails entre cartes (M1)
 
@@ -115,5 +116,8 @@ encore. Avec un shard d'instances (`server.role = instances`), le master relaie 
    de la carte de départ ; relancer `lcdlln_world_gen` sur les deux cartes. La CI vérifie le nombre de portails de
    chaque carte (`build-linux.yml`).
 2. Passage d'une même carte ou porte d'instance : posé par la mise en page du lieu dans `tools/world_gen` (ex.
-   `Oracle.cpp`) avec son vortex ; modèle d'instance dans `world/instances/instance_templates.json`.
+   `Oracle.cpp`) avec son vortex ; modèle d'instance dans `world/instances/instance_templates.json`. Pour une entrée
+   ouverte à certaines phases de la lune seulement : `PassageSpec::lunarPhases` et, sur le vortex,
+   `w.vortices.back().lunarPhases` (mêmes valeurs) ; pour une lueur propre à une phase, `PointLightDef::lunarPhase`.
+   Modèles de porte prêts : `Oracle_Door_Grand_Phase_<p>` (fermée) et `Oracle_Gate_Grand_Open_Phase_<p>` (ouverte).
 3. Inscrire la décision au lore (`regle_portails_cartes`, registre des décisions) et mettre ce document à jour.

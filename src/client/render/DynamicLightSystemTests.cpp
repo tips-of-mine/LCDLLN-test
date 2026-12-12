@@ -57,6 +57,33 @@ int main()
 	Check(std::fabs(sys.GetActiveLights()[0].position[0] - 15.0f) < 1e-4f
 		&& std::fabs(sys.GetActiveLights()[0].position[2] - 15.0f) < 1e-4f, "rebase : lumieres de cellule decalees");
 
+	// Conditions lunaires (12/12/2026) : lumière allumée pendant sa seule phase du cycle des
+	// portes ; éteinte tant que la phase est inconnue ; déjà dans son état à l'arrivée.
+	{
+		DynamicLightSystem lune;
+		Check(lune.Init(cfg), "lune : init");
+		engine::render::PointLightDefinition pleine = Torche("porte_s", 0, 0, false);
+		pleine.lunarPhase = 4;
+		lune.AddZoneLights(3, { pleine });
+		lune.Tick(12.0f, 0.016f);
+		Check(lune.GetActiveLights().empty(), "lune : phase inconnue, lumiere lunaire eteinte");
+		lune.SetLunarCyclePhase(4);
+		lune.Tick(12.0f, 30.0f);
+		lune.Tick(12.0f, 30.0f);
+		Check(lune.GetActiveLights().size() == 1 && std::fabs(lune.GetActiveLights()[0].intensity - 3.0f) < 1e-3f,
+			"lune : allumee a sa phase (fondu de 60 s)");
+		lune.SetLunarCyclePhase(5);
+		lune.Tick(12.0f, 61.0f);
+		Check(lune.GetActiveLights().empty(), "lune : eteinte a la phase suivante");
+		DynamicLightSystem arrivee;
+		Check(arrivee.Init(cfg), "lune : init (arrivee)");
+		arrivee.SetLunarCyclePhase(4);
+		arrivee.AddZoneLights(3, { pleine });
+		arrivee.Tick(12.0f, 0.016f);
+		Check(arrivee.GetActiveLights().size() == 1 && std::fabs(arrivee.GetActiveLights()[0].intensity - 3.0f) < 1e-3f,
+			"lune : deja allumee a l'arrivee dans la cellule");
+	}
+
 	sys.ClearZoneLights();
 	Check(sys.GetLightCount() == 0 && sys.GetZoneLightCount() == 0, "changement de carte : lumieres de cellule retirees");
 

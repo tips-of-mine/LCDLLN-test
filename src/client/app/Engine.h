@@ -1809,6 +1809,12 @@ namespace engine
 		/// ex. "lumiere") : met en évidence sa ville de départ sur la carte (v1.0.61).
 		/// Vide = personnage sans faction.
 		std::string m_localFactionId;
+		/// Conditions lunaires (12/12/2026) — vrai dès que le master a donné la phase de la lune
+		/// (opcodes 193/194) ou qu'un MJ l'a forcée (/sky moon) : avant, la phase est inconnue.
+		bool m_lunarPhaseKnown = false;
+		/// Conditions lunaires (12/12/2026) — phase courante du cycle des portes (0..7,
+		/// LunarCalendar::ToCyclePhase de la phase reçue du master), 0xFF tant qu'elle est inconnue.
+		uint8_t CurrentLunarCyclePhase() const;
 		/// Charge `world/<monde>/places.json` une seule fois (monde = zone active).
 		/// Effet de bord : lecture disque, log si absent. Main thread.
 		void EnsureWorldPlaces();
@@ -2740,6 +2746,9 @@ namespace engine
 			/// 09/12/2026 — objet à deux états qui commande le passage (`requires_mechanism`) :
 			/// tant qu'il est fermé, le vortex n'est ni dessiné ni éclairé. Vide = aucun.
 			std::string requiredMechanism;
+			/// Conditions lunaires (12/12/2026) — phases du cycle des portes (0..7) hors
+			/// desquelles le vortex est terne (`lunar_phases`). Vide = toute phase.
+			std::vector<uint8_t> lunarPhases;
 			float glow = -1.0f;                      ///< éclat lissé [0, 1] ; < 0 = pas encore évalué
 		};
 		std::vector<PortalVortex> m_portalVortices;

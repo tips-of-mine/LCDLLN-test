@@ -119,6 +119,10 @@ namespace tools::world_gen::toolbox
 		std::string toInstance;      ///< modèle de carte instanciée (vide = même carte)
 		bool instanceExit = false;   ///< sortie d'une carte instanciée (retour devant la porte d'entrée)
 		std::string requiresMechanism; ///< mécanisme qui doit être ouvert pour passer (vide = aucun)
+		/// Conditions lunaires (12/12/2026) : phases du cycle des portes (0..7) pendant lesquelles
+		/// le passage s'ouvre ; vide = à toute phase. À reporter sur le vortex qui le marque
+		/// (VortexDef::lunarPhases).
+		std::vector<int> lunarPhases;
 	};
 
 	/// Pose un passage à conditions. L'arrivée est relevée de 5 cm (pas d'encastrement).

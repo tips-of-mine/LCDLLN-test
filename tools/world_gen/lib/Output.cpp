@@ -1399,7 +1399,7 @@ namespace tools::world_gen
 			if (!w.pointLights.empty())
 			{
 				JsonValue& pl = Child(world, "point_lights");
-				pl.objectValue["_comment"] = JStr("v1.0.107 — lumieres ponctuelles posees par le generateur (torches du gouffre), positions GLOBALES, couleur RGB 0-1. Lue par le client depuis v1.0.118 (lumieres de cellule de DynamicLightSystem, 64 plus proches de la camera).");
+				pl.objectValue["_comment"] = JStr("v1.0.107 — lumieres ponctuelles posees par le generateur (torches du gouffre), positions GLOBALES, couleur RGB 0-1. Lue par le client depuis v1.0.118 (lumieres de cellule de DynamicLightSystem, 64 plus proches de la camera). lunar_phase (12/12/2026, facultatif) : allumee pendant cette phase du cycle des portes seulement (0 nouvelle lune .. 4 pleine lune .. 7 dernier croissant).");
 				pl.objectValue["count"] = JNum(static_cast<double>(w.pointLights.size()));
 				for (size_t k = 0; k < w.pointLights.size(); ++k)
 				{
@@ -1412,6 +1412,9 @@ namespace tools::world_gen
 					e.objectValue["intensity"] = JNum(d.intensity);
 					e.objectValue["color_r"] = JNum(d.r); e.objectValue["color_g"] = JNum(d.g); e.objectValue["color_b"] = JNum(d.b);
 					e.objectValue["auto_night_light"] = JBool(d.autoNight); // faux : allumees jour et nuit (fond sans soleil)
+					// Conditions lunaires (12/12/2026) : allumée pendant cette phase du cycle des portes seulement.
+					if (d.lunarPhase >= 0)
+						e.objectValue["lunar_phase"] = JNum(static_cast<double>(d.lunarPhase));
 					pl.objectValue[std::to_string(k)] = e;
 				}
 			}
@@ -1436,7 +1439,7 @@ namespace tools::world_gen
 			if (!w.vortices.empty())
 			{
 				JsonValue& vx = Child(world, "vortices");
-				vx.objectValue["_comment"] = JStr("06/12/2026 — vortex de portail (entree de quete ou de raid, sortie d'une quete non terminee) : disque tournant vertical de rayon radius_m pose au sol (x, y, z GLOBAUX), oriente par yaw_deg ; kind quest (bleu) ou raid (violet) ; vif si chaque quete de requires est acceptee, prete a rendre ou terminee (meme regle que passages.json), terne sinon ; requires_mechanism (09/12/2026, facultatif) : identifiant d'un objet a deux etats, le vortex n'est pas dessine tant que cet objet est ferme. Lu par le client seul (VortexPass), sans collision.");
+				vx.objectValue["_comment"] = JStr("06/12/2026 — vortex de portail (entree de quete ou de raid, sortie d'une quete non terminee) : disque tournant vertical de rayon radius_m pose au sol (x, y, z GLOBAUX), oriente par yaw_deg ; kind quest (bleu) ou raid (violet) ; vif si chaque quete de requires est acceptee, prete a rendre ou terminee (meme regle que passages.json), terne sinon ; requires_mechanism (09/12/2026, facultatif) : identifiant d'un objet a deux etats, le vortex n'est pas dessine tant que cet objet est ferme ; lunar_phases (12/12/2026, facultatif) : phases du cycle des portes (0..7) hors desquelles le vortex est terne. Lu par le client seul (VortexPass), sans collision.");
 				vx.objectValue["count"] = JNum(static_cast<double>(w.vortices.size()));
 				for (size_t k = 0; k < w.vortices.size(); ++k)
 				{
@@ -1464,6 +1467,14 @@ namespace tools::world_gen
 					// 09/12/2026 — vortex caché tant que ce mécanisme est fermé (clé absente = aucun).
 					if (!d.requiresMechanism.empty())
 						e.objectValue["requires_mechanism"] = JStr(d.requiresMechanism);
+					// Conditions lunaires (12/12/2026) : terne hors de ces phases (clé absente = toutes).
+					if (!d.lunarPhases.empty())
+					{
+						JsonValue lp = JObj();
+						lp.objectValue["count"] = JNum(static_cast<double>(d.lunarPhases.size()));
+						for (size_t q = 0; q < d.lunarPhases.size(); ++q) lp.objectValue[std::to_string(q)] = JNum(static_cast<double>(d.lunarPhases[q]));
+						e.objectValue["lunar_phases"] = lp;
+					}
 					vx.objectValue[std::to_string(k)] = e;
 				}
 			}
@@ -2460,7 +2471,7 @@ namespace tools::world_gen
 			std::vector<const PassageDef*> passages;
 			for (const World* w : cells)
 				for (const PassageDef& p : w->passages) passages.push_back(&p);
-			std::string j = "{\n  \"_comment\": \"GENERE par tools/world_gen — passages conditionnels de la carte '" + wid + "' (positions GLOBALES) : un joueur vivant dans radius_m est replace en (to_x, to_y, to_z) si chaque quete de requires_quests est acceptee, prete a rendre ou terminee et si son groupe compte au moins min_group membres ; to_instance (v1.0.146) : le joueur rejoint l'exemplaire de son groupe de ce modele de carte instanciee, to_* = retour devant la porte (docs/world/LORE_BD.md, Camp de l'Oracle).\",\n";
+			std::string j = "{\n  \"_comment\": \"GENERE par tools/world_gen — passages conditionnels de la carte '" + wid + "' (positions GLOBALES) : un joueur vivant dans radius_m est replace en (to_x, to_y, to_z) si chaque quete de requires_quests est acceptee, prete a rendre ou terminee et si son groupe compte au moins min_group membres ; to_instance (v1.0.146) : le joueur rejoint l'exemplaire de son groupe de ce modele de carte instanciee, to_* = retour devant la porte ; lunar_phases (12/12/2026, facultatif) : phases du cycle des portes (0 nouvelle lune .. 4 pleine lune .. 7 dernier croissant) pendant lesquelles le passage s'ouvre (docs/world/LORE_BD.md, Camp de l'Oracle).\",\n";
 			j += "  \"schema_version\": 1,\n  \"world\": " + Q(wid) + ",\n  \"passage_count\": " + std::to_string(passages.size()) + ",\n  \"passages\": [\n";
 			for (size_t k = 0; k < passages.size(); ++k)
 			{
@@ -2468,6 +2479,9 @@ namespace tools::world_gen
 				std::string quests = "[";
 				for (size_t q = 0; q < p.requiredQuests.size(); ++q) quests += (q ? ", " : "") + Q(p.requiredQuests[q]);
 				quests += "]";
+				// Conditions lunaires (12/12/2026) : phases du cycle des portes (0..7), clé absente = toutes.
+				std::string lunar;
+				for (size_t q = 0; q < p.lunarPhases.size(); ++q) lunar += (q ? ", " : "") + std::to_string(p.lunarPhases[q]);
 				j += "    { \"id\": " + Q(p.id) + ", \"name\": " + Q(p.name) +
 					", \"x\": " + Num(p.position.x) + ", \"y\": " + Num(p.y) + ", \"z\": " + Num(p.position.z) +
 					", \"radius_m\": " + Num(p.radiusM) +
@@ -2478,6 +2492,7 @@ namespace tools::world_gen
 					(p.toInstance.empty() ? std::string() : ", \"to_instance\": " + Q(p.toInstance)) +
 					(p.instanceExit ? std::string(", \"instance_exit\": true") : std::string()) +
 					(p.requiresMechanism.empty() ? std::string() : ", \"requires_mechanism\": " + Q(p.requiresMechanism)) +
+					(p.lunarPhases.empty() ? std::string() : ", \"lunar_phases\": [" + lunar + "]") +
 					" }" + (k + 1 < passages.size() ? ",\n" : "\n");
 			}
 			j += "  ]\n}\n";

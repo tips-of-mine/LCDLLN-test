@@ -176,6 +176,14 @@ namespace tools::world_gen
 			"cycle lunaire de l'Oracle : N nouvelle lune, S pleine lune, E premier quartier");
 		/// Nom du modèle de grande porte portant la phase de la facette \p k : \p base =
 		/// "Oracle_Door_Grand" (fermée) ou "Oracle_Gate_Grand_Open" (ouverte).
+		// Lumière de la porte de la phase du moment (12/12/2026, conditions lunaires) : avancée
+		// devant la porte (m), hauteur au-dessus du pied de la porte (cœur de la rosace), portée
+		// (m) et intensité.
+		constexpr double kMoonLightS = 3.0;
+		constexpr double kMoonLightH = 0.5 + 12.6 * 0.45;
+		constexpr double kMoonLightR = 18.0;
+		constexpr double kMoonLightI = 6.0;
+
 		std::string OracleDoorMesh(const char* base, int k)
 		{
 			return std::string(base) + "_Phase_" + std::to_string(OracleMoonPhase(k));
@@ -628,6 +636,12 @@ namespace tools::world_gen
 					kSolid, 0, kCrystalAutoR, S.plainY + kDoorH - 0.2 - w.HeightAt(cp));
 			}
 			BlueLight(w, c.id + "_porte_" + std::to_string(k), o + n * (S.r[k] - 2.0), S.plainY + kDoorH + 6.0, 30.0, 4.0);
+			// Conditions lunaires (décision du propriétaire du 12/12/2026) : la porte de la phase
+			// du moment brille davantage — lumière de lune froide devant le médaillon, allumée par
+			// le client pendant cette seule phase (lunar_phase, fondu de 60 s).
+			Light(w, c.id + "_lune_" + std::to_string(k), door + n * kMoonLightS, S.plainY + kDoorH + 0.2 + kMoonLightH,
+				kMoonLightR, kMoonLightI, 0.82, 0.9, 1.0);
+			w.pointLights.back().lunarPhase = OracleMoonPhase(k);
 		}
 		// Lueur bleue des flancs et du sommet : la muraille bleue de nuit (pied du bloc arrondi).
 		for (int k = 0; k < 8; ++k)

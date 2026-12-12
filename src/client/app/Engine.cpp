@@ -1615,6 +1615,8 @@ namespace engine
 	if (m_dynamicLights.IsInitialized())
 	{
 		const float timeOfDay = m_dayNight.GetState().timeOfDay;
+		// Conditions lunaires (12/12/2026) : lueur de la porte de l'Oracle de la phase du moment.
+		m_dynamicLights.SetLunarCyclePhase(CurrentLunarCyclePhase());
 		m_dynamicLights.Tick(timeOfDay, static_cast<float>(dt));
 	}
 

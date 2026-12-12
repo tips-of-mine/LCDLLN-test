@@ -4688,6 +4688,13 @@ def p_oracle_menhir(spec, lod):
     Variante géante (spec « giant », menhirs de 40 m mêlés aux tentes, décision du
     propriétaire du 02/12/2026) : profil à sept anneaux légèrement bosselés et texture
     répétée sur la hauteur (« uv_tiles ») pour ne pas étirer la pierre dix fois.
+    Playtest ORA-03 (12/12/2026, « bandes verticales, texture étirée ») : la texture était
+    répétée 8 fois en hauteur mais une seule fois sur tout le tour (≈ 30 m), soit un
+    étirement horizontal d'environ ×6, et les 8 pans plats ombrés à plat formaient des
+    bandes. Désormais : tour de 18 / 11 / 6 pans (LOD 0 / 1 / 2) au contour irrégulier
+    mais doux, U proportionnel à la longueur du tour (même taille de motif en largeur
+    qu'en hauteur) et normales lissées entre les pans (le relief reste porté par la
+    texture et les bosses des anneaux).
     Le tirage aléatoire de la variante normale est inchangé (mêmes appels, même ordre)."""
     m = M()
     rng = random.Random(spec["seed"])
@@ -4695,29 +4702,76 @@ def p_oracle_menhir(spec, lod):
     n = S(lod, 8)
     base = _poly(rng, 0.7, n)
     giant = spec.get("giant", False)
-    rings = [(0.0, 1.0), (0.45, 0.92), (0.8, 0.75), (0.95, 0.45)]
-    if giant:
-        rings = [(0.0, 1.0), (0.15, 0.97), (0.32, 0.95), (0.5, 0.9), (0.68, 0.82), (0.84, 0.68), (0.95, 0.42)]
+    if not giant:
+        rings = [(0.0, 1.0), (0.45, 0.92), (0.8, 0.75), (0.95, 0.45)]
+        lvl = [[Vector((x * k * (1.0 + 0.4 * (z > 0) * rng.uniform(-0.05, 0.05)), y * k * 0.55, z * 4.0))
+                for x, y in base] for z, k in rings]
+        for (za, _), (zb, _), a, b in zip(rings[:-1], rings[1:], lvl[:-1], lvl[1:]):
+            for k in range(n):
+                k2 = (k + 1) % n
+                _quad(s, a[k], a[k2], b[k2], b[k], ((k / n, 0), ((k + 1) / n, 0), ((k + 1) / n, 0.5), (k / n, 0.5)))
+        _menhir_top(s, lvl[-1], n)
+        s.smooth = False
+        return m.out()
+
+    # --- Variante géante (ORA-03).
+    n = {0: 18, 1: 11, 2: 6}[lod]
+    a0 = rng.uniform(0, 2 * math.pi)
+    ph = [rng.uniform(0, 2 * math.pi) for _ in range(3)]
+    base = []
+    for k in range(n):
+        a = a0 + 2 * math.pi * k / n
+        r = 0.7 * (1.0 + 0.10 * math.sin(2 * a + ph[0]) + 0.06 * math.sin(3 * a + ph[1]) + 0.04 * math.sin(5 * a + ph[2]))
+        base.append((r * math.cos(a), r * math.sin(a)))
+    rings = [(0.0, 1.0), (0.15, 0.97), (0.32, 0.95), (0.5, 0.9), (0.68, 0.82), (0.84, 0.68), (0.95, 0.42)]
     tiles = float(spec.get("uv_tiles", 1.0))
     lvl = []
     for z, k in rings:
-        bump = rng.uniform(-0.06, 0.06) if giant else 0.0
-        lvl.append([Vector((x * (k + bump) * (1.0 + 0.4 * (z > 0) * rng.uniform(-0.05, 0.05)), y * (k + bump) * 0.55, z * 4.0)) for x, y in base])
-    for (za, _), (zb, _), a, b in zip(rings[:-1], rings[1:], lvl[:-1], lvl[1:]):
-        va, vb = (za * tiles, zb * tiles) if giant else (0, 0.5)
+        bump = rng.uniform(-0.06, 0.06)
+        lean = 1.0 + 0.4 * (z > 0) * rng.uniform(-0.05, 0.05)
+        lvl.append([Vector((x * (k + bump) * lean, y * (k + bump) * 0.55, z * 4.0)) for x, y in base])
+    # U : longueur cumulée du tour (anneau de base), à la même échelle que V (1 répétition de
+    # texture = 4 / uv_tiles unités locales dans les deux sens).
+    unit = 4.0 / max(tiles, 1e-3)
+    cum = [0.0]
+    for k in range(n):
+        cum.append(cum[-1] + (lvl[0][(k + 1) % n] - lvl[0][k]).length)
+    us = [c / unit for c in cum]
+    # Normales lissées : moyenne des normales des faces voisines (tour fermé).
+    rows = len(lvl)
+    fn = [[(lvl[j][(k + 1) % n] - lvl[j][k]).cross(lvl[j + 1][k] - lvl[j][k]).normalized()
+           for k in range(n)] for j in range(rows - 1)]
+
+    def vn(j, k):
+        acc = Vector((0.0, 0.0, 0.0))
+        for jj in (j - 1, j):
+            if 0 <= jj < rows - 1:
+                acc += fn[jj][k % n] + fn[jj][(k - 1) % n]
+        return acc.normalized()
+
+    for j in range(rows - 1):
+        za, zb = rings[j][0], rings[j + 1][0]
+        va, vb = za * tiles, zb * tiles
+        a, b = lvl[j], lvl[j + 1]
         for k in range(n):
             k2 = (k + 1) % n
-            _quad(s, a[k], a[k2], b[k2], b[k], ((k / n, va), ((k + 1) / n, va), ((k + 1) / n, vb), (k / n, vb)))
+            _quad(s, a[k], a[k2], b[k2], b[k], ((us[k], va), (us[k + 1], va), (us[k + 1], vb), (us[k], vb)))
+            s.cn[-1] = [vn(j, k), vn(j, k + 1), vn(j + 1, k + 1), vn(j + 1, k)]
+    _menhir_top(s, lvl[-1], n)
+    s.smooth = True
+    return m.out()
+
+
+def _menhir_top(s, ring, n):
+    """Chapeau du menhir : éventail de triangles vers un sommet décalé (biais)."""
     top = Vector((0.1, 0, 4.0 * 1.03))
     for k in range(n):
         k2 = (k + 1) % n
         i = len(s.v)
-        s.v += [lvl[-1][k], lvl[-1][k2], top]
+        s.v += [ring[k], ring[k2], top]
         s.f.append((i, i + 1, i + 2))
         s.uv.append([(k / n, 0.5), ((k + 1) / n, 0.5), ((k + 0.5) / n, 0.6)])
         s.cn.append(None)
-    s.smooth = False
-    return m.out()
 
 
 def p_pennant_pole(spec, lod):

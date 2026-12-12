@@ -10443,7 +10443,7 @@
       "billboard": true,
       "replaces": null,
       "giant": true,
-      "uv_tiles": 8.0,
+      "uv_tiles": 6.0,
       "ref": "T2-P044-C1 (menhirs bleus parmi les tentes) ; décision du propriétaire 02/12/2026 : 40 m de haut"
     },
     {
@@ -10464,7 +10464,7 @@
       "billboard": true,
       "replaces": null,
       "giant": true,
-      "uv_tiles": 8.0,
+      "uv_tiles": 6.0,
       "ref": "T2-P044-C1 (menhirs bleus parmi les tentes) ; décision du propriétaire 02/12/2026 : 40 m de haut"
     },
     {

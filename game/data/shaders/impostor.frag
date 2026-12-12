@@ -158,7 +158,9 @@ void main()
     //   Le blend d'encodages reste proche de la moyenne des normales pour des vues
     //   voisines ; la renormalisation corrige la dérive de longueur.
     vec3 nWorld = normalize(normalEnc * 2.0 - 1.0);
-    outNormal = vec4(nWorld * 0.5 + 0.5, 1.0);
+    // Rendu naturel (12/12/2026) : impostors = végétation lointaine -> classe feuillage
+    // (2/3, translucide à contre-jour, comme les arbres proches ; lighting.frag).
+    outNormal = vec4(nWorld * 0.5 + 0.5, 2.0 / 3.0);
     // ORM blendé depuis l'atlas v2.
     outORM = vec4(orm, 1.0);
     // Velocity nulle en v1 (impostors statiques ; pas de reprojection dédiée).

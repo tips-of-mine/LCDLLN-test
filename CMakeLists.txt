@@ -380,6 +380,7 @@ add_library(engine_core
   src/client/app/Engine.cpp
   src/client/app/EngineWorld.cpp
   src/client/app/EngineAudio.cpp
+  src/client/app/EngineVisual.cpp
   src/client/app/EngineCells.cpp
   src/client/app/EngineUpdateUi.cpp
   src/client/app/EngineUpdateGameplay.cpp
@@ -465,6 +466,8 @@ add_library(engine_core
   src/client/render/WaterPass.cpp
   src/client/render/TransmissivePass.cpp
   src/client/render/VortexPass.cpp
+  src/client/render/ScreenSpaceReflectionPass.cpp
+  src/client/render/VisualMood.cpp
   src/client/render/DayNightCycle.cpp
   src/client/render/SkyPass.cpp
   src/client/render/WeatherSystem.cpp
@@ -1283,6 +1286,11 @@ add_test(NAME ddgi_fallback_tests COMMAND ddgi_fallback_tests)
 add_executable(character_list_payloads_tests src/shared/network/CharacterListPayloadsTests.cpp)
 target_link_libraries(character_list_payloads_tests PRIVATE engine_core)
 add_test(NAME character_list_payloads_tests COMMAND character_list_payloads_tests)
+
+# Rendu naturel (12/12/2026) — courbes de tonemapping (AgX) et ambiances par biome (pure CPU).
+add_executable(natural_rendering_tests src/client/render/tests/NaturalRenderingTests.cpp)
+target_link_libraries(natural_rendering_tests PRIVATE engine_core)
+add_test(NAME natural_rendering_tests COMMAND natural_rendering_tests)
 
 # Cycle jour/nuit — directions soleil/lune + invariants nuit (pure CPU).
 add_executable(day_night_cycle_tests src/client/render/tests/DayNightCycleTests.cpp)

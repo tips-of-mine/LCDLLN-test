@@ -424,10 +424,13 @@ RenderModel
 | `src/client/render/Camera.h/.cpp` | `Camera` (matrices view/proj), `FpsCameraController` (mode --editor), **`OrbitalCameraController`** (vue 3ᵉ personne post-EnterWorld : orbite arrière, clic droit pivote, molette zoom, WASD déplace cible, walk-bob locomotion). |
 | `src/client/render/DeferredPipeline.h/.cpp` | Pipeline déferred principal (orchestration des passes). |
 | `src/client/render/GeometryPass.h/.cpp` | GBuffer (albedo, normales, roughness…). |
-| `src/client/render/LightingPass.h/.cpp` | Calcul éclairage PBR. |
+| `src/client/render/LightingPass.h/.cpp` | Calcul éclairage PBR (rendu naturel 12/12/2026 : ombres douces PCSS, ombres de contact, feuillage translucide, peau — `lighting.frag`). |
+| `src/client/render/ScreenSpaceReflectionPass.h/.cpp` | Rendu naturel (12/12/2026) : reflets en espace écran et sols mouillés (`ssr.vert/.frag`), dans la passe « Water » avant l'eau. Doc : `docs/rendu/RENDU_NATUREL.md`. |
+| `src/client/render/VisualMood.h/.cpp`, `src/client/app/EngineVisual.cpp` | Rendu naturel : ambiance visuelle par biome et par carte (étalonnage, brume lointaine), fondue sous le joueur. |
+| `src/client/render/ToneCurves.h` | Copie CPU des courbes de `tonemap.frag` (AgX, ACES historique, sRGB) et calibrage d'exposition ; tests `natural_rendering_tests`. |
 | `src/client/render/BloomPass.h/.cpp` | Post-process bloom. |
 | `src/client/render/TaaPass.h/.cpp` | Anti-aliasing temporel. |
-| `src/client/render/TonemapPass.h/.cpp` | Tonemapping final. |
+| `src/client/render/TonemapPass.h/.cpp` | Tonemapping final (AgX par défaut depuis le 12/12/2026, ACES historique en option ; étalonnage de l'ambiance, vignettage). |
 | `src/client/render/CascadedShadowMaps.h/.cpp` | Ombres en cascade. |
 | `src/client/render/ParticleBillboardPass.h/.cpp` | Rendu particules. |
 | `src/client/render/terrain/TerrainRenderer.h/.cpp` | Rendu terrain. |

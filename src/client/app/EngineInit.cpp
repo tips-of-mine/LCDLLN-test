@@ -1820,12 +1820,17 @@ namespace engine
 									// puis on restaure pour que (2) trouve les bons layouts.
 									// 05/12/2026 — la passe porte aussi les décors transmissifs : elle est
 									// enregistrée dès que l'un des deux dessins est possible.
-									if ((m_waterPass.IsValid() && m_waterMeshGpu.IsValid()) || m_transmissivePass.IsValid() || m_vortexPass.IsValid())
+									if ((m_waterPass.IsValid() && m_waterMeshGpu.IsValid()) || m_transmissivePass.IsValid() || m_vortexPass.IsValid()
+										|| m_ssrPass.IsValid())
 									{
 										m_frameGraph.addPass("Water",
 											[this](engine::render::PassBuilder& b) {
 												b.read(m_fgSceneColorHDRId,           engine::render::ImageUsage::SampledRead);
 												b.read(m_fgDepthId,                   engine::render::ImageUsage::SampledRead);
+												// Rendu naturel — reflets en espace écran : normale, ORM et albédo.
+												b.read(m_fgGBufferAId,                engine::render::ImageUsage::SampledRead);
+												b.read(m_fgGBufferBId,                engine::render::ImageUsage::SampledRead);
+												b.read(m_fgGBufferCId,                engine::render::ImageUsage::SampledRead);
 												b.write(m_fgSceneColorHDRPostWaterId, engine::render::ImageUsage::ColorWrite);
 											},
 											[this](VkCommandBuffer cmd, engine::render::Registry& reg) {
@@ -2170,6 +2175,7 @@ namespace engine
 												: static_cast<float>(m_cfg.GetDouble("tonemap.exposure", 1.0));
 											bool lutEnabled = m_cfg.GetBool("color_grading.enable", false) && m_colorGradingLutHandle.IsValid();
 											tp.strength = lutEnabled ? static_cast<float>(m_cfg.GetDouble("color_grading.strength", 1.0)) : 0.0f;
+											FillNaturalTonemap(tp); // rendu naturel : AgX, ambiance du biome, vignettage
 											VkImageView lutView = VK_NULL_HANDLE;
 											if (lutEnabled) { engine::render::TextureAsset* lutTex = m_colorGradingLutHandle.Get(); if (lutTex && lutTex->view != VK_NULL_HANDLE) lutView = lutTex->view; }
 											const uint32_t frameIdx = m_currentFrame % 2;
@@ -2363,6 +2369,18 @@ namespace engine
 					LOG_INFO(Render, "[Boot] VortexPass init OK");
 				else
 					LOG_WARN(Render, "[Boot] VortexPass indisponible : vortex de portail non dessines");
+			}
+			// Rendu naturel (12/12/2026) — reflets en espace écran (sols mouillés, métal) :
+			// même cible que l'eau, dessinés avant elle. Sans cette passe, reflets de ciel seuls.
+			{
+				std::vector<uint32_t> sVert = loadSpirv("shaders/ssr.vert.spv");
+				std::vector<uint32_t> sFrag = loadSpirv("shaders/ssr.frag.spv");
+				if (!sVert.empty() && !sFrag.empty()
+					&& m_ssrPass.Init(m_vkDeviceContext.GetDevice(), VK_FORMAT_R16G16B16A16_SFLOAT,
+						sVert.data(), sVert.size(), sFrag.data(), sFrag.size(), 2u))
+					LOG_INFO(Render, "[Boot] ScreenSpaceReflectionPass init OK");
+				else
+					LOG_WARN(Render, "[Boot] ScreenSpaceReflectionPass indisponible : reflets de ciel seuls");
 			}
 		}
 	}
@@ -3808,9 +3826,41 @@ namespace engine
 		        VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
 		        VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
 
-		// (2) Dessine l'eau PAR-DESSUS la scene copiee (loadOp=LOAD).
 		const uint32_t readIdx = m_renderReadIndex.load(std::memory_order_acquire);
 		const engine::RenderState& rs = m_renderStates[readIdx];
+
+		// (1 bis) Rendu naturel (12/12/2026) — reflets en espace écran et sols mouillés, sur la
+		//     scène copiée et AVANT l'eau (qui garde son propre reflet). Correction additive :
+		//     sans rayon touché ni pluie, l'image est inchangée. render.ssr.enabled=false la coupe.
+		if (m_ssrPass.IsValid() && m_cfg.GetBool("render.ssr.enabled", true) && m_pipeline
+			&& m_pipeline->GetSpecularPrefilterPass().IsValid()
+			&& m_pipeline->GetBrdfLutPass().GetImageView() != VK_NULL_HANDLE)
+		{
+			engine::render::SsrInputs in{};
+			in.sceneColor = m_fgSceneColorHDRId;
+			in.depth      = m_fgDepthId;
+			in.gbufferA   = m_fgGBufferAId;
+			in.gbufferB   = m_fgGBufferBId;
+			in.gbufferC   = m_fgGBufferCId;
+			in.output     = m_fgSceneColorHDRPostWaterId;
+			in.prefilterView    = m_pipeline->GetSpecularPrefilterPass().GetImageView();
+			in.prefilterSampler = m_pipeline->GetSpecularPrefilterPass().GetSampler();
+			in.brdfLutView      = m_pipeline->GetBrdfLutPass().GetImageView();
+			in.brdfLutSampler   = m_pipeline->GetBrdfLutPass().GetSampler();
+			engine::render::SsrPushConstants sp{};
+			std::memcpy(sp.viewProj, rs.viewProjMatrix.m, sizeof(sp.viewProj));
+			sp.cameraPos[0] = rs.camera.position.x;
+			sp.cameraPos[1] = rs.camera.position.y;
+			sp.cameraPos[2] = rs.camera.position.z;
+			sp.cameraPos[3] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.ssr.max_distance_m", 60.0)), 5.0f, 300.0f);
+			sp.params[0] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.ssr.intensity", 1.0)), 0.0f, 2.0f);
+			sp.params[1] = CurrentRainAmount() * std::clamp(static_cast<float>(m_cfg.GetDouble("render.ssr.rain_wetness", 0.8)), 0.0f, 1.0f);
+			sp.params[2] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.ssr.roughness_cutoff", 0.45)), 0.05f, 1.0f);
+			sp.params[3] = static_cast<float>(m_currentFrame % 64u);
+			m_ssrPass.Record(m_vkDeviceContext.GetDevice(), cmd, reg, m_vkSwapchain.GetExtent(), in, sp, m_currentFrame % 2);
+		}
+
+		// (2) Dessine l'eau PAR-DESSUS la scene copiee (loadOp=LOAD).
 
 		engine::render::WaterPassPushConstants base{};
 		std::memcpy(base.viewProj, rs.viewProjMatrix.m, sizeof(float) * 16);
@@ -3942,6 +3992,9 @@ namespace engine
 		// M45.1 — densité d'extinction de la perspective aérienne (slot lightColor.w).
 		// Override config.json (world.fog.density) sinon valeur per-zone (atmosphere.json).
 		lp.lightColor[3] = static_cast<float>(m_cfg.GetDouble("world.fog.density", static_cast<double>(m_zoneAtmosphere.aerialDensity)));
+		// Rendu naturel (12/12/2026) — l'ambiance du biome module l'air : désert et montagne
+		// plus limpides, forêt et marais plus chargés (voir VisualMood.cpp). Neutre = 1.
+		lp.lightColor[3] *= std::clamp(m_visualMood.aerialScale, 0.0f, 3.0f);
 		if (m_cellWorld && fogEnd > fogStart)
 		{
 			// Retour propriétaire du 25/11/2026 (Lhynn « voilée » à une centaine de mètres) :
@@ -4082,6 +4135,16 @@ namespace engine
 		shadowUbo.shadowParams[1] = (shadowRes > 0) ? (1.0f / static_cast<float>(shadowRes)) : 0.0f;
 		shadowUbo.shadowParams[2] = static_cast<float>(m_cfg.GetDouble("shadows.bias_constant", 0.0015));
 		shadowUbo.shadowParams[3] = static_cast<float>(m_cfg.GetDouble("shadows.bias_slope_max", 0.005));
+		// Rendu naturel (12/12/2026) — ombres douces (PCSS), ombres de contact, feuillage
+		// translucide et diffusion de la peau (lighting.frag). render.shadows.pcss=false et
+		// des longueurs/forces nulles rétablissent le rendu d'avant.
+		std::memcpy(shadowUbo.viewProj, rs.viewProjMatrix.m, sizeof(float) * 16);
+		shadowUbo.softParams[0] = m_cfg.GetBool("render.shadows.pcss", true) ? 1.0f : 0.0f;
+		shadowUbo.softParams[1] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.shadows.sun_size", 0.02)), 0.0f, 0.2f);
+		shadowUbo.softParams[2] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.shadows.contact_length_m", 0.6)), 0.0f, 3.0f);
+		shadowUbo.softParams[3] = static_cast<float>(m_currentFrame % 64u);
+		shadowUbo.surfaceParams[0] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.translucency.foliage", 0.8)), 0.0f, 4.0f);
+		shadowUbo.surfaceParams[1] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.translucency.skin", 0.6)), 0.0f, 4.0f);
 
 		// UBO point lights (binding 12). Snapshot rs.pointLights (anti
 		// data-race) ; clamp 64 ; intensité globale world.point_lights.intensity_scale

@@ -46,6 +46,39 @@
         "vsync": true,
         "present_mode": "fifo",
         "fullscreen": true,
+        "_comment_rendu_naturel": "Rendu naturel (12/12/2026, docs/rendu/RENDU_NATUREL.md). Chaque bloc se coupe sans rebuild ; les valeurs indiquees sont les defauts du moteur.",
+        "tonemap": {
+            "_comment": "curve : agx (defaut, couleurs naturelles, hautes lumieres sans virage de teinte) ou aces (rendu d'avant). agx_power / agx_saturation : contraste et saturation du look (1 / 1 = AgX de base). La luminosite moyenne est recalee automatiquement.",
+            "curve": "agx",
+            "agx_power": 1.1,
+            "agx_saturation": 1.2
+        },
+        "mood": {
+            "_comment": "Ambiance par biome (desert, foret, marais, montagne, neige, cote, Enfers, Lune, interieurs) : etalonnage et brume lointaine. strength 0 = neutre, 1 = normal, 2 = accentue. transition_s : fondu entre deux ambiances (s). force : nom d'ambiance pour essai (plaine, foret, desert, montagne, neige, marais, cote, enfers, lune, interieur), vide = automatique.",
+            "enabled": true,
+            "strength": 1.0,
+            "transition_s": 4.0,
+            "force": ""
+        },
+        "shadows": {
+            "_comment": "pcss : ombres douces dont la penombre s'elargit avec la distance a l'occulteur (false = PCF 3x3 d'avant). sun_size : taille apparente du soleil (penombre en m par m). contact_length_m : ombres de contact en espace ecran (0 = desactivees).",
+            "pcss": true,
+            "sun_size": 0.02,
+            "contact_length_m": 0.6
+        },
+        "ssr": {
+            "_comment": "Reflets en espace ecran (metal, dalles polies, flaques). intensity 0..2 ; max_distance_m : portee des rayons ; roughness_cutoff : au-dela, plus de reflet de scene ; rain_wetness : sols mouilles par la pluie (0 = jamais).",
+            "enabled": true,
+            "intensity": 1.0,
+            "max_distance_m": 60.0,
+            "roughness_cutoff": 0.45,
+            "rain_wetness": 0.8
+        },
+        "translucency": {
+            "_comment": "foliage : lumiere a travers les feuilles et herbes a contre-jour ; skin : diffusion douce de la peau des personnages animes (0 = desactive).",
+            "foliage": 0.8,
+            "skin": 0.6
+        },
         "clouds": {
             "_comment": "Nuages volumetriques (CloudPass). enabled=false desactive proprement la passe (Bloom relit la scene brouillardee). raymarch_steps/light_steps = qualite/cout.",
             "enabled": true,

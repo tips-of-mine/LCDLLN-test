@@ -350,6 +350,100 @@ def _cloth(part, x0, x1, ztop, zbot, lod, y=0.0, pointed=True):
             part.cn.append(None)
 
 
+# ------------------------------------------------- bannières sur mât (12/12/2026)
+# Playtest du camp de l'Oracle (ORA-01) : les bannières murales Banner_1/2 étaient posées
+# en plein air, sans mur ni mât. Bannière sur mât : poteau planté, potence, étoffe qui
+# flotte au vent (poids de flottement exportés en COLOR_0, cf. Part.wind dans
+# build_decor.py). Convention du moteur : l'étoffe est dans le plan X-Z Blender, donc
+# face à l'axe Z local glTF (axe de battement de gbuffer_geometry.vert).
+# ORA-02 (choix du propriétaire) : bannière de service = pictogramme du service peint
+# sur l'étoffe (atlas Cloth_Pictos, case spec["picto"], ordre SIGN_SERVICES).
+_BANNER_POLE_H = 4.5     # hauteur du poteau (m) : bas de l'étoffe à ≈ 2,2 m, au-dessus des têtes
+_BANNER_ARM = 1.12       # portée de la potence depuis l'axe du poteau
+_BANNER_CLOTH = (0.20, 1.05, 1.70)   # x0, x1 de l'étoffe, longueur (0,85 x 1,7 m)
+
+
+def _cloth_sheet(part, x0, x1, ztop, length, lod, y, tile=None, back=False, cols=8, rows=4):
+    """Étoffe pendante (une face) avec poids de flottement : 0 au bord haut (attaché),
+    croissant jusqu'à 1 au bas. \p tile : case de l'atlas (U,V restreints) ou None (toile
+    unie, UV plein). \p back : face arrière (sens d'enroulement et U inversés pour lire le
+    pictogramme à l'endroit). Pointe en bas (bord inférieur en V)."""
+    nx, nz = {0: (6, 10), 1: (3, 5), 2: (1, 2)}[lod]
+    if tile is None:
+        u0, u1, v0, v1 = 0.0, 1.0, 0.0, 1.0
+    else:
+        r, c = divmod(int(tile), cols)
+        u0, u1 = c / cols + 0.002, (c + 1) / cols - 0.002
+        v1, v0 = 1 - r / rows - 0.002, 1 - (r + 1) / rows + 0.002
+    grid, wts, uvs = [], [], []
+    for j in range(nz + 1):
+        t = j / nz
+        row, wrow, uvrow = [], [], []
+        for i in range(nx + 1):
+            u = i / nx
+            x = x0 + (x1 - x0) * u
+            z = ztop - length * t
+            if j == nz:
+                z -= length * 0.10 * (1 - abs(u - 0.5) * 2)       # pointe
+            yy = y + 0.025 * math.sin(u * math.pi * 2.0) * t         # pli au repos
+            row.append(Vector((x, yy, z)))
+            wrow.append(min(1.0, t ** 1.15))
+            uu = u1 - (u1 - u0) * u if back else u0 + (u1 - u0) * u
+            uvrow.append((uu, v1 - (v1 - v0) * t))
+        grid.append(row)
+        wts.append(wrow)
+        uvs.append(uvrow)
+    for j in range(nz):
+        for i in range(nx):
+            k = len(part.v)
+            quad = [(j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)]
+            if back:
+                quad = list(reversed(quad))
+            part.v += [grid[a][b] for a, b in quad]
+            part.f.append((k, k + 1, k + 2, k + 3))
+            part.uv.append([uvs[a][b] for a, b in quad])
+            part.cn.append(None)
+            part.wind.append([wts[a][b] for a, b in quad])
+
+
+def _banner_on_pole(m, lod, cloth_tex, tile):
+    """Poteau, potence, jambe de force, chapeau, tringle et étoffe double face."""
+    d = m.p("Wood_Dark")
+    H, arm = _BANNER_POLE_H, _BANNER_ARM
+    cyl(d, (0, 0, -0.25), (0, 0, H), 0.055, 0.045, S(lod, 8))                     # poteau (enfoncé)
+    if lod < 2:                                                                  # pied en croix
+        box(d, (-0.36, -0.04, 0.0), (0.36, 0.04, 0.08))
+        box(d, (-0.04, -0.36, 0.0), (0.04, 0.36, 0.08))
+    box(d, (0.0, -0.035, H - 0.36), (arm, 0.035, H - 0.28))                     # potence
+    if lod < 2:
+        API["tube"](d, [Vector((0.03, 0, H - 0.95)), Vector((0.62, 0, H - 0.33))], [0.025, 0.025], S(lod, 5))
+        cyl(m.p("Iron"), (0, 0, H), (0, 0, H + 0.14), 0.05, 0.005, S(lod, 8))   # pointe de fer
+    x0, x1, length = _BANNER_CLOTH
+    ztop = H - 0.40
+    cyl(d, (x0 - 0.05, 0, ztop), (x1 + 0.05, 0, ztop), 0.018, 0.018, S(lod, 6))  # tringle
+    for k in range(2):                                                           # attaches
+        x = x0 + 0.08 if k == 0 else x1 - 0.08
+        cyl(m.p("Iron"), (x, 0, ztop), (x, 0, H - 0.32), 0.006, 0.006, 4, False)
+    part = m.p(cloth_tex)
+    _cloth_sheet(part, x0, x1, ztop - 0.02, length, lod, -0.006, tile, back=False)
+    _cloth_sheet(part, x0, x1, ztop - 0.02, length, lod, 0.006, tile, back=True)
+    part.smooth = True
+
+
+def p_banner_standing(spec, lod):
+    """Bannière unie sur mât (étoffe spec["cloth"], Cloth_Red par défaut)."""
+    m = M()
+    _banner_on_pole(m, lod, spec.get("cloth", "Cloth_Red"), None)
+    return m.out()
+
+
+def p_banner_service(spec, lod):
+    """Bannière de service sur mât : pictogramme peint (atlas Cloth_Pictos)."""
+    m = M()
+    _banner_on_pole(m, lod, "Cloth_Pictos", int(spec["picto"]))
+    return m.out()
+
+
 def p_banner_cloth(spec, lod):
     m = M()
     h = spec["bbox_ref"][3] - spec["bbox_ref"][2]
@@ -4594,6 +4688,13 @@ def p_oracle_menhir(spec, lod):
     Variante géante (spec « giant », menhirs de 40 m mêlés aux tentes, décision du
     propriétaire du 02/12/2026) : profil à sept anneaux légèrement bosselés et texture
     répétée sur la hauteur (« uv_tiles ») pour ne pas étirer la pierre dix fois.
+    Playtest ORA-03 (12/12/2026, « bandes verticales, texture étirée ») : la texture était
+    répétée 8 fois en hauteur mais une seule fois sur tout le tour (≈ 30 m), soit un
+    étirement horizontal d'environ ×6, et les 8 pans plats ombrés à plat formaient des
+    bandes. Désormais : tour de 18 / 11 / 6 pans (LOD 0 / 1 / 2) au contour irrégulier
+    mais doux, U proportionnel à la longueur du tour (même taille de motif en largeur
+    qu'en hauteur) et normales lissées entre les pans (le relief reste porté par la
+    texture et les bosses des anneaux).
     Le tirage aléatoire de la variante normale est inchangé (mêmes appels, même ordre)."""
     m = M()
     rng = random.Random(spec["seed"])
@@ -4601,29 +4702,76 @@ def p_oracle_menhir(spec, lod):
     n = S(lod, 8)
     base = _poly(rng, 0.7, n)
     giant = spec.get("giant", False)
-    rings = [(0.0, 1.0), (0.45, 0.92), (0.8, 0.75), (0.95, 0.45)]
-    if giant:
-        rings = [(0.0, 1.0), (0.15, 0.97), (0.32, 0.95), (0.5, 0.9), (0.68, 0.82), (0.84, 0.68), (0.95, 0.42)]
+    if not giant:
+        rings = [(0.0, 1.0), (0.45, 0.92), (0.8, 0.75), (0.95, 0.45)]
+        lvl = [[Vector((x * k * (1.0 + 0.4 * (z > 0) * rng.uniform(-0.05, 0.05)), y * k * 0.55, z * 4.0))
+                for x, y in base] for z, k in rings]
+        for (za, _), (zb, _), a, b in zip(rings[:-1], rings[1:], lvl[:-1], lvl[1:]):
+            for k in range(n):
+                k2 = (k + 1) % n
+                _quad(s, a[k], a[k2], b[k2], b[k], ((k / n, 0), ((k + 1) / n, 0), ((k + 1) / n, 0.5), (k / n, 0.5)))
+        _menhir_top(s, lvl[-1], n)
+        s.smooth = False
+        return m.out()
+
+    # --- Variante géante (ORA-03).
+    n = {0: 18, 1: 11, 2: 6}[lod]
+    a0 = rng.uniform(0, 2 * math.pi)
+    ph = [rng.uniform(0, 2 * math.pi) for _ in range(3)]
+    base = []
+    for k in range(n):
+        a = a0 + 2 * math.pi * k / n
+        r = 0.7 * (1.0 + 0.10 * math.sin(2 * a + ph[0]) + 0.06 * math.sin(3 * a + ph[1]) + 0.04 * math.sin(5 * a + ph[2]))
+        base.append((r * math.cos(a), r * math.sin(a)))
+    rings = [(0.0, 1.0), (0.15, 0.97), (0.32, 0.95), (0.5, 0.9), (0.68, 0.82), (0.84, 0.68), (0.95, 0.42)]
     tiles = float(spec.get("uv_tiles", 1.0))
     lvl = []
     for z, k in rings:
-        bump = rng.uniform(-0.06, 0.06) if giant else 0.0
-        lvl.append([Vector((x * (k + bump) * (1.0 + 0.4 * (z > 0) * rng.uniform(-0.05, 0.05)), y * (k + bump) * 0.55, z * 4.0)) for x, y in base])
-    for (za, _), (zb, _), a, b in zip(rings[:-1], rings[1:], lvl[:-1], lvl[1:]):
-        va, vb = (za * tiles, zb * tiles) if giant else (0, 0.5)
+        bump = rng.uniform(-0.06, 0.06)
+        lean = 1.0 + 0.4 * (z > 0) * rng.uniform(-0.05, 0.05)
+        lvl.append([Vector((x * (k + bump) * lean, y * (k + bump) * 0.55, z * 4.0)) for x, y in base])
+    # U : longueur cumulée du tour (anneau de base), à la même échelle que V (1 répétition de
+    # texture = 4 / uv_tiles unités locales dans les deux sens).
+    unit = 4.0 / max(tiles, 1e-3)
+    cum = [0.0]
+    for k in range(n):
+        cum.append(cum[-1] + (lvl[0][(k + 1) % n] - lvl[0][k]).length)
+    us = [c / unit for c in cum]
+    # Normales lissées : moyenne des normales des faces voisines (tour fermé).
+    rows = len(lvl)
+    fn = [[(lvl[j][(k + 1) % n] - lvl[j][k]).cross(lvl[j + 1][k] - lvl[j][k]).normalized()
+           for k in range(n)] for j in range(rows - 1)]
+
+    def vn(j, k):
+        acc = Vector((0.0, 0.0, 0.0))
+        for jj in (j - 1, j):
+            if 0 <= jj < rows - 1:
+                acc += fn[jj][k % n] + fn[jj][(k - 1) % n]
+        return acc.normalized()
+
+    for j in range(rows - 1):
+        za, zb = rings[j][0], rings[j + 1][0]
+        va, vb = za * tiles, zb * tiles
+        a, b = lvl[j], lvl[j + 1]
         for k in range(n):
             k2 = (k + 1) % n
-            _quad(s, a[k], a[k2], b[k2], b[k], ((k / n, va), ((k + 1) / n, va), ((k + 1) / n, vb), (k / n, vb)))
+            _quad(s, a[k], a[k2], b[k2], b[k], ((us[k], va), (us[k + 1], va), (us[k + 1], vb), (us[k], vb)))
+            s.cn[-1] = [vn(j, k), vn(j, k + 1), vn(j + 1, k + 1), vn(j + 1, k)]
+    _menhir_top(s, lvl[-1], n)
+    s.smooth = True
+    return m.out()
+
+
+def _menhir_top(s, ring, n):
+    """Chapeau du menhir : éventail de triangles vers un sommet décalé (biais)."""
     top = Vector((0.1, 0, 4.0 * 1.03))
     for k in range(n):
         k2 = (k + 1) % n
         i = len(s.v)
-        s.v += [lvl[-1][k], lvl[-1][k2], top]
+        s.v += [ring[k], ring[k2], top]
         s.f.append((i, i + 1, i + 2))
         s.uv.append([(k / n, 0.5), ((k + 1) / n, 0.5), ((k + 0.5) / n, 0.6)])
         s.cn.append(None)
-    s.smooth = False
-    return m.out()
 
 
 def p_pennant_pole(spec, lod):

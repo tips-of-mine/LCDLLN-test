@@ -39,7 +39,7 @@ namespace engine::render
 			const char* labelFallback;
 		};
 
-		/// B2/ST6 — Table figee des 5 actions remappables, ordre = index dans
+		/// B2/ST6 — Table figee des actions remappables (7 depuis ORA-06), ordre = index dans
 		/// \c m_rebindKeys et valeur de \c m_rebindActionIdx. Doit rester aligne sur
 		/// la liste portee depuis le mini-panneau in-game (Engine.cpp) et sur le
 		/// format d'ecriture de keybinds.json (cf. WriteKeybindsJson plus bas).
@@ -49,6 +49,9 @@ namespace engine::render
 			{"controls.keybind.cast", "R", "options.keybind.cast", "Sort"},
 			{"controls.keybind.interact", "E", "options.keybind.interact", "Interagir"},
 			{"controls.keybind.punch", "X", "options.keybind.punch", "Coup de poing"},
+			// Playtest ORA-06 (12/12/2026) : rotation de la caméra au clavier.
+			{"controls.keybind.camera_left", "Suppr", "options.keybind.camera_left", "Tourner la caméra à gauche"},
+			{"controls.keybind.camera_right", "PgSuiv", "options.keybind.camera_right", "Tourner la caméra à droite"},
 		};
 		constexpr int kRebindActionCount = sizeof(kRebindActions) / sizeof(kRebindActions[0]); ///< Nombre d'actions remappables (= taille de m_rebindKeys).
 
@@ -74,6 +77,7 @@ namespace engine::render
 			{ImGuiKey_LeftAlt, "Alt"}, {ImGuiKey_RightAlt, "Alt"},
 			{ImGuiKey_LeftShift, "Shift"}, {ImGuiKey_RightShift, "Shift"},
 			{ImGuiKey_Space, "Espace"}, {ImGuiKey_Tab, "Tab"},
+			{ImGuiKey_Delete, "Suppr"}, {ImGuiKey_PageUp, "PgPrec"}, {ImGuiKey_PageDown, "PgSuiv"},
 		};
 
 		/// B2/ST6 — Balaie les touches connues et renvoie le nom ASCII de la première
@@ -92,7 +96,7 @@ namespace engine::render
 			return nullptr;
 		}
 
-		/// B2/ST6 — Sérialise les 5 touches remappées au format keybinds.json et l'écrit
+		/// B2/ST6 — Sérialise les touches remappées (7 depuis ORA-06) au format keybinds.json et l'écrit
 		/// sur disque (fichier dédié mergé au boot, comme ui_theme.json). \c keys est
 		/// indexé comme \c kRebindActions. Les valeurs étant des noms ASCII contrôlés,
 		/// aucun échappement JSON n'est requis. Effet de bord : écriture fichier.
@@ -104,7 +108,9 @@ namespace engine::render
 				+ "      \"crouch\": \"" + keys[1] + "\",\n"
 				+ "      \"cast\": \"" + keys[2] + "\",\n"
 				+ "      \"interact\": \"" + keys[3] + "\",\n"
-				+ "      \"punch\": \"" + keys[4] + "\"\n"
+				+ "      \"punch\": \"" + keys[4] + "\",\n"
+				+ "      \"camera_left\": \"" + keys[5] + "\",\n"
+				+ "      \"camera_right\": \"" + keys[6] + "\"\n"
 				+ "    }\n  }\n}\n";
 			(void)engine::platform::FileSystem::WriteAllText("keybinds.json", js);
 		}
@@ -116,6 +122,8 @@ namespace engine::render
 	{
 		// B2/ST4 — memorise le contexte pour les helpers internes (masquage onglets ST6).
 		m_optionsInGame = inGame;
+		static_assert(sizeof(m_rebindKeys) / sizeof(m_rebindKeys[0]) == static_cast<size_t>(kRebindActionCount),
+			"m_rebindKeys (AuthImGuiRenderer.h) doit avoir une case par entree de kRebindActions");
 		// B2/ST6 — true si une capture de rebind était active au début de la frame.
 		// Le remap (onglet Controls) traite Échap pour annuler la capture ; on garde
 		// l'info ici pour que le handler Échap global (bas de fonction) ne ferme PAS

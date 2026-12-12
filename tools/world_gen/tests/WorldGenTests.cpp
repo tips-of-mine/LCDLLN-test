@@ -5708,6 +5708,34 @@ namespace
 			Check(phased == 8 && wrongPhase == 0 && distinct == 8,
 				"oracle 12/12/2026 : cycle lunaire des 8 portes (N nouvelle lune, S pleine lune, croissance par l'est, SO ouverte)");
 		}
+		// Playtest ORA-01/02 (12/12/2026) : plus aucune bannière murale (Banner_1/2) posée en plein
+		// air dans le camp ; bannières sur mât plantées au sol ; une bannière de service (pictogramme
+		// peint) par service du camp, une par écurie (choix du propriétaire : une par enclos).
+		{
+			int wall = 0, standing = 0, airborne = 0;
+			std::map<std::string, int> svc;
+			for (const ScatterDef& s : w->scatter)
+			{
+				if (dist(s.position) > 700.0) continue;
+				const size_t slash = s.mesh.find_last_of('/');
+				const std::string file = slash == std::string::npos ? s.mesh : s.mesh.substr(slash + 1);
+				if (file == "Banner_1.gltf" || file == "Banner_2.gltf") ++wall;
+				const bool isStanding = file.rfind("Banner_Standing_", 0) == 0;
+				const bool isService = file.rfind("Banner_Service_", 0) == 0;
+				if (!isStanding && !isService) continue;
+				++standing;
+				airborne += std::fabs(s.yOffset) > 0.05 ? 1 : 0;
+				if (isService) ++svc[file.substr(15, file.size() - 15 - 5)];
+			}
+			std::fprintf(stderr, "  oracle ORA-01/02 : bannieres murales %d, sur mat %d (en l'air %d), auberge %d, potions %d, armes %d, armures %d, temple %d, ecuries %d\n",
+				wall, standing, airborne, svc["auberge"], svc["potions"], svc["armes"], svc["armures"], svc["temple"], svc["ecurie"]);
+			Check(wall == 0, "oracle ORA-01 : aucune banniere murale en plein air dans le camp");
+			Check(standing >= 20 && airborne == 0, "oracle ORA-01 : bannieres sur mat plantees au sol");
+			Check(svc["auberge"] == 1 && svc["potions"] == 1 && svc["armes"] == 1 && svc["armures"] == 1 && svc["temple"] == 1,
+				"oracle ORA-02 : une banniere a pictogramme par service du camp");
+			Check(svc["ecurie"] == 5, "oracle ORA-02 : une banniere par enclos d'ecurie (5)");
+			Check(svc.size() == 6, "oracle ORA-02 : aucune banniere d'un service absent du camp");
+		}
 		Check(stairsNoCollision == 0, "oracle 06/12/2026 : marches des escaliers solides (on ne s'y enfonce plus)");
 		Check(stones >= 18 && stones <= 22 && giantStones == stones && blueStones >= 9,
 			"oracle v1.0.146 : une vingtaine de menhirs geants (40 m) meles aux tentes");

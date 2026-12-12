@@ -141,6 +141,25 @@ namespace engine::render
 		void Update(engine::platform::Input& input, double dt, float mouseSensitivityRadPerPixel,
 		            bool invertY, bool applyMouseLook, bool applyZoom, Camera& camera);
 
+		/// Vitesse par défaut de la rotation clavier (°/s) : un demi-tour en 1,5 s.
+		static constexpr float kKeyYawSpeedDefaultDegPerSec = 120.0f;
+		/// Bornes de la vitesse réglable (`controls.camera.key_turn_speed_deg`).
+		static constexpr float kKeyYawSpeedMinDegPerSec = 30.0f;
+		static constexpr float kKeyYawSpeedMaxDegPerSec = 360.0f;
+		/// Pas de temps maximal pris en compte (s) : une frame longue (chargement,
+		/// fenêtre déplacée) ne fait pas sauter la vue d'un grand angle.
+		static constexpr double kKeyYawMaxDtSec = 0.1;
+
+		/// Rotation de la caméra au clavier (playtest ORA-06, 12/12/2026) : tourne
+		/// l'orbite autour de la cible (yaw seulement, le pitch reste à la souris).
+		/// \p direction : -1 = vers la gauche (vue qui pivote à gauche, comme une
+		/// souris tirée vers la gauche), +1 = vers la droite, 0 = rien ; valeurs
+		/// intermédiaires acceptées (bornées à [-1, 1]). \p speedDegPerSec est borné à
+		/// [kKeyYawSpeedMinDegPerSec, kKeyYawSpeedMaxDegPerSec], \p dt à [0, kKeyYawMaxDtSec].
+		/// À appeler avant \ref Update pour que la position de la frame en tienne compte.
+		/// Effet de bord : modifie camera.yaw et le yaw mémorisé (getters Forward/Right).
+		void ApplyKeyboardYaw(float direction, double dt, float speedDegPerSec, Camera& camera);
+
 	private:
 		engine::math::Vec3 m_target{ 0.0f, 0.0f, 0.0f };
 		float              m_distance = kDistanceDefault;

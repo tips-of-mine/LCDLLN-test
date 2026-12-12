@@ -2,7 +2,8 @@
 // Atelier décors (décision du 22/11/2026) — enseignes de service.
 //
 // Les panneaux posés par tools/world_gen devant les bâtiments de service portent un
-// pictogramme peint, sans texte (meshes/props/Sign_Service_<service>.gltf). Le client
+// pictogramme peint, sans texte (meshes/props/Sign_Service_<service>.gltf ; bannières sur
+// mât Banner_Service_<service>.gltf depuis le playtest ORA-02 du 12/12/2026). Le client
 // affiche le nom du service, traduit dans la langue du joueur (clé de catalogue
 // « service.<service> »), quand le curseur passe sur le panneau ou quand on clique dessus.
 // Fonctions pures (testées par service_signs_tests).
@@ -17,13 +18,23 @@ namespace engine::client
 	/// Identifiant du service d'un chemin de mesh d'enseigne
 	/// (« meshes/props/Sign_Service_forgeron.gltf » → « forgeron », LOD compris :
 	/// « …_forgeron_LOD1.gltf » → « forgeron ») ; chaîne vide si ce n'est pas une enseigne.
+	/// Playtest ORA-02 (12/12/2026) : les bannières de service sur mât
+	/// (« Banner_Service_<service> », pictogramme peint sur l'étoffe) sont aussi des enseignes.
 	inline std::string ServiceKeyFromMeshPath(std::string_view path)
 	{
-		constexpr std::string_view kPrefix = "Sign_Service_";
 		const size_t slash = path.find_last_of("/\\");
 		std::string_view file = slash == std::string_view::npos ? path : path.substr(slash + 1);
-		if (file.substr(0, kPrefix.size()) != kPrefix) return {};
-		file.remove_prefix(kPrefix.size());
+		bool matched = false;
+		for (std::string_view prefix : { std::string_view("Sign_Service_"), std::string_view("Banner_Service_") })
+		{
+			if (file.substr(0, prefix.size()) == prefix)
+			{
+				file.remove_prefix(prefix.size());
+				matched = true;
+				break;
+			}
+		}
+		if (!matched) return {};
 		const size_t dot = file.find_last_of('.');
 		if (dot != std::string_view::npos) file = file.substr(0, dot);
 		for (std::string_view suffix : { std::string_view("_LOD1"), std::string_view("_LOD2"), std::string_view("_BB") })

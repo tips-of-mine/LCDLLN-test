@@ -24,6 +24,10 @@
 // le mécanisme nommé est ouvert (herse levée par un levier, trappe ouverte). Le module ne
 // fait que lire le champ : ServerApp connaît l'état des mécanismes.
 //
+// Conditions lunaires (décision du propriétaire du 12/12/2026) : un passage `lunar_phases`
+// ne s'ouvre que pendant ces phases du cycle des portes (0 nouvelle lune … 4 pleine lune …
+// 7 dernier croissant, src/shared/world/LunarCalendar.h). ServerApp fournit la phase courante.
+//
 // Déclenchement : comme les portails entre cartes (PortalNetwork) — rayon, arrivée hors du
 // rayon du passage retour, réarmement après 5 s hors de tout rayon. Un refus n'est
 // signalé qu'une fois par entrée dans le rayon (pas de message à chaque Input).
@@ -68,6 +72,9 @@ namespace engine::server
 		/// src/shardd/world/Mechanisms.h) qui doit être OUVERT pour passer : herse levée,
 		/// trappe ouverte. Vide = aucune condition. Vérifié par ServerApp (état par exemplaire).
 		std::string requiresMechanism;
+		/// Conditions lunaires (12/12/2026) — phases du cycle des portes (0..7) pendant
+		/// lesquelles le passage s'ouvre (clé `lunar_phases`). Vide = à toute phase.
+		std::vector<uint8_t> lunarPhases;
 	};
 
 	/// État de passage d'UN joueur (porté par la connexion côté shard).
@@ -125,6 +132,17 @@ namespace engine::server
 		/// du groupe ne bloque jamais un passage (05/12/2026) : minGroup est lu mais ignoré.
 		/// Fonction pure.
 		static bool ConditionsMet(const DoorPassage& p, const std::function<bool(std::string_view)>& questSatisfied);
+
+		/// Conditions lunaires (12/12/2026) — vrai si \p p s'ouvre à la phase \p lunarPhase du
+		/// cycle des portes (0..7) : liste vide, ou phase dans la liste. Une phase inconnue
+		/// (> 7) ferme un passage lunaire (le shard calcule toujours la phase ; prudence).
+		/// Fonction pure.
+		static bool LunarAllows(const DoorPassage& p, uint8_t lunarPhase);
+
+		/// Conditions lunaires — message de refus d'un passage fermé par la lune : « La porte
+		/// reste close : elle ne s'ouvre qu'à la pleine lune. » (phases listées, séparées par
+		/// « ou »). Fonction pure.
+		static std::string LunarDeniedMessage(const DoorPassage& p);
 
 		/// À chaque position acceptée d'un joueur : réarmement (5 s hors de tout rayon),
 		/// puis, si le joueur vivant et armé est dans le rayon d'un passage : Pass si

@@ -82,6 +82,9 @@ namespace engine::server
 		WrongClass    = 2,
 		LevelTooLow   = 3,
 		LevelTooHigh  = 4,
+		/// Conditions lunaires (12/12/2026) : la lune n'est pas à une phase admise par la quête.
+		/// Envoyé au client (liste du PNJ, quête grisée) : valeur figée.
+		WrongLunarPhase = 5,
 	};
 
 	/// Lot 3 — ce que les conditions d'accès regardent chez un personnage.
@@ -90,6 +93,9 @@ namespace engine::server
 		std::string_view factionId;   ///< identifiant de faction (characters.faction) ; vide = inconnu
 		std::string_view classId;     ///< identifiant de classe (characters.class) ; vide = inconnu
 		uint32_t level = 1;
+		/// Conditions lunaires (12/12/2026) — phase courante du cycle des portes (0..7,
+		/// src/shared/world/LunarCalendar.h) ; 0xFF = inconnue (condition non vérifiée).
+		uint8_t lunarPhase = 0xFFu;
 	};
 
 	/// Lot 3 — une vague d'une étape de défense.
@@ -170,6 +176,11 @@ namespace engine::server
 		std::vector<std::string> classes;    ///< clé `classes` : identifiants de classe admis
 		uint32_t minLevel = 0;               ///< clé `minLevel`
 		uint32_t maxLevel = 0;               ///< clé `maxLevel`
+		/// Conditions lunaires (décision du propriétaire du 12/12/2026) — clé `lunarPhases` :
+		/// phases du cycle des portes (0 nouvelle lune … 4 pleine lune … 7 dernier croissant)
+		/// pendant lesquelles la quête s'accepte. Vide = à toute phase. Une quête déjà acceptée
+		/// n'est jamais retirée quand la lune change.
+		std::vector<uint8_t> lunarPhases;
 		/// Lot 3 — délai (secondes) à partir de l'acceptation ; dépassé, la quête échoue.
 		/// 0 = sans délai. Clé `timeLimitSeconds` (objectif « course »).
 		uint32_t timeLimitSeconds = 0;
@@ -247,7 +258,8 @@ namespace engine::server
 		uint64_t completedAtMs, uint64_t nowMs);
 
 	/// Lot 3 — conditions d'accès de \p def pour \p profile. Pur. L'ordre des contrôles
-	/// (faction, classe, niveau) fixe la raison affichée quand plusieurs échouent.
+	/// (faction, classe, niveau, puis phase de lune — 12/12/2026) fixe la raison affichée
+	/// quand plusieurs échouent. Une phase inconnue (0xFF) ne bloque pas.
 	QuestEligibility CheckQuestEligibility(const QuestDefinition& def, const QuestPlayerProfile& profile);
 
 	/// Lot 3 — nom lisible d'un type de quête (journaux, clé JSON `kind`).

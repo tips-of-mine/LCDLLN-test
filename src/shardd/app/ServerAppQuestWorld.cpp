@@ -46,9 +46,10 @@ namespace engine::server
 		}
 	}
 
-	QuestPlayerProfile ServerApp::QuestProfileOf(const ConnectedClient& client)
+	QuestPlayerProfile ServerApp::QuestProfileOf(const ConnectedClient& client) const
 	{
-		return QuestPlayerProfile{ client.factionId, client.classId, client.level };
+		// Conditions lunaires (12/12/2026) : phase courante du cycle des portes.
+		return QuestPlayerProfile{ client.factionId, client.classId, client.level, CurrentLunarCyclePhase() };
 	}
 
 	bool ServerApp::InitQuestSpots()

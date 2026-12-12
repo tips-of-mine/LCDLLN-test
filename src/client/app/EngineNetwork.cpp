@@ -851,6 +851,7 @@ namespace engine
 			if (parsed.status == engine::network::lunar::LunarStatus::Ok)
 			{
 				m_dayNight.OnLunarPhaseChange(parsed.phase, parsed.illumination);
+				m_lunarPhaseKnown = parsed.phase < 16u; // 12/12/2026 — conditions lunaires
 				LOG_INFO(Render, "[Engine] LunarState received: phase={} illumination={:.3f}",
 					static_cast<unsigned>(parsed.phase), parsed.illumination);
 			}
@@ -865,6 +866,7 @@ namespace engine
 				return;
 			}
 			m_dayNight.OnLunarPhaseChange(parsed.newPhase, parsed.newIllumination);
+			m_lunarPhaseKnown = parsed.newPhase < 16u; // 12/12/2026 — conditions lunaires
 			LOG_INFO(Render, "[Engine] LunarPhaseChange: phase={} illumination={:.3f}",
 				static_cast<unsigned>(parsed.newPhase), parsed.newIllumination);
 			return;
@@ -1140,6 +1142,9 @@ namespace engine
 					}
 				}
 				m_dayNight.OnLunarPhaseChange(phase, illumination);
+				// 12/12/2026 — un MJ peut ainsi essayer la lueur des portes de l'Oracle (visuel local ;
+				// les conditions de quêtes et de passages restent celles du shard).
+				m_lunarPhaseKnown = phase < 16u;
 				LOG_INFO(Render, "[Sky] /sky moon ACK applied : phase={} illumination={:.3f}",
 					static_cast<unsigned>(phase), illumination);
 				pushAdminChatLine("[Sky]",

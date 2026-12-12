@@ -29,6 +29,8 @@
 #include "src/shared/network/ProtocolV1Constants.h"
 #include "src/shared/platform/FileSystem.h"
 
+#include "src/shared/world/LunarCalendar.h"
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -998,6 +1000,9 @@ namespace engine
 			d.color[1] = static_cast<float>(std::clamp(cfg.GetDouble(b + "color_g", 0.85), 0.0, 1.0));
 			d.color[2] = static_cast<float>(std::clamp(cfg.GetDouble(b + "color_b", 0.4), 0.0, 1.0));
 			d.autoNightLight = cfg.GetBool(b + "auto_night_light", false);
+			// Conditions lunaires (12/12/2026) : allumée pendant cette phase du cycle des portes.
+			const int64_t lunar = cfg.GetInt(b + "lunar_phase", -1);
+			d.lunarPhase = (lunar >= 0 && lunar <= 7) ? static_cast<int8_t>(lunar) : int8_t{ -1 };
 			lights.push_back(std::move(d));
 		}
 		m_dynamicLights.AddZoneLights(zoneId, lights);
@@ -1112,6 +1117,14 @@ namespace engine
 					v.requiredQuests.push_back(std::move(q));
 			}
 			v.requiredMechanism = cfg.GetString(b + "requires_mechanism", "");
+			// Conditions lunaires (12/12/2026) : lunar_phases.{count, <j>}, phases 0..7.
+			const int lp = static_cast<int>(cfg.GetInt(b + "lunar_phases.count", 0));
+			for (int j = 0; j < lp && j < 8; ++j)
+			{
+				const int64_t ph = cfg.GetInt(b + "lunar_phases." + std::to_string(j), -1);
+				if (ph >= 0 && ph <= 7)
+					v.lunarPhases.push_back(static_cast<uint8_t>(ph));
+			}
 			m_portalVortices.push_back(std::move(v));
 			++added;
 		}
@@ -1140,6 +1153,7 @@ namespace engine
 		// 09/12/2026 — objets à deux états ouverts (présents dans la table = ouverts, même
 		// lecture que Engine::SyncMechanismVisuals).
 		const std::unordered_map<std::string, bool>& mechanismOpen = m_uiModelBinding.GetModel().mechanismOpen;
+		const uint8_t lunarPhase = CurrentLunarCyclePhase(); // 12/12/2026 — conditions lunaires
 		for (PortalVortex& v : m_portalVortices)
 		{
 			// Passage commandé par un mécanisme encore fermé : aucun vortex (ni disque, ni lumière).
@@ -1151,6 +1165,10 @@ namespace engine
 			bool lit = true;
 			for (const std::string& q : v.requiredQuests)
 				lit = lit && questOk(q);
+			// Conditions lunaires (12/12/2026) : terne hors de ses phases (même règle que
+			// DoorPassages::LunarAllows côté shard ; phase inconnue = terne).
+			if (!v.lunarPhases.empty())
+				lit = lit && std::find(v.lunarPhases.begin(), v.lunarPhases.end(), lunarPhase) != v.lunarPhases.end();
 			// v1.0.149 — une faction admise d'office allume le vortex (même règle que
 			// PortalNetwork::ConditionsMet côté shard). Sans quête exigée, une liste de
 			// factions réserve le passage à ces factions.
@@ -1190,6 +1208,15 @@ namespace engine
 			l.intensity = 0.5f + 3.5f * v.glow;
 			lights.push_back(l);
 		}
+	}
+
+	uint8_t Engine::CurrentLunarCyclePhase() const
+	{
+		// Conditions lunaires (12/12/2026) : phase 0..15 reçue du master (ou forcée par /sky moon)
+		// ramenée au cycle des portes 0..7 ; inconnue tant que rien n'est arrivé.
+		if (!m_lunarPhaseKnown)
+			return engine::server::world::kLunarPhaseUnknown;
+		return engine::server::world::LunarCalendar::ToCyclePhase(m_dayNight.GetState().moonPhase);
 	}
 
 	float Engine::AmbianceDarknessAt(float x, float y, float z) const

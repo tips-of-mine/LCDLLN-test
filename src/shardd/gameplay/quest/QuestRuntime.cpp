@@ -643,6 +643,12 @@ namespace engine::server
 		{
 			return QuestEligibility::LevelTooHigh;
 		}
+		// Conditions lunaires (12/12/2026) : phase courante du cycle des portes parmi celles admises.
+		if (!def.lunarPhases.empty() && profile.lunarPhase <= 7u
+			&& std::find(def.lunarPhases.begin(), def.lunarPhases.end(), profile.lunarPhase) == def.lunarPhases.end())
+		{
+			return QuestEligibility::WrongLunarPhase;
+		}
 		return QuestEligibility::Ok;
 	}
 
@@ -1953,6 +1959,28 @@ namespace engine::server
 			if (definition.maxLevel != 0 && definition.maxLevel < definition.minLevel)
 			{
 				return FailQuestKey("maxLevel must not be below minLevel");
+			}
+			// Conditions lunaires (12/12/2026) — clé `lunarPhases` : entiers 0..7, sans doublon.
+			if (const JsonValue* lunarValue = FindObjectMember(questValue, "lunarPhases"); lunarValue != nullptr)
+			{
+				if (lunarValue->type != JsonType::Array)
+				{
+					return FailQuestKey("lunarPhases must be an array of integers 0..7");
+				}
+				for (const JsonValue& item : lunarValue->arrayValue)
+				{
+					uint32_t phase = 0;
+					if (!TryGetUint(item, phase) || phase > 7u)
+					{
+						return FailQuestKey("lunarPhases must be an array of integers 0..7");
+					}
+					if (std::find(definition.lunarPhases.begin(), definition.lunarPhases.end(),
+						static_cast<uint8_t>(phase)) != definition.lunarPhases.end())
+					{
+						return FailQuestKey("lunarPhases must not repeat a phase");
+					}
+					definition.lunarPhases.push_back(static_cast<uint8_t>(phase));
+				}
 			}
 			if (const JsonValue* limitValue = FindObjectMember(questValue, "timeLimitSeconds"); limitValue != nullptr)
 			{

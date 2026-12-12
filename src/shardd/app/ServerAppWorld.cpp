@@ -207,11 +207,14 @@ namespace engine::server
 			}
 			return false;
 		};
+		// Conditions lunaires (12/12/2026) : phase courante du cycle des portes, calculée une fois.
+		const uint8_t lunarPhase = CurrentLunarCyclePhase();
 		const DoorPassageResult result = m_doorPassages.Update(client.doorPassageTravel, ClientCellMap(client),
 			client.positionMetersX, client.positionMetersZ, alive, nowMs,
 			[&](const DoorPassage& p) {
 				// Objets à deux états : herse levée, trappe ouverte (portée du joueur).
-				return DoorPassages::ConditionsMet(p, questSatisfied) && MechanismAllows(client, p);
+				return DoorPassages::ConditionsMet(p, questSatisfied) && MechanismAllows(client, p)
+					&& DoorPassages::LunarAllows(p, lunarPhase);
 			});
 		if (result.outcome == DoorPassageOutcome::None || result.passage == nullptr)
 		{
@@ -220,8 +223,13 @@ namespace engine::server
 		const DoorPassage& p = *result.passage;
 		if (result.outcome == DoorPassageOutcome::Denied)
 		{
-			LOG_INFO(Net, "[ServerApp] Passage '{}' refuse (client_id={})", p.id, client.clientId);
-			if (!p.deniedMessage.empty())
+			LOG_INFO(Net, "[ServerApp] Passage '{}' refuse (client_id={}, phase lunaire={})", p.id, client.clientId,
+				static_cast<unsigned>(lunarPhase));
+			// Quêtes et mécanisme remplis mais mauvaise phase : la raison est la lune.
+			if (!DoorPassages::LunarAllows(p, lunarPhase) && DoorPassages::ConditionsMet(p, questSatisfied)
+				&& MechanismAllows(client, p))
+				SendChatSystemNotice(client, DoorPassages::LunarDeniedMessage(p));
+			else if (!p.deniedMessage.empty())
 				SendChatSystemNotice(client, p.deniedMessage);
 			return;
 		}

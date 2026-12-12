@@ -5,6 +5,7 @@
 
 #include "src/shared/core/Config.h"
 #include "src/shared/platform/FileSystem.h"
+#include "src/shared/world/LunarCalendar.h"
 
 #include <algorithm>
 #include <cmath>
@@ -46,6 +47,16 @@ namespace engine::server
 			p.toInstance = c.GetString(b + "to_instance", "");
 			p.instanceExit = c.GetBool(b + "instance_exit", false);
 			p.requiresMechanism = c.GetString(b + "requires_mechanism", "");
+			// Conditions lunaires (12/12/2026) : phases 0..7 du cycle des portes ; hors bornes ignorées.
+			for (int64_t q = 0; q < 8; ++q)
+			{
+				const std::string key = std::format("{}lunar_phases[{}]", b, q);
+				if (!c.Has(key)) break;
+				const int64_t phase = c.GetInt(key, -1);
+				if (phase >= 0 && phase <= 7
+					&& std::find(p.lunarPhases.begin(), p.lunarPhases.end(), static_cast<uint8_t>(phase)) == p.lunarPhases.end())
+					p.lunarPhases.push_back(static_cast<uint8_t>(phase));
+			}
 			for (int64_t q = 0; q < 16; ++q)
 			{
 				const std::string key = std::format("{}requires_quests[{}]", b, q);
@@ -124,6 +135,30 @@ namespace engine::server
 			if (!questSatisfied || !questSatisfied(q))
 				return false;
 		return true;
+	}
+
+	bool DoorPassages::LunarAllows(const DoorPassage& p, uint8_t lunarPhase)
+	{
+		if (p.lunarPhases.empty())
+			return true;
+		return std::find(p.lunarPhases.begin(), p.lunarPhases.end(), lunarPhase) != p.lunarPhases.end();
+	}
+
+	std::string DoorPassages::LunarDeniedMessage(const DoorPassage& p)
+	{
+		// « à la pleine lune », « au premier quartier » : article selon le genre de la phase
+		// (masculin : premier croissant, premier quartier, dernier quartier, dernier croissant).
+		std::string phases;
+		for (size_t i = 0; i < p.lunarPhases.size(); ++i)
+		{
+			if (i > 0)
+				phases += i + 1 == p.lunarPhases.size() ? " ou " : ", ";
+			const uint8_t ph = p.lunarPhases[i];
+			const bool masculine = ph == 1u || ph == 2u || ph == 6u || ph == 7u;
+			phases += masculine ? "au " : "à la ";
+			phases += engine::server::world::LunarCalendar::CyclePhaseName(ph);
+		}
+		return "La porte reste close : elle ne s'ouvre qu'" + phases + ".";
 	}
 
 	DoorPassageResult DoorPassages::Update(DoorPassageTravelState& state, cells::CellMap map,

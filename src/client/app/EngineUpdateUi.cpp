@@ -442,7 +442,21 @@ namespace engine
 		// par DialogueImGuiRenderer). Le panneau reste le fallback hors dialogue.
 		if (m_questImGui)
 		{
-			m_questImGui->SetGiverPanelSuppressed(m_dialogue.IsActive());
+			// FIX.23 (12/12/2026) — l'ancien panneau ne sert qu'aux PNJ SANS arbre de dialogue :
+			// pour un PNJ qui en a un, la liste du shard peut arriver juste après la fermeture
+			// de la conversation (distance, Échap) et ne doit plus ouvrir ce panneau.
+			bool giverHasDialogue = false;
+			const std::string& giverId = m_uiModelBinding.GetModel().giverList.npcTargetId;
+			if (!giverId.empty())
+			{
+				giverHasDialogue = (giverId == m_currentDialogueNpcTargetId || giverId == m_lastDialogueNpcTargetId);
+				for (const auto& it : m_interactables)
+				{
+					if (giverHasDialogue) break;
+					giverHasDialogue = it.npcTargetId == giverId && !it.dialogueTree.nodes.empty();
+				}
+			}
+			m_questImGui->SetGiverPanelSuppressed(m_dialogue.IsActive() || giverHasDialogue);
 			m_questImGui->SetMinimapZoomIndex(m_minimapZoomIndex);
 			m_questImGui->Render(dw, dh, m_authUi.IsInWorldShard(), !m_hudMapClusterHidden);
 		}
@@ -1657,10 +1671,14 @@ namespace engine
 			return;
 		// Colonne de droite, sous le suivi de quêtes : la vue centrale reste libre.
 		const engine::client::QuestUiState& questState = m_questUi.GetState();
-		const bool trackerVisible = questState.layoutValid && !questState.trackerSteps.empty();
+		// FIX.23 — hauteur réellement dessinée du suivi (elle suit son contenu).
+		const bool trackerVisible = m_questImGui ? m_questImGui->TrackerShown()
+			: (questState.layoutValid && !questState.trackerSteps.empty());
+		const float trackerH = (m_questImGui && m_questImGui->TrackerShown())
+			? m_questImGui->TrackerHeight() : questState.trackerBounds.height;
 		const engine::client::InstanceTrackerAnchor anchor = engine::client::ComputeInstanceTrackerAnchor(
 			engine::client::ComputeRadarScreenRect(m_cfg, dw, ImGui::GetIO().DisplaySize.y), dw, trackerVisible,
-			questState.trackerBounds.width, questState.trackerBounds.height);
+			questState.trackerBounds.width, trackerH);
 		const float panelW = anchor.width;
 		ImGui::SetNextWindowPos(ImVec2(anchor.x, anchor.y), ImGuiCond_Always);
 		ImGui::SetNextWindowSize(ImVec2(panelW, 0.0f), ImGuiCond_Always);

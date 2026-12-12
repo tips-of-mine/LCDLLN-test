@@ -1021,6 +1021,9 @@ namespace engine
 		/// lieu de UIModel.giverList.npcTargetId (périmé/vide si le dialogue est
 		/// ouvert sans Talk préalable). Vidé à la fermeture du dialogue.
 		std::string m_currentDialogueNpcTargetId;
+		/// FIX.23 — dernier PNJ ouvert en conversation (gardé après la fermeture) : sa liste de
+		/// quêtes, si elle arrive après coup, n'ouvre pas l'ancien panneau « Quêtes du PNJ ».
+		std::string m_lastDialogueNpcTargetId;
 
 		/// État propre à l'éditeur (EditorMode, panneaux ImGui de l'éditeur, Editor Hub,
 		/// session, coquille WorldEditorShell, cible offscreen du viewport, cache de

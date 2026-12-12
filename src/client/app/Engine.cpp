@@ -576,6 +576,7 @@ namespace engine
 				LOG_WARN(Core, "[Boot] QuestPoiTable load FAILED — pas de marqueurs de POI sur la minimap");
 			}
 			m_questUi.SetPoiTable(&m_questPoiTable);
+			m_questUi.SetQuestCatalog(&m_questTextCatalog); // FIX.23 : PNJ de rendu pointé sur le radar
 			// Zoom radar : cran persistant (0..4 -> 200..1000 m) ; défaut 600 m.
 			// Remplace l'ancien rayon fixe client.quest.minimap.radius_m.
 			m_minimapZoomIndex = engine::client::ClampZoomIndex(

@@ -23,23 +23,25 @@ namespace engine::render
 
 #if defined(_WIN32)
 #	include "imgui.h"
+#	include "src/client/render/LnThemeImGui.h"
 
 namespace engine::render
 {
 	namespace
 	{
 		// --- Palette « parchemin et cadre or » (maquette validée le 11/12/2026, FIX.22) ---
-		const ImVec4 kParchment   (0.925f, 0.878f, 0.769f, 0.98f); // fond de la fenêtre
-		const ImVec4 kGold        (0.659f, 0.510f, 0.227f, 1.0f);  // cadre, filets, pastilles
-		const ImVec4 kInk         (0.227f, 0.165f, 0.090f, 1.0f);  // texte principal
-		const ImVec4 kInkSoft     (0.431f, 0.353f, 0.235f, 1.0f);  // didascalies, rôle, libellés
-		const ImVec4 kRow         (0.953f, 0.914f, 0.824f, 1.0f);  // ligne de choix
-		const ImVec4 kRowHover    (0.937f, 0.878f, 0.741f, 1.0f);
-		const ImVec4 kQuestNew    (0.722f, 0.537f, 0.173f, 1.0f);  // « ! » nouvelle quête
-		const ImVec4 kQuestTurnIn (0.247f, 0.420f, 0.200f, 1.0f);  // « ? » quête à rendre
-		const ImVec4 kQuestLocked (0.608f, 0.569f, 0.498f, 1.0f);  // conditions non remplies
-		const ImVec4 kBannerBg    (0.875f, 0.906f, 0.788f, 1.0f);
-		const ImVec4 kBannerInk   (0.184f, 0.290f, 0.110f, 1.0f);
+		// Palette partagée avec le journal, le suivi et le radar (LnTheme::Parchment).
+		const ImVec4 kParchment   = LnTheme::ToImVec4(LnTheme::Parchment::kBg);
+		const ImVec4 kGold        = LnTheme::ToImVec4(LnTheme::Parchment::kGold);
+		const ImVec4 kInk         = LnTheme::ToImVec4(LnTheme::Parchment::kInk);
+		const ImVec4 kInkSoft     = LnTheme::ToImVec4(LnTheme::Parchment::kInkSoft);
+		const ImVec4 kRow         = LnTheme::ToImVec4(LnTheme::Parchment::kRow);
+		const ImVec4 kRowHover    = LnTheme::ToImVec4(LnTheme::Parchment::kRowHover);
+		const ImVec4 kQuestNew    = LnTheme::ToImVec4(LnTheme::Parchment::kQuestNew);
+		const ImVec4 kQuestTurnIn = LnTheme::ToImVec4(LnTheme::Parchment::kQuestDone);
+		const ImVec4 kQuestLocked = LnTheme::ToImVec4(LnTheme::Parchment::kLocked);
+		const ImVec4 kBannerBg    = LnTheme::ToImVec4(LnTheme::Parchment::kBannerBg);
+		const ImVec4 kBannerInk   = LnTheme::ToImVec4(LnTheme::Parchment::kBannerInk);
 
 		/// Nombre maximal de choix numérotés au clavier (touches 1 à 9).
 		constexpr int kMaxKeyed = 9;

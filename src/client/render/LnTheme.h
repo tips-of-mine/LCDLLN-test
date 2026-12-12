@@ -286,4 +286,26 @@ namespace LnTheme
 	{
 		return detail::kOrRoyal.background;
 	}
+	/// Palette « parchemin et cadre or » (maquette validée le 11/12/2026, FIX.22) : fenêtres de
+	/// dialogue PNJ, journal et suivi des quêtes, guidage du radar. Fixe, indépendante du thème
+	/// choisi par le joueur (c'est l'habillage d'un objet du monde, pas un réglage d'interface).
+	namespace Parchment
+	{
+		inline constexpr Rgba kBg        {0.925f, 0.878f, 0.769f, 0.98f}; ///< fond parchemin
+		inline constexpr Rgba kGold      {0.659f, 0.510f, 0.227f, 1.f};   ///< cadre, filets, pastilles
+		inline constexpr Rgba kInk       {0.227f, 0.165f, 0.090f, 1.f};   ///< texte principal
+		inline constexpr Rgba kInkSoft   {0.431f, 0.353f, 0.235f, 1.f};   ///< didascalies, libellés
+		inline constexpr Rgba kRow       {0.953f, 0.914f, 0.824f, 1.f};   ///< ligne de choix
+		inline constexpr Rgba kRowHover  {0.937f, 0.878f, 0.741f, 1.f};   ///< ligne survolée
+		inline constexpr Rgba kRowActive {0.902f, 0.827f, 0.651f, 1.f};   ///< ligne sélectionnée
+		inline constexpr Rgba kQuestNew  {0.722f, 0.537f, 0.173f, 1.f};   ///< « ! » nouvelle quête / objectif en cours
+		inline constexpr Rgba kQuestDone {0.247f, 0.420f, 0.200f, 1.f};   ///< « ? » à rendre, objectif atteint
+		inline constexpr Rgba kQuestKill {0.847f, 0.290f, 0.235f, 1.f};   ///< créature à abattre
+		inline constexpr Rgba kLocked    {0.608f, 0.569f, 0.498f, 1.f};   ///< conditions non remplies
+		inline constexpr Rgba kDanger    {0.541f, 0.227f, 0.141f, 1.f};   ///< abandon de quête
+		inline constexpr Rgba kBannerBg  {0.875f, 0.906f, 0.788f, 1.f};   ///< bandeau de confirmation
+		inline constexpr Rgba kBannerInk {0.184f, 0.290f, 0.110f, 1.f};
+		inline constexpr Rgba kMarkInk   {1.0f, 0.97f, 0.9f, 1.f};        ///< lettre dans une pastille
+	}
+
 } // namespace LnTheme

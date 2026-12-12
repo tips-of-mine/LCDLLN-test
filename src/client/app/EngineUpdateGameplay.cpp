@@ -1428,6 +1428,7 @@ namespace engine
 							m_dialogueActive = true;
 							m_dialogueRemoteEntityId = ambientId;
 							m_currentDialogueNpcTargetId = ambientApp->talkTarget;
+							m_lastDialogueNpcTargetId = ambientApp->talkTarget; // FIX.23
 						}
 						else if (!ambientApp->talkTarget.starts_with(engine::server::kOperationTalkPrefix))
 						{
@@ -1522,6 +1523,7 @@ namespace engine
 								npc.label       = e.label;
 								npc.role        = e.role;
 								npc.entityIndex = nearestI; // index de l'interactable courant
+								npc.interactRadiusM = e.radius; // FIX.23 : rupture alignée sur la portée d'ouverture
 								m_dialogue.OpenDialogue(e.dialogueTree, npc);
 								m_dialogueActive = true;
 								// SP2 (Task 4b) — mémorise le PNJ courant pour l'accept/turn-in
@@ -1533,6 +1535,7 @@ namespace engine
 								// gameplay n'est pas encore prêt (dialogue reste utilisable en
 								// mode solo/hors-ligne, juste sans wire quête).
 								m_currentDialogueNpcTargetId = e.npcTargetId;
+								m_lastDialogueNpcTargetId = e.npcTargetId; // FIX.23
 								if (!e.npcTargetId.empty() && m_gameplayNetInitialized)
 								{
 									(void)m_gameplayUdp.SendTalkRequest(m_gameplayUdp.ServerClientId(), e.npcTargetId);

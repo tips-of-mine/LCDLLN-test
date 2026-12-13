@@ -347,7 +347,9 @@ namespace tools::world_gen
 			w->report.spawners = w->spawners.size();
 
 			for (const CityDef& c : w->cities)
-				if (w->HeightAt(c.center) < w->master.scale.seaLevelM + 1.0)
+				// Playtest ORA-32 (13/12/2026) : le centre du Camp de l'Oracle est le puits du dais,
+				// volontairement 64 m sous le dallage ; on contrôle le dallage de la salle.
+				if (w->HeightAt(c.layout == "oracle" ? OracleHallArrival(c.center) : c.center) < w->master.scale.seaLevelM + 1.0)
 					return "agglomeration sous le niveau de la mer : " + c.id;
 			bool written = true;
 			if (!opt.dryRun) timed("cellule : ecriture", [&] { written = WriteCellOutputs(*w, cerr); });

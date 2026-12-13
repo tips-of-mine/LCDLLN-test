@@ -1300,6 +1300,74 @@ def floor_rings(name="Floor_Oracle", seed=122, size=1024):
     save(f"T_Decor_{name}_ORM.png", orm(hgt.astype(np.float32), 0.6, 0.0, 0.5))
 
 
+def dais_glow(name="Floor_Oracle_Dais", seed=127, size=2048):
+    """Disque lumineux du dais de la salle (playtest ORA-17, 13/12/2026, BD-T1 p.3 case 1,
+    p.3 case 2) : pierre claire bleutée qui luit, anneaux gravés, rayons et bandes de glyphes
+    inventés (motif géométrique, sans figure ni lettre réelle).
+
+    UV d'UN secteur de 15° du dais (Oracle_Hall_Dais_Sector) : u = angle dans le secteur
+    (0..1, bords = rayons de séparation des panneaux), v = rayon de 11,2 m (v = 0) à 42 m
+    (v = 1). Le motif se répète d'un secteur à l'autre ; la ligne d'image 0 est v = 1."""
+    h = w = size
+    rng = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    u = xx / w
+    v = 1.0 - yy / h
+    n = fbm(h, w, seed, 5, 8)
+    groove = np.zeros((h, w), np.float32)
+    # anneaux gravés (doubles aux limites des bandes)
+    for vv in (0.02, 0.30, 0.325, 0.635, 0.66, 0.975):
+        groove = np.maximum(groove, (np.abs(v - vv) < 0.0025).astype(np.float32))
+    # rayons de séparation des panneaux (bords du secteur) et rayon médian des bandes
+    groove = np.maximum(groove, ((u < 0.006) | (u > 0.994)).astype(np.float32))
+    groove = np.maximum(groove, ((np.abs(u - 0.5) < 0.003) & (v > 0.325) & (v < 0.66)).astype(np.float32))
+    # graduations de la bande intérieure
+    ticks = (np.abs((u * 12) % 1 - 0.5) > 0.47) & (v > 0.04) & (v < 0.28)
+    groove = np.maximum(groove, ticks.astype(np.float32) * 0.8)
+    img = Image.fromarray((groove * 255).astype(np.uint8))
+    d = ImageDraw.Draw(img)
+
+    def row(v0, v1, u0, u1, cols, rows, k):
+        # Grille de glyphes inventés (traits, arcs, points) dans la boîte (u0..u1, v0..v1).
+        # \p k : rapport des densités de pixels u / v à ce rayon (arcs et points dessinés en
+        # ellipses k fois plus larges, pour paraître ronds une fois posés sur le disque).
+        cw, ch = (u1 - u0) * w / cols, (v1 - v0) * h / rows
+        for i in range(cols):
+            for j in range(rows):
+                x0 = u0 * w + i * cw + cw * 0.18
+                y0 = (1.0 - v1) * h + j * ch + ch * 0.18
+                gw, gh = cw * 0.64, ch * 0.64
+                for _ in range(int(rng.integers(2, 5))):
+                    kind = int(rng.integers(0, 3))
+                    ax, ay = x0 + rng.uniform(0, gw), y0 + rng.uniform(0, gh)
+                    if kind == 0:
+                        bx, by = x0 + rng.uniform(0, gw), y0 + rng.uniform(0, gh)
+                        d.line([(ax, ay), (bx, by)], fill=230, width=max(3, int(gh * 0.1)))
+                    elif kind == 1:
+                        r = min(gw / k, gh) * rng.uniform(0.2, 0.45)
+                        a0 = float(rng.uniform(0, 360))
+                        d.arc([ax - r * k, ay - r, ax + r * k, ay + r], a0, a0 + float(rng.uniform(90, 270)),
+                              fill=230, width=max(3, int(gh * 0.1)))
+                    else:
+                        r = max(2.0, gh * 0.08)
+                        d.ellipse([ax - r * k, ay - r, ax + r * k, ay + r], fill=230)
+
+    # bande médiane : deux colonnes de glyphes de part et d'autre du rayon médian
+    # (rayon ≈ 25 m : 6,5 m d'arc pour 8,4 m de rayon, k ≈ 4,5)
+    row(0.345, 0.615, 0.06, 0.46, 3, 9, 4.5)
+    row(0.345, 0.615, 0.54, 0.94, 3, 9, 4.5)
+    # bande extérieure (rayon ≈ 37 m, k ≈ 3,2) : grands glyphes
+    row(0.68, 0.955, 0.08, 0.92, 4, 3, 3.2)
+    glyph = np.asarray(img.filter(ImageFilter.GaussianBlur(1.2)), np.float32) / 255.0
+    col = colorize(n, [(0, (178, 214, 228)), (0.5, (204, 232, 240)), (1, (228, 244, 248))])
+    col = col * (1 - 0.42 * glyph[..., None])
+    col[..., 2] = np.minimum(255.0, col[..., 2] * (1 + 0.08 * glyph))  # gravures bleutées
+    hgt = (1 - glyph) * (0.85 + 0.15 * n)
+    save(f"T_Decor_{name}_BaseColor.png", col.clip(0, 255).astype(np.uint8))
+    save(f"T_Decor_{name}_Normal.png", normal_from_height(hgt.astype(np.float32), 4.0))
+    save(f"T_Decor_{name}_ORM.png", orm(hgt.astype(np.float32), 0.55, 0.0, 0.45))
+
+
 def mist(name="Mist_Frozen", seed=123, size=512):
     """Brume figée de l'Oracle (T1-P003, T3-P007) : volutes blanc bleuté (émissif)."""
     h = w = size
@@ -1378,6 +1446,7 @@ TEXTURES.update({
     "Crystal_Tip": lambda: crystal("Crystal_Tip", 120, lift=1.45),
     "Stone_Oracle": carved_stone,
     "Floor_Oracle": floor_rings,
+    "Floor_Oracle_Dais": dais_glow,
     "Mist_Frozen": mist,
     "Door_Oracle": door_oracle,
     "Brick_Oracle": lambda: bricks("Brick_Oracle", 126, (110, 48, 40), (70, 58, 52), 14, 5),

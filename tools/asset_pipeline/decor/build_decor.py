@@ -133,6 +133,9 @@ EMISSIVE = {
     "Crystal_Glow": 0.55,
     "Crystal_Tip": 0.12,   # pointes des amas (04/12/2026) : lueur douce, couleur du cristal gardée
     "Mist_Frozen": 0.35,
+    # Disque gravé du dais de la salle de l'Oracle (playtest ORA-17, 13/12/2026, BD-T1 p.3) :
+    # la pierre claire du dais luit doucement dans la pénombre de la salle.
+    "Floor_Oracle_Dais": 0.25,
 }
 
 # 05/12/2026 — matériaux transmissifs (KHR_materials_transmission) : le moteur les dessine
@@ -1356,6 +1359,10 @@ def build(spec, do_bb=True):
         normalize_dims(objs, h_target, spec["width_m"])
     elif spec.get("bbox_ref"):
         fit_bbox(objs, spec["bbox_ref"])
+    elif spec.get("keep_origin"):
+        # 13/12/2026 — pièce posée par rotation autour d'un centre commun (secteur du dais de
+        # l'Oracle) : repère de l'objet entier conservé, ni recentrage ni base au sol.
+        pass
     elif not spec.get("part"):
         # Pièces d'un objet à deux états (`part` : base ou mobile) : repère de l'objet
         # entier conservé tel quel, la charnière doit tomber au même endroit partout.

@@ -1275,7 +1275,7 @@
     },
     {
       "num": 225,
-      "nom": "Dais circulaire gravé à gradins",
+      "nom": "Dais circulaire gravé percé d'un grand trou (24 secteurs)",
       "tome": 1,
       "placement_prevu": "Camp de l'Oracle : centre de la salle de l'Oracle"
     },
@@ -1287,9 +1287,9 @@
     },
     {
       "num": 227,
-      "nom": "Colonne de brume figée et de lumière",
+      "nom": "Petite fumée montant du trou du dais",
       "tome": 1,
-      "placement_prevu": "Camp de l'Oracle : sur le dais de la salle de l'Oracle"
+      "placement_prevu": "Camp de l'Oracle : dans le trou du dais de la salle de l'Oracle"
     },
     {
       "num": 228,

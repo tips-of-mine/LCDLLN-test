@@ -167,6 +167,29 @@ int main()
 		Check(!pub.empty() && !pub[0]->secret, "lieu public non secret");
 	}
 
+	// 13/12/2026 (playtest ORA-17) — point d'arrivée des téléportations (tp_x, tp_z) :
+	// lu quand les deux clés sont là, sinon on arrive au centre du lieu.
+	{
+		Check(dir.AppendFromText(R"({ "schema_version": 1, "world": "royaumes",
+		  "cities": [ { "id": "ville_oracle_camp", "name": "Camp de l'Oracle", "kind": "camp", "x": -250, "z": -1500,
+		                "tp_x": -293.84, "tp_z": -1456.16 },
+		              { "id": "ville_sans_tp", "name": "Bourg demi", "kind": "bourg", "x": 10, "z": 20, "tp_x": 99 } ],
+		  "pois": [ { "id": "poi_tp", "name": "Rocher test", "kind": "monolithe", "x": 1, "z": 2, "tp_x": 3, "tp_z": 4 } ] })", err),
+			"ajout de lieux avec arrivée : " + err);
+		const auto camp = dir.Search("camp de l'oracle");
+		Check(!camp.empty() && camp[0]->hasArrival && std::fabs(camp[0]->TeleportX() + 293.84f) < 0.01f
+			&& std::fabs(camp[0]->TeleportZ() + 1456.16f) < 0.01f && std::fabs(camp[0]->x + 250.0f) < 0.01f,
+			"ville avec arrivée : téléportation sur tp_x/tp_z, centre gardé pour l'annuaire");
+		const auto half = dir.Search("bourg demi");
+		Check(!half.empty() && !half[0]->hasArrival && std::fabs(half[0]->TeleportX() - 10.0f) < 0.01f,
+			"arrivée incomplète (tp_x seul) ignorée : centre du lieu");
+		const auto rock = dir.Search("rocher test");
+		Check(!rock.empty() && rock[0]->hasArrival && std::fabs(rock[0]->TeleportZ() - 4.0f) < 0.01f, "lieu avec arrivée");
+		const auto marn = dir.Search("Marn");
+		Check(!marn.empty() && !marn[0]->hasArrival && std::fabs(marn[0]->TeleportX() - marn[0]->x) < 0.01f,
+			"lieu sans arrivée : téléportation au centre");
+	}
+
 	if (s_failCount == 0)
 		std::cout << "gm_place_directory_tests : tout est vert" << std::endl;
 	return s_failCount == 0 ? 0 : 1;

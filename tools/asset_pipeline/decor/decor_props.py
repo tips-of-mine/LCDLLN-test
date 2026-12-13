@@ -4563,36 +4563,110 @@ def p_oracle_hall_wall(spec, lod):
     return m.out()
 
 
-def p_oracle_hall_dais(spec, lod):
-    """Dais circulaire gravé de la salle (T1-P003-C1, T1-P004-C3, T3-P007-C1) : trois
-    gradins (rayons 13, 11 et 9 m, 0,5 m chacun), dessus en Floor_Oracle (anneaux et
-    rayons), gradins en pierre sculptée. Cote : 26 x 1,5 m."""
+# Dais de la salle de l'Oracle (playtest ORA-17, 13/12/2026, BD-T1 p.3 cases 1-2) : disque de
+# 100 m quasiment au ras du dallage, percé d'un grand trou central d'où monte une fumée.
+# Construit en 24 SECTEURS identiques de 15° (une instance par secteur, tournée par le
+# générateur) : la collision marchable du catalogue (building_pieces.json) est faite de
+# boîtes du repère de la pièce, sans rotation propre ; un secteur en porte quatre.
+DAIS_R_HOLE = 10.0      # trou central (rayon, m)
+DAIS_R_RIM = 11.2       # margelle sombre autour du trou
+DAIS_R_GLOW = 42.0      # disque lumineux gravé (jusqu'à ce rayon)
+DAIS_R_BAND = 46.0      # limite des deux rangs de dalles de la couronne
+DAIS_R_OUT = 50.0       # bord du dais (le bassin de la salle a le même rayon)
+DAIS_PIT = 6.25         # puits : du dessus du dais au fond du bassin (0,25 + 6 m)
+DAIS_SIDE = 0.6         # chant extérieur, sous le dessus (descend sous le dallage)
+DAIS_HALF = math.radians(7.5)
+
+
+def p_oracle_hall_dais_sector(spec, lod):
+    """Secteur de 15° du dais de la salle de l'Oracle (BD-T1 p.3 cases 1-2 ; ORA-17) :
+    margelle sombre (10 à 11,2 m), disque clair lumineux gravé (11,2 à 42 m, Floor_Oracle_Dais,
+    UV d'un secteur), couronne de deux rangs de grandes dalles sombres séparées par des joints
+    (42 à 50 m), chant extérieur, paroi du puits central et fond du puits.
+
+    Repère : origine au DESSUS du dais, au centre du disque (pas au centre du secteur) ; le
+    secteur est centré sur +X. Le dessus est à z = 0, le fond du puits à z = -6,25 (point le
+    plus bas). Spec `keep_origin` : ni recentrage ni mise à la cote à l'export."""
     m = M()
-    st, fl = m.p("Stone_Oracle"), m.p("Floor_Oracle")
-    sides = S(lod, 48)
-    tiers = ((13.0, 0.5), (11.0, 1.0), (9.0, 1.5))
-    zprev = 0.0
-    for r, z in tiers:
-        cyl(st, (0, 0, zprev), (0, 0, z), r, r, sides, False, 0.2)
-        if r != 9.0:
-            # couronne horizontale du gradin
-            nr = 11.0 if r == 13.0 else 9.0
-            for k in range(sides):
-                a0, a1 = 2 * math.pi * k / sides, 2 * math.pi * (k + 1) / sides
-                _quad(st, (r * math.cos(a0), r * math.sin(a0), z), (r * math.cos(a1), r * math.sin(a1), z),
-                      (nr * math.cos(a1), nr * math.sin(a1), z), (nr * math.cos(a0), nr * math.sin(a0), z))
-        zprev = z
-    # dessus gravé (UV : disque entier)
-    ci = len(fl.v)
-    fl.v.append(Vector((0, 0, 1.5)))
-    for k in range(sides):
-        a0, a1 = 2 * math.pi * k / sides, 2 * math.pi * (k + 1) / sides
-        fl.v += [Vector((9.0 * math.cos(a0), 9.0 * math.sin(a0), 1.5)), Vector((9.0 * math.cos(a1), 9.0 * math.sin(a1), 1.5))]
-        fl.f.append((ci, len(fl.v) - 2, len(fl.v) - 1))
-        fl.uv.append([(0.5, 0.5), (0.5 + 0.5 * math.cos(a0), 0.5 + 0.5 * math.sin(a0)),
-                      (0.5 + 0.5 * math.cos(a1), 0.5 + 0.5 * math.sin(a1))])
-        fl.cn.append(None)
-    fl.smooth = False
+    st, gl = m.p("Stone_Oracle"), m.p("Floor_Oracle_Dais")
+    seg = S(lod, 6)
+    h = DAIS_HALF
+    up = Vector((0, 0, 1))
+
+    def at(a, r, z):
+        return (r * math.cos(a), r * math.sin(a), z)
+
+    def angles(a0, a1, n):
+        return [a0 + (a1 - a0) * k / n for k in range(n + 1)]
+
+    def annulus(part, r0, r1, a0, a1, z, n, uvf, normal=up):
+        # Couronne plate entre r0 et r1, de l'angle a0 à a1 (n pas), UV par uvf(a, r).
+        aa = angles(a0, a1, n)
+        for k in range(n):
+            pts = [at(aa[k], r0, z), at(aa[k + 1], r0, z), at(aa[k + 1], r1, z), at(aa[k], r1, z)]
+            uvs = [uvf(aa[k], r0), uvf(aa[k + 1], r0), uvf(aa[k + 1], r1), uvf(aa[k], r1)]
+            _quad_facing(part, pts, normal, uvs)
+
+    def wall(part, r, a0, a1, z0, z1, n, normal_out):
+        # Paroi cylindrique de rayon r entre z0 et z1, tournée vers l'extérieur (normal_out)
+        # ou vers le centre ; UV en mètres (u le long de l'arc, v en hauteur).
+        aa = angles(a0, a1, n)
+        for k in range(n):
+            mid = (aa[k] + aa[k + 1]) / 2
+            nrm = Vector((math.cos(mid), math.sin(mid), 0)) * (1 if normal_out else -1)
+            u0, u1 = r * aa[k] / 2.0, r * aa[k + 1] / 2.0
+            _quad_facing(part, [at(aa[k], r, z0), at(aa[k + 1], r, z0), at(aa[k + 1], r, z1), at(aa[k], r, z1)],
+                         nrm, [(u0, z0 / 2.0), (u1, z0 / 2.0), (u1, z1 / 2.0), (u0, z1 / 2.0)])
+
+    def stone_uv(a, r):  # pierre : projection plane en mètres (un motif tous les 2 m)
+        return (r * math.cos(a) / 2.0, r * math.sin(a) / 2.0)
+
+    def glow_uv(a, r):   # disque gravé : u = angle dans le secteur, v = rayon
+        return ((a + h) / (2 * h), (r - DAIS_R_RIM) / (DAIS_R_GLOW - DAIS_R_RIM))
+
+    # margelle et disque lumineux (pas radiaux pour garder des faces pas trop longues)
+    annulus(st, DAIS_R_HOLE, DAIS_R_RIM, -h, h, 0.0, seg, stone_uv)
+    radial = {0: 4, 1: 2, 2: 1}[lod]
+    for k in range(radial):
+        r0 = DAIS_R_RIM + (DAIS_R_GLOW - DAIS_R_RIM) * k / radial
+        r1 = DAIS_R_RIM + (DAIS_R_GLOW - DAIS_R_RIM) * (k + 1) / radial
+        annulus(gl, r0, r1, -h, h, 0.0, seg, glow_uv)
+    # couronne : deux rangs de dalles (3 puis 4 par secteur) ; joints de 0,15 m au LOD0
+    if lod == 0:
+        jz, jw = -0.06, 0.15
+        annulus(st, DAIS_R_GLOW, DAIS_R_OUT, -h, h, jz, seg, stone_uv)  # fond des joints
+        for (r0, r1, count) in ((DAIS_R_GLOW, DAIS_R_BAND, 3), (DAIS_R_BAND, DAIS_R_OUT, 4)):
+            ra, rb = r0 + jw / 2, r1 - (jw / 2 if r1 < DAIS_R_OUT else 0.0)
+            for c in range(count):
+                a0 = -h + 2 * h * c / count
+                a1 = -h + 2 * h * (c + 1) / count
+                da = (jw / 2) / ra
+                b0, b1 = a0 + da, a1 - da
+                n = max(1, seg // count + 1)
+                annulus(st, ra, rb, b0, b1, 0.0, n, stone_uv)
+                wall(st, ra, b0, b1, jz, 0.0, n, False)
+                if rb < DAIS_R_OUT:
+                    wall(st, rb, b0, b1, jz, 0.0, n, True)
+                for a in (b0, b1):  # chants latéraux de la dalle
+                    sgn = 1 if a == b1 else -1
+                    nrm = Vector((-math.sin(a), math.cos(a), 0)) * sgn
+                    _quad_facing(st, [at(a, ra, jz), at(a, rb, jz), at(a, rb, 0.0), at(a, ra, 0.0)], nrm,
+                                 [(ra / 2, jz / 2), (rb / 2, jz / 2), (rb / 2, 0), (ra / 2, 0)])
+    else:
+        annulus(st, DAIS_R_GLOW, DAIS_R_OUT, -h, h, 0.0, seg, stone_uv)
+    # chant extérieur (descend sous le dallage de la salle), paroi et fond du puits
+    wall(st, DAIS_R_OUT, -h, h, -DAIS_SIDE, 0.0, seg, True)
+    wall(st, DAIS_R_HOLE, -h, h, -DAIS_PIT, 0.0, seg, False)
+    aa = angles(-h, h, seg)
+    for k in range(seg):
+        i = len(st.v)
+        st.v += [Vector((0, 0, -DAIS_PIT)), Vector(at(aa[k], DAIS_R_HOLE, -DAIS_PIT)),
+                 Vector(at(aa[k + 1], DAIS_R_HOLE, -DAIS_PIT))]
+        st.f.append((i, i + 1, i + 2))
+        st.uv.append([(0, 0), stone_uv(aa[k], DAIS_R_HOLE), stone_uv(aa[k + 1], DAIS_R_HOLE)])
+        st.cn.append(None)
+    st.smooth = False
+    gl.smooth = False
     return m.out()
 
 
@@ -4631,32 +4705,33 @@ def p_oracle_vault(spec, lod):
     return m.out()
 
 
-def p_oracle_light_pillar(spec, lod):
-    """Colonne de brume figée et de lumière de l'Oracle (T1-P003-C1, T3-P007-C1) :
-    torsade de brume (Mist_Frozen, émissif) qui s'évase en volutes au sommet, cœur de
-    cristal lumineux (Crystal_Glow). Aucune figure. Mise à la cote par normalize_dims."""
+def p_oracle_hole_smoke(spec, lod):
+    """Petite fumée qui monte du trou du dais (BD-T1 p.3 case 1, demande du propriétaire du
+    13/12/2026 : « juste une petite fumée » — la grande colonne de la BD est l'Oracle lui-même
+    qui sort, pas un décor permanent). Deux filets torsadés de brume (Mist_Frozen) qui
+    partent du fond du puits (z = 0, 6,25 m sous le dessus du dais), s'élargissent et se
+    défont en quelques volutes à environ 8 m au-dessus du dais (z ≈ 14 m).
+    Remplace la « colonne de brume et de lumière » (Oracle_Light_Pillar)."""
     m = M()
     rng = random.Random(spec["seed"])
-    mi, g = m.p("Mist_Frozen"), m.p("Crystal_Glow")
-    H = 30.0
-    steps = {0: 16, 1: 10, 2: 6}[lod]
-    for strand in range({0: 3, 1: 2, 2: 1}[lod]):
-        ph = 2 * math.pi * strand / 3
+    mi = m.p("Mist_Frozen")
+    H = 14.0
+    steps = {0: 14, 1: 9, 2: 5}[lod]
+    for strand in range({0: 2, 1: 2, 2: 1}[lod]):
+        ph = math.pi * strand
         pts, radii = [], []
         for k in range(steps + 1):
             t = k / steps
-            r = 1.2 + 1.0 * math.sin(t * 9 + ph) * 0.3 + (2.6 * t ** 3)
-            off = 0.8 * (1 - t) + 2.2 * t ** 2
-            a = ph + t * 4.0
+            off = 0.4 + 0.9 * t + 0.3 * math.sin(t * 7.0 + ph)
+            a = ph + t * 5.0
             pts.append(Vector((off * math.cos(a), off * math.sin(a), H * t)))
-            radii.append(r * (1.0 - 0.25 * strand))
-        API["tube"](mi, pts, radii, S(lod, 10), 0.08)
-    # volutes du sommet
-    for k in range({0: 6, 1: 4, 2: 2}[lod]):
-        a = 2 * math.pi * k / 6 + rng.uniform(-0.3, 0.3)
-        c = Vector((3.2 * math.cos(a), 3.2 * math.sin(a), H * rng.uniform(0.86, 0.96)))
-        cyl(mi, tuple(c - Vector((0, 0, 1.4))), tuple(c + Vector((0, 0, 1.4))), 2.2, 1.0, S(lod, 8), True, 0.1)
-    _prism(g, (0, 0, 0), _poly(rng, 0.7, 6 if lod == 0 else 5), H * 0.85, (0, 0), (0, 0), 0.3)
+            radii.append((0.35 + 1.1 * t ** 1.5) * (1.0 - 0.3 * strand))
+        API["tube"](mi, pts, radii, S(lod, 8), 0.1)
+    # volutes du haut, petites et défaites
+    for k in range({0: 4, 1: 3, 2: 1}[lod]):
+        a = 2 * math.pi * k / 4 + rng.uniform(-0.4, 0.4)
+        c = Vector((1.3 * math.cos(a), 1.3 * math.sin(a), H * rng.uniform(0.84, 0.93)))
+        cyl(mi, tuple(c - Vector((0, 0, 0.6))), tuple(c + Vector((0, 0, 0.6))), 0.9, 0.4, S(lod, 7), True, 0.1)
     return m.out()
 
 

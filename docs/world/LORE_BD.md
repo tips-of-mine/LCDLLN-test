@@ -6227,6 +6227,25 @@ ou fermé dans le découpage de la carte, dont les portes s'activeront au rythme
 
 **Lore** : v1.0.157 → v1.0.158 ; note de `ville_oracle_camp` ; 1 entrée au registre des décisions.
 
+### 16.85 Playtest du camp de l'Oracle : dais percé et petite fumée (v1.0.159)
+
+**Carnet de playtest du 13/12/2026** (ORA-17, `docs/correctifs/FIX.26_dais_oracle.md`) et **demande du propriétaire**
+du même jour, avec les planches du tome 1 : p.3 case 1 (la salle dans son ensemble), p.4 cases 1 à 4 (l'Oracle monte à la
+surface), p.5 case 1 (l'Oracle sorti).
+
+- **Dais** : 100 m de diamètre (rayon de 50 m, choix du propriétaire), presque au ras du dallage (0,25 m : une petite
+  marche que l'on franchit sans sauter). Couronne de deux rangs de grandes dalles sombres ; disque clair et lumineux, gravé
+  d'anneaux, de rayons et de glyphes inventés (aucune lettre réelle ni figure) ; margelle sombre autour du trou.
+- **Trou central** : 20 m de diamètre (le « grand trou » de la BD), puits sombre de 6 m. Un garde-fou invisible, au bord,
+  empêche d'y tomber.
+- **Fumée** : du trou monte seulement une **petite fumée**. La grande colonne bleue de la BD est **l'Oracle lui-même** qui
+  sort (précision du propriétaire), pas un décor permanent : la « colonne de brume figée et de lumière » est retirée.
+- **Téléportation** (outil des maîtres de jeu) : `/tp oracle` arrive sur le dallage de la salle, entre le dais et le pied
+  du grand escalier (axe de la porte sud-ouest), et non plus au centre de la salle, devenu le trou.
+
+**Lore** : v1.0.158 → v1.0.159 ; note de `ville_oracle_camp` ; 1 entrée au registre des décisions ; décors n° 225 et 227
+renommés.
+
 ## 17. Questions ouvertes
 
 - **Liste consolidée (v1.0.108)** de tous les points encore ouverts ou à valider, branche carte comprise : [`CHANGELOG_CARTE_v1.0.72-v1.0.108.md`](CHANGELOG_CARTE_v1.0.72-v1.0.108.md) §4.

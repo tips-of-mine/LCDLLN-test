@@ -15,13 +15,13 @@
  "nodes": [
   {
    "mesh": 0,
-   "name": "Oracle_Light_Pillar_LOD2"
+   "name": "Oracle_Hall_Dais_Sector"
   }
  ],
  "materials": [
   {
    "doubleSided": true,
-   "name": "MI_Decor_Mist_Frozen",
+   "name": "MI_Decor_Stone_Oracle",
    "normalTexture": {
     "index": 0
    },
@@ -32,16 +32,11 @@
     "metallicRoughnessTexture": {
      "index": 2
     }
-   },
-   "emissiveFactor": [
-    0.35,
-    0.35,
-    0.35
-   ]
+   }
   },
   {
    "doubleSided": true,
-   "name": "MI_Decor_Crystal_Glow",
+   "name": "MI_Decor_Floor_Oracle_Dais",
    "normalTexture": {
     "index": 3
    },
@@ -54,15 +49,15 @@
     }
    },
    "emissiveFactor": [
-    0.55,
-    0.55,
-    0.55
+    0.25,
+    0.25,
+    0.25
    ]
   }
  ],
  "meshes": [
   {
-   "name": "Oracle_Light_Pillar_LOD2",
+   "name": "Oracle_Hall_Dais_Sector",
    "primitives": [
     {
      "attributes": {
@@ -114,152 +109,152 @@
  "images": [
   {
    "mimeType": "image/png",
-   "name": "T_Decor_Mist_Frozen_Normal.png",
-   "uri": "T_Decor_Mist_Frozen_Normal.png"
+   "name": "T_Decor_Stone_Oracle_Normal.png",
+   "uri": "T_Decor_Stone_Oracle_Normal.png"
   },
   {
    "mimeType": "image/png",
-   "name": "T_Decor_Mist_Frozen_BaseColor.png",
-   "uri": "T_Decor_Mist_Frozen_BaseColor.png"
+   "name": "T_Decor_Stone_Oracle_BaseColor.png",
+   "uri": "T_Decor_Stone_Oracle_BaseColor.png"
   },
   {
    "mimeType": "image/png",
-   "name": "T_Decor_Mist_Frozen_ORM.png",
-   "uri": "T_Decor_Mist_Frozen_ORM.png"
+   "name": "T_Decor_Stone_Oracle_ORM.png",
+   "uri": "T_Decor_Stone_Oracle_ORM.png"
   },
   {
    "mimeType": "image/png",
-   "name": "T_Decor_Crystal_Glow_Normal.png",
-   "uri": "T_Decor_Crystal_Glow_Normal.png"
+   "name": "T_Decor_Floor_Oracle_Dais_Normal.png",
+   "uri": "T_Decor_Floor_Oracle_Dais_Normal.png"
   },
   {
    "mimeType": "image/png",
-   "name": "T_Decor_Crystal_Glow_BaseColor.png",
-   "uri": "T_Decor_Crystal_Glow_BaseColor.png"
+   "name": "T_Decor_Floor_Oracle_Dais_BaseColor.png",
+   "uri": "T_Decor_Floor_Oracle_Dais_BaseColor.png"
   },
   {
    "mimeType": "image/png",
-   "name": "T_Decor_Crystal_Glow_ORM.png",
-   "uri": "T_Decor_Crystal_Glow_ORM.png"
+   "name": "T_Decor_Floor_Oracle_Dais_ORM.png",
+   "uri": "T_Decor_Floor_Oracle_Dais_ORM.png"
   }
  ],
  "accessors": [
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 73,
+   "count": 342,
    "max": [
-    4.67742919921875,
-    33.43095016479492,
-    5.117053031921387
+    50,
+    0,
+    6.526309490203857
    ],
    "min": [
-    -5.029385089874268,
-    -0.11591626703739166,
-    -3.673330307006836
+    0,
+    -6.25,
+    -6.526309490203857
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 73,
+   "count": 342,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 73,
+   "count": 342,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 216,
+   "count": 504,
    "type": "SCALAR"
   },
   {
    "bufferView": 4,
    "componentType": 5126,
-   "count": 35,
+   "count": 96,
    "max": [
-    0.6947900652885437,
-    27.477569580078125,
-    0.5123167634010315
+    42,
+    0,
+    5.482100009918213
    ],
    "min": [
-    -0.6200456619262695,
+    11.104182243347168,
     0,
-    -0.5020624995231628
+    -5.482100009918213
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 35,
+   "count": 96,
    "type": "VEC3"
   },
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 35,
+   "count": 96,
    "type": "VEC2"
   },
   {
    "bufferView": 7,
    "componentType": 5123,
-   "count": 45,
+   "count": 144,
    "type": "SCALAR"
   }
  ],
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 876,
+   "byteLength": 4104,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 876,
-   "byteOffset": 876,
+   "byteLength": 4104,
+   "byteOffset": 4104,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 584,
-   "byteOffset": 1752,
+   "byteLength": 2736,
+   "byteOffset": 8208,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 432,
-   "byteOffset": 2336,
+   "byteLength": 1008,
+   "byteOffset": 10944,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteLength": 420,
-   "byteOffset": 2768,
+   "byteLength": 1152,
+   "byteOffset": 11952,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 420,
-   "byteOffset": 3188,
+   "byteLength": 1152,
+   "byteOffset": 13104,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 280,
-   "byteOffset": 3608,
+   "byteLength": 768,
+   "byteOffset": 14256,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 90,
-   "byteOffset": 3888,
+   "byteLength": 288,
+   "byteOffset": 15024,
    "target": 34963
   }
  ],
@@ -271,8 +266,8 @@
  ],
  "buffers": [
   {
-   "byteLength": 3980,
-   "uri": "Oracle_Light_Pillar_LOD2.bin"
+   "byteLength": 15312,
+   "uri": "Oracle_Hall_Dais_Sector.bin"
   }
  ]
 }

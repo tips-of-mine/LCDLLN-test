@@ -376,6 +376,15 @@
       "box_count": 1,
       "box_0": { "cx": 0.0, "cy": 20.0, "cz": 0.0, "hx": 9.4, "hy": 20.0, "hz": 1.0 }
     },
+    "_comment_oracle_dais": "13/12/2026 (playtest ORA-17) : secteur de 15 degres du dais de la salle de l'Oracle (Oracle_Hall_Dais_Sector, origine au centre du disque et au DESSUS du dais, secteur centre sur +X). Quatre boites marchables (dessus a 0, 0,5 m d'epaisseur) qui couvrent le secteur de 10 a 50 m ; 24 instances tournees font le disque. Le trou central (10 m) n'a pas de collision : la fumee Oracle_Hole_Smoke (cylindre plein de 10,5 m) empeche d'y tomber.",
+    "oracle_hall_dais_sector": {
+      "walkable": true,
+      "box_count": 4,
+      "box_0": { "cx": 15.0, "cy": -0.25, "cz": 0.0, "hx": 5.0, "hy": 0.25, "hz": 2.68 },
+      "box_1": { "cx": 25.0, "cy": -0.25, "cz": 0.0, "hx": 5.0, "hy": 0.25, "hz": 4.00 },
+      "box_2": { "cx": 35.0, "cy": -0.25, "cz": 0.0, "hx": 5.0, "hy": 0.25, "hz": 5.32 },
+      "box_3": { "cx": 45.0, "cy": -0.25, "cz": 0.0, "hx": 5.0, "hy": 0.25, "hz": 6.63 }
+    },
     "_comment_oracle_door": "v1.0.147 : grande porte fermee de l'Oracle (Oracle_Door_Grand, 10,8 x 14,5 m, 1,6 m d'epaisseur) : une boite pleine. Sans elle, le nom « door » en faisait un passage franchissable (on traversait la porte). Les declencheurs des passages restent atteignables devant la porte.",
     "oracle_door_grand": {
       "box_count": 1,

@@ -5842,8 +5842,16 @@ namespace
 			// (06/12/2026) sont comptées à part.
 			walls += (s.mesh.find("Oracle_Hall_Wall") != std::string::npos && d < 100.0) ? 1 : 0;
 			vaults += s.mesh.find("Oracle_Vault") != std::string::npos ? 1 : 0;
-			dais += (s.mesh.find("Oracle_Hall_Dais") != std::string::npos && d < 1.0) ? 1 : 0;
-			pillar += (s.mesh.find("Oracle_Light_Pillar") != std::string::npos && d < 1.0) ? 1 : 0;
+			// 13/12/2026 (playtest ORA-17) : dais de 24 secteurs (pièces marchables, dessus 0,25 m
+			// au-dessus du dallage) et petite fumée du trou, solide (bord du trou gardé).
+			if (s.mesh.find("Oracle_Hall_Dais_Sector") != std::string::npos && d < 1.0)
+			{
+				const bool piece = (s.flags & 3u) == 3u; // kSolid | kPiece
+				const double top = w->HeightAt(s.position) + s.yOffset;
+				dais += (piece && std::fabs(top - (floorY + 0.25)) < 0.05) ? 1 : 0;
+			}
+			if (s.mesh.find("Oracle_Hole_Smoke") != std::string::npos && d < 1.0)
+				pillar += ((s.flags & 1u) != 0u && s.collisionRadius > 10.0 && s.collisionRadius < 11.0) ? 1 : 0;
 			colored4 += s.mesh.find("Tent_Pilgrim_4") != std::string::npos ? 1 : 0;
 			colored5 += s.mesh.find("Tent_Pilgrim_5") != std::string::npos ? 1 : 0;
 			pennants += s.mesh.find("Pennant_Pole_1") != std::string::npos ? 1 : 0;
@@ -5853,7 +5861,15 @@ namespace
 		std::fprintf(stderr, "  oracle v1.0.141 : parois %d, voutes %d, tentes rouges %d, bleues %d, fanions %d, abreuvoirs %d, dalles %d\n",
 			walls, vaults, colored4, colored5, pennants, troughs, slabs);
 		// v1.0.146 : 32 panneaux moins l'ouverture du grand escalier, une voûte.
-		Check(walls == 31 && vaults == 1 && dais == 1 && pillar == 1, "oracle v1.0.146 : salle habillee (parois, voute, dais, colonne de brume)");
+		Check(walls == 31 && vaults == 1 && dais == 24 && pillar == 1,
+			"oracle ORA-17 : salle habillee (parois, voute, dais de 24 secteurs marchables, fumee qui garde le trou)");
+		// Arrivée des téléportations (/tp oracle) : sur le dallage, hors du dais et du grand escalier.
+		{
+			const Vec2 arr = OracleHallArrival(o);
+			const double r = dist(arr);
+			Check(r > 55.0 && r < 70.0 && std::fabs(w->HeightAt(arr) - floorY) < 0.6,
+				"oracle ORA-17 : arrivee des teleportations sur le dallage de la salle, hors du dais");
+		}
 		// v1.0.145 : rien sur le rocher (BD-T2 p.44) : plus de dalles de cristal, couche de cristal gardée.
 		Check(slabs == 0 && w->crystalLayer, "oracle v1.0.145 : rocher de cristal nu (couche de cristal du terrain, sans dalles)");
 		// v1.0.145 : bloc arrondi (pas de couronne plate) : le dessus est plus haut au centre qu'à

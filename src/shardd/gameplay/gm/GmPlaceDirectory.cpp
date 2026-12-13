@@ -59,6 +59,23 @@ namespace engine::server::gm
 			return static_cast<float>(c.GetDouble(key, def));
 		}
 
+		/// 13/12/2026 (playtest ORA-17) — lit le point d'arrivée optionnel d'un lieu
+		/// (`<b>tp_x`, `<b>tp_z`) dans \p p ; ignoré s'il manque une des deux clés ou
+		/// si une valeur n'est pas finie.
+		/// \param b préfixe de l'entrée (« cities[3]. », « pois[12]. »).
+		void ReadArrival(const engine::core::Config& c, const std::string& b, GmPlace& p)
+		{
+			if (!c.Has(b + "tp_x") || !c.Has(b + "tp_z"))
+				return;
+			const float x = GetF(c, b + "tp_x", NAN);
+			const float z = GetF(c, b + "tp_z", NAN);
+			if (!std::isfinite(x) || !std::isfinite(z))
+				return;
+			p.hasArrival = true;
+			p.arrivalX = x;
+			p.arrivalZ = z;
+		}
+
 		/// Score de correspondance (plus petit = meilleur), -1 = aucune.
 		int MatchScore(const GmPlace& p, const std::string& foldedQuery)
 		{
@@ -117,6 +134,7 @@ namespace engine::server::gm
 			p.map = map;
 			p.x = GetF(c, b + "x", 0.0f);
 			p.z = GetF(c, b + "z", 0.0f);
+			ReadArrival(c, b, p);
 			if (std::isfinite(p.x) && std::isfinite(p.z) && !p.name.empty())
 				m_places.push_back(std::move(p));
 		}
@@ -133,6 +151,7 @@ namespace engine::server::gm
 			p.map = map;
 			p.x = GetF(c, b + "x", 0.0f);
 			p.z = GetF(c, b + "z", 0.0f);
+			ReadArrival(c, b, p);
 			if (std::isfinite(p.x) && std::isfinite(p.z) && !p.name.empty())
 				m_places.push_back(std::move(p));
 		}

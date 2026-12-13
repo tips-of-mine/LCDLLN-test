@@ -15,7 +15,7 @@
  "nodes": [
   {
    "mesh": 0,
-   "name": "Oracle_Hall_Dais_LOD2"
+   "name": "Oracle_Hall_Dais_Sector_LOD2"
   }
  ],
  "materials": [
@@ -36,7 +36,7 @@
   },
   {
    "doubleSided": true,
-   "name": "MI_Decor_Floor_Oracle",
+   "name": "MI_Decor_Floor_Oracle_Dais",
    "normalTexture": {
     "index": 3
    },
@@ -47,12 +47,17 @@
     "metallicRoughnessTexture": {
      "index": 5
     }
-   }
+   },
+   "emissiveFactor": [
+    0.25,
+    0.25,
+    0.25
+   ]
   }
  ],
  "meshes": [
   {
-   "name": "Oracle_Hall_Dais_LOD2",
+   "name": "Oracle_Hall_Dais_Sector_LOD2",
    "primitives": [
     {
      "attributes": {
@@ -119,137 +124,137 @@
   },
   {
    "mimeType": "image/png",
-   "name": "T_Decor_Floor_Oracle_Normal.png",
-   "uri": "T_Decor_Floor_Oracle_Normal.png"
+   "name": "T_Decor_Floor_Oracle_Dais_Normal.png",
+   "uri": "T_Decor_Floor_Oracle_Dais_Normal.png"
   },
   {
    "mimeType": "image/png",
-   "name": "T_Decor_Floor_Oracle_BaseColor.png",
-   "uri": "T_Decor_Floor_Oracle_BaseColor.png"
+   "name": "T_Decor_Floor_Oracle_Dais_BaseColor.png",
+   "uri": "T_Decor_Floor_Oracle_Dais_BaseColor.png"
   },
   {
    "mimeType": "image/png",
-   "name": "T_Decor_Floor_Oracle_ORM.png",
-   "uri": "T_Decor_Floor_Oracle_ORM.png"
+   "name": "T_Decor_Floor_Oracle_Dais_ORM.png",
+   "uri": "T_Decor_Floor_Oracle_Dais_ORM.png"
   }
  ],
  "accessors": [
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 244,
+   "count": 57,
    "max": [
-    13,
-    1.5,
-    13
+    49.95241165161133,
+    0,
+    6.526309490203857
    ],
    "min": [
-    -12.944543838500977,
     0,
-    -12.944543838500977
+    -6.25,
+    -6.526309490203857
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 244,
+   "count": 57,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 244,
+   "count": 57,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 510,
+   "count": 81,
    "type": "SCALAR"
   },
   {
    "bufferView": 4,
    "componentType": 5126,
-   "count": 35,
+   "count": 12,
    "max": [
-    9,
-    1.5,
-    8.961607933044434
+    41.960025787353516,
+    0,
+    5.482100009918213
    ],
    "min": [
-    -8.846757888793945,
-    1.5,
-    -8.961607933044434
+    11.104182243347168,
+    0,
+    -5.482100009918213
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 35,
+   "count": 12,
    "type": "VEC3"
   },
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 35,
+   "count": 12,
    "type": "VEC2"
   },
   {
    "bufferView": 7,
    "componentType": 5123,
-   "count": 51,
+   "count": 18,
    "type": "SCALAR"
   }
  ],
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 2928,
+   "byteLength": 684,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 2928,
-   "byteOffset": 2928,
+   "byteLength": 684,
+   "byteOffset": 684,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1952,
-   "byteOffset": 5856,
+   "byteLength": 456,
+   "byteOffset": 1368,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1020,
-   "byteOffset": 7808,
+   "byteLength": 162,
+   "byteOffset": 1824,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteLength": 420,
-   "byteOffset": 8828,
+   "byteLength": 144,
+   "byteOffset": 1988,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 420,
-   "byteOffset": 9248,
+   "byteLength": 144,
+   "byteOffset": 2132,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 280,
-   "byteOffset": 9668,
+   "byteLength": 96,
+   "byteOffset": 2276,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 102,
-   "byteOffset": 9948,
+   "byteLength": 36,
+   "byteOffset": 2372,
    "target": 34963
   }
  ],
@@ -261,8 +266,8 @@
  ],
  "buffers": [
   {
-   "byteLength": 10052,
-   "uri": "Oracle_Hall_Dais_LOD2.bin"
+   "byteLength": 2408,
+   "uri": "Oracle_Hall_Dais_Sector_LOD2.bin"
   }
  ]
 }

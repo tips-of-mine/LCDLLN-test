@@ -118,7 +118,10 @@ def main():
                         if abs(got - want) > tol:
                             errors.append(f"{sid} : {lab} {'XYZ'[ax]} = {got:.2f} au lieu de {want:.2f} (asset remplacé)")
             elif lod == 0:
-                h, w = mx[1], mx[0] - mn[0]
+                # 13/12/2026 — pièce à repère conservé (`keep_origin`, secteur du dais de
+                # l'Oracle) : la hauteur cotée est l'étendue verticale, sans contrôle de base
+                # au sol ni de centrage (l'origine est le centre du disque, pas du secteur).
+                h, w = (mx[1] - mn[1] if s.get("keep_origin") else mx[1]), mx[0] - mn[0]
                 lo, hi = s["height_m"]
                 if not (lo * (1 - TOL) <= h <= hi * (1 + TOL)):
                     errors.append(f"{sid} : hauteur {h:.2f} m hors cote {lo}-{hi} m (±10 %)")
@@ -127,7 +130,7 @@ def main():
                     errors.append(f"{sid} : largeur {w:.2f} m hors cote {lo}-{hi} m (±10 %)")
                 # Partie mobile d'un objet à deux états (couvercle, vantail, bras) : elle
                 # partage le repère de l'objet entier, donc ni base au sol ni centrage.
-                if s.get("part") == "mobile":
+                if s.get("part") == "mobile" or s.get("keep_origin"):
                     continue
                 if not (-0.4 <= mn[1] <= 0.05):
                     errors.append(f"{sid} : base à y={mn[1]:.2f} m (origine attendue au sol)")

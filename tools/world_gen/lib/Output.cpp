@@ -2198,13 +2198,22 @@ namespace tools::world_gen
 					if (!c.procedural.empty()) all.push_back(&c);
 			std::vector<const PoiDef*> pois, secretPois;
 			for (const PoiDef& p : g.pois) (p.secret ? secretPois : pois).push_back(&p);
+			// 13/12/2026 (playtest ORA-17) — point d'arrivée des téléportations vers une ville
+			// (`tp_x`, `tp_z`, lus par l'annuaire des lieux du shard), quand son centre n'est pas
+			// un sol sûr : Camp de l'Oracle, dont le centre est le trou du dais de la salle.
+			// Champs absents pour les autres villes (on arrive au centre, comme avant).
+			auto arrival = [](const CityDef& c) -> std::string {
+				if (c.layout != "oracle") return {};
+				const Vec2 a = OracleHallArrival(c.center);
+				return ", \"tp_x\": " + Num(a.x) + ", \"tp_z\": " + Num(a.z);
+			};
 			// Une ville (forme commune à places.json et secret_places.json).
 			auto cityJson = [&](const CityDef& c, bool last) {
 				std::string starts;
 				for (size_t q = 0; q < c.startFor.size(); ++q) starts += (q ? ", " : "") + Q(c.startFor[q]);
 				return "    { \"id\": " + Q(c.id) + ", \"name\": " + Q(c.name) + ", \"kind\": " + Q(c.procedural.empty() ? c.kind : c.procedural) +
 					", \"race\": " + Q(c.race) + ", \"state\": " + Q(c.state) + ", \"faction\": " + Q(c.faction) +
-					", \"x\": " + Num(c.center.x) + ", \"z\": " + Num(c.center.z) +
+					", \"x\": " + Num(c.center.x) + ", \"z\": " + Num(c.center.z) + arrival(c) +
 					", \"radius_m\": " + Num(c.radiusM) + ", \"start_for\": [" + starts + "], \"source\": " + Q(c.source) +
 					", \"description\": " + Q(c.description) + " }" + (last ? "\n" : ",\n");
 			};

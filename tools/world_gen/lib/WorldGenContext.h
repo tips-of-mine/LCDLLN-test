@@ -1057,6 +1057,13 @@ namespace tools::world_gen
 	/// Rayon (m) du chemin de ronde du Camp de l'Oracle : les routes s'y arrêtent, sur le
 	/// terrain (BuildOracleCamp) comme sur la carte (BuildMapFeatures). v1.0.136.
 	inline constexpr double kOracleRoadStopM = 215.0;
+	/// 13/12/2026 (playtest ORA-17) — point d'arrivée d'une téléportation vers le Camp de
+	/// l'Oracle (`/tp oracle`, annuaire des lieux du shard) : sur le dallage de la salle de
+	/// l'Oracle, entre le bord du dais et le pied du grand escalier, sur l'axe de la porte
+	/// sud-ouest. Le centre de la ville est celui du trou du dais (on y tombait).
+	/// \param rockCenter centre du rocher (= centre de la ville de mise en page « oracle »).
+	/// \return position monde (x, z) ; l'altitude reste celle du sol. Oracle.cpp
+	Vec2 OracleHallArrival(Vec2 rockCenter);
 	/// v1.0.143 — Magistrya, ville-tour (mise en page `layout: "ville_tour"`, relief `pic`) :
 	/// remplace l'agglomération générique. Sculpte l'aiguille dans la heightmap (socle au ras du
 	/// lac, rocher en retrait de l'enveloppe), pose les bâtiments empilés (façades, flancs, toits

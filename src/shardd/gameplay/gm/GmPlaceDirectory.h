@@ -58,6 +58,17 @@ namespace engine::server::gm
 		engine::world::cells::CellMap map = engine::world::cells::CellMap::Royaumes;
 		/// v1.0.110 — lieu secret (lu depuis secret_places.json, réservé aux MJ).
 		bool secret = false;
+		/// 13/12/2026 (playtest ORA-17) — point d'arrivée des téléportations (`tp_x`, `tp_z`
+		/// de places.json), quand le centre du lieu n'est pas un sol sûr (Camp de l'Oracle :
+		/// centre = trou du dais). Faux : on arrive en (x, z).
+		bool hasArrival = false;
+		float arrivalX = 0.0f;   ///< position monde d'arrivée (m), si hasArrival.
+		float arrivalZ = 0.0f;
+
+		/// Point où pose une téléportation vers ce lieu : l'arrivée si elle existe, sinon (x, z).
+		float TeleportX() const { return hasArrival ? arrivalX : x; }
+		/// \see TeleportX
+		float TeleportZ() const { return hasArrival ? arrivalZ : z; }
 	};
 
 	/// Texte replié pour la recherche : minuscules ASCII, accents français retirés,

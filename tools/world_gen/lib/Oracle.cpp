@@ -122,8 +122,20 @@ namespace tools::world_gen
 		constexpr double kHallVaultSc = 1.95; ///< voûte (Oracle_Vault : 104 m -> 203 m, 46 m de flèche ; sommet
 		                                      ///< ≈ 88 m au-dessus de la plaine, sous le sommet du rocher)
 		constexpr double kHallDrop = 12.0;   ///< sol de la salle sous le palier des portes
-		constexpr double kBasinR = 50.0;     ///< bassin central (le « trou » de la BD, 100 m de large)
+		constexpr double kBasinR = 50.0;     ///< bassin central sous le dais (100 m de large)
 		constexpr double kBasinDepth = 6.0;  ///< profondeur du bassin sous le sol de la salle
+		// --- Dais (playtest ORA-17 du 13/12/2026, BD-T1 p.3 cases 1-2) : disque de 100 m qui
+		//     couvre le bassin, 0,25 m au-dessus du dallage (une petite marche franchissable),
+		//     percé d'un trou de 20 m au fond duquel monte une petite fumée. 24 secteurs de 15°
+		//     (Oracle_Hall_Dais_Sector) : leurs boîtes marchables font le sol du dais.
+		constexpr double kDaisTopH = 0.25;   ///< dessus du dais au-dessus du dallage (≤ marche franchissable 0,3 m)
+		constexpr int kDaisSectors = 24;     ///< secteurs de 15° (le mesh d'un secteur est centré sur +X)
+		constexpr double kDaisHoleR = 10.0;  ///< trou central du dais (rayon)
+		/// Cylindre plein de la fumée du trou : barrière invisible au bord du trou (on ne tombe pas).
+		constexpr double kDaisHoleGuardR = kDaisHoleR + 0.5;
+		/// Arrivée des téléportations (OracleHallArrival) : sur le dallage, entre le dais (50 m) et
+		/// le pied du grand escalier (76 m), sur l'axe de la porte SO.
+		constexpr double kHallArrivalR = 62.0;
 		constexpr double kCorrHalfW = 7.0;   ///< demi-largeur du couloir de cristal (porte SO ; 14 m : 3 points de heightmap)
 		constexpr double kCorrWall = 6.0;    ///< roche gardée entre le fond du palier SO et le couloir
 		constexpr double kGrandRun = 24.0;   ///< grand escalier : longueur (pente 1/2, 12 m de dénivelé)
@@ -1170,9 +1182,18 @@ namespace tools::world_gen
 			}
 			Inner("Oracle_Vault", o, rng.Range(0.0, 360.0), kHallVaultSc, 0, 0.0, kHallVaultY);
 
-			// Bassin central (le « trou » de la BD, 100 m) : dais au fond, colonne de lumière.
-			Inner("Oracle_Hall_Dais", o, 0.0, 1.0, kSolid, 13.0, -kBasinDepth);
-			Inner("Oracle_Light_Pillar", o, rng.Range(0.0, 360.0), 2.0, 0, 0.0, 1.5 - kBasinDepth);
+			// Dais (playtest ORA-17, 13/12/2026, BD-T1 p.3 cases 1-2) : 24 secteurs qui couvrent le
+			// bassin, dessus à kDaisTopH au-dessus du dallage. Pièces (kPiece) : leur origine est le
+			// dessus du dais au centre du disque, posée telle quelle (pas de ré-ancrage au sol) ;
+			// collision = boîtes marchables du catalogue (oracle_hall_dais_sector).
+			for (int k = 0; k < kDaisSectors; ++k)
+				Inner("Oracle_Hall_Dais_Sector", o, 360.0 * k / kDaisSectors, 1.0, static_cast<uint8_t>(kSolid | kPiece),
+					0.0, kDaisTopH);
+			// Petite fumée du trou (demande du propriétaire : la grande colonne de la BD est l'Oracle
+			// qui sort, pas un décor) : base au fond du bassin. Son cylindre plein (kDaisHoleGuardR)
+			// borde le trou : on ne peut pas y tomber. L'appel au tirage aléatoire est gardé (ordre
+			// des tirages suivants inchangé : tentes, chaînes, cristaux).
+			Inner("Oracle_Hole_Smoke", o, rng.Range(0.0, 360.0), 1.0, kSolid, kDaisHoleGuardR, -kBasinDepth);
 			Light(w, c.id + "_oracle", o, floorY + 14.0, 120.0, 6.0, 0.75, 0.86, 1.0);
 			for (int k = 0; k < 16; ++k)
 			{
@@ -1293,6 +1314,11 @@ namespace tools::world_gen
 		if (tents < 1200) w.Warn("camp de l'Oracle : seulement " + std::to_string(tents) + " tentes");
 		if (pennants < 20) w.Warn("camp de l'Oracle : seulement " + std::to_string(pennants) + " mats a fanion");
 		(void)troughs;
+	}
+
+	Vec2 OracleHallArrival(Vec2 rockCenter)
+	{
+		return rockCenter + FacetN(kMainFacet) * kHallArrivalR;
 	}
 
 	// La salle des Échos (carte instanciée « interieurs ») est dans OracleEchoHall.cpp.

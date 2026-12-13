@@ -10309,24 +10309,25 @@
       "ref": "T1-P003-C1"
     },
     {
-      "id": "Oracle_Hall_Dais",
+      "id": "Oracle_Hall_Dais_Sector",
       "num": 225,
       "family": "religieux",
-      "builder": "oracle_hall_dais",
-      "seed": 22101,
+      "builder": "oracle_hall_dais_sector",
+      "seed": 22102,
       "budget": "building",
       "exact": true,
+      "keep_origin": true,
       "width_m": [
-        25.6,
-        26.2
+        49.9,
+        50.1
       ],
       "height_m": [
-        1.45,
-        1.55
+        6.2,
+        6.3
       ],
       "billboard": false,
       "replaces": null,
-      "ref": "T1-P003-C1 ; T1-P004-C3 ; T3-P007-C1"
+      "ref": "T1-P003-C1 ; T1-P003-C2 ; playtest ORA-17 (13/12/2026) : dais de 100 m percé d'un trou de 20 m, en 24 secteurs"
     },
     {
       "id": "Oracle_Vault",
@@ -10349,23 +10350,24 @@
       "ref": "T1-P005-C1 ; T3-P006-C1"
     },
     {
-      "id": "Oracle_Light_Pillar",
+      "id": "Oracle_Hole_Smoke",
       "num": 227,
       "family": "magique",
-      "builder": "oracle_light_pillar",
-      "seed": 22301,
-      "budget": "building",
+      "builder": "oracle_hole_smoke",
+      "seed": 22302,
+      "budget": "prop",
+      "exact": true,
       "width_m": [
-        7,
-        10
+        3.0,
+        6.0
       ],
       "height_m": [
-        30,
-        34
+        13.5,
+        14.5
       ],
       "billboard": false,
       "replaces": null,
-      "ref": "T1-P003-C1 ; T3-P007-C1 (brume figée, sans figure)"
+      "ref": "T1-P003-C1 ; demande du propriétaire du 13/12/2026 : petite fumée du trou (la grande colonne de la BD est l'Oracle lui-même)"
     },
     {
       "id": "Oracle_Chain_Hanging",

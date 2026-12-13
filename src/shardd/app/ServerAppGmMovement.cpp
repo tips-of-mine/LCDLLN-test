@@ -231,9 +231,12 @@ namespace engine::server
 			if (!places.empty() && (exactPlace || player == nullptr))
 			{
 				const gm::GmPlace& p = *places.front();
-				if (!Teleport(*actor, p.x, kGroundSnapY, p.z, true, true, p.map))
+				// 13/12/2026 (playtest ORA-17) : point d'arrivée du lieu s'il en a un (Camp de
+				// l'Oracle : dallage de la salle, pas le trou du dais au centre).
+				const float tx = p.TeleportX(), tz = p.TeleportZ();
+				if (!Teleport(*actor, tx, kGroundSnapY, tz, true, true, p.map))
 					return;
-				Say("Téléporté vers " + p.name + " (" + p.detail + ") — " + FormatPosition(p.x, kGroundSnapY, p.z) + ".");
+				Say("Téléporté vers " + p.name + " (" + p.detail + ") — " + FormatPosition(tx, kGroundSnapY, tz) + ".");
 				if (places.size() > 1u)
 				{
 					std::string others = "Autres lieux proches du nom :";

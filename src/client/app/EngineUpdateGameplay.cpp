@@ -1679,6 +1679,20 @@ namespace engine
 #if defined(_WIN32)
 			imguiWantsMouse = ImGui::GetIO().WantCaptureMouse;
 #endif
+			// Playtest ORA-06 (12/12/2026) — rotation de la caméra au clavier, en plus
+			// du clic droit + souris. Touches remappables (controls.keybind.camera_left /
+			// camera_right, défauts Suppr / PgSuiv : libres en jeu, les flèches et
+			// ZQSD/WASD restant au déplacement) ; vitesse controls.camera.key_turn_speed_deg.
+			{
+				const engine::platform::Key camLeftKey =
+					KeyFromName(m_cfg.GetString("controls.keybind.camera_left", "Suppr"), engine::platform::Key::Delete);
+				const engine::platform::Key camRightKey =
+					KeyFromName(m_cfg.GetString("controls.keybind.camera_right", "PgSuiv"), engine::platform::Key::PageDown);
+				const float keyDir = (m_input.IsDown(camRightKey) ? 1.0f : 0.0f) - (m_input.IsDown(camLeftKey) ? 1.0f : 0.0f);
+				const float keyTurnSpeed = static_cast<float>(m_cfg.GetDouble("controls.camera.key_turn_speed_deg",
+					engine::render::OrbitalCameraController::kKeyYawSpeedDefaultDegPerSec));
+				m_orbitalCameraController.ApplyKeyboardYaw(keyDir, dt, keyTurnSpeed, out.camera);
+			}
 			m_orbitalCameraController.Update(m_input, dt, mouseSensitivity, invertY, rmbLook,
 				!mouseOverRadar && !imguiWantsMouse, out.camera);
 

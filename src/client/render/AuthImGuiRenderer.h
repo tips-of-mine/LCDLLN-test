@@ -158,7 +158,7 @@ namespace engine::render
 		/// B2/ST6 — Remap des touches (onglet Controls). Index de l'action en cours de
 		/// capture clavier : -1 = aucune capture, sinon 0..4 = indice dans la table des
 		/// actions remappables (cf. \c kRebindActions dans AuthImGuiOptions.cpp :
-		/// Sprint / Accroupi / Sort / Interagir / Coup de poing). En capture, la
+		/// Sprint / Accroupi / Sort / Interagir / Coup de poing / Caméra gauche / Caméra droite). En capture, la
 		/// prochaine touche ImGui pressée (hors Échap = annulation) est affectée à
 		/// l'action puis persistée dans \c keybinds.json.
 		int m_rebindActionIdx = -1;
@@ -170,7 +170,7 @@ namespace engine::render
 		/// (clés \c controls.keybind.*) au premier rendu de l'onglet, édités en direct
 		/// et persistés dans \c keybinds.json. Indispensables car \c m_authCfg est
 		/// \c const (lecture seule) — l'état d'édition vit ici.
-		std::string m_rebindKeys[5];
+		std::string m_rebindKeys[7]; ///< Touches remappées, indexées comme kRebindActions (AuthImGuiOptions.cpp) : 7 actions depuis ORA-06.
 		/// B2/ST6 — Flag « les miroirs \c m_rebindKeys ont été initialisés depuis la
 		/// config ». false force la (re)lecture depuis \c m_authCfg au prochain rendu
 		/// de l'onglet Controls (réinitialisé à l'ouverture de l'overlay in-game).

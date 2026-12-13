@@ -851,6 +851,65 @@ def sign_pictos(name="Sign_Pictos", seed=81, cols=8, rows=4, tile=256, ss=4):
 TEXTURES["Sign_Pictos"] = sign_pictos
 
 
+# Bannières de service sur mât (playtest du camp de l'Oracle ORA-01/02, 12/12/2026 ;
+# choix du propriétaire : le pictogramme du service est peint sur l'étoffe). Atlas de
+# 8 x 4 cases de 256 x 512 px (étoffe 0,85 x 1,7 m, même ordre que SIGN_SERVICES) : toile
+# teinte (une couleur naturelle par service, repère à distance), galon ocre, médaillon
+# clair et pictogramme sombre peint, usé. Aucun texte ni blason.
+CLOTH_PICTO_DYES = {
+    "auberge": (150, 92, 44), "ecurie": (70, 92, 52), "cimetiere": (72, 70, 76), "forgeron": (96, 58, 42),
+    "potions": (46, 84, 96), "armes": (132, 44, 38), "armures": (70, 82, 104), "temple": (196, 186, 160),
+    "guilde": (96, 66, 110), "infirmerie": (176, 168, 150), "marche": (176, 128, 52), "banque": (66, 74, 60),
+    "prison": (60, 58, 56), "ecole_magie": (58, 64, 116), "bibliotheque": (104, 74, 50), "port": (48, 78, 110),
+    "arene": (140, 70, 40),
+}
+
+
+def cloth_pictos(name="Cloth_Pictos", seed=83, cols=8, rows=4, tw=256, th=512, ss=4):
+    """Atlas des bannières de service : toile teinte, galon, médaillon et pictogramme."""
+    h, w = rows * th, cols * tw
+    weave = fbm(h, w, seed, 5, 48, aspect=(1.0, 1.0))
+    threads = 0.5 + 0.25 * np.sin(np.arange(w)[None, :] * np.pi * 0.9) + 0.25 * np.sin(np.arange(h)[:, None] * np.pi * 0.9)
+    folds = fbm(h, w, seed + 1, 4, 3, aspect=(4.0, 0.5))
+    wear = fbm(h, w, seed + 2, 4, 40)
+    col = np.zeros((h, w, 3), np.float32)
+    icon = np.zeros((h, w), np.float32)
+    disc = np.zeros((h, w), np.float32)
+    yy, xx = np.mgrid[0:th, 0:tw]
+    ty, tx = yy / th, xx / tw
+    edge = np.minimum(np.minimum(tx, 1 - tx) * tw, np.minimum(ty, 1 - ty) * th)   # px au bord
+    band = ((edge > 10) & (edge < 22)).astype(np.float32)                        # galon
+    cy = 0.34                                                                     # médaillon (haut)
+    d = np.sqrt(((tx - 0.5) * tw) ** 2 + ((ty - cy) * th) ** 2) / tw
+    roundel = np.clip((0.40 - d) * 60.0, 0, 1)
+    for i, svc in enumerate(SIGN_SERVICES):
+        r, c = divmod(i, cols)
+        sl = (slice(r * th, (r + 1) * th), slice(c * tw, (c + 1) * tw))
+        dye = np.array(CLOTH_PICTO_DYES.get(svc, (140, 110, 80)), np.float32)
+        col[sl] = dye
+        col[sl] = col[sl] * (1 - band[..., None]) + np.array([178, 140, 70], np.float32) * band[..., None]
+        disc[sl] = roundel
+        m = _picto(svc, int(tw * 0.62) * ss).resize((int(tw * 0.62), int(tw * 0.62)), Image.LANCZOS)
+        a = np.asarray(m, np.float32) / 255.0
+        y0 = r * th + int(cy * th) - a.shape[0] // 2
+        x0 = c * tw + (tw - a.shape[1]) // 2
+        icon[y0:y0 + a.shape[0], x0:x0 + a.shape[1]] = np.maximum(icon[y0:y0 + a.shape[0], x0:x0 + a.shape[1]], a)
+    keep = np.clip((wear - 0.12) * 7.0, 0, 1)                                     # peinture usée
+    cream = np.array([226, 210, 170], np.float32)
+    ink = np.array([44, 34, 26], np.float32)
+    col = col * (1 - (disc * keep)[..., None]) + cream * (disc * keep)[..., None]
+    col = col * (1 - (icon * keep)[..., None]) + ink * (icon * keep)[..., None]
+    shade = 0.84 + 0.10 * weave + 0.06 * threads + 0.10 * (folds - 0.5)
+    col *= shade[..., None]
+    hgt = 0.55 * weave + 0.25 * threads + 0.2 * folds
+    save(f"T_Decor_{name}_BaseColor.png", col.clip(0, 255).astype(np.uint8))
+    save(f"T_Decor_{name}_Normal.png", normal_from_height(hgt.astype(np.float32), 1.2))
+    save(f"T_Decor_{name}_ORM.png", orm(hgt.astype(np.float32), 0.9, 0.0, 0.25))
+
+
+TEXTURES["Cloth_Pictos"] = cloth_pictos
+
+
 # ------------------------------------------------------------------ atelier T2
 def cracked_ground(name="Ground_Cracked", seed=91, size=1024):
     """Sol craquelé (désert, Oracle) : plaques de Voronoï séparées de fissures, bord

@@ -1,4 +1,5 @@
 #include "src/client/render/GeometryPass.h"
+#include "src/client/render/ClothWind.h"
 #include "src/client/render/PipelineCache.h"
 #include "src/shared/core/Log.h"
 
@@ -22,8 +23,8 @@ namespace engine::render
 			float viewProj[16]{};
 			uint32_t materialIndex = 0;
 			float    fade = 1.0f;   // 1.0 = opaque (anti-occlusion caméra)
-			uint32_t padding1 = 0;
-			uint32_t padding2 = 0;
+			uint32_t padding1 = 0;  // tissus au vent : PackClothWindTime (0 = immobile), cf. ClothWind.h
+			uint32_t padding2 = 0;  // tissus au vent : PackClothWindVector
 		};
 
 		void UploadIdentityInstanceMatrix(VkDevice device, VkDeviceMemory memory, const float* instanceMatrix)
@@ -978,6 +979,12 @@ namespace engine::render
 	// GeometryPass::RecordInstanced (M09.3)
 	// -------------------------------------------------------------------------
 
+	void GeometryPass::SetClothWind(float timeSec, float dirX, float dirZ, float strength)
+	{
+		m_clothWindTimeBits = PackClothWindTime(timeSec);
+		m_clothWindVector = PackClothWindVector(dirX, dirZ, strength);
+	}
+
 	void GeometryPass::RecordInstanced(VkDevice device, VkCommandBuffer cmd,
 	    Registry& registry, VkExtent2D extent,
 	    ResourceId idA, ResourceId idB, ResourceId idC, ResourceId idVelocity, ResourceId idDepth,
@@ -1081,6 +1088,9 @@ namespace engine::render
 
 			pushConstants.materialIndex = batch.materialIndex;
 			pushConstants.fade = batch.fade;
+			// Tissus au vent : seuls les lots d'étoffe reçoivent le temps (mot non nul).
+			pushConstants.padding1 = batch.windSway ? m_clothWindTimeBits : 0u;
+			pushConstants.padding2 = batch.windSway ? m_clothWindVector : 0u;
 			vkCmdPushConstants(cmd, m_pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
 				kPushConstantSize, &pushConstants);
 

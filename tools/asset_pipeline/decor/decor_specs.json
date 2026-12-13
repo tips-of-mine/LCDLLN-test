@@ -10443,7 +10443,7 @@
       "billboard": true,
       "replaces": null,
       "giant": true,
-      "uv_tiles": 8.0,
+      "uv_tiles": 6.0,
       "ref": "T2-P044-C1 (menhirs bleus parmi les tentes) ; décision du propriétaire 02/12/2026 : 40 m de haut"
     },
     {
@@ -10464,7 +10464,7 @@
       "billboard": true,
       "replaces": null,
       "giant": true,
-      "uv_tiles": 8.0,
+      "uv_tiles": 6.0,
       "ref": "T2-P044-C1 (menhirs bleus parmi les tentes) ; décision du propriétaire 02/12/2026 : 40 m de haut"
     },
     {
@@ -13934,6 +13934,174 @@
       "billboard": false,
       "replaces": null,
       "ref": "GD boîte à outils C9 (remplissage de sol ; demande du propriétaire, 07/12/2026)"
+    },
+    {
+      "id": "Banner_Standing_1",
+      "num": 396,
+      "family": "objets",
+      "builder": "banner_standing",
+      "seed": 23001,
+      "budget": "prop",
+      "exact": true,
+      "cloth": "Cloth_Red",
+      "width_m": [
+        1.4,
+        1.55
+      ],
+      "height_m": [
+        4.5,
+        4.75
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "Playtest du camp de l'Oracle ORA-01 (12/12/2026) : bannière sur mât planté (les bannières murales y flottaient sans support) ; étoffe au vent ; motifs neutres ; T2-P045-C1 (toiles et fanions du camp)"
+    },
+    {
+      "id": "Banner_Standing_2",
+      "num": 396,
+      "family": "objets",
+      "builder": "banner_standing",
+      "seed": 23002,
+      "budget": "prop",
+      "exact": true,
+      "cloth": "Cloth_Yellow",
+      "width_m": [
+        1.4,
+        1.55
+      ],
+      "height_m": [
+        4.5,
+        4.75
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "Playtest du camp de l'Oracle ORA-01 (12/12/2026) : bannière sur mât planté (les bannières murales y flottaient sans support) ; étoffe au vent ; motifs neutres ; T2-P045-C1 (toiles et fanions du camp)"
+    },
+    {
+      "id": "Banner_Service_auberge",
+      "num": 397,
+      "family": "objets",
+      "builder": "banner_service",
+      "seed": 23011,
+      "budget": "prop",
+      "exact": true,
+      "picto": 0,
+      "width_m": [
+        1.4,
+        1.55
+      ],
+      "height_m": [
+        4.5,
+        4.75
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "Playtest du camp de l'Oracle ORA-02 (12/12/2026) : choix du propriétaire, pictogramme du service peint sur l'étoffe (sans texte ; nom localisé au survol, comme Sign_Service_*)"
+    },
+    {
+      "id": "Banner_Service_ecurie",
+      "num": 397,
+      "family": "objets",
+      "builder": "banner_service",
+      "seed": 23012,
+      "budget": "prop",
+      "exact": true,
+      "picto": 1,
+      "width_m": [
+        1.4,
+        1.55
+      ],
+      "height_m": [
+        4.5,
+        4.75
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "Playtest du camp de l'Oracle ORA-02 (12/12/2026) : choix du propriétaire, pictogramme du service peint sur l'étoffe (sans texte ; nom localisé au survol, comme Sign_Service_*)"
+    },
+    {
+      "id": "Banner_Service_potions",
+      "num": 397,
+      "family": "objets",
+      "builder": "banner_service",
+      "seed": 23013,
+      "budget": "prop",
+      "exact": true,
+      "picto": 4,
+      "width_m": [
+        1.4,
+        1.55
+      ],
+      "height_m": [
+        4.5,
+        4.75
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "Playtest du camp de l'Oracle ORA-02 (12/12/2026) : choix du propriétaire, pictogramme du service peint sur l'étoffe (sans texte ; nom localisé au survol, comme Sign_Service_*)"
+    },
+    {
+      "id": "Banner_Service_armes",
+      "num": 397,
+      "family": "objets",
+      "builder": "banner_service",
+      "seed": 23014,
+      "budget": "prop",
+      "exact": true,
+      "picto": 5,
+      "width_m": [
+        1.4,
+        1.55
+      ],
+      "height_m": [
+        4.5,
+        4.75
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "Playtest du camp de l'Oracle ORA-02 (12/12/2026) : choix du propriétaire, pictogramme du service peint sur l'étoffe (sans texte ; nom localisé au survol, comme Sign_Service_*)"
+    },
+    {
+      "id": "Banner_Service_armures",
+      "num": 397,
+      "family": "objets",
+      "builder": "banner_service",
+      "seed": 23015,
+      "budget": "prop",
+      "exact": true,
+      "picto": 6,
+      "width_m": [
+        1.4,
+        1.55
+      ],
+      "height_m": [
+        4.5,
+        4.75
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "Playtest du camp de l'Oracle ORA-02 (12/12/2026) : choix du propriétaire, pictogramme du service peint sur l'étoffe (sans texte ; nom localisé au survol, comme Sign_Service_*)"
+    },
+    {
+      "id": "Banner_Service_temple",
+      "num": 397,
+      "family": "objets",
+      "builder": "banner_service",
+      "seed": 23016,
+      "budget": "prop",
+      "exact": true,
+      "picto": 7,
+      "width_m": [
+        1.4,
+        1.55
+      ],
+      "height_m": [
+        4.5,
+        4.75
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "Playtest du camp de l'Oracle ORA-02 (12/12/2026) : choix du propriétaire, pictogramme du service peint sur l'étoffe (sans texte ; nom localisé au survol, comme Sign_Service_*)"
     }
   ]
 }

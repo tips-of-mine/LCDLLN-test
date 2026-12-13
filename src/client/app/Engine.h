@@ -836,6 +836,9 @@ namespace engine
 		/// l'eau, à partir des lots préparés par RecordScatterGeometry (même frame).
 		engine::render::TransmissivePass m_transmissivePass;
 		std::unordered_set<uint32_t> m_transmissiveMaterials;            ///< indices de matériaux transmissifs
+		/// Playtest ORA-01/02 (12/12/2026) — indices des matériaux d'étoffe (MI_Decor_Cloth_*) :
+		/// leurs lots flottent au vent (InstanceBatch::windSway, gbuffer_geometry.vert).
+		std::unordered_set<uint32_t> m_windSwayMaterials;
 		std::vector<engine::render::InstanceBatch> m_transmissiveBatches; ///< lots de la frame en cours
 		VkBuffer m_transmissiveInstBuffer = VK_NULL_HANDLE;               ///< tampon d'instances de ces lots
 		/// Soleil et ambiance de la dernière passe d'éclairage (pour l'éclairage simple des

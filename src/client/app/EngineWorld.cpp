@@ -17,6 +17,7 @@
 
 #include "src/client/render/DeferredPipeline.h"
 #include "src/client/render/InstanceBatch.h"
+#include "src/client/render/ClothWind.h"
 #include "src/client/render/static_mesh/StaticMeshLoader.h"
 #include "src/shared/world/instances/ScatterInstances.h"
 #include "src/client/world/scatter/PropMaterialRules.h"
@@ -189,6 +190,10 @@ namespace engine
 				mat.flags = engine::render::MaterialFlags::VertexColorAlbedo;
 				idx = materialCache.CreateMaterial(m_vkDeviceContext.GetDevice(), mat);
 			}
+			// Playtest ORA-01/02 — étoffes au vent : le matériau est marqué ; seuls les sommets
+			// portant un poids (COLOR_0 alpha < 1) bougent, les autres meshes d'étoffe restent fixes.
+			if (matName.rfind("MI_Decor_Cloth", 0) == 0 && idx != materialCache.GetDefaultMaterialIndex())
+				m_windSwayMaterials.insert(idx);
 			m_scatterMatCache.emplace(key, idx);
 			return idx;
 		};
@@ -515,6 +520,7 @@ namespace engine
 		m_scatterField.Clear();
 		m_scatterMatCache.clear();
 		m_transmissiveMaterials.clear();
+		m_windSwayMaterials.clear();
 		m_transmissiveBatches.clear();
 		m_transmissiveInstBuffer = VK_NULL_HANDLE;
 	}
@@ -768,6 +774,7 @@ namespace engine
 				b.instanceCount = j - i;
 				b.instanceBufferOffset = (base + i) * engine::render::kInstanceMatrixSizeBytes;
 				b.fade = list[i].fadeQ >= 16u ? 1.0f : static_cast<float>(list[i].fadeQ) / 15.0f;
+				b.windSway = m_windSwayMaterials.count(list[i].material) != 0u;
 				out.push_back(b);
 				i = j;
 			}
@@ -780,6 +787,15 @@ namespace engine
 		if (!m_transmissiveBatches.empty())
 			m_transmissiveInstBuffer = m_scatterInstBuf[slot];
 		m_perfScatter.batches = batches.size();
+		if (!batches.empty())
+		{
+			// Tissus au vent : direction du vent dominant (celle de la houle), horloge de l'eau,
+			// force réglable (render.wind.cloth_strength, 0 = étoffes immobiles) modulée par la météo.
+			const float clothBase = static_cast<float>(m_cfg.GetDouble("render.wind.cloth_strength", 1.0));
+			const float clothStrength = engine::render::ClothWindStrengthForWeather(clothBase,
+				static_cast<int>(m_weatherSystem.GetCurrentState()), m_weatherSystem.GetIntensity());
+			geom.SetClothWind(WaterTimeSeconds(), m_seaSwell.windDirX, m_seaSwell.windDirZ, clothStrength);
+		}
 		if (!batches.empty())
 			geom.RecordInstanced(m_vkDeviceContext.GetDevice(), cmd, reg, m_vkSwapchain.GetExtent(),
 				m_fgGBufferAId, m_fgGBufferBId, m_fgGBufferCId, m_fgGBufferVelocityId, m_fgDepthId,

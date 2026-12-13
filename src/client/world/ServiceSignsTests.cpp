@@ -28,6 +28,10 @@ int main()
 	Check(ServiceKeyFromMeshPath("meshes/props/Sign_Wood_1.gltf").empty(), "autre panneau : pas une enseigne");
 	Check(ServiceKeyFromMeshPath("meshes/props/Barrel.gltf").empty(), "autre mesh");
 	Check(ServiceKeyFromMeshPath("meshes/props/Sign_Service_.gltf").empty(), "cle vide");
+	Check(ServiceKeyFromMeshPath("meshes/props/Banner_Service_auberge.gltf") == "auberge", "banniere de service sur mat (ORA-02)");
+	Check(ServiceKeyFromMeshPath("meshes/props/Banner_Service_armures_LOD2.gltf") == "armures", "banniere de service, niveau de detail");
+	Check(ServiceKeyFromMeshPath("meshes/props/Banner_Standing_1.gltf").empty(), "banniere unie : pas une enseigne");
+	Check(ServiceKeyFromMeshPath("meshes/props/Banner_1.gltf").empty(), "banniere murale : pas une enseigne");
 	Check(ServiceNameKey("marche") == "service.marche", "cle de catalogue");
 
 	const float fov = 1.0472f; // 60°

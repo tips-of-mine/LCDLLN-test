@@ -238,6 +238,24 @@ namespace engine::render
 		m_lastYaw = camera.yaw;
 	}
 
+	void OrbitalCameraController::ApplyKeyboardYaw(float direction, double dt, float speedDegPerSec, Camera& camera)
+	{
+		if (direction == 0.0f || !(dt > 0.0))
+		{
+			return;
+		}
+		const float dir = direction < -1.0f ? -1.0f : (direction > 1.0f ? 1.0f : direction);
+		float speed = speedDegPerSec;
+		if (!(speed >= kKeyYawSpeedMinDegPerSec)) speed = kKeyYawSpeedMinDegPerSec; // NaN compris
+		if (speed > kKeyYawSpeedMaxDegPerSec) speed = kKeyYawSpeedMaxDegPerSec;
+		const double step = dt > kKeyYawMaxDtSec ? kKeyYawMaxDtSec : dt;
+		// Même sens que la souris : un déplacement souris vers la droite (dx > 0)
+		// augmente le yaw (cf. Update) ; la touche « droite » fait donc de même.
+		constexpr float kDegToRad = 3.14159265f / 180.0f;
+		camera.yaw += dir * speed * kDegToRad * static_cast<float>(step);
+		m_lastYaw = camera.yaw;
+	}
+
 	engine::math::Vec3 OrbitalCameraController::GetForwardXZ() const
 	{
 		// Convention identique au calcul de forward dans Update :

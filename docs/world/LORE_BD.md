@@ -6208,6 +6208,25 @@ ou fermé dans le découpage de la carte, dont les portes s'activeront au rythme
 
 **Lore** : v1.0.156 → v1.0.157 ; note de `ville_oracle_camp` ; 1 entrée au registre des décisions.
 
+### 16.84 Playtest du camp de l'Oracle : bannières sur mât, étoffes au vent (v1.0.158)
+
+**Carnet de playtest du 12/12/2026** (ORA-01 à ORA-06, `docs/correctifs/FIX.25_playtest_camp_oracle.md`) et
+**arbitrages du propriétaire** du même jour.
+
+- **Bannières** : les bannières murales (potence et étoffe prévues contre une façade) étaient posées en plein air,
+  sans support. Elles deviennent des **bannières sur mât** plantées au sol (décor n° 396, `Banner_Standing_1/2`).
+- **Bannières de service** (choix du propriétaire, Q4 b) : le **pictogramme du service est peint sur l'étoffe**, sans
+  texte ; le nom du service s'affiche au survol, comme pour les enseignes (décor n° 397, `Banner_Service_<service>`).
+  Une bannière par service du camp : auberge, potions, armes, armures, temple ; **une par enclos d'écurie** (Q5 a).
+- **Étoffes au vent** (demande du propriétaire : « trop fixes ») : les étoffes des décors flottent, plus fort sous la
+  pluie et la tempête.
+- **Menhirs géants** : texture à l'échelle sur tout le tour (elle était étirée), contour lissé.
+- **Rocher de cristal** : facettes plus fines et lueur propre très discrète, pour qu'il se détache du sable la nuit.
+- **Caméra** : rotation au clavier sur d'autres touches que les flèches (Q1 b) — Suppr et Page suivante par défaut,
+  remappables ; vitesse réglable.
+
+**Lore** : v1.0.157 → v1.0.158 ; note de `ville_oracle_camp` ; 1 entrée au registre des décisions.
+
 ## 17. Questions ouvertes
 
 - **Liste consolidée (v1.0.108)** de tous les points encore ouverts ou à valider, branche carte comprise : [`CHANGELOG_CARTE_v1.0.72-v1.0.108.md`](CHANGELOG_CARTE_v1.0.72-v1.0.108.md) §4.

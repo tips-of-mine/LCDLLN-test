@@ -159,7 +159,9 @@ namespace tools::world_gen
 			{
 				const Vec2 p = At(k.along, k.side);
 				tb::PlaceProp(w, k.mesh, p, 0.0, 1.6, tb::kSolid, tb::kCullMedium, 1.2);
-				tb::PlaceProp(w, "Banner_1", p + u * 1.8, tb::YawFacing(u * -1.0), 1.0, 0, tb::kCullMedium);
+				// Playtest ORA-01 (12/12/2026) : bannière sur mât plantée (la bannière murale Banner_1,
+				// posée au sol, avait sa potence à hauteur de genou et l'étoffe sous terre).
+				tb::PlaceProp(w, "Banner_Standing_1", p + u * 1.8, tb::YawFacing(u * -1.0), 1.0, tb::kSolid, tb::kCullMedium, 0.15);
 				tb::PlaceQuestSpot(w, id + "_cairn_" + k.key, k.name, p, Ground(p), 5.0);
 			}
 		}
@@ -204,7 +206,7 @@ namespace tools::world_gen
 		// --- Course : le fanion d'arrivée, à ≈ 200 m le long de la plaine.
 		{
 			const Vec2 finish = o + Dir(siteAngle + kRaceArcRad) * kSiteR;
-			tb::PlaceProp(w, "Banner_2", finish, tb::YawFacing(u), 1.3, 0, tb::kCullFar);
+			tb::PlaceProp(w, "Banner_Standing_2", finish, tb::YawFacing(u), 1.0, tb::kSolid, tb::kCullFar, 0.15); // ORA-01 : sur mât
 			tb::Place(w, "brasero_perche", finish + s * 2.5, 0.0, 1.0, id + "_brasero_arrivee");
 			tb::PlaceQuestSpot(w, id + "_arrivee", "Fanion d'arrivée", finish, Ground(finish), 6.0);
 			w.Occupy(finish, 4.0);
@@ -342,7 +344,7 @@ namespace tools::world_gen
 				// Les deux cairns de livraison : cairn, bannière, brasero, et un fanion vers la lice.
 				struct Goal { const char* key; const char* name; Vec2 p; const char* cairn; const char* banner; };
 				const Goal goals[] = {
-					{ "aube", "Cairn de l'Aube", dawn, "Grave_Cairn_1", "Banner_1" },
+					{ "aube", "Cairn de l'Aube", dawn, "Grave_Cairn_1", "Banner_Standing_1" }, // ORA-01 : sur mât
 					{ "crepuscule", "Cairn du Crépuscule", dusk, "Grave_Cairn_3", "Ritual_Banner_1" },
 				};
 				for (const Goal& g : goals)

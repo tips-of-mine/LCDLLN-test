@@ -86,61 +86,61 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 216,
+   "count": 486,
    "max": [
-    6.50711727142334,
+    6.768197059631348,
     39.839359283447266,
-    3.809159994125366
+    4.169869422912598
    ],
    "min": [
-    -6.222496032714844,
+    -7.068658351898193,
     0,
-    -3.345396041870117
+    -4.338423728942871
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 216,
+   "count": 486,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 216,
+   "count": 486,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 312,
+   "count": 702,
    "type": "SCALAR"
   }
  ],
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 2592,
+   "byteLength": 5832,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 2592,
-   "byteOffset": 2592,
+   "byteLength": 5832,
+   "byteOffset": 5832,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 1728,
-   "byteOffset": 5184,
+   "byteLength": 3888,
+   "byteOffset": 11664,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 624,
-   "byteOffset": 6912,
+   "byteLength": 1404,
+   "byteOffset": 15552,
    "target": 34963
   }
  ],
@@ -152,7 +152,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 7536,
+   "byteLength": 16956,
    "uri": "Oracle_Menhir_Giant_1.bin"
   }
  ]

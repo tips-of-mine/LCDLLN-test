@@ -1,5 +1,5 @@
 {
-    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes sans accents (convention des dialogues).",
+    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes accentués (playtest 13/12/2026 : la police affiche les accents).",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -26,7 +26,7 @@
                     "next": "b"
                 },
                 "2": {
-                    "text": "Bonne journee.",
+                    "text": "Bonne journée.",
                     "action": "end"
                 }
             }
@@ -36,7 +36,7 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "Le clan chasse, le clan se bat, le clan mange. Grokhaar decide du reste."
+                    "text": "Le clan chasse, le clan se bat, le clan mange. Grokhaar décide du reste."
                 }
             },
             "choices": {
@@ -56,7 +56,7 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "Pleine de raptors. Bonne viande. Mauvais caractere."
+                    "text": "Pleine de raptors. Bonne viande. Mauvais caractère."
                 }
             },
             "choices": {
@@ -66,7 +66,7 @@
                     "next": "a"
                 },
                 "1": {
-                    "text": "A bientot.",
+                    "text": "À bientôt.",
                     "action": "end"
                 }
             }

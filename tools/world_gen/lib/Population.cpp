@@ -50,6 +50,22 @@ namespace tools::world_gen
 			if (race == "neutre") return { 250, 250, 251, 203, 204 };
 			return { 200, 201, 202, 203, 204 };
 		}
+		/// TRV-03 (playtest 13/12/2026) — archétype du PNJ d'un service (game/data/creatures/
+		/// archetypes.json, plage 270-276, 274 libre pour les palefreniers : métiers des villes humaines et neutres). Les autres
+		/// peuples gardent leur marchand pour les échoppes (pas de modèle propre par métier).
+		/// \return 0 si le service n'a pas de PNJ posté (auberge : aubergiste à part ; écurie :
+		///         palefreniers des enclos, plus tard ; port, banque… : hors de ce lot).
+		uint32_t ServiceNpcArchetype(const std::string& svc, const RaceNpcIds& ids)
+		{
+			const bool human = ids.villagerM == 200u || ids.villagerM == 250u;
+			if (svc == "forgeron") return human ? 270u : ids.merchant;
+			if (svc == "armures")  return human ? 271u : ids.merchant;
+			if (svc == "armes")    return human ? 272u : ids.merchant;
+			if (svc == "potions")  return human ? 273u : ids.merchant;
+			if (svc == "temple")   return human ? 276u : 0u;
+			if (svc == "cimetiere") return human ? 275u : ids.villagerM;
+			return 0u;
+		}
 		constexpr uint32_t kTraveller = 205;
 		constexpr uint32_t kImperialPatrol = 206;
 
@@ -553,7 +569,15 @@ namespace tools::world_gen
 			for (int r : L->plazaRing) squarePts.push_back(L->nodes[static_cast<size_t>(r)].p);
 			if (squarePts.empty()) squarePts.push_back(c.center);
 			const bool hasInn = std::hypot(L->innDoor.x - c.center.x, L->innDoor.z - c.center.z) > 1.0;
-			const std::vector<Vec2> tavernPts{ hasInn ? L->innDoor : squarePts.front() };
+			// TRV-04 (playtest 13/12/2026) — les villageois qui vont « à l'auberge » se répartissent
+			// autour de la porte (4 points à 3,5 m) au lieu de s'entasser tous sur le seuil, qui
+			// est aussi le point de réapparition « auberge la plus proche ».
+			std::vector<Vec2> tavernPts;
+			if (hasInn)
+				for (int q = 0; q < 4; ++q)
+					tavernPts.push_back(L->innDoor + Vec2{ std::cos(q * 1.5707963 + 0.4) * 3.5, std::sin(q * 1.5707963 + 0.4) * 3.5 });
+			else
+				tavernPts.push_back(squarePts.front());
 			const std::vector<Vec2> marketPts = L->stallFronts.empty() ? squarePts : L->stallFronts;
 			auto commonPlaces = [&](SpawnerDef& s, Vec2 home) {
 				s.agendaPlaces["home"] = { home };
@@ -688,7 +712,8 @@ namespace tools::world_gen
 				SpawnerDef s;
 				s.id = "amb_" + c.id + "_aubergiste";
 				s.archetypeId = ids.innkeeper;
-				s.position = L->innDoor;
+				// TRV-04 — derrière son comptoir, dans l'auberge (plus devant la porte).
+				s.position = L->hasInnInterior ? L->innInterior : L->innDoor;
 				s.count = 1; s.respawnSec = 30; s.leashM = 200.0;
 				s.routineKind = "post"; s.wanderRadiusM = 2.0;
 				s.pauseMinSec = 4.0; s.pauseMaxSec = 12.0; s.schedule = "always";
@@ -708,9 +733,61 @@ namespace tools::world_gen
 				{
 					s.agendaProfession = "aubergiste";
 					commonPlaces(s, L->innDoor);
+					// TRV-04 — elle dort et travaille dans l'auberge, pas sur le seuil.
+					if (L->hasInnInterior)
+					{
+						s.agendaPlaces["home"] = { L->innInterior };
+						s.agendaPlaces["tavern"] = { L->innInterior };
+					}
 				}
 				addSpawner(s);
 				++w.report.ambientNpcs;
+			}
+			// TRV-03 (playtest 13/12/2026) — un PNJ par service devant son bâtiment (enseigne
+			// posée par PlaceServiceSigns), un fossoyeur au cimetière. Avant, un hameau comme
+			// Orhendal n'avait qu'un garde et un villageois : ni forgeron, ni armurier, ni
+			// apothicaire alors que ses enseignes existaient. Villes-tours exclues (graphe 3D).
+			if (!graph3D)
+			{
+				if (const auto fit = w.serviceFronts.find(c.id); fit != w.serviceFronts.end())
+				{
+					// Identifiants uniques même si un service a plusieurs bâtiments (_2, _3…) ;
+					// le cimetière a son fossoyeur à part (ci-dessous).
+					std::map<std::string, int> seen;
+					for (const ServiceFront& f : fit->second)
+					{
+						if (f.service == "cimetiere") continue;
+						const uint32_t arch = ServiceNpcArchetype(f.service, ids);
+						if (arch == 0u) continue;
+						const int n = ++seen[f.service];
+						SpawnerDef s;
+						s.id = "amb_" + c.id + "_service_" + f.service + (n > 1 ? "_" + std::to_string(n) : std::string());
+						s.archetypeId = arch;
+						s.position = f.position;
+						s.count = 1; s.respawnSec = 30; s.leashM = 200.0;
+						s.routineKind = "post"; s.wanderRadiusM = 1.0;
+						s.pauseMinSec = 5.0; s.pauseMaxSec = 15.0; s.schedule = "always";
+						s.hasFacePoint = true;
+						s.facePoint = f.facePoint;
+						addSpawner(s);
+						++w.report.ambientNpcs;
+					}
+				}
+				const bool hasCemetery = std::find(c.services.begin(), c.services.end(), "cimetiere") != c.services.end();
+				if (hasCemetery && L->hasGraveyard)
+				{
+					SpawnerDef s;
+					s.id = "amb_" + c.id + "_service_cimetiere";
+					s.archetypeId = ServiceNpcArchetype("cimetiere", ids);
+					s.position = L->graveyard + Vec2{ 3.0, 2.0 };
+					s.count = 1; s.respawnSec = 30; s.leashM = 200.0;
+					s.routineKind = "post"; s.wanderRadiusM = 3.0;
+					s.pauseMinSec = 6.0; s.pauseMaxSec = 18.0; s.schedule = "always";
+					s.hasFacePoint = true;
+					s.facePoint = L->graveyard;
+					addSpawner(s);
+					++w.report.ambientNpcs;
+				}
 			}
 		}
 

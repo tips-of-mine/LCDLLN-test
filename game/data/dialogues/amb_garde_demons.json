@@ -1,5 +1,5 @@
 {
-    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes sans accents (convention des dialogues).",
+    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes accentués (playtest 13/12/2026 : la police affiche les accents).",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -8,7 +8,7 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Legionnaire de la Citadelle. Avance."
+                    "text": "Légionnaire de la Citadelle. Avance."
                 },
                 "1": {
                     "text": "(Des cendres tombent doucement de son armure noircie.)",
@@ -18,7 +18,7 @@
             "choices": {
                 "count": 3,
                 "0": {
-                    "text": "Que garde la Legion ?",
+                    "text": "Que garde la Légion ?",
                     "next": "a"
                 },
                 "1": {
@@ -26,7 +26,7 @@
                     "next": "b"
                 },
                 "2": {
-                    "text": "Bonne journee.",
+                    "text": "Bonne journée.",
                     "action": "end"
                 }
             }
@@ -56,17 +56,17 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "Parle a Ysviel avant de sortir. Elle sait lire les braises."
+                    "text": "Parle à Ysviel avant de sortir. Elle sait lire les braises."
                 }
             },
             "choices": {
                 "count": 2,
                 "0": {
-                    "text": "Que garde la Legion ?",
+                    "text": "Que garde la Légion ?",
                     "next": "a"
                 },
                 "1": {
-                    "text": "A bientot.",
+                    "text": "À bientôt.",
                     "action": "end"
                 }
             }

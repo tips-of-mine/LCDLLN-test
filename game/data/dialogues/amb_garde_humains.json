@@ -1,5 +1,5 @@
 {
-    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes sans accents (convention des dialogues).",
+    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes accentués (playtest 13/12/2026 : la police affiche les accents).",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -11,22 +11,22 @@
                     "text": "Circulez, voyageur. Le guet veille."
                 },
                 "1": {
-                    "text": "(Il tapote la garde de son epee, l'air las.)",
+                    "text": "(Il tapote la garde de son épée, l'air las.)",
                     "cue": true
                 }
             },
             "choices": {
                 "count": 3,
                 "0": {
-                    "text": "Des ennuis recemment ?",
+                    "text": "Des ennuis récemment ?",
                     "next": "a"
                 },
                 "1": {
-                    "text": "Ou trouver un lit ?",
+                    "text": "Où trouver un lit ?",
                     "next": "b"
                 },
                 "2": {
-                    "text": "Bonne journee.",
+                    "text": "Bonne journée.",
                     "action": "end"
                 }
             }
@@ -36,13 +36,13 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "Des bandits au sud, des loups a l'ouest. La capitaine Rendal en parlera mieux que moi."
+                    "text": "Des bandits au sud, des loups à l'ouest. Si tu cherches du travail, demande sur la place."
                 }
             },
             "choices": {
                 "count": 2,
                 "0": {
-                    "text": "Ou trouver un lit ?",
+                    "text": "Où trouver un lit ?",
                     "next": "b"
                 },
                 "1": {
@@ -56,17 +56,17 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "L'auberge, au coeur du hameau. La lanterne rouge, tu ne peux pas la manquer."
+                    "text": "L'auberge, au cœur du hameau. Cherche son enseigne, tu ne peux pas la manquer."
                 }
             },
             "choices": {
                 "count": 2,
                 "0": {
-                    "text": "Des ennuis recemment ?",
+                    "text": "Des ennuis récemment ?",
                     "next": "a"
                 },
                 "1": {
-                    "text": "A bientot.",
+                    "text": "À bientôt.",
                     "action": "end"
                 }
             }

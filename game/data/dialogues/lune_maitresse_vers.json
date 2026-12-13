@@ -1,5 +1,5 @@
 {
-    "_comment": "Lune (lore v1.0.149) — PNJ de quete (world_master.json interactables ou tools/world_gen/lib/Lune.cpp). Les boutons Accepter/Rendre sont injectes a l'execution (UIModel.giverList), pas dans ce JSON. Textes sans accents (convention des dialogues).",
+    "_comment": "Lune (lore v1.0.149) — PNJ de quete (world_master.json interactables ou tools/world_gen/lib/Lune.cpp). Les boutons Accepter/Rendre sont injectes a l'execution (UIModel.giverList), pas dans ce JSON. Textes accentués (playtest 13/12/2026 : la police affiche les accents).",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -11,7 +11,7 @@
                     "text": "Les vers sentent la peur. Ne leur en donne pas."
                 },
                 "1": {
-                    "text": "Morgwen caresse le flanc ecailleux d'un grand ver couche pres des mangeoires.",
+                    "text": "Morgwen caresse le flanc écailleux d'un grand ver couché près des mangeoires.",
                     "cue": true
                 }
             },
@@ -36,10 +36,10 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Les grands vers portent les seigneurs d'ici a la Terre, et parfois plus loin. Les petits, eux, sortent des crateres et rongent tout ce que l'arche nous apporte."
+                    "text": "Les grands vers portent les seigneurs d'ici à la Terre, et parfois plus loin. Les petits, eux, sortent des cratères et rongent tout ce que l'arche nous apporte."
                 },
                 "1": {
-                    "text": "Leur mere couve au sud-est, dans un nid d'os. Personne n'y descend seul deux fois."
+                    "text": "Leur mère couve au sud-est, dans un nid d'os. Personne n'y descend seul deux fois."
                 }
             },
             "choices": {
@@ -59,10 +59,10 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Abats les jeunes vers autour de la cite. Ensuite, si tu tiens encore debout, descends au Nid de la Ver-mere."
+                    "text": "Abats les jeunes vers autour de la cité. Ensuite, si tu tiens encore debout, descends au Nid de la Ver-mère."
                 },
                 "1": {
-                    "text": "(Pour t'engager ou rendre une tache, choisis 'Accepter' / 'Rendre' ci-dessous.)",
+                    "text": "(Pour t'engager ou rendre une tâche, choisis 'Accepter' / 'Rendre' ci-dessous.)",
                     "cue": true
                 }
             },

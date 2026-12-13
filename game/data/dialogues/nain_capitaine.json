@@ -11,7 +11,7 @@
                     "text": "Les portes d'acier ne s'ouvrent qu'aux braves."
                 },
                 "1": {
-                    "text": "(Brunhild croise les bras sur sa cuirasse gravee de runes.)",
+                    "text": "(Brunhild croise les bras sur sa cuirasse gravée de runes.)",
                     "cue": true
                 }
             },
@@ -22,7 +22,7 @@
                     "next": "about"
                 },
                 "1": {
-                    "text": "Une tache ?",
+                    "text": "Une tâche ?",
                     "next": "task"
                 },
                 "2": {
@@ -36,13 +36,13 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "Les galeries debordent : des rats gros comme des chiens remontent jusqu'aux entrepots."
+                    "text": "Les galeries débordent : des rats gros comme des chiens remontent jusqu'aux entrepôts."
                 }
             },
             "choices": {
                 "count": 2,
                 "0": {
-                    "text": "Une tache ?",
+                    "text": "Une tâche ?",
                     "next": "task"
                 },
                 "1": {
@@ -56,10 +56,10 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Elimine six rats des galeries autour de la cite. Les stocks d'hiver en dependent."
+                    "text": "Élimine six rats des galeries autour de la cité. Les stocks d'hiver en dépendent."
                 },
                 "1": {
-                    "text": "(Pour t'engager ou rendre une tache, choisis 'Accepter' / 'Rendre' ci-dessous.)",
+                    "text": "(Pour t'engager ou rendre une tâche, choisis 'Accepter' / 'Rendre' ci-dessous.)",
                     "cue": true
                 }
             },

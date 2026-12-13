@@ -1,5 +1,5 @@
 {
-    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes sans accents (convention des dialogues).",
+    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes accentués (playtest 13/12/2026 : la police affiche les accents).",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -26,7 +26,7 @@
                     "next": "b"
                 },
                 "2": {
-                    "text": "Bonne journee.",
+                    "text": "Bonne journée.",
                     "action": "end"
                 }
             }
@@ -36,10 +36,10 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Les marchands disent que la route de l'est est plus sure depuis que les patrouilles imperiales y passent."
+                    "text": "Les marchands disent que la route de l'est est plus sûre depuis que les patrouilles impériales y passent."
                 },
                 "1": {
-                    "text": "Mais les montagnes, elles, ne sont sures pour personne."
+                    "text": "Mais les montagnes, elles, ne sont sûres pour personne."
                 }
             },
             "choices": {
@@ -59,7 +59,7 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "Bien sur. Si tu tombes au combat, c'est souvent ici qu'on te ramene, alors autant etre en bons termes !"
+                    "text": "Bien sûr. Si tu tombes au combat, c'est souvent ici qu'on te ramène, alors autant être en bons termes !"
                 }
             },
             "choices": {
@@ -69,7 +69,7 @@
                     "next": "a"
                 },
                 "1": {
-                    "text": "A bientot.",
+                    "text": "À bientôt.",
                     "action": "end"
                 }
             }

@@ -12,6 +12,7 @@
 #include "Random.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 
 namespace tools::world_gen
@@ -52,14 +53,41 @@ namespace tools::world_gen
 			return std::string(a[rng.Below(24)]) + b[rng.Below(16)];
 		}
 
+		/// TRV-08 (playtest 13/12/2026) — nom propre plus varié, tiré d'un générateur
+		/// PROPRE au lieu (graine + identifiant) : 24 × 13 × 16 = 4 992 combinaisons
+		/// au lieu de 384, d'où beaucoup moins de lieux homonymes dans le monde
+		/// (« Camp de bûcherons d'Arfort » ×2, « d'Armar » ×3 constatés). Le flux
+		/// aléatoire des positions n'est pas touché (voir BuildPlaces).
+		/// \param seed graine propre au lieu (Hash(seed du monde, identifiant)).
+		std::string VariedProperName(uint64_t seed)
+		{
+			static const char* a[] = { "Bra", "Cor", "Dun", "El", "Fen", "Gal", "Hol", "Ker", "Lan", "Mor", "Ner", "Ost",
+				"Pel", "Quen", "Ros", "Sal", "Tor", "Val", "Wen", "Ys", "Ar", "Bel", "Cal", "Dra" };
+			static const char* mid[] = { "", "", "", "", "ra", "en", "ol", "ach", "ul", "er", "an", "or", "is" };
+			static const char* b[] = { "bourg", "dale", "mont", "val", "fort", "lin", "mar", "ric", "sel", "teuil",
+				"venne", "court", "brun", "hal", "noir", "vel" };
+			Rng r(seed);
+			const std::string first = a[r.Below(24)];
+			const std::string middle = mid[r.Below(13)];
+			return first + middle + b[r.Below(16)];
+		}
+
+		/// « de » + nom avec élision devant une voyelle (« d'Arfort », pas « de Arfort »).
+		std::string DeName(const std::string& root)
+		{
+			const char c0 = root.empty() ? 'x' : static_cast<char>(std::tolower(static_cast<unsigned char>(root[0])));
+			const bool vowel = c0 == 'a' || c0 == 'e' || c0 == 'i' || c0 == 'o' || c0 == 'u' || c0 == 'y';
+			return vowel ? "d'" + root : "de " + root;
+		}
+
 		std::string DisplayName(const std::string& type, const std::string& root)
 		{
-			if (type == "hameau") return "Hameau de " + root;
+			if (type == "hameau") return "Hameau " + DeName(root);
 			if (type == "ferme") return "Ferme " + root;
-			if (type == "bucherons") return "Camp de bucherons de " + root;
-			if (type == "bandits") return "Repaire de " + root;
-			if (type == "ruine") return "Ruines de " + root;
-			if (type == "mine") return "Mine de " + root;
+			if (type == "bucherons") return "Camp de bûcherons " + DeName(root);
+			if (type == "bandits") return "Repaire " + DeName(root);
+			if (type == "ruine") return "Ruines " + DeName(root);
+			if (type == "mine") return "Mine " + DeName(root);
 			return root;
 		}
 	}
@@ -247,8 +275,9 @@ namespace tools::world_gen
 					placed = true;
 				}
 				if (!placed) continue;
-				const std::string root = ProperName(rng);
+				(void)ProperName(rng); // garde le flux aléatoire des positions inchangé
 				c.id = w.cellName + "_" + type + "_" + std::to_string(index++);
+				const std::string root = VariedProperName(Hash(m.seed, HashString(c.id.c_str()), 8808));
 				c.name = DisplayName(type, root);
 				c.faction = (type == "bandits") ? "bandits" : "neutre";
 				c.description = "Lieu genere (" + type + ") dans la cellule " + w.cellName + ".";

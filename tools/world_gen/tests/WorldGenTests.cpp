@@ -5611,7 +5611,10 @@ namespace
 		for (const ScatterDef& s : w->scatter)
 		{
 			const double d = dist(s.position);
-			if (s.mesh.find("Tent_Pilgrim_") != std::string::npos && (s.flags & 1u) && d > 220.0 && d < 432.0) ++tents;
+			// ORA-38 (13/12/2026) : une tente courte sur quatre est une tente haute (pavillon, rayée).
+			const bool tentMesh = s.mesh.find("Tent_Pilgrim_") != std::string::npos
+				|| s.mesh.find("Tent_Pavilion_1") != std::string::npos || s.mesh.find("Tent_Striped_1") != std::string::npos;
+			if (tentMesh && (s.flags & 1u) && d > 220.0 && d < 432.0) ++tents;
 			// v1.0.146 : bloc arrondi plus long sur l'axe SE-NO (pied jusqu'à ≈ 178 m) : bas des
 			// escaliers jusqu'à ≈ 226 m du centre.
 			if (s.mesh.find("Stairs_Exterior_Straight") != std::string::npos && d < 240.0) ++stairs;
@@ -5814,8 +5817,9 @@ namespace
 		const Vec2 nSO{ -0.7071067811865476, 0.7071067811865476 };
 		Check(std::fabs(w->HeightAt(o + Vec2{ 70.0, -40.0 }) - floorY) < 0.6 && std::fabs(w->HeightAt(o + Vec2{ -60.0, -60.0 }) - floorY) < 0.6,
 			"oracle v1.0.146 : salle de l'Oracle de 200 m, 12 m sous les portes");
-		Check(std::fabs(w->HeightAt(o) - (floorY - 6.0)) < 0.6 && std::fabs(w->HeightAt(o + Vec2{ 45.0, 0.0 }) - (floorY - 6.0)) < 0.6,
-			"oracle v1.0.146 : bassin central de 100 m (6 m sous le dallage)");
+		// Playtest 13/12/2026 (ORA-42) : plus de bassin sous le dais, dallage plat jusqu'au puits.
+		Check(w->HeightAt(o) < floorY - 59.0 && std::fabs(w->HeightAt(o + Vec2{ 45.0, 0.0 }) - floorY) < 0.3,
+			"oracle ORA-42 : puits central profond, dallage plat sous le bord du dais");
 		// Couloir au niveau des portes, puis grand escalier qui descend jusqu'au dallage.
 		const double hCorr = w->HeightAt(o + nSO * 104.0) - doorY;
 		const double hStairTop = w->HeightAt(o + nSO * 98.0) - floorY, hStairMid = w->HeightAt(o + nSO * 88.0) - floorY;
@@ -5835,6 +5839,7 @@ namespace
 		std::fprintf(stderr, "  oracle v1.0.146 : pourtour de la salle %.1f m, roche a l'est %.1f m\n", ring, east);
 		Check(ring > 25.0 && east > 20.0, "oracle v1.0.146 : salle fermee par le rocher, plus de salle des Echos dans le rocher");
 		int walls = 0, vaults = 0, dais = 0, pillar = 0, colored4 = 0, colored5 = 0, pennants = 0, troughs = 0, slabs = 0;
+		int daisColumns = 0, torches = 0;
 		for (const ScatterDef& s : w->scatter)
 		{
 			const double d = dist(s.position);
@@ -5850,8 +5855,16 @@ namespace
 				const double top = w->HeightAt(s.position) + s.yOffset;
 				dais += (piece && std::fabs(top - (floorY + 0.25)) < 0.05) ? 1 : 0;
 			}
+			// Playtest 13/12/2026 (ORA-18, ORA-32) : la fumée part du fond du puits (60 m sous le
+			// dallage) et n'est plus solide : une chute dans le puits est mortelle.
 			if (s.mesh.find("Oracle_Hole_Smoke") != std::string::npos && d < 1.0)
-				pillar += ((s.flags & 1u) != 0u && s.collisionRadius > 10.0 && s.collisionRadius < 11.0) ? 1 : 0;
+			{
+				const double base = w->HeightAt(s.position) + s.yOffset;
+				pillar += ((s.flags & 1u) == 0u && std::fabs(base - (floorY - 60.0)) < 0.05) ? 1 : 0;
+			}
+			// ORA-34 : couronne de 12 colonnes autour du dais (60 m) et torches murales.
+			daisColumns += (s.mesh.find("Oracle_Hall_Column") != std::string::npos && std::fabs(d - 60.0) < 1.0) ? 1 : 0;
+			torches += (s.mesh.find("Wall_Torch_Bracket_1") != std::string::npos && d < 100.0) ? 1 : 0;
 			colored4 += s.mesh.find("Tent_Pilgrim_4") != std::string::npos ? 1 : 0;
 			colored5 += s.mesh.find("Tent_Pilgrim_5") != std::string::npos ? 1 : 0;
 			pennants += s.mesh.find("Pennant_Pole_1") != std::string::npos ? 1 : 0;
@@ -5862,7 +5875,26 @@ namespace
 			walls, vaults, colored4, colored5, pennants, troughs, slabs);
 		// v1.0.146 : 32 panneaux moins l'ouverture du grand escalier, une voûte.
 		Check(walls == 31 && vaults == 1 && dais == 24 && pillar == 1,
-			"oracle ORA-17 : salle habillee (parois, voute, dais de 24 secteurs marchables, fumee qui garde le trou)");
+			"oracle ORA-17 : salle habillee (parois, voute, dais de 24 secteurs marchables, fumee du fond du puits)");
+		Check(daisColumns == 12 && torches == 28,
+			"oracle ORA-34 : 12 colonnes autour du dais, torches sur 16 colonnes de paroi et les 12 colonnes du dais");
+		// Playtest ORA-42 / ORA-32 : dallage PLAT au pied du dais (plus de bassin), puits profond au centre.
+		{
+			double maxDev = 0.0;
+			// De 25 m (creux du puits : 18 m + une maille de heightmap ≈ 4,9 m d'interpolation,
+			// sous le dais marchable) à 70 m (le grand escalier de la porte SO commence à 76 m).
+			for (double r = 25.0; r <= 70.0; r += 2.5)
+				for (int k = 0; k < 24; ++k)
+				{
+					const double a = k * 3.14159265358979323846 / 12.0;
+					const Vec2 q{ o.x + std::cos(a) * r, o.z + std::sin(a) * r };
+					maxDev = std::max(maxDev, std::fabs(w->HeightAt(q) - floorY));
+				}
+			std::fprintf(stderr, "  oracle ORA-42 : ecart max du dallage %.2f m, fond du puits %.1f m sous le dallage\n",
+				maxDev, floorY - w->HeightAt(o));
+			Check(maxDev < 0.3 && floorY - w->HeightAt(o) > 59.0,
+				"oracle ORA-42 : dallage plat jusqu'au dais (ecart < 0,3 m), puits mortel (> 59 m)");
+		}
 		// Arrivée des téléportations (/tp oracle) : sur le dallage, hors du dais et du grand escalier.
 		{
 			const Vec2 arr = OracleHallArrival(o);

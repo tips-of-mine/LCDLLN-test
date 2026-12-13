@@ -5,10 +5,36 @@
 #if defined(_WIN32)
 #	include "imgui.h"
 
+#include <cctype>
 #include <string>
 
 namespace engine::render
 {
+	namespace
+	{
+		/// TRV-05 (playtest 13/12/2026) — libellé français d'un type d'effet de compétence
+		/// (les jetons anglais restent ceux des données et du réseau).
+		/// \param kind jeton du catalogue (damage, defense, heal, buff, debuff, control…).
+		/// \return libellé affiché ; le jeton brut s'il est inconnu.
+		std::string EffectKindLabelFr(const std::string& rawKind)
+		{
+			std::string kind = rawKind; // jetons des données en casse mixte (« Damage »)
+			for (char& c : kind)
+				c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+			if (kind == "damage") return "dégâts";
+			if (kind == "defense") return "défense";
+			if (kind == "heal") return "soin";
+			if (kind == "buff") return "renfort";
+			if (kind == "debuff") return "affaiblissement";
+			if (kind == "control") return "contrôle";
+			if (kind == "dot") return "dégâts sur la durée";
+			if (kind == "hot") return "soin sur la durée";
+			if (kind == "aoe") return "zone";
+			if (kind == "summon") return "invocation";
+			return rawKind;
+		}
+	}
+
 	void ClassSkillTreeImGuiRenderer::Render()
 	{
 		if (m_presenter == nullptr || (!m_embedded && !m_enabled) || !m_presenter->IsInitialized())
@@ -32,7 +58,7 @@ namespace engine::render
 
 			// Titre sans la classe (elle est deja affichee dans la ligne « Classe : ... »
 			// ci-dessous -> evite le doublon). ##id stable pour ImGui.
-			open = ImGui::Begin("Arbre de competences##ln_skilltree", nullptr, ImGuiWindowFlags_NoCollapse);
+			open = ImGui::Begin("Arbre de compétences##ln_skilltree", nullptr, ImGuiWindowFlags_NoCollapse);
 		}
 		if (open)
 		{
@@ -125,10 +151,12 @@ namespace engine::render
 						ImGui::TextUnformatted(cell.skill.name.c_str());
 
 						// Tags compacts (coût / CD / effet).
+						// TRV-05 (playtest 13/12/2026) — libellés en français : « recharge »
+						// au lieu de « CD », type d'effet traduit (« damage » → « dégâts »).
 						const std::string tags =
 						    std::string("coût ") + std::to_string(cell.skill.resourceCostPercent) + "%"
-						    + "  CD " + std::to_string(cell.skill.cooldownMs / 1000u) + "s"
-						    + "  " + cell.skill.effectKind;
+						    + "  recharge " + std::to_string(cell.skill.cooldownMs / 1000u) + " s"
+						    + "  " + EffectKindLabelFr(cell.skill.effectKind);
 						ImGui::TextDisabled("%s", tags.c_str());
 
 						// Affichage selon statut.

@@ -1,5 +1,5 @@
 {
-    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes sans accents (convention des dialogues).",
+    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes accentués (playtest 13/12/2026 : la police affiche les accents).",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -11,7 +11,7 @@
                     "text": "Bonjour l'ami. Tu es de passage ?"
                 },
                 "1": {
-                    "text": "(Le colon pose un fagot de bois sur son epaule.)",
+                    "text": "(Le colon pose un fagot de bois sur son épaule.)",
                     "cue": true
                 }
             },
@@ -26,7 +26,7 @@
                     "next": "b"
                 },
                 "2": {
-                    "text": "Bonne journee.",
+                    "text": "Bonne journée.",
                     "action": "end"
                 }
             }
@@ -56,7 +56,7 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "Mefie-toi des ruines. Des bandits y ont pris leurs quartiers."
+                    "text": "Méfie-toi des ruines. Des bandits y ont pris leurs quartiers."
                 }
             },
             "choices": {
@@ -66,7 +66,7 @@
                     "next": "a"
                 },
                 "1": {
-                    "text": "A bientot.",
+                    "text": "À bientôt.",
                     "action": "end"
                 }
             }

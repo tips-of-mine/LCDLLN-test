@@ -13,7 +13,7 @@
             "choices": {
                 "count": 3,
                 "0": { "text": "Parle-moi du coin.", "next": "infos" },
-                "1": { "text": "As-tu une tache pour moi ?", "next": "tache" },
+                "1": { "text": "As-tu une tâche pour moi ?", "next": "tache" },
                 "2": { "text": "Au revoir.", "action": "end" }
             }
         },
@@ -21,19 +21,19 @@
             "id": "infos",
             "lines": {
                 "count": 1,
-                "0": { "text": "Le bassin de test est a l'est si tu veux nager. Et mefie-toi des sangliers, au nord, ils ne sont pas commodes en ce moment." }
+                "0": { "text": "Le bassin de test est à l'est si tu veux nager. Et méfie-toi des sangliers, au nord, ils ne sont pas commodes en ce moment." }
             },
             "choices": {
                 "count": 2,
-                "0": { "text": "As-tu une tache pour moi ?", "next": "tache" },
-                "1": { "text": "Merci, a bientot.", "action": "end" }
+                "0": { "text": "As-tu une tâche pour moi ?", "next": "tache" },
+                "1": { "text": "Merci, à bientôt.", "action": "end" }
             }
         },
         "2": {
             "id": "tache",
             "lines": {
                 "count": 2,
-                "0": { "text": "Oui : les sangliers du nord ravagent nos champs. Reduis leur nombre pour proteger les recoltes." },
+                "0": { "text": "Oui : les sangliers du nord ravagent nos champs. Réduis leur nombre pour protéger les récoltes." },
                 "1": { "text": "(Pour t'en charger, choisis 'Accepter' ci-dessous, sans quitter la conversation.)", "cue": true }
             },
             "choices": {

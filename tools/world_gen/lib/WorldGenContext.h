@@ -374,6 +374,10 @@ namespace tools::world_gen
 		std::vector<Vec2> gatePoints;       ///< portes (sorties de route)
 		std::vector<int> buildingIndices;   ///< indices dans World::buildings
 		Vec2 innDoor;                       ///< porte de l'auberge (ou place)
+		/// TRV-04 (playtest 13/12/2026) — poste de l'aubergiste DANS l'auberge (entre le centre
+		/// du bâtiment et la porte : derrière le comptoir) ; valide si hasInnInterior.
+		Vec2 innInterior;
+		bool hasInnInterior = false;
 		Vec2 graveyard;                     ///< cimetière (point de résurrection)
 		/// Vrai si un cimetière est réellement bâti pour cette agglomération (villes du
 		/// lore et hameaux, sauf `graveyards.without_graveyard` du master, v1.0.111).
@@ -751,6 +755,15 @@ namespace tools::world_gen
 	// Contexte d'UNE cellule
 	// =========================================================================
 
+	/// TRV-03 (playtest 13/12/2026) — devant d'un bâtiment de service (enseigne posée par
+	/// PlaceServiceSigns) : Population y poste le PNJ du service.
+	struct ServiceFront
+	{
+		std::string service;  ///< jeton du lore (forgeron, armures, armes, potions, temple…)
+		Vec2 position;        ///< sur la rue, devant la porte, à côté de l'enseigne
+		Vec2 facePoint;       ///< point regardé à l'arrêt (la rue, les clients)
+	};
+
 	struct World
 	{
 		const GlobalWorld* g = nullptr;
@@ -790,6 +803,8 @@ namespace tools::world_gen
 		std::vector<River> rivers;    ///< tronçons de rivières traversant la cellule
 		std::vector<Lake> lakes;      ///< lacs recoupant la cellule
 		std::vector<BuildingPlacementDef> buildings;
+		/// TRV-03 — devants des bâtiments de service, par identifiant de ville (Settlements → Population).
+		std::map<std::string, std::vector<ServiceFront>> serviceFronts;
 		std::vector<ScatterDef> scatter;
 		std::vector<SettlementLayout> layouts;
 		std::vector<SpawnerDef> spawners;

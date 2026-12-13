@@ -42,6 +42,7 @@ namespace engine::client
 		std::vector<SkillBookEntryView> skills;
 		bool                            isLoading = false;
 		std::string                     lastErrorText;            ///< Vide si pas d'erreur transitoire.
+		std::string                     unavailableText;          ///< TRV-06 — non vide : fonction indisponible (message neutre, pas d'erreur).
 		/// Indicateur du dernier Use : 0=Success, 1=Fail, 2=Crit. nullopt = pas d'indicateur actif.
 		std::optional<uint8_t>          lastUseResult;
 		uint16_t                        lastUseDelta       = 0;   ///< delta du dernier Use (0 si pas de gain).
@@ -85,6 +86,11 @@ namespace engine::client
 		/// Cable le callback pour fire-and-forget des requetes au master.
 		/// Doit etre appele avant tout RequestList / RequestLearn / RequestUse.
 		void SetSendCallback(SendCallback cb) { m_send = std::move(cb); }
+		/// TRV-06 (playtest 13/12/2026) — marque le livre comme indisponible (fonction
+		/// retirée du master) : RequestList n'envoie plus rien et l'onglet affiche ce
+		/// message neutre au lieu de l'erreur rouge « Echec envoi (liste skills) ».
+		/// \param text message affiché au joueur ; vide pour réactiver.
+		void SetUnavailable(std::string text) { m_state.unavailableText = std::move(text); m_state.lastErrorText.clear(); }
 
 		/// Envoie SKILLS_LIST_REQUEST. Reponse via OnListResponse.
 		/// Met aussi m_state.isLoading = true le temps de la reponse.

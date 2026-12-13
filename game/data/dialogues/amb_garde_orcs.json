@@ -1,5 +1,5 @@
 {
-    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes sans accents (convention des dialogues).",
+    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes accentués (playtest 13/12/2026 : la police affiche les accents).",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -22,11 +22,11 @@
                     "next": "a"
                 },
                 "1": {
-                    "text": "Ou est le chef ?",
+                    "text": "Où est le chef ?",
                     "next": "b"
                 },
                 "2": {
-                    "text": "Bonne journee.",
+                    "text": "Bonne journée.",
                     "action": "end"
                 }
             }
@@ -36,13 +36,13 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "Clan rival a l'est. Pillards. Shazka dit que les esprits veulent leur sang."
+                    "text": "Clan rival à l'est. Pillards. Shazka dit que les esprits veulent leur sang."
                 }
             },
             "choices": {
                 "count": 2,
                 "0": {
-                    "text": "Ou est le chef ?",
+                    "text": "Où est le chef ?",
                     "next": "b"
                 },
                 "1": {
@@ -66,7 +66,7 @@
                     "next": "a"
                 },
                 "1": {
-                    "text": "A bientot.",
+                    "text": "À bientôt.",
                     "action": "end"
                 }
             }

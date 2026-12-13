@@ -1,5 +1,5 @@
 {
-    "_comment": "Lune (lore v1.0.149) — PNJ de quete (world_master.json interactables ou tools/world_gen/lib/Lune.cpp). Les boutons Accepter/Rendre sont injectes a l'execution (UIModel.giverList), pas dans ce JSON. Textes sans accents (convention des dialogues).",
+    "_comment": "Lune (lore v1.0.149) — PNJ de quete (world_master.json interactables ou tools/world_gen/lib/Lune.cpp). Les boutons Accepter/Rendre sont injectes a l'execution (UIModel.giverList), pas dans ce JSON. Textes accentués (playtest 13/12/2026 : la police affiche les accents).",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -8,17 +8,17 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Chaque nuit, la tour s'allume de vert. Quelque chose passe par la."
+                    "text": "Chaque nuit, la tour s'allume de vert. Quelque chose passe par là."
                 },
                 "1": {
-                    "text": "Orveth ne quitte pas des yeux la Tour Carree, au loin sur les terres arides.",
+                    "text": "Orveth ne quitte pas des yeux la Tour Carrée, au loin sur les terres arides.",
                     "cue": true
                 }
             },
             "choices": {
                 "count": 3,
                 "0": {
-                    "text": "Que se passe-t-il a la tour ?",
+                    "text": "Que se passe-t-il à la tour ?",
                     "next": "about"
                 },
                 "1": {
@@ -36,10 +36,10 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Au coeur de la tour, une arche aux flammes vertes. Des legionnaires y entrent et n'en ressortent pas... du moins pas sur Terre."
+                    "text": "Au cœur de la tour, une arche aux flammes vertes. Des légionnaires y entrent et n'en ressortent pas... du moins pas sur Terre."
                 },
                 "1": {
-                    "text": "On dit qu'elle mene a la Lune, au palais de la Lune Noire. Les flammes restent ternes pour ceux qu'elles ne connaissent pas."
+                    "text": "On dit qu'elle mène à la Lune, au palais de la Lune Noire. Les flammes restent ternes pour ceux qu'elles ne connaissent pas."
                 }
             },
             "choices": {
@@ -59,10 +59,10 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Prepare-toi, et franchis l'arche avec mon signe : elle te laissera passer. La-haut, tout ce qui n'est pas de la Lune Noire est un ennemi. Abats trois de leurs gardes et reviens me dire ce que tu as vu."
+                    "text": "Prépare-toi, et franchis l'arche avec mon signe : elle te laissera passer. Là-haut, tout ce qui n'est pas de la Lune Noire est un ennemi. Abats trois de leurs gardes et reviens me dire ce que tu as vu."
                 },
                 "1": {
-                    "text": "(Pour t'engager ou rendre une tache, choisis 'Accepter' / 'Rendre' ci-dessous.)",
+                    "text": "(Pour t'engager ou rendre une tâche, choisis 'Accepter' / 'Rendre' ci-dessous.)",
                     "cue": true
                 }
             },

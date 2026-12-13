@@ -1,5 +1,5 @@
 {
-    "_comment": "Lune (lore v1.0.149) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 260-262). Meme format que villageois.json. Textes sans accents (convention des dialogues).",
+    "_comment": "Lune (lore v1.0.149) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 260-262). Meme format que villageois.json. Textes accentués (playtest 13/12/2026 : la police affiche les accents).",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -11,7 +11,7 @@
                     "text": "Garde lunaire. Circule."
                 },
                 "1": {
-                    "text": "Sa lance ne s'abaisse pas tout a fait.",
+                    "text": "Sa lance ne s'abaisse pas tout à fait.",
                     "cue": true
                 }
             },
@@ -26,7 +26,7 @@
                     "next": "b"
                 },
                 "2": {
-                    "text": "Bonne journee.",
+                    "text": "Bonne journée.",
                     "action": "end"
                 }
             }
@@ -56,7 +56,7 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "Reste sur les chemins. Hors de la cuvette, les vers des crateres chassent tout ce qui marche."
+                    "text": "Reste sur les chemins. Hors de la cuvette, les vers des cratères chassent tout ce qui marche."
                 }
             },
             "choices": {
@@ -66,7 +66,7 @@
                     "next": "a"
                 },
                 "1": {
-                    "text": "A bientot.",
+                    "text": "À bientôt.",
                     "action": "end"
                 }
             }

@@ -597,6 +597,15 @@ namespace engine
 		/// les actions Quitter / Options / Deconnecter. La 1ere version (M44.x) est
 		/// minimale ; pas de gating vers UI options ni reset complet du world state.
 		void ToggleInGamePauseMenu();
+		/// TRV-01 (playtest 13/12/2026) — Échap ne fait qu'UNE action par appui.
+		/// Ferme la fenêtre de premier plan (options, dialogue, carte, fenêtre Personnage,
+		/// journal de quêtes, panneau combat, jet de butin) et renvoie vrai ; renvoie
+		/// faux quand rien n'est ouvert, l'appelant ouvre alors le menu pause.
+		/// Le dialogue n'est pas fermé ici : il l'est par son propre Tick dans la même
+		/// frame (retour de la page quête vers la conversation compris) ; on se contente
+		/// de ne pas ouvrir la pause par-dessus.
+		/// \return vrai si l'appui a été consommé par une fenêtre.
+		bool HandleEscapeForOpenWindows();
 		/// Termine la session in-game et ramene le client a l'ecran de connexion :
 		/// ferme la connexion UDP gameplay, marque l'auth UI comme non complete,
 		/// repositionne sur Phase::Login. Le master/shard handshake recommencera

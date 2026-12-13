@@ -30,7 +30,7 @@ namespace engine::render
 		{
 			switch (slot)
 			{
-			case engine::items::EquipmentSlot::Head:     return "Tete";
+			case engine::items::EquipmentSlot::Head:     return "Tête";
 			case engine::items::EquipmentSlot::Chest:    return "Torse";
 			case engine::items::EquipmentSlot::Legs:     return "Jambes";
 			case engine::items::EquipmentSlot::Feet:     return "Pieds";
@@ -47,6 +47,21 @@ namespace engine::render
 			}
 		}
 
+		/// TRV-05 (playtest 13/12/2026) — libellé court d'un slot pour l'intérieur des
+		/// cellules d'équipement (le libellé complet reste dans l'infobulle).
+		const char* SlotShortLabelFr(engine::items::EquipmentSlot slot)
+		{
+			switch (slot)
+			{
+			case engine::items::EquipmentSlot::MainHand: return "Main D.";
+			case engine::items::EquipmentSlot::OffHand:  return "Main G.";
+			case engine::items::EquipmentSlot::Amulet:   return "Amulette";
+			case engine::items::EquipmentSlot::Ring1:    return "Anneau 1";
+			case engine::items::EquipmentSlot::Ring2:    return "Anneau 2";
+			default:                                     return SlotLabelFr(slot);
+			}
+		}
+
 		// Chantier 2 SP-A — lignes de bonus d'un objet dans une infobulle (n'affiche
 		// que les champs non nuls). Réutilisé par les cellules d'équipement et
 		// l'inventaire. À appeler entre BeginTooltip/EndTooltip.
@@ -54,9 +69,9 @@ namespace engine::render
 		{
 			if (b.hp)                  ImGui::Text("PV +%d", b.hp);
 			if (b.resource)            ImGui::Text("Ressource +%d", b.resource);
-			if (b.damage)              ImGui::Text("Degats +%d", b.damage);
-			if (b.accuracy)            ImGui::Text("Precision +%d", b.accuracy);
-			if (b.range != 0.0f)       ImGui::Text("Portee +%.1f m", b.range);
+			if (b.damage)              ImGui::Text("Dégâts +%d", b.damage);
+			if (b.accuracy)            ImGui::Text("Précision +%d", b.accuracy);
+			if (b.range != 0.0f)       ImGui::Text("Portée +%.1f m", b.range);
 			if (b.critRate != 0.0f)    ImGui::Text("Crit +%.1f%%", b.critRate);
 			if (b.critMult != 0.0f)    ImGui::Text("Mult. crit +%.2f", b.critMult);
 			if (b.speedWalk != 0.0f)   ImGui::Text("Vitesse marche +%.2f", b.speedWalk);
@@ -110,13 +125,13 @@ namespace engine::render
 			{
 				// Onglet renommé « Equipement » pour ne pas dupliquer le titre de la
 				// fenêtre (« Personnage »), source de confusion (retour joueur 2026-07-11).
-				if (ImGui::BeginTabItem("Equipement", nullptr, tabFlag(Tab::Personnage)))
+				if (ImGui::BeginTabItem("Équipement", nullptr, tabFlag(Tab::Personnage)))
 				{
 					m_activeTab = Tab::Personnage;
 					RenderPersonnageTab(model);
 					ImGui::EndTabItem();
 				}
-				if (ImGui::BeginTabItem("Competences", nullptr, tabFlag(Tab::Competences)))
+				if (ImGui::BeginTabItem("Compétences", nullptr, tabFlag(Tab::Competences)))
 				{
 					m_activeTab = Tab::Competences;
 					if (m_skillBook)
@@ -254,9 +269,16 @@ namespace engine::render
 				}
 				if (!hasIcon)
 				{
-					const std::string txt = std::string(SlotLabelFr(es)).substr(0, 6);
+					// TRV-05 (playtest 13/12/2026) — libellé court entier, réduit pour tenir
+					// dans la cellule (avant : coupé à 6 octets, « Torsi », « Anne… »).
+					const char* txt = SlotShortLabelFr(es);
 					const ImU32 col = occ ? IM_COL32(220, 220, 225, 255) : IM_COL32(120, 124, 134, 255);
-					wdl->AddText(ImVec2(x0 + 4, y0 + cell * 0.5f - 7.0f), col, txt.c_str());
+					const float baseSize = ImGui::GetFontSize();
+					const float tw = ImGui::CalcTextSize(txt).x;
+					const float maxW = cell - 8.0f;
+					const float fs = (tw > maxW && tw > 0.0f) ? baseSize * (maxW / tw) : baseSize;
+					const float drawnW = tw * (fs / baseSize);
+					wdl->AddText(ImGui::GetFont(), fs, ImVec2(x0 + (cell - drawnW) * 0.5f, y0 + (cell - fs) * 0.5f), col, txt);
 				}
 				// Item ImGui superposé (les visuels sont déjà dessinés via wdl) : porte
 				// le survol, le clic-déséquiper ET la cible de glisser-déposer.
@@ -269,7 +291,7 @@ namespace engine::render
 					ImGui::BeginTooltip();
 					ImGui::TextDisabled("%s", SlotLabelFr(es));
 					if (isWaist)
-						ImGui::TextDisabled("Emplacement ceinture — donne ses cases a la barre d'objets");
+						ImGui::TextDisabled("Emplacement ceinture — donne ses cases à la barre d'objets");
 					if (occ)
 					{
 						const std::string itemName = (def != nullptr && !def->name.empty())
@@ -407,7 +429,7 @@ namespace engine::render
 				// de cases au lieu de disparaître sans explication.
 				wdl->AddText(ImVec2(bandX, beltRowY), IM_COL32(150, 180, 155, 230), "Ceinture");
 				wdl->AddText(ImVec2(bandX + 76.0f, beltRowY), IM_COL32(140, 130, 120, 210),
-					"(aucune ceinture equipee — equipez-en une au slot Taille)");
+					"(aucune ceinture équipée — équipez-en une à l'emplacement Taille)");
 				statsY = beltRowY + 22.0f;
 			}
 			else
@@ -592,7 +614,7 @@ namespace engine::render
 			// maxHealth est piloté par le snapshot et peut rester 0 hors combat.
 			ImGui::Text("Points de vie : %u", ps.sheetMaxHealth);
 			ImGui::Text("Ressource : %u", ps.secondaryResourceMax);
-			ImGui::Text("Degats : %u", ps.damage);
+			ImGui::Text("Dégâts : %u", ps.damage);
 		}
 		ImGui::EndChild();
 

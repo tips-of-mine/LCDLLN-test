@@ -8,10 +8,10 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Te voila. Iaelith m'a prevenu."
+                    "text": "Te voilà. Iaelith m'a prévenu."
                 },
                 "1": {
-                    "text": "(Sylvanor verifie la corde de son arc.)",
+                    "text": "(Sylvanor vérifie la corde de son arc.)",
                     "cue": true
                 }
             },
@@ -36,7 +36,7 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "Ils rodent autour de la colline, les yeux rouges. Ce ne sont plus des betes, ce sont des echos."
+                    "text": "Ils rôdent autour de la colline, les yeux rouges. Ce ne sont plus des bêtes, ce sont des échos."
                 }
             },
             "choices": {
@@ -56,10 +56,10 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Abats six loups corrompus. Ils rodent a la lisiere, hors des murs."
+                    "text": "Abats six loups corrompus. Ils rôdent à la lisière, hors des murs."
                 },
                 "1": {
-                    "text": "(Pour t'engager ou rendre une tache, choisis 'Accepter' / 'Rendre' ci-dessous.)",
+                    "text": "(Pour t'engager ou rendre une tâche, choisis 'Accepter' / 'Rendre' ci-dessous.)",
                     "cue": true
                 }
             },

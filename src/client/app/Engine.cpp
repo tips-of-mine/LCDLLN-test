@@ -703,6 +703,9 @@ namespace engine
 		else
 		{
 			m_skillBookUi.SetSendCallback(retiredMasterFeature("skills"));
+			// TRV-06 (playtest 13/12/2026) — fonction retirée du master : message neutre
+			// au lieu de l'erreur rouge « Echec envoi (liste skills) » à chaque ouverture.
+			m_skillBookUi.SetUnavailable("Les compétences de métier ne sont pas encore disponibles.");
 		}
 
 		// Grimoire (Task 13) — Init du presenter Grimoire + câblage du send callback
@@ -1208,6 +1211,11 @@ namespace engine
 			m_pendingSellActive = false;
 			LOG_INFO(Core, "[GameplayNet] Shop closed (Escape)");
 		}
+		else if (!m_editorEnabled && m_input.WasPressed(engine::platform::Key::Escape)
+			&& HandleEscapeForOpenWindows())
+		{
+			// TRV-01 — l'appui a fermé la fenêtre de premier plan : pas de menu pause.
+		}
 		else if (!m_editorEnabled && m_input.WasPressed(engine::platform::Key::Escape))
 		{
 			// Echap in-game (post-auth, pas dans un menu chat/auction/shop) :
@@ -1367,12 +1375,21 @@ namespace engine
 			// onglets Compétences/Techniques/Arbre). Remplace l'ancien toggle de la
 			// fiche autonome ; F2/F3/F4/I sont désormais libres. Clé de config
 			// conservée (controls.keybind.charactersheet, défaut F1). Mêmes guards.
-			if (inGameNoMenu && !chatBlocks
-				&& m_input.WasPressed(KeyFromName(m_cfg.GetString("controls.keybind.charactersheet", "F1"), engine::platform::Key::F_1)))
+			// TRV-07 (playtest 13/12/2026) — I (controls.keybind.inventory) ouvre la même
+			// fenêtre directement sur l'onglet Équipement/inventaire, ou la referme si elle
+			// y est déjà : réflexe MMORPG. F1 garde son comportement.
+			const bool f1Pressed = inGameNoMenu && !chatBlocks
+				&& m_input.WasPressed(KeyFromName(m_cfg.GetString("controls.keybind.charactersheet", "F1"), engine::platform::Key::F_1));
+			const bool invPressed = inGameNoMenu && !chatBlocks
+				&& m_input.WasPressed(KeyFromName(m_cfg.GetString("controls.keybind.inventory", "I"), engine::platform::Key::I));
+			if (f1Pressed || invPressed)
 			{
 				if (m_characterWindowImGui)
 				{
-					m_characterWindowImGui->ToggleVisible();
+					if (invPressed && !m_characterWindowImGui->IsVisible())
+						m_characterWindowImGui->OpenAtTab(engine::render::CharacterWindowImGuiRenderer::Tab::Personnage);
+					else
+						m_characterWindowImGui->ToggleVisible();
 					if (m_characterWindowImGui->IsVisible())
 					{
 						// Peupler l'onglet Compétences (l'ancien toggle F2 le faisait ;
@@ -1395,7 +1412,7 @@ namespace engine
 						m_characterWindowImGui->ResetPreviewOrientation();
 					}
 				}
-				LOG_INFO(Core, "[Engine] F1 toggle fenetre Personnage");
+				LOG_INFO(Core, "[Engine] {} toggle fenetre Personnage", invPressed ? "I" : "F1");
 			}
 		}
 
@@ -4252,6 +4269,48 @@ namespace engine
 	void Engine::OnQuit()
 	{
 		m_quitRequested = true;
+	}
+
+	bool Engine::HandleEscapeForOpenWindows()
+	{
+		// Ordre = du plus « au premier plan » au plus « de fond ».
+		if (m_inGameOptionsPanelVisible)
+		{
+			// Retour au menu pause d'où les options ont été ouvertes.
+			m_inGameOptionsPanelVisible = false;
+			m_inGamePauseMenuVisible = true;
+			return true;
+		}
+		if (m_inGamePauseMenuVisible)
+			return false; // Échap referme la pause (bascule de l'appelant).
+		if (m_dialogueActive)
+			return true; // fermé par m_dialogue dans la même frame.
+		if (m_worldMapVisible)
+		{
+			m_worldMapVisible = false;
+			return true;
+		}
+		if (m_characterWindowImGui && m_characterWindowImGui->IsVisible())
+		{
+			m_characterWindowImGui->SetVisible(false);
+			return true;
+		}
+		if (m_questImGui && m_questImGui->IsJournalVisible())
+		{
+			m_questImGui->SetJournalVisible(false);
+			return true;
+		}
+		if (m_advancedCombatVisible)
+		{
+			m_advancedCombatVisible = false;
+			return true;
+		}
+		if (m_lootRollVisible)
+		{
+			m_lootRollVisible = false;
+			return true;
+		}
+		return false;
 	}
 
 	void Engine::ToggleInGamePauseMenu()

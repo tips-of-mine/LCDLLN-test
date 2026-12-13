@@ -8,17 +8,17 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Les Enfers t'ont vu naitre. Sers la Legion."
+                    "text": "Les Enfers t'ont vu naître. Sers la Légion."
                 },
                 "1": {
-                    "text": "(Maltheus deploie une banniere frangee de cendres.)",
+                    "text": "(Maltheus déploie une bannière frangée de cendres.)",
                     "cue": true
                 }
             },
             "choices": {
                 "count": 3,
                 "0": {
-                    "text": "Qu'est-ce que la Legion ?",
+                    "text": "Qu'est-ce que la Légion ?",
                     "next": "about"
                 },
                 "1": {
@@ -59,7 +59,7 @@
                     "text": "Commence par voir Ysviel : elle lira ton destin dans les braises. Puis tu chasseras les chiens des cendres."
                 },
                 "1": {
-                    "text": "(Pour t'engager ou rendre une tache, choisis 'Accepter' / 'Rendre' ci-dessous.)",
+                    "text": "(Pour t'engager ou rendre une tâche, choisis 'Accepter' / 'Rendre' ci-dessous.)",
                     "cue": true
                 }
             },

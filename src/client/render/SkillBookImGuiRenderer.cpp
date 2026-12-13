@@ -36,8 +36,8 @@ namespace engine::render
 		{
 			switch (result)
 			{
-			case 0u: return "Succes";
-			case 1u: return "Echec";
+			case 0u: return "Succès";
+			case 1u: return "Échec";
 			case 2u: return "Critique";
 			default: return "?";
 			}
@@ -94,10 +94,17 @@ namespace engine::render
 			ImGui::PushStyleColor(ImGuiCol_Border,   ToImVec4(LnTheme::kBorder));
 
 			const ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse;
-			open = ImGui::Begin("Livre de competences (F2)##ln_skillbook_panel", nullptr, flags);
+			open = ImGui::Begin("Livre de compétences (F2)##ln_skillbook_panel", nullptr, flags);
 		}
 		if (open)
 		{
+			// TRV-06 — fonction indisponible : message neutre, ni erreur ni bouton.
+			if (!state.unavailableText.empty())
+			{
+				ImGui::TextWrapped("%s", state.unavailableText.c_str());
+			}
+			else
+			{
 			// Erreur transitoire (rouge) — non bloquante.
 			if (!state.lastErrorText.empty())
 			{
@@ -107,12 +114,12 @@ namespace engine::render
 				ImGui::Separator();
 			}
 
-			if (ImGui::Button("Rafraichir"))
+			if (ImGui::Button("Rafraîchir"))
 			{
 				m_presenter->RequestList();
 			}
 			ImGui::SameLine();
-			ImGui::TextDisabled("(%zu competence%s)",
+			ImGui::TextDisabled("(%zu compétence%s)",
 				state.skills.size(), state.skills.size() > 1 ? "s" : "");
 
 			ImGui::Separator();
@@ -123,7 +130,7 @@ namespace engine::render
 			}
 			else if (state.skills.empty())
 			{
-				ImGui::TextDisabled("Aucune competence apprise.");
+				ImGui::TextDisabled("Aucune compétence apprise.");
 			}
 			else
 			{
@@ -133,9 +140,9 @@ namespace engine::render
 					| ImGuiTableFlags_Resizable;
 				if (ImGui::BeginTable("##ln_skillbook_list", 4, tableFlags, ImVec2(0.f, 0.f)))
 				{
-					ImGui::TableSetupColumn("Competence", ImGuiTableColumnFlags_WidthStretch);
+					ImGui::TableSetupColumn("Compétence", ImGuiTableColumnFlags_WidthStretch);
 					ImGui::TableSetupColumn("Valeur",     ImGuiTableColumnFlags_WidthFixed,  80.f);
-					ImGui::TableSetupColumn("Progres",    ImGuiTableColumnFlags_WidthFixed,  110.f);
+					ImGui::TableSetupColumn("Progrès",    ImGuiTableColumnFlags_WidthFixed,  110.f);
 					ImGui::TableSetupColumn("Action",     ImGuiTableColumnFlags_WidthFixed,  92.f);
 					ImGui::TableHeadersRow();
 
@@ -189,6 +196,7 @@ namespace engine::render
 					ImGui::EndTable();
 				}
 			}
+			} // fin du bloc « fonction disponible » (TRV-06)
 		}
 		if (!m_embedded)
 		{

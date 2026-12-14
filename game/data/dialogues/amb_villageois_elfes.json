@@ -1,5 +1,5 @@
 {
-    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes sans accents (convention des dialogues).",
+    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes accentués (playtest 13/12/2026 : la police affiche les accents).",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -8,7 +8,7 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Paix sur toi, voyageur. La colline t'a laisse passer."
+                    "text": "Paix sur toi, voyageur. La colline t'a laissé passer."
                 },
                 "1": {
                     "text": "(Une brise fait frissonner les feuilles autour de vous.)",
@@ -26,7 +26,7 @@
                     "next": "b"
                 },
                 "2": {
-                    "text": "Bonne journee.",
+                    "text": "Bonne journée.",
                     "action": "end"
                 }
             }
@@ -36,7 +36,7 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "Que quelque chose pourrit au coeur de la foret. Les loups ont les yeux rouges, desormais."
+                    "text": "Que quelque chose pourrit au cœur de la forêt. Les loups ont les yeux rouges, désormais."
                 }
             },
             "choices": {
@@ -56,7 +56,7 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "Iaelith, la gardienne. Elle t'attend pres du grand arbre, au centre."
+                    "text": "Iaelith, la gardienne. Elle t'attend près du grand arbre, au centre."
                 }
             },
             "choices": {
@@ -66,7 +66,7 @@
                     "next": "a"
                 },
                 "1": {
-                    "text": "A bientot.",
+                    "text": "À bientôt.",
                     "action": "end"
                 }
             }

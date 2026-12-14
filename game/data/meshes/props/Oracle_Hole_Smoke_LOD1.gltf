@@ -34,10 +34,15 @@
     }
    },
    "emissiveFactor": [
-    0.35,
-    0.35,
-    0.35
-   ]
+    0.12,
+    0.12,
+    0.12
+   ],
+   "extensions": {
+    "KHR_materials_transmission": {
+     "transmissionFactor": 0.85
+    }
+   }
   }
  ],
  "meshes": [
@@ -91,61 +96,61 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 192,
+   "count": 300,
    "max": [
-    2.141505002975464,
-    14.614998817443848,
-    2.4682114124298096
+    3.263854503631592,
+    70.52562713623047,
+    3.9163010120391846
    ],
    "min": [
-    -2.141505002975464,
-    -0.09156778454780579,
-    -2.55442214012146
+    -3.959963321685791,
+    -0.015666145831346512,
+    -4.041191101074219
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 192,
+   "count": 300,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 192,
+   "count": 300,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 684,
+   "count": 1152,
    "type": "SCALAR"
   }
  ],
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 2304,
+   "byteLength": 3600,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
+   "byteLength": 3600,
+   "byteOffset": 3600,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 2400,
+   "byteOffset": 7200,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
    "byteLength": 2304,
-   "byteOffset": 2304,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteLength": 1536,
-   "byteOffset": 4608,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteLength": 1368,
-   "byteOffset": 6144,
+   "byteOffset": 9600,
    "target": 34963
   }
  ],
@@ -157,8 +162,11 @@
  ],
  "buffers": [
   {
-   "byteLength": 7512,
+   "byteLength": 11904,
    "uri": "Oracle_Hole_Smoke_LOD1.bin"
   }
+ ],
+ "extensionsUsed": [
+  "KHR_materials_transmission"
  ]
 }

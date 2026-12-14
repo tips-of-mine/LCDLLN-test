@@ -4087,6 +4087,11 @@ namespace engine
 		VkImageView brdfView      = m_pipeline->GetBrdfLutPass().GetImageView();
 		VkSampler   brdfSamp      = m_pipeline->GetBrdfLutPass().GetSampler();
 		lp.useIBL = (irrView != VK_NULL_HANDLE && prefilterView != VK_NULL_HANDLE && brdfView != VK_NULL_HANDLE) ? 1.0f : 0.0f;
+		// ORA-25 (playtest 13/12/2026) — zone d'ambiance sombre : l'IBL (lumière du ciel)
+		// était laissé à pleine force, d'où une salle de l'Oracle éclairée comme dehors.
+		// useIBL ∈ [1, 2] encode l'atténuation lue par lighting.frag (2 - useIBL).
+		if (lp.useIBL > 0.5f && rs.ambianceDarkness > 0.0f)
+			lp.useIBL = 1.0f + 0.88f * std::clamp(rs.ambianceDarkness, 0.0f, 1.0f);
 
 		// M45.7 — DDGI dynamique. Par défaut (m_ddgiEnabled=false ou volume
 		// non alloué) : useDdgi reste 0 et la vue DDGI reste VK_NULL_HANDLE

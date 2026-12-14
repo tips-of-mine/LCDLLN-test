@@ -132,10 +132,10 @@ _MATS = {}
 EMISSIVE = {
     "Crystal_Glow": 0.55,
     "Crystal_Tip": 0.12,   # pointes des amas (04/12/2026) : lueur douce, couleur du cristal gardée
-    "Mist_Frozen": 0.35,
+    "Mist_Frozen": 0.12,  # ORA-18 : lueur légère, la brume reste translucide
     # Disque gravé du dais de la salle de l'Oracle (playtest ORA-17, 13/12/2026, BD-T1 p.3) :
-    # la pierre claire du dais luit doucement dans la pénombre de la salle.
-    "Floor_Oracle_Dais": 0.25,
+    # la pierre du dais luit à peine dans la pénombre (ORA-33 : 0,25 rendait le disque blanc).
+    "Floor_Oracle_Dais": 0.06,
 }
 
 # 05/12/2026 — matériaux transmissifs (KHR_materials_transmission) : le moteur les dessine
@@ -143,6 +143,9 @@ EMISSIVE = {
 # 0,55 = translucide (choix du propriétaire pour les cristaux de l'Oracle).
 TRANSMISSION = {
     "Crystal_Tip": 0.55,
+    # Playtest ORA-18 (13/12/2026) : la fumée du puits était un bloc blanc opaque. Brume
+    # très translucide : on voit la salle au travers, teintée et déformée.
+    "Mist_Frozen": 0.85,
 }
 
 

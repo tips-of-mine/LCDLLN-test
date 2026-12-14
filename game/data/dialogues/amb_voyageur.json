@@ -1,5 +1,5 @@
 {
-    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes sans accents (convention des dialogues).",
+    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes accentués (playtest 13/12/2026 : la police affiche les accents).",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -8,17 +8,17 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Salut a toi. La route est longue, hein ?"
+                    "text": "Salut à toi. La route est longue, hein ?"
                 },
                 "1": {
-                    "text": "(Il reajuste un sac de voyage couvert de poussiere.)",
+                    "text": "(Il réajuste un sac de voyage couvert de poussière.)",
                     "cue": true
                 }
             },
             "choices": {
                 "count": 3,
                 "0": {
-                    "text": "D'ou viens-tu ?",
+                    "text": "D'où viens-tu ?",
                     "next": "a"
                 },
                 "1": {
@@ -26,7 +26,7 @@
                     "next": "b"
                 },
                 "2": {
-                    "text": "Bonne journee.",
+                    "text": "Bonne journée.",
                     "action": "end"
                 }
             }
@@ -59,17 +59,17 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "Regarde ta carte (touche M). Les villes y sont marquees, et les routes aussi."
+                    "text": "Regarde ta carte (touche M). Les villes y sont marquées, et les routes aussi."
                 }
             },
             "choices": {
                 "count": 2,
                 "0": {
-                    "text": "D'ou viens-tu ?",
+                    "text": "D'où viens-tu ?",
                     "next": "a"
                 },
                 "1": {
-                    "text": "A bientot.",
+                    "text": "À bientôt.",
                     "action": "end"
                 }
             }

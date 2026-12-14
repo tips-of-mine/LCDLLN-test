@@ -1,5 +1,5 @@
 {
-    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes sans accents (convention des dialogues).",
+    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes accentués (playtest 13/12/2026 : la police affiche les accents).",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -8,7 +8,7 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Le bonjour ! On ne voit pas souvent de nouvelles tetes au hameau."
+                    "text": "Le bonjour ! On ne voit pas souvent de nouvelles têtes au hameau."
                 },
                 "1": {
                     "text": "(Il essuie ses mains terreuses sur son tablier.)",
@@ -22,11 +22,11 @@
                     "next": "a"
                 },
                 "1": {
-                    "text": "Ou mene la route ?",
+                    "text": "Où mène la route ?",
                     "next": "b"
                 },
                 "2": {
-                    "text": "Bonne journee.",
+                    "text": "Bonne journée.",
                     "action": "end"
                 }
             }
@@ -36,16 +36,16 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Les champs, les betes, la meule. Et on prie pour que les sangliers restent dans les bois."
+                    "text": "Les champs, les bêtes, la meule. Et on prie pour que les sangliers restent dans les bois."
                 },
                 "1": {
-                    "text": "L'ancien Marn, pres de la place, a toujours besoin de bras."
+                    "text": "Le doyen du hameau, près de la place, a toujours besoin de bras."
                 }
             },
             "choices": {
                 "count": 2,
                 "0": {
-                    "text": "Ou mene la route ?",
+                    "text": "Où mène la route ?",
                     "next": "b"
                 },
                 "1": {
@@ -59,10 +59,10 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Vers l'est, les royaumes du Centre et leurs villes de pierre. Au nord, les forets profondes."
+                    "text": "Vers l'est, les royaumes du Centre et leurs villes de pierre. Au nord, les forêts profondes."
                 },
                 "1": {
-                    "text": "Reste sur les chemins paves la nuit : les loups s'enhardissent."
+                    "text": "Reste sur les chemins pavés la nuit : les loups s'enhardissent."
                 }
             },
             "choices": {
@@ -72,7 +72,7 @@
                     "next": "a"
                 },
                 "1": {
-                    "text": "A bientot.",
+                    "text": "À bientôt.",
                     "action": "end"
                 }
             }

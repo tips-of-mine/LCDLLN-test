@@ -4573,7 +4573,7 @@ DAIS_R_RIM = 11.2       # margelle sombre autour du trou
 DAIS_R_GLOW = 42.0      # disque lumineux gravé (jusqu'à ce rayon)
 DAIS_R_BAND = 46.0      # limite des deux rangs de dalles de la couronne
 DAIS_R_OUT = 50.0       # bord du dais (le bassin de la salle a le même rayon)
-DAIS_PIT = 6.25         # puits : du dessus du dais au fond du bassin (0,25 + 6 m)
+DAIS_PIT = 60.25        # puits : du dessus du dais au fond (0,25 + 60 m ; ORA-32 : chute mortelle)
 DAIS_SIDE = 0.6         # chant extérieur, sous le dessus (descend sous le dallage)
 DAIS_HALF = math.radians(7.5)
 
@@ -4706,32 +4706,37 @@ def p_oracle_vault(spec, lod):
 
 
 def p_oracle_hole_smoke(spec, lod):
-    """Petite fumée qui monte du trou du dais (BD-T1 p.3 case 1, demande du propriétaire du
+    """Petite fumée qui monte du puits du dais (BD-T1 p.3 case 1, demande du propriétaire du
     13/12/2026 : « juste une petite fumée » — la grande colonne de la BD est l'Oracle lui-même
-    qui sort, pas un décor permanent). Deux filets torsadés de brume (Mist_Frozen) qui
-    partent du fond du puits (z = 0, 6,25 m sous le dessus du dais), s'élargissent et se
-    défont en quelques volutes à environ 8 m au-dessus du dais (z ≈ 14 m).
+    qui sort, pas un décor permanent). Playtest ORA-18 (13/12/2026, « on ne voit pas la fumée
+    sortir du trou ») : la fumée part du FOND du puits (z = 0, 60,25 m sous le dessus du dais),
+    trois filets fins torsadés qui s'élargissent en montant, sortent du trou et se défont en
+    volutes une dizaine de mètres au-dessus du dais (z ≈ 70 m). Matériau Mist_Frozen,
+    translucide (TRANSMISSION) et faiblement émissif.
     Remplace la « colonne de brume et de lumière » (Oracle_Light_Pillar)."""
     m = M()
     rng = random.Random(spec["seed"])
     mi = m.p("Mist_Frozen")
-    H = 14.0
-    steps = {0: 14, 1: 9, 2: 5}[lod]
-    for strand in range({0: 2, 1: 2, 2: 1}[lod]):
-        ph = math.pi * strand
+    H = 70.0
+    steps = {0: 28, 1: 16, 2: 8}[lod]
+    strands = {0: 3, 1: 2, 2: 1}[lod]
+    for strand in range(strands):
+        ph = 2.0 * math.pi * strand / 3.0
         pts, radii = [], []
         for k in range(steps + 1):
             t = k / steps
-            off = 0.4 + 0.9 * t + 0.3 * math.sin(t * 7.0 + ph)
-            a = ph + t * 5.0
+            # Filet serré dans le puits (rayon 10 m), qui s'ouvre une fois sorti (t > 0,86).
+            spread = 0.6 + 2.2 * t + 3.0 * max(0.0, t - 0.86) / 0.14
+            off = spread * (0.5 + 0.25 * math.sin(t * 11.0 + ph))
+            a = ph + t * 9.0
             pts.append(Vector((off * math.cos(a), off * math.sin(a), H * t)))
-            radii.append((0.35 + 1.1 * t ** 1.5) * (1.0 - 0.3 * strand))
+            radii.append((0.25 + 0.9 * t ** 1.3 + 1.6 * max(0.0, t - 0.86)) * (1.0 - 0.15 * strand))
         API["tube"](mi, pts, radii, S(lod, 8), 0.1)
-    # volutes du haut, petites et défaites
-    for k in range({0: 4, 1: 3, 2: 1}[lod]):
-        a = 2 * math.pi * k / 4 + rng.uniform(-0.4, 0.4)
-        c = Vector((1.3 * math.cos(a), 1.3 * math.sin(a), H * rng.uniform(0.84, 0.93)))
-        cyl(mi, tuple(c - Vector((0, 0, 0.6))), tuple(c + Vector((0, 0, 0.6))), 0.9, 0.4, S(lod, 7), True, 0.1)
+    # volutes du haut, petites et défaites, au-dessus du dais
+    for k in range({0: 6, 1: 4, 2: 2}[lod]):
+        a = 2 * math.pi * k / 6 + rng.uniform(-0.4, 0.4)
+        c = Vector((2.4 * math.cos(a), 2.4 * math.sin(a), H * rng.uniform(0.9, 0.98)))
+        cyl(mi, tuple(c - Vector((0, 0, 0.8))), tuple(c + Vector((0, 0, 0.8))), 1.3, 0.5, S(lod, 7), True, 0.1)
     return m.out()
 
 

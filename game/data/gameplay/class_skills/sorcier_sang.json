@@ -55,7 +55,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t2",
-                       "name":  "Cercle Cramoisi Vital  Aiguise",
+                       "name":  "Cercle Cramoisi Vital  Aiguisé",
                        "branch":  "aoe",
                        "tier":  2,
                        "level":  2,
@@ -72,7 +72,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t2",
-                       "name":  "Barriere  Aiguise",
+                       "name":  "Barrière  Aiguisé",
                        "branch":  "def",
                        "tier":  2,
                        "level":  2,
@@ -89,7 +89,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t2",
-                       "name":  "Saignee Arcanique  Aiguise",
+                       "name":  "Saignée Arcanique  Aiguisé",
                        "branch":  "single",
                        "tier":  2,
                        "level":  2,
@@ -106,7 +106,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t3",
-                       "name":  "Vague Hemorragique  Renforce",
+                       "name":  "Vague Hémorragique  Renforcé",
                        "branch":  "aoe",
                        "tier":  3,
                        "level":  3,
@@ -123,7 +123,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t3",
-                       "name":  "Garde  Renforce",
+                       "name":  "Garde  Renforcé",
                        "branch":  "def",
                        "tier":  3,
                        "level":  3,
@@ -140,7 +140,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t3",
-                       "name":  "Caillot Vital  Renforce",
+                       "name":  "Caillot Vital  Renforcé",
                        "branch":  "single",
                        "tier":  3,
                        "level":  3,
@@ -157,7 +157,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t4",
-                       "name":  "Halo Ecarlate  Affute",
+                       "name":  "Halo Écarlate  Affûté",
                        "branch":  "aoe",
                        "tier":  4,
                        "level":  4,
@@ -174,7 +174,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t4",
-                       "name":  "Voile  Affute",
+                       "name":  "Voile  Affûté",
                        "branch":  "def",
                        "tier":  4,
                        "level":  4,
@@ -191,7 +191,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t4",
-                       "name":  "Lance Cramoisie  Affute",
+                       "name":  "Lance Cramoisie  Affûté",
                        "branch":  "single",
                        "tier":  4,
                        "level":  4,
@@ -208,7 +208,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t5",
-                       "name":  "Deluge Ecarlate  Brutal",
+                       "name":  "Déluge Écarlate  Brutal",
                        "branch":  "aoe",
                        "tier":  5,
                        "level":  5,
@@ -225,7 +225,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t5",
-                       "name":  "Egide  Brutal",
+                       "name":  "Égide  Brutal",
                        "branch":  "def",
                        "tier":  5,
                        "level":  5,
@@ -259,7 +259,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t6",
-                       "name":  "Resurgence Cramoisie  Vorace",
+                       "name":  "Résurgence Cramoisie  Vorace",
                        "branch":  "aoe",
                        "tier":  6,
                        "level":  6,
@@ -293,7 +293,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t6",
-                       "name":  "Verdict Ecarlate  Vorace",
+                       "name":  "Verdict Écarlate  Vorace",
                        "branch":  "single",
                        "tier":  6,
                        "level":  6,
@@ -378,7 +378,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t8",
-                       "name":  "Barriere  Funeste",
+                       "name":  "Barrière  Funeste",
                        "branch":  "def",
                        "tier":  8,
                        "level":  8,
@@ -395,7 +395,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t8",
-                       "name":  "Saignee Arcanique  Funeste",
+                       "name":  "Saignée Arcanique  Funeste",
                        "branch":  "single",
                        "tier":  8,
                        "level":  8,
@@ -412,7 +412,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t9",
-                       "name":  "Vague Hemorragique  Cruel",
+                       "name":  "Vague Hémorragique  Cruel",
                        "branch":  "aoe",
                        "tier":  9,
                        "level":  9,
@@ -463,7 +463,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t10",
-                       "name":  "Halo Ecarlate  Sanglant",
+                       "name":  "Halo Écarlate  Sanglant",
                        "branch":  "aoe",
                        "tier":  10,
                        "level":  10,
@@ -514,7 +514,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t11",
-                       "name":  "Deluge Ecarlate  Devastateur",
+                       "name":  "Déluge Écarlate  Dévastateur",
                        "branch":  "aoe",
                        "tier":  11,
                        "level":  11,
@@ -531,7 +531,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t11",
-                       "name":  "Egide  Devastateur",
+                       "name":  "Égide  Dévastateur",
                        "branch":  "def",
                        "tier":  11,
                        "level":  11,
@@ -548,7 +548,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t11",
-                       "name":  "Pacte de Sang  Devastateur",
+                       "name":  "Pacte de Sang  Dévastateur",
                        "branch":  "single",
                        "tier":  11,
                        "level":  11,
@@ -565,7 +565,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t12",
-                       "name":  "Resurgence Cramoisie  Foudroyant",
+                       "name":  "Résurgence Cramoisie  Foudroyant",
                        "branch":  "aoe",
                        "tier":  12,
                        "level":  12,
@@ -599,7 +599,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t12",
-                       "name":  "Verdict Ecarlate  Foudroyant",
+                       "name":  "Verdict Écarlate  Foudroyant",
                        "branch":  "single",
                        "tier":  12,
                        "level":  12,
@@ -684,7 +684,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t14",
-                       "name":  "Barriere  Inexorable",
+                       "name":  "Barrière  Inexorable",
                        "branch":  "def",
                        "tier":  14,
                        "level":  14,
@@ -701,7 +701,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t14",
-                       "name":  "Saignee Arcanique  Inexorable",
+                       "name":  "Saignée Arcanique  Inexorable",
                        "branch":  "single",
                        "tier":  14,
                        "level":  14,
@@ -718,7 +718,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t15",
-                       "name":  "Vague Hemorragique  Terrible",
+                       "name":  "Vague Hémorragique  Terrible",
                        "branch":  "aoe",
                        "tier":  15,
                        "level":  15,
@@ -769,7 +769,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t16",
-                       "name":  "Halo Ecarlate  Souverain",
+                       "name":  "Halo Écarlate  Souverain",
                        "branch":  "aoe",
                        "tier":  16,
                        "level":  16,
@@ -820,7 +820,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t17",
-                       "name":  "Deluge Ecarlate  Legendaire",
+                       "name":  "Déluge Écarlate  Légendaire",
                        "branch":  "aoe",
                        "tier":  17,
                        "level":  17,
@@ -837,7 +837,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t17",
-                       "name":  "Egide  Legendaire",
+                       "name":  "Égide  Légendaire",
                        "branch":  "def",
                        "tier":  17,
                        "level":  17,
@@ -854,7 +854,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t17",
-                       "name":  "Pacte de Sang  Legendaire",
+                       "name":  "Pacte de Sang  Légendaire",
                        "branch":  "single",
                        "tier":  17,
                        "level":  17,
@@ -871,7 +871,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t18",
-                       "name":  "Resurgence Cramoisie  Cataclysmique",
+                       "name":  "Résurgence Cramoisie  Cataclysmique",
                        "branch":  "aoe",
                        "tier":  18,
                        "level":  18,
@@ -905,7 +905,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t18",
-                       "name":  "Verdict Ecarlate  Cataclysmique",
+                       "name":  "Verdict Écarlate  Cataclysmique",
                        "branch":  "single",
                        "tier":  18,
                        "level":  18,
@@ -990,7 +990,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t20",
-                       "name":  "Barriere  Ultime",
+                       "name":  "Barrière  Ultime",
                        "branch":  "def",
                        "tier":  20,
                        "level":  20,
@@ -1007,7 +1007,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t20",
-                       "name":  "Saignee Arcanique  Ultime",
+                       "name":  "Saignée Arcanique  Ultime",
                        "branch":  "single",
                        "tier":  20,
                        "level":  20,
@@ -1024,7 +1024,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t21",
-                       "name":  "Vague Hemorragique  Maitrise 21",
+                       "name":  "Vague Hémorragique  Maîtrise 21",
                        "branch":  "aoe",
                        "tier":  21,
                        "level":  21,
@@ -1041,7 +1041,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t21",
-                       "name":  "Garde  Maitrise 21",
+                       "name":  "Garde  Maîtrise 21",
                        "branch":  "def",
                        "tier":  21,
                        "level":  21,
@@ -1058,7 +1058,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t21",
-                       "name":  "Caillot Vital  Maitrise 21",
+                       "name":  "Caillot Vital  Maîtrise 21",
                        "branch":  "single",
                        "tier":  21,
                        "level":  21,
@@ -1075,7 +1075,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t22",
-                       "name":  "Halo Ecarlate  Maitrise 22",
+                       "name":  "Halo Écarlate  Maîtrise 22",
                        "branch":  "aoe",
                        "tier":  22,
                        "level":  22,
@@ -1092,7 +1092,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t22",
-                       "name":  "Voile  Maitrise 22",
+                       "name":  "Voile  Maîtrise 22",
                        "branch":  "def",
                        "tier":  22,
                        "level":  22,
@@ -1109,7 +1109,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t22",
-                       "name":  "Lance Cramoisie  Maitrise 22",
+                       "name":  "Lance Cramoisie  Maîtrise 22",
                        "branch":  "single",
                        "tier":  22,
                        "level":  22,
@@ -1126,7 +1126,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t23",
-                       "name":  "Deluge Ecarlate  Maitrise 23",
+                       "name":  "Déluge Écarlate  Maîtrise 23",
                        "branch":  "aoe",
                        "tier":  23,
                        "level":  23,
@@ -1143,7 +1143,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t23",
-                       "name":  "Egide  Maitrise 23",
+                       "name":  "Égide  Maîtrise 23",
                        "branch":  "def",
                        "tier":  23,
                        "level":  23,
@@ -1160,7 +1160,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t23",
-                       "name":  "Pacte de Sang  Maitrise 23",
+                       "name":  "Pacte de Sang  Maîtrise 23",
                        "branch":  "single",
                        "tier":  23,
                        "level":  23,
@@ -1177,7 +1177,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t24",
-                       "name":  "Resurgence Cramoisie  Maitrise 24",
+                       "name":  "Résurgence Cramoisie  Maîtrise 24",
                        "branch":  "aoe",
                        "tier":  24,
                        "level":  24,
@@ -1194,7 +1194,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t24",
-                       "name":  "Sanctuaire  Maitrise 24",
+                       "name":  "Sanctuaire  Maîtrise 24",
                        "branch":  "def",
                        "tier":  24,
                        "level":  24,
@@ -1211,7 +1211,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t24",
-                       "name":  "Verdict Ecarlate  Maitrise 24",
+                       "name":  "Verdict Écarlate  Maîtrise 24",
                        "branch":  "single",
                        "tier":  24,
                        "level":  24,
@@ -1228,7 +1228,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t25",
-                       "name":  "Pluie de Sang  Maitrise 25",
+                       "name":  "Pluie de Sang  Maîtrise 25",
                        "branch":  "aoe",
                        "tier":  25,
                        "level":  25,
@@ -1245,7 +1245,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t25",
-                       "name":  "Bouclier  Maitrise 25",
+                       "name":  "Bouclier  Maîtrise 25",
                        "branch":  "def",
                        "tier":  25,
                        "level":  25,
@@ -1262,7 +1262,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t25",
-                       "name":  "Transfusion  Maitrise 25",
+                       "name":  "Transfusion  Maîtrise 25",
                        "branch":  "single",
                        "tier":  25,
                        "level":  25,
@@ -1279,7 +1279,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t26",
-                       "name":  "Cercle Cramoisi Vital  Maitrise 26",
+                       "name":  "Cercle Cramoisi Vital  Maîtrise 26",
                        "branch":  "aoe",
                        "tier":  26,
                        "level":  26,
@@ -1296,7 +1296,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t26",
-                       "name":  "Barriere  Maitrise 26",
+                       "name":  "Barrière  Maîtrise 26",
                        "branch":  "def",
                        "tier":  26,
                        "level":  26,
@@ -1313,7 +1313,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t26",
-                       "name":  "Saignee Arcanique  Maitrise 26",
+                       "name":  "Saignée Arcanique  Maîtrise 26",
                        "branch":  "single",
                        "tier":  26,
                        "level":  26,
@@ -1330,7 +1330,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t27",
-                       "name":  "Vague Hemorragique  Maitrise 27",
+                       "name":  "Vague Hémorragique  Maîtrise 27",
                        "branch":  "aoe",
                        "tier":  27,
                        "level":  27,
@@ -1347,7 +1347,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t27",
-                       "name":  "Garde  Maitrise 27",
+                       "name":  "Garde  Maîtrise 27",
                        "branch":  "def",
                        "tier":  27,
                        "level":  27,
@@ -1364,7 +1364,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t27",
-                       "name":  "Caillot Vital  Maitrise 27",
+                       "name":  "Caillot Vital  Maîtrise 27",
                        "branch":  "single",
                        "tier":  27,
                        "level":  27,
@@ -1381,7 +1381,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t28",
-                       "name":  "Halo Ecarlate  Maitrise 28",
+                       "name":  "Halo Écarlate  Maîtrise 28",
                        "branch":  "aoe",
                        "tier":  28,
                        "level":  28,
@@ -1398,7 +1398,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t28",
-                       "name":  "Voile  Maitrise 28",
+                       "name":  "Voile  Maîtrise 28",
                        "branch":  "def",
                        "tier":  28,
                        "level":  28,
@@ -1415,7 +1415,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t28",
-                       "name":  "Lance Cramoisie  Maitrise 28",
+                       "name":  "Lance Cramoisie  Maîtrise 28",
                        "branch":  "single",
                        "tier":  28,
                        "level":  28,
@@ -1432,7 +1432,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t29",
-                       "name":  "Deluge Ecarlate  Maitrise 29",
+                       "name":  "Déluge Écarlate  Maîtrise 29",
                        "branch":  "aoe",
                        "tier":  29,
                        "level":  29,
@@ -1449,7 +1449,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t29",
-                       "name":  "Egide  Maitrise 29",
+                       "name":  "Égide  Maîtrise 29",
                        "branch":  "def",
                        "tier":  29,
                        "level":  29,
@@ -1466,7 +1466,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t29",
-                       "name":  "Pacte de Sang  Maitrise 29",
+                       "name":  "Pacte de Sang  Maîtrise 29",
                        "branch":  "single",
                        "tier":  29,
                        "level":  29,
@@ -1483,7 +1483,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t30",
-                       "name":  "Resurgence Cramoisie  Maitrise 30",
+                       "name":  "Résurgence Cramoisie  Maîtrise 30",
                        "branch":  "aoe",
                        "tier":  30,
                        "level":  30,
@@ -1500,7 +1500,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t30",
-                       "name":  "Sanctuaire  Maitrise 30",
+                       "name":  "Sanctuaire  Maîtrise 30",
                        "branch":  "def",
                        "tier":  30,
                        "level":  30,
@@ -1517,7 +1517,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t30",
-                       "name":  "Verdict Ecarlate  Maitrise 30",
+                       "name":  "Verdict Écarlate  Maîtrise 30",
                        "branch":  "single",
                        "tier":  30,
                        "level":  30,
@@ -1534,7 +1534,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t31",
-                       "name":  "Pluie de Sang  Maitrise 31",
+                       "name":  "Pluie de Sang  Maîtrise 31",
                        "branch":  "aoe",
                        "tier":  31,
                        "level":  31,
@@ -1551,7 +1551,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t31",
-                       "name":  "Bouclier  Maitrise 31",
+                       "name":  "Bouclier  Maîtrise 31",
                        "branch":  "def",
                        "tier":  31,
                        "level":  31,
@@ -1568,7 +1568,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t31",
-                       "name":  "Transfusion  Maitrise 31",
+                       "name":  "Transfusion  Maîtrise 31",
                        "branch":  "single",
                        "tier":  31,
                        "level":  31,
@@ -1585,7 +1585,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t32",
-                       "name":  "Cercle Cramoisi Vital  Maitrise 32",
+                       "name":  "Cercle Cramoisi Vital  Maîtrise 32",
                        "branch":  "aoe",
                        "tier":  32,
                        "level":  32,
@@ -1602,7 +1602,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t32",
-                       "name":  "Barriere  Maitrise 32",
+                       "name":  "Barrière  Maîtrise 32",
                        "branch":  "def",
                        "tier":  32,
                        "level":  32,
@@ -1619,7 +1619,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t32",
-                       "name":  "Saignee Arcanique  Maitrise 32",
+                       "name":  "Saignée Arcanique  Maîtrise 32",
                        "branch":  "single",
                        "tier":  32,
                        "level":  32,
@@ -1636,7 +1636,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t33",
-                       "name":  "Vague Hemorragique  Maitrise 33",
+                       "name":  "Vague Hémorragique  Maîtrise 33",
                        "branch":  "aoe",
                        "tier":  33,
                        "level":  33,
@@ -1653,7 +1653,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t33",
-                       "name":  "Garde  Maitrise 33",
+                       "name":  "Garde  Maîtrise 33",
                        "branch":  "def",
                        "tier":  33,
                        "level":  33,
@@ -1670,7 +1670,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t33",
-                       "name":  "Caillot Vital  Maitrise 33",
+                       "name":  "Caillot Vital  Maîtrise 33",
                        "branch":  "single",
                        "tier":  33,
                        "level":  33,
@@ -1687,7 +1687,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t34",
-                       "name":  "Halo Ecarlate  Maitrise 34",
+                       "name":  "Halo Écarlate  Maîtrise 34",
                        "branch":  "aoe",
                        "tier":  34,
                        "level":  34,
@@ -1704,7 +1704,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t34",
-                       "name":  "Voile  Maitrise 34",
+                       "name":  "Voile  Maîtrise 34",
                        "branch":  "def",
                        "tier":  34,
                        "level":  34,
@@ -1721,7 +1721,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t34",
-                       "name":  "Lance Cramoisie  Maitrise 34",
+                       "name":  "Lance Cramoisie  Maîtrise 34",
                        "branch":  "single",
                        "tier":  34,
                        "level":  34,
@@ -1738,7 +1738,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t35",
-                       "name":  "Deluge Ecarlate  Maitrise 35",
+                       "name":  "Déluge Écarlate  Maîtrise 35",
                        "branch":  "aoe",
                        "tier":  35,
                        "level":  35,
@@ -1755,7 +1755,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t35",
-                       "name":  "Egide  Maitrise 35",
+                       "name":  "Égide  Maîtrise 35",
                        "branch":  "def",
                        "tier":  35,
                        "level":  35,
@@ -1772,7 +1772,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t35",
-                       "name":  "Pacte de Sang  Maitrise 35",
+                       "name":  "Pacte de Sang  Maîtrise 35",
                        "branch":  "single",
                        "tier":  35,
                        "level":  35,
@@ -1789,7 +1789,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t36",
-                       "name":  "Resurgence Cramoisie  Maitrise 36",
+                       "name":  "Résurgence Cramoisie  Maîtrise 36",
                        "branch":  "aoe",
                        "tier":  36,
                        "level":  36,
@@ -1806,7 +1806,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t36",
-                       "name":  "Sanctuaire  Maitrise 36",
+                       "name":  "Sanctuaire  Maîtrise 36",
                        "branch":  "def",
                        "tier":  36,
                        "level":  36,
@@ -1823,7 +1823,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t36",
-                       "name":  "Verdict Ecarlate  Maitrise 36",
+                       "name":  "Verdict Écarlate  Maîtrise 36",
                        "branch":  "single",
                        "tier":  36,
                        "level":  36,
@@ -1840,7 +1840,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t37",
-                       "name":  "Pluie de Sang  Maitrise 37",
+                       "name":  "Pluie de Sang  Maîtrise 37",
                        "branch":  "aoe",
                        "tier":  37,
                        "level":  37,
@@ -1857,7 +1857,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t37",
-                       "name":  "Bouclier  Maitrise 37",
+                       "name":  "Bouclier  Maîtrise 37",
                        "branch":  "def",
                        "tier":  37,
                        "level":  37,
@@ -1874,7 +1874,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t37",
-                       "name":  "Transfusion  Maitrise 37",
+                       "name":  "Transfusion  Maîtrise 37",
                        "branch":  "single",
                        "tier":  37,
                        "level":  37,
@@ -1891,7 +1891,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t38",
-                       "name":  "Cercle Cramoisi Vital  Maitrise 38",
+                       "name":  "Cercle Cramoisi Vital  Maîtrise 38",
                        "branch":  "aoe",
                        "tier":  38,
                        "level":  38,
@@ -1908,7 +1908,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t38",
-                       "name":  "Barriere  Maitrise 38",
+                       "name":  "Barrière  Maîtrise 38",
                        "branch":  "def",
                        "tier":  38,
                        "level":  38,
@@ -1925,7 +1925,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t38",
-                       "name":  "Saignee Arcanique  Maitrise 38",
+                       "name":  "Saignée Arcanique  Maîtrise 38",
                        "branch":  "single",
                        "tier":  38,
                        "level":  38,
@@ -1942,7 +1942,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t39",
-                       "name":  "Vague Hemorragique  Maitrise 39",
+                       "name":  "Vague Hémorragique  Maîtrise 39",
                        "branch":  "aoe",
                        "tier":  39,
                        "level":  39,
@@ -1959,7 +1959,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t39",
-                       "name":  "Garde  Maitrise 39",
+                       "name":  "Garde  Maîtrise 39",
                        "branch":  "def",
                        "tier":  39,
                        "level":  39,
@@ -1976,7 +1976,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t39",
-                       "name":  "Caillot Vital  Maitrise 39",
+                       "name":  "Caillot Vital  Maîtrise 39",
                        "branch":  "single",
                        "tier":  39,
                        "level":  39,
@@ -1993,7 +1993,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t40",
-                       "name":  "Halo Ecarlate  Maitrise 40",
+                       "name":  "Halo Écarlate  Maîtrise 40",
                        "branch":  "aoe",
                        "tier":  40,
                        "level":  40,
@@ -2010,7 +2010,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t40",
-                       "name":  "Voile  Maitrise 40",
+                       "name":  "Voile  Maîtrise 40",
                        "branch":  "def",
                        "tier":  40,
                        "level":  40,
@@ -2027,7 +2027,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t40",
-                       "name":  "Lance Cramoisie  Maitrise 40",
+                       "name":  "Lance Cramoisie  Maîtrise 40",
                        "branch":  "single",
                        "tier":  40,
                        "level":  40,
@@ -2044,7 +2044,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t41",
-                       "name":  "Deluge Ecarlate  Maitrise 41",
+                       "name":  "Déluge Écarlate  Maîtrise 41",
                        "branch":  "aoe",
                        "tier":  41,
                        "level":  41,
@@ -2061,7 +2061,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t41",
-                       "name":  "Egide  Maitrise 41",
+                       "name":  "Égide  Maîtrise 41",
                        "branch":  "def",
                        "tier":  41,
                        "level":  41,
@@ -2078,7 +2078,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t41",
-                       "name":  "Pacte de Sang  Maitrise 41",
+                       "name":  "Pacte de Sang  Maîtrise 41",
                        "branch":  "single",
                        "tier":  41,
                        "level":  41,
@@ -2095,7 +2095,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t42",
-                       "name":  "Resurgence Cramoisie  Maitrise 42",
+                       "name":  "Résurgence Cramoisie  Maîtrise 42",
                        "branch":  "aoe",
                        "tier":  42,
                        "level":  42,
@@ -2112,7 +2112,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t42",
-                       "name":  "Sanctuaire  Maitrise 42",
+                       "name":  "Sanctuaire  Maîtrise 42",
                        "branch":  "def",
                        "tier":  42,
                        "level":  42,
@@ -2129,7 +2129,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t42",
-                       "name":  "Verdict Ecarlate  Maitrise 42",
+                       "name":  "Verdict Écarlate  Maîtrise 42",
                        "branch":  "single",
                        "tier":  42,
                        "level":  42,
@@ -2146,7 +2146,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t43",
-                       "name":  "Pluie de Sang  Maitrise 43",
+                       "name":  "Pluie de Sang  Maîtrise 43",
                        "branch":  "aoe",
                        "tier":  43,
                        "level":  43,
@@ -2163,7 +2163,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t43",
-                       "name":  "Bouclier  Maitrise 43",
+                       "name":  "Bouclier  Maîtrise 43",
                        "branch":  "def",
                        "tier":  43,
                        "level":  43,
@@ -2180,7 +2180,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t43",
-                       "name":  "Transfusion  Maitrise 43",
+                       "name":  "Transfusion  Maîtrise 43",
                        "branch":  "single",
                        "tier":  43,
                        "level":  43,
@@ -2197,7 +2197,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t44",
-                       "name":  "Cercle Cramoisi Vital  Maitrise 44",
+                       "name":  "Cercle Cramoisi Vital  Maîtrise 44",
                        "branch":  "aoe",
                        "tier":  44,
                        "level":  44,
@@ -2214,7 +2214,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t44",
-                       "name":  "Barriere  Maitrise 44",
+                       "name":  "Barrière  Maîtrise 44",
                        "branch":  "def",
                        "tier":  44,
                        "level":  44,
@@ -2231,7 +2231,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t44",
-                       "name":  "Saignee Arcanique  Maitrise 44",
+                       "name":  "Saignée Arcanique  Maîtrise 44",
                        "branch":  "single",
                        "tier":  44,
                        "level":  44,
@@ -2248,7 +2248,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t45",
-                       "name":  "Vague Hemorragique  Maitrise 45",
+                       "name":  "Vague Hémorragique  Maîtrise 45",
                        "branch":  "aoe",
                        "tier":  45,
                        "level":  45,
@@ -2265,7 +2265,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t45",
-                       "name":  "Garde  Maitrise 45",
+                       "name":  "Garde  Maîtrise 45",
                        "branch":  "def",
                        "tier":  45,
                        "level":  45,
@@ -2282,7 +2282,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t45",
-                       "name":  "Caillot Vital  Maitrise 45",
+                       "name":  "Caillot Vital  Maîtrise 45",
                        "branch":  "single",
                        "tier":  45,
                        "level":  45,
@@ -2299,7 +2299,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t46",
-                       "name":  "Halo Ecarlate  Maitrise 46",
+                       "name":  "Halo Écarlate  Maîtrise 46",
                        "branch":  "aoe",
                        "tier":  46,
                        "level":  46,
@@ -2316,7 +2316,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t46",
-                       "name":  "Voile  Maitrise 46",
+                       "name":  "Voile  Maîtrise 46",
                        "branch":  "def",
                        "tier":  46,
                        "level":  46,
@@ -2333,7 +2333,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t46",
-                       "name":  "Lance Cramoisie  Maitrise 46",
+                       "name":  "Lance Cramoisie  Maîtrise 46",
                        "branch":  "single",
                        "tier":  46,
                        "level":  46,
@@ -2350,7 +2350,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t47",
-                       "name":  "Deluge Ecarlate  Maitrise 47",
+                       "name":  "Déluge Écarlate  Maîtrise 47",
                        "branch":  "aoe",
                        "tier":  47,
                        "level":  47,
@@ -2367,7 +2367,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t47",
-                       "name":  "Egide  Maitrise 47",
+                       "name":  "Égide  Maîtrise 47",
                        "branch":  "def",
                        "tier":  47,
                        "level":  47,
@@ -2384,7 +2384,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t47",
-                       "name":  "Pacte de Sang  Maitrise 47",
+                       "name":  "Pacte de Sang  Maîtrise 47",
                        "branch":  "single",
                        "tier":  47,
                        "level":  47,
@@ -2401,7 +2401,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t48",
-                       "name":  "Resurgence Cramoisie  Maitrise 48",
+                       "name":  "Résurgence Cramoisie  Maîtrise 48",
                        "branch":  "aoe",
                        "tier":  48,
                        "level":  48,
@@ -2418,7 +2418,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t48",
-                       "name":  "Sanctuaire  Maitrise 48",
+                       "name":  "Sanctuaire  Maîtrise 48",
                        "branch":  "def",
                        "tier":  48,
                        "level":  48,
@@ -2435,7 +2435,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t48",
-                       "name":  "Verdict Ecarlate  Maitrise 48",
+                       "name":  "Verdict Écarlate  Maîtrise 48",
                        "branch":  "single",
                        "tier":  48,
                        "level":  48,
@@ -2452,7 +2452,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t49",
-                       "name":  "Pluie de Sang  Maitrise 49",
+                       "name":  "Pluie de Sang  Maîtrise 49",
                        "branch":  "aoe",
                        "tier":  49,
                        "level":  49,
@@ -2469,7 +2469,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t49",
-                       "name":  "Bouclier  Maitrise 49",
+                       "name":  "Bouclier  Maîtrise 49",
                        "branch":  "def",
                        "tier":  49,
                        "level":  49,
@@ -2486,7 +2486,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t49",
-                       "name":  "Transfusion  Maitrise 49",
+                       "name":  "Transfusion  Maîtrise 49",
                        "branch":  "single",
                        "tier":  49,
                        "level":  49,
@@ -2503,7 +2503,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t50",
-                       "name":  "Cercle Cramoisi Vital  Maitrise 50",
+                       "name":  "Cercle Cramoisi Vital  Maîtrise 50",
                        "branch":  "aoe",
                        "tier":  50,
                        "level":  50,
@@ -2520,7 +2520,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t50",
-                       "name":  "Barriere  Maitrise 50",
+                       "name":  "Barrière  Maîtrise 50",
                        "branch":  "def",
                        "tier":  50,
                        "level":  50,
@@ -2537,7 +2537,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t50",
-                       "name":  "Saignee Arcanique  Maitrise 50",
+                       "name":  "Saignée Arcanique  Maîtrise 50",
                        "branch":  "single",
                        "tier":  50,
                        "level":  50,
@@ -2554,7 +2554,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t51",
-                       "name":  "Vague Hemorragique  Maitrise 51",
+                       "name":  "Vague Hémorragique  Maîtrise 51",
                        "branch":  "aoe",
                        "tier":  51,
                        "level":  51,
@@ -2571,7 +2571,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t51",
-                       "name":  "Garde  Maitrise 51",
+                       "name":  "Garde  Maîtrise 51",
                        "branch":  "def",
                        "tier":  51,
                        "level":  51,
@@ -2588,7 +2588,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t51",
-                       "name":  "Caillot Vital  Maitrise 51",
+                       "name":  "Caillot Vital  Maîtrise 51",
                        "branch":  "single",
                        "tier":  51,
                        "level":  51,
@@ -2605,7 +2605,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t52",
-                       "name":  "Halo Ecarlate  Maitrise 52",
+                       "name":  "Halo Écarlate  Maîtrise 52",
                        "branch":  "aoe",
                        "tier":  52,
                        "level":  52,
@@ -2622,7 +2622,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t52",
-                       "name":  "Voile  Maitrise 52",
+                       "name":  "Voile  Maîtrise 52",
                        "branch":  "def",
                        "tier":  52,
                        "level":  52,
@@ -2639,7 +2639,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t52",
-                       "name":  "Lance Cramoisie  Maitrise 52",
+                       "name":  "Lance Cramoisie  Maîtrise 52",
                        "branch":  "single",
                        "tier":  52,
                        "level":  52,
@@ -2656,7 +2656,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t53",
-                       "name":  "Deluge Ecarlate  Maitrise 53",
+                       "name":  "Déluge Écarlate  Maîtrise 53",
                        "branch":  "aoe",
                        "tier":  53,
                        "level":  53,
@@ -2673,7 +2673,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t53",
-                       "name":  "Egide  Maitrise 53",
+                       "name":  "Égide  Maîtrise 53",
                        "branch":  "def",
                        "tier":  53,
                        "level":  53,
@@ -2690,7 +2690,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t53",
-                       "name":  "Pacte de Sang  Maitrise 53",
+                       "name":  "Pacte de Sang  Maîtrise 53",
                        "branch":  "single",
                        "tier":  53,
                        "level":  53,
@@ -2707,7 +2707,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t54",
-                       "name":  "Resurgence Cramoisie  Maitrise 54",
+                       "name":  "Résurgence Cramoisie  Maîtrise 54",
                        "branch":  "aoe",
                        "tier":  54,
                        "level":  54,
@@ -2724,7 +2724,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t54",
-                       "name":  "Sanctuaire  Maitrise 54",
+                       "name":  "Sanctuaire  Maîtrise 54",
                        "branch":  "def",
                        "tier":  54,
                        "level":  54,
@@ -2741,7 +2741,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t54",
-                       "name":  "Verdict Ecarlate  Maitrise 54",
+                       "name":  "Verdict Écarlate  Maîtrise 54",
                        "branch":  "single",
                        "tier":  54,
                        "level":  54,
@@ -2758,7 +2758,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t55",
-                       "name":  "Pluie de Sang  Maitrise 55",
+                       "name":  "Pluie de Sang  Maîtrise 55",
                        "branch":  "aoe",
                        "tier":  55,
                        "level":  55,
@@ -2775,7 +2775,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t55",
-                       "name":  "Bouclier  Maitrise 55",
+                       "name":  "Bouclier  Maîtrise 55",
                        "branch":  "def",
                        "tier":  55,
                        "level":  55,
@@ -2792,7 +2792,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t55",
-                       "name":  "Transfusion  Maitrise 55",
+                       "name":  "Transfusion  Maîtrise 55",
                        "branch":  "single",
                        "tier":  55,
                        "level":  55,
@@ -2809,7 +2809,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t56",
-                       "name":  "Cercle Cramoisi Vital  Maitrise 56",
+                       "name":  "Cercle Cramoisi Vital  Maîtrise 56",
                        "branch":  "aoe",
                        "tier":  56,
                        "level":  56,
@@ -2826,7 +2826,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t56",
-                       "name":  "Barriere  Maitrise 56",
+                       "name":  "Barrière  Maîtrise 56",
                        "branch":  "def",
                        "tier":  56,
                        "level":  56,
@@ -2843,7 +2843,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t56",
-                       "name":  "Saignee Arcanique  Maitrise 56",
+                       "name":  "Saignée Arcanique  Maîtrise 56",
                        "branch":  "single",
                        "tier":  56,
                        "level":  56,
@@ -2860,7 +2860,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t57",
-                       "name":  "Vague Hemorragique  Maitrise 57",
+                       "name":  "Vague Hémorragique  Maîtrise 57",
                        "branch":  "aoe",
                        "tier":  57,
                        "level":  57,
@@ -2877,7 +2877,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t57",
-                       "name":  "Garde  Maitrise 57",
+                       "name":  "Garde  Maîtrise 57",
                        "branch":  "def",
                        "tier":  57,
                        "level":  57,
@@ -2894,7 +2894,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t57",
-                       "name":  "Caillot Vital  Maitrise 57",
+                       "name":  "Caillot Vital  Maîtrise 57",
                        "branch":  "single",
                        "tier":  57,
                        "level":  57,
@@ -2911,7 +2911,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t58",
-                       "name":  "Halo Ecarlate  Maitrise 58",
+                       "name":  "Halo Écarlate  Maîtrise 58",
                        "branch":  "aoe",
                        "tier":  58,
                        "level":  58,
@@ -2928,7 +2928,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t58",
-                       "name":  "Voile  Maitrise 58",
+                       "name":  "Voile  Maîtrise 58",
                        "branch":  "def",
                        "tier":  58,
                        "level":  58,
@@ -2945,7 +2945,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t58",
-                       "name":  "Lance Cramoisie  Maitrise 58",
+                       "name":  "Lance Cramoisie  Maîtrise 58",
                        "branch":  "single",
                        "tier":  58,
                        "level":  58,
@@ -2962,7 +2962,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t59",
-                       "name":  "Deluge Ecarlate  Maitrise 59",
+                       "name":  "Déluge Écarlate  Maîtrise 59",
                        "branch":  "aoe",
                        "tier":  59,
                        "level":  59,
@@ -2979,7 +2979,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t59",
-                       "name":  "Egide  Maitrise 59",
+                       "name":  "Égide  Maîtrise 59",
                        "branch":  "def",
                        "tier":  59,
                        "level":  59,
@@ -2996,7 +2996,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t59",
-                       "name":  "Pacte de Sang  Maitrise 59",
+                       "name":  "Pacte de Sang  Maîtrise 59",
                        "branch":  "single",
                        "tier":  59,
                        "level":  59,
@@ -3013,7 +3013,7 @@
                    },
                    {
                        "id":  "sorcier_sang_aoe_t60",
-                       "name":  "Resurgence Cramoisie  Maitrise 60",
+                       "name":  "Résurgence Cramoisie  Maîtrise 60",
                        "branch":  "aoe",
                        "tier":  60,
                        "level":  60,
@@ -3030,7 +3030,7 @@
                    },
                    {
                        "id":  "sorcier_sang_def_t60",
-                       "name":  "Sanctuaire  Maitrise 60",
+                       "name":  "Sanctuaire  Maîtrise 60",
                        "branch":  "def",
                        "tier":  60,
                        "level":  60,
@@ -3047,7 +3047,7 @@
                    },
                    {
                        "id":  "sorcier_sang_single_t60",
-                       "name":  "Verdict Ecarlate  Maitrise 60",
+                       "name":  "Verdict Écarlate  Maîtrise 60",
                        "branch":  "single",
                        "tier":  60,
                        "level":  60,

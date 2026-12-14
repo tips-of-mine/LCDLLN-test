@@ -122,8 +122,13 @@ namespace tools::world_gen
 		constexpr double kHallVaultSc = 1.95; ///< voûte (Oracle_Vault : 104 m -> 203 m, 46 m de flèche ; sommet
 		                                      ///< ≈ 88 m au-dessus de la plaine, sous le sommet du rocher)
 		constexpr double kHallDrop = 12.0;   ///< sol de la salle sous le palier des portes
-		constexpr double kBasinR = 50.0;     ///< bassin central sous le dais (100 m de large)
-		constexpr double kBasinDepth = 6.0;  ///< profondeur du bassin sous le sol de la salle
+		constexpr double kBasinR = 50.0;     ///< rayon du dais (ancien bassin central, 100 m de large)
+		// --- Playtest du 13/12/2026 (ORA-17, ORA-19, ORA-32, ORA-42) : le bassin de 6 m sous le
+		//     dais faisait onduler le dallage autour (pente du rebord échantillonnée tous les
+		//     ≈ 5 m) : le sol finissait 0,5 à 1 m sous le bord du dais, infranchissable. Le sol
+		//     de la salle est désormais PLAT jusqu'au trou ; seul le puits central est creusé,
+		//     assez profond pour qu'une chute soit mortelle (FallDamage : mortelle dès ≈ 27 m)
+		//     et sans fond coplanaire avec le mesh (le clignotement du fond venait de là).
 		// --- Dais (playtest ORA-17 du 13/12/2026, BD-T1 p.3 cases 1-2) : disque de 100 m qui
 		//     couvre le bassin, 0,25 m au-dessus du dallage (une petite marche franchissable),
 		//     percé d'un trou de 20 m au fond duquel monte une petite fumée. 24 secteurs de 15°
@@ -131,8 +136,9 @@ namespace tools::world_gen
 		constexpr double kDaisTopH = 0.25;   ///< dessus du dais au-dessus du dallage (≤ marche franchissable 0,3 m)
 		constexpr int kDaisSectors = 24;     ///< secteurs de 15° (le mesh d'un secteur est centré sur +X)
 		constexpr double kDaisHoleR = 10.0;  ///< trou central du dais (rayon)
-		/// Cylindre plein de la fumée du trou : barrière invisible au bord du trou (on ne tombe pas).
-		constexpr double kDaisHoleGuardR = kDaisHoleR + 0.5;
+		constexpr double kWellDepth = 60.0;  ///< puits : profondeur du fond du mesh sous le dallage (voir kBasinR)
+		constexpr double kWellTerrainExtra = 4.0; ///< le relief descend encore 4 m sous le fond du mesh
+		constexpr double kWellTerrainR = kDaisHoleR + 8.0; ///< creux du relief, sous le dais : aucun point du relief interpolé ne remonte dans le trou (heightmap ≈ 4,9 m)
 		/// Arrivée des téléportations (OracleHallArrival) : sur le dallage, entre le dais (50 m) et
 		/// le pied du grand escalier (76 m), sur l'axe de la porte SO.
 		constexpr double kHallArrivalR = 62.0;
@@ -276,8 +282,8 @@ namespace tools::world_gen
 						return HallFloorH() + kHallDrop * Clamp((along - (kHallR - kGrandRun)) / kGrandRun, 0.0, 1.0);
 					}
 					paint = 3;
-					if (r < kBasinR - 3.0) return HallFloorH() - kBasinDepth;
-					if (r < kBasinR) return HallFloorH() - kBasinDepth * (kBasinR - r) / 3.0; // rebord du bassin
+					// Playtest 13/12/2026 : sol plat, seul le puits central est creusé (voir kWellDepth).
+					if (r < kWellTerrainR) return HallFloorH() - kWellDepth - kWellTerrainExtra;
 					return HallFloorH();
 				}
 			}
@@ -620,10 +626,11 @@ namespace tools::world_gen
 						PivotYOffset(w, "Stairs_Exterior_Straight", 0.0, 1.5, S.plainY + RampH(s) - 0.75 - w.HeightAt(p)));
 				}
 			}
-			// Socle : dessus à 0,2 m au-dessus du palier (marches avant vers l'escalier),
-			// sans collision (on le traverse comme une dalle).
+			// Socle sans collision (on le traverse comme une dalle). Playtest ORA-29 (13/12/2026,
+			// « le bas de la porte n'est pas aligné avec le palier ») : dessus du socle AU NIVEAU
+			// du palier (avant : 0,2 m au-dessus) et porte posée sur ce même niveau.
 			const Vec2 podium = o + n * (S.r[k] + kPodiumS);
-			Prop(w, "Oracle_Door_Podium", podium, YawFacing(n), 1.0, 0, 0, 0.0, S.plainY + kDoorH - 1.0 - w.HeightAt(podium));
+			Prop(w, "Oracle_Door_Podium", podium, YawFacing(n), 1.0, 0, 0, 0.0, S.plainY + kDoorH - 1.2 - w.HeightAt(podium));
 			// Grande porte (face peinte vers l'extérieur), dos contre la paroi de cristal.
 			const Vec2 door = o + n * (S.r[k] + kDoorS);
 			const Vec2 back = o + n * (S.r[k] + kBackWallS);
@@ -654,7 +661,7 @@ namespace tools::world_gen
 			{
 				// 12/12/2026 — porte portant sa phase de lune (cycle lunaire des huit portes).
 				Prop(w, OracleDoorMesh("Oracle_Door_Grand", k).c_str(), door, YawFacing(n), 1.0, kSolid, 0, 4.6,
-					S.plainY + kDoorH + 0.2 - w.HeightAt(door));
+					S.plainY + kDoorH - w.HeightAt(door)); // ORA-29 : seuil au niveau du palier
 				// Paroi sculptée du fond de l'entaille, contre le dos de la porte (06/12/2026, kNotchClear).
 				Prop(w, "Oracle_Hall_Wall", back, YawFacing(n), kBackWallSc, static_cast<uint8_t>(kSolid | kPiece), 0, 0.0,
 					S.plainY + kDoorH - w.HeightAt(back));
@@ -1085,8 +1092,24 @@ namespace tools::world_gen
 			std::vector<double> rows;
 			for (double r = kRingR + 14.0; r <= kAlleyR - 9.0; r += 12.5) rows.push_back(r);
 			for (double r = kAlleyR + 9.0; r <= 425.0; r += 12.5) rows.push_back(r);
+			// Playtest ORA-39 (13/12/2026, BD-T3 p.9 cases 3-4 : les pèlerins se lavent à des
+			// bacs au lever du jour) : douze abreuvoirs de pierre au bord de l'allée, entre les
+			// deux anneaux de tentes, posés avant les tentes (qui les contournent). Positions
+			// fixes : aucun tirage aléatoire ajouté.
+			for (int k = 0; k < 12; ++k)
+			{
+				const double a = (k + 0.5) * 2.0 * kPi / 12.0;
+				const Vec2 p = o + Dir(a) * (kAlleyR + 4.5);
+				if (RoadGap(w, p) < 3.0 || w.IsOccupied(p, 2.5) || !w.InPlayableBounds(p, 20.0)) continue;
+				Prop(w, "Trough_Stone_1", p, YawAlong(Dir(a + kPi / 2.0)), 1.0, kSolid, 1, 1.2);
+				w.Occupy(p, 2.6);
+				const Vec2 q = p + Dir(a) * 2.4; // un seau à côté
+				if (!w.IsOccupied(q, 0.4)) { Prop(w, "Bucket_Wooden_1", q, a * 57.29578, 1.0, kSolid, 1, 0.3); w.Occupy(q, 0.4); }
+			}
+			int rowIndex = 0;
 			for (double row : rows)
 			{
+				++rowIndex;
 				const int slots = static_cast<int>(2.0 * kPi * row / 7.5);
 				const double phase = rng.Range(0.0, 1.0);
 				for (int k = 0; k < slots; ++k)
@@ -1097,10 +1120,18 @@ namespace tools::world_gen
 					const Vec2 u = Dir(a + rng.Range(-0.25, 0.25)); // faîtage radial (vers l'extérieur)
 					static const int kShort[5] = { 0, 1, 2, 4, 5 }; // 3 = tente longue (12 %)
 					const int kind = rng.Chance(0.12) ? 3 : kShort[rng.Below(5)];
-					const double hz = kind == 3 ? 4.4 : 3.0, hx = kind == 3 ? 2.6 : 2.4; // hz : le long du faîtage
+					// Playtest ORA-38 (13/12/2026, BD-T3 p.10 case 1 : tentes hautes, pointues,
+					// rayées) : une tente courte sur quatre devient une tente haute (pavillon pointu
+					// de 4 m ou tente rayée de 5 m), choisie par position : le tirage aléatoire
+					// reste inchangé.
+					const bool tall = kind != 3 && ((k * 7 + rowIndex * 3) % 4) == 0;
+					const bool striped = tall && ((k + rowIndex) % 2) == 0;
+					const double hz = kind == 3 ? 4.4 : (tall ? (striped ? 3.3 : 2.4) : 3.0);
+					const double hx = kind == 3 ? 2.6 : (tall ? (striped ? 3.3 : 2.4) : 2.4); // hz : le long du faîtage
 					if (!w.InPlayableBounds(t, 40.0) || RoadGap(w, t) < hz + 1.5 || w.IsOccupiedRect(t, hx, hz, YawFacing(u))) continue;
 					// X local du mesh le long de u : l'entrée (-X) regarde le rocher.
-					Prop(w, kTents[kind], t, YawAlong(u), rng.Range(0.92, 1.08), kSolid, 0, kind == 3 ? 3.1 : 2.3);
+					const char* tentMesh = tall ? (striped ? "Tent_Striped_1" : "Tent_Pavilion_1") : kTents[kind];
+					Prop(w, tentMesh, t, YawAlong(u), rng.Range(0.92, 1.08), kSolid, 0, kind == 3 ? 3.1 : (tall ? (striped ? 3.0 : 2.0) : 2.3));
 					w.OccupyRect(t, hx, hz, YawFacing(u));
 					L.homeDoors.push_back(t - u * (hz + 1.0));
 					++tents;
@@ -1182,6 +1213,42 @@ namespace tools::world_gen
 			}
 			Inner("Oracle_Vault", o, rng.Range(0.0, 360.0), kHallVaultSc, 0, 0.0, kHallVaultY);
 
+			// Playtest ORA-34 (13/12/2026, demande du propriétaire) : colonnes autour du dais et
+			// torches à hauteur d'homme sur les colonnes, anciennes et nouvelles ; la salle est
+			// assombrie (ORA-25) et éclairée par ces flammes, allumées jour et nuit (sous la voûte).
+			// Tirages aléatoires : aucun (les tirages suivants restent dans le même ordre).
+			{
+				// Torche murale tournée vers le centre de la salle, posée sur la face d'une colonne.
+				auto ColumnTorch = [&](Vec2 colCenter, double colR, const std::string& id) {
+					const Vec2 dv = o - colCenter;
+					const double dl = Len(dv);
+					const Vec2 toCenter = dl > 1e-6 ? dv * (1.0 / dl) : nSO;
+					const Vec2 p = colCenter + toCenter * (colR + 0.15);
+					Prop(w, "Wall_Torch_Bracket_1", p, YawFacing(toCenter), 1.5, 0, 0, 0.0, floorY + 1.6 - w.HeightAt(p));
+					Light(w, id, p + toCenter * 0.4, floorY + 2.7, 16.0, 2.4, 1.0, 0.58, 0.22, "torch");
+				};
+				// Colonnes de la paroi : une torche sur deux (16 flammes réparties sur le pourtour).
+				for (int i = 0; i < kHallPanels; i += 2)
+				{
+					const Vec2 dc = Dir((i + 0.5) * 2.0 * kPi / kHallPanels);
+					ColumnTorch(o + dc * (kHallWallR - 2.2), 1.8, c.id + "_torche_paroi_" + std::to_string(i));
+				}
+				// Couronne de 12 colonnes à 60 m du centre (le dais fait 50 m), décalées de 15° de
+				// l'axe du grand escalier : le chemin porte → dais et l'arrivée des téléportations
+				// (62 m, sur l'axe) restent dégagés.
+				constexpr int kDaisColumns = 12;
+				constexpr double kDaisColumnR = 60.0;
+				const double axis = std::atan2(nSO.z, nSO.x);
+				for (int k = 0; k < kDaisColumns; ++k)
+				{
+					const double a = axis + (k + 0.5) * 2.0 * kPi / kDaisColumns;
+					const Vec2 d = Dir(a);
+					const Vec2 cp = o + d * kDaisColumnR;
+					Inner("Oracle_Hall_Column", cp, YawFacing(d * -1.0), 1.0, kSolid, 1.8, 0.0);
+					ColumnTorch(cp, 1.8, c.id + "_torche_dais_" + std::to_string(k));
+				}
+			}
+
 			// Dais (playtest ORA-17, 13/12/2026, BD-T1 p.3 cases 1-2) : 24 secteurs qui couvrent le
 			// bassin, dessus à kDaisTopH au-dessus du dallage. Pièces (kPiece) : leur origine est le
 			// dessus du dais au centre du disque, posée telle quelle (pas de ré-ancrage au sol) ;
@@ -1190,11 +1257,15 @@ namespace tools::world_gen
 				Inner("Oracle_Hall_Dais_Sector", o, 360.0 * k / kDaisSectors, 1.0, static_cast<uint8_t>(kSolid | kPiece),
 					0.0, kDaisTopH);
 			// Petite fumée du trou (demande du propriétaire : la grande colonne de la BD est l'Oracle
-			// qui sort, pas un décor) : base au fond du bassin. Son cylindre plein (kDaisHoleGuardR)
-			// borde le trou : on ne peut pas y tomber. L'appel au tirage aléatoire est gardé (ordre
-			// des tirages suivants inchangé : tentes, chaînes, cristaux).
-			Inner("Oracle_Hole_Smoke", o, rng.Range(0.0, 360.0), 1.0, kSolid, kDaisHoleGuardR, -kBasinDepth);
-			Light(w, c.id + "_oracle", o, floorY + 14.0, 120.0, 6.0, 0.75, 0.86, 1.0);
+			// qui sort, pas un décor) : elle part du FOND du puits et monte une dizaine de mètres
+			// au-dessus du dais (ORA-18 : on ne la voyait pas sortir du trou). Playtest 13/12/2026 :
+			// plus de cylindre plein autour du trou, une chute dans le puits est mortelle (demande du
+			// propriétaire). L'appel au tirage aléatoire est gardé (ordre des tirages suivants
+			// inchangé : tentes, chaînes, cristaux).
+			Inner("Oracle_Hole_Smoke", o, rng.Range(0.0, 360.0), 1.0, 0, 0.0, -kWellDepth);
+			// Lueur bleutée qui monte du puits, et lumière de la salle réduite (ORA-25 : salle trop
+			// claire ; l'éclairage vient désormais surtout des torches des colonnes, ORA-34).
+			Light(w, c.id + "_oracle", o, floorY + 3.0, 40.0, 2.2, 0.55, 0.75, 1.0);
 			for (int k = 0; k < 16; ++k)
 			{
 				const double a = (k + 0.25) * kPi / 8.0;
@@ -1258,9 +1329,9 @@ namespace tools::world_gen
 				z.label = "Salle de l'Oracle";
 				z.center = o + nSO * 6.0;
 				z.radiusM = std::max(kHallR + 2.0, corrEnd - 6.0 + 4.0);
-				z.floorY = floorY - kBasinDepth - 2.0;
+				z.floorY = floorY - kWellDepth - kWellTerrainExtra - 2.0;
 				z.topY = floorY + 90.0;
-				z.darkness = 0.85;
+				z.darkness = 0.92; // ORA-25 : salle plus sombre, éclairée par les torches
 				w.ambianceZones.push_back(z);
 			}
 			// Passage conditionnel (shard). Porte E -> exemplaire de la salle des Échos (carte

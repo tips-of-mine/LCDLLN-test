@@ -1,0 +1,75 @@
+{
+    "_comment": "Playtest du 13/12/2026 (TRV-03) — dialogue de PNJ de service (behavior.dialogueId d'un archétype 270-276). Même format que villageois.json. Textes accentués.",
+    "start": "intro",
+    "nodes": {
+        "count": 3,
+        "0": {
+            "id": "intro",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "Que la Lumière garde tes pas, voyageur."
+                },
+                "1": {
+                    "text": "(Elle allume une chandelle et la pose parmi les autres.)",
+                    "cue": true
+                }
+            },
+            "choices": {
+                "count": 3,
+                "0": {
+                    "text": "Que fait-on au temple ?",
+                    "next": "a"
+                },
+                "1": {
+                    "text": "Un conseil ?",
+                    "next": "b"
+                },
+                "2": {
+                    "text": "Bonne journée.",
+                    "action": "end"
+                }
+            }
+        },
+        "1": {
+            "id": "a",
+            "lines": {
+                "count": 1,
+                "0": {
+                    "text": "On prie pour les absents, on soigne les blessés quand on le peut, et on écoute. Beaucoup viennent ici pour parler plus que pour prier."
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Un conseil ?",
+                    "next": "b"
+                },
+                "1": {
+                    "text": "Merci.",
+                    "action": "end"
+                }
+            }
+        },
+        "2": {
+            "id": "b",
+            "lines": {
+                "count": 1,
+                "0": {
+                    "text": "Ne repars jamais sans avoir mangé et dormi. Les routes sont longues, et le courage ne remplace pas le pain."
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Que fait-on au temple ?",
+                    "next": "a"
+                },
+                "1": {
+                    "text": "À bientôt.",
+                    "action": "end"
+                }
+            }
+        }
+    }
+}

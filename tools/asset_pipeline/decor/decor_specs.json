@@ -10322,12 +10322,12 @@
         50.1
       ],
       "height_m": [
-        6.2,
-        6.3
+        60.2,
+        60.3
       ],
       "billboard": false,
       "replaces": null,
-      "ref": "T1-P003-C1 ; T1-P003-C2 ; playtest ORA-17 (13/12/2026) : dais de 100 m percé d'un trou de 20 m, en 24 secteurs"
+      "ref": "T1-P003-C1 ; T1-P003-C2 ; playtest ORA-17 (13/12/2026) : dais de 100 m percé d'un trou de 20 m, en 24 secteurs ; playtest ORA-32 (13/12/2026) : puits de 60 m, chute mortelle"
     },
     {
       "id": "Oracle_Vault",
@@ -10358,16 +10358,16 @@
       "budget": "prop",
       "exact": true,
       "width_m": [
-        3.0,
-        6.0
+        4.0,
+        12.0
       ],
       "height_m": [
-        13.5,
-        14.5
+        70.0,
+        72.5
       ],
       "billboard": false,
       "replaces": null,
-      "ref": "T1-P003-C1 ; demande du propriétaire du 13/12/2026 : petite fumée du trou (la grande colonne de la BD est l'Oracle lui-même)"
+      "ref": "T1-P003-C1 ; demande du propriétaire du 13/12/2026 : petite fumée du trou (la grande colonne de la BD est l'Oracle lui-même) ; playtest ORA-18 (13/12/2026) : part du fond du puits (60 m) et sort du trou, translucide"
     },
     {
       "id": "Oracle_Chain_Hanging",

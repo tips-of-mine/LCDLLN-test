@@ -65,6 +65,8 @@ namespace engine::client
 
 	void SkillBookUiPresenter::RequestList()
 	{
+		if (!m_state.unavailableText.empty())
+			return; // TRV-06 — fonction indisponible : rien à demander.
 		if (!m_send)
 		{
 			LOG_WARN(Net, "[SkillBookUiPresenter] RequestList: no send callback");

@@ -81,7 +81,7 @@ namespace engine::render
 					}
 				}
 				const std::string label = spell.name + "  (coût " + std::to_string(spell.resourceCostPercent)
-					+ "%, CD " + std::to_string(spell.cooldownMs / 1000u) + "s)";
+					+ "%, recharge " + std::to_string(spell.cooldownMs / 1000u) + " s)";
 				ImGui::Selectable(label.c_str());
 				if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_None))
 				{
@@ -97,7 +97,8 @@ namespace engine::render
 			ImGui::NextColumn();
 
 			// --- Colonne droite : 10 slots (cibles du drop).
-			ImGui::TextDisabled("Barre d'action (10 slots)");
+			// TRV-05 — le libellé annonçait « 10 slots » quel que soit le nombre réel.
+			ImGui::TextDisabled("Barre d'action (%zu emplacements)", state.slots.size());
 			for (uint32_t slotIndex = 0; slotIndex < state.slots.size(); ++slotIndex)
 			{
 				ImGui::PushID(static_cast<int>(slotIndex + 1000));

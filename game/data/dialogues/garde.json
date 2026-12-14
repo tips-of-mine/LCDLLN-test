@@ -1,5 +1,5 @@
 {
-    "_comment": "Contenu Feyhin lot 1 (2026-07-20) — dialogue du Capitaine Rendal (npc:guard_captain, interactable 7 de zones/feyhin/zone.json). Meme format que villageois.json : start + nodes ; les boutons Accepter/Rendre sont injectes a l'execution par DialogueImGuiRenderer (UIModel.giverList), PAS dans ce JSON. Textes sans accents (convention des dialogues).",
+    "_comment": "Contenu Feyhin lot 1 (2026-07-20) — dialogue du Capitaine Rendal (npc:guard_captain, interactable 7 de zones/feyhin/zone.json). Meme format que villageois.json : start + nodes ; les boutons Accepter/Rendre sont injectes a l'execution par DialogueImGuiRenderer (UIModel.giverList), PAS dans ce JSON. Textes accentués (playtest 13/12/2026 : la police affiche les accents).",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -8,7 +8,7 @@
             "lines": {
                 "count": 2,
                 "0": { "text": "Halte. Ah, un aventurier — tant mieux, on manque de bras par ici." },
-                "1": { "text": "(Elle garde une main sur le pommeau de son epee, l'oeil tourne vers le sud.)", "cue": true }
+                "1": { "text": "(Elle garde une main sur le pommeau de son épée, l'œil tourné vers le sud.)", "cue": true }
             },
             "choices": {
                 "count": 3,
@@ -21,8 +21,8 @@
             "id": "menace",
             "lines": {
                 "count": 2,
-                "0": { "text": "Des bandits ont monte un camp au sud du village. Leur chef, un certain Varek, n'est pas un tendre." },
-                "1": { "text": "Tant qu'ils rodent, les marchands ne passent plus. Et sans marchands, pas de sel, pas d'outils, pas de nouvelles." }
+                "0": { "text": "Des bandits ont monté un camp au sud du village. Leur chef, un certain Varek, n'est pas un tendre." },
+                "1": { "text": "Tant qu'ils rôdent, les marchands ne passent plus. Et sans marchands, pas de sel, pas d'outils, pas de nouvelles." }
             },
             "choices": {
                 "count": 2,

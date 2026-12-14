@@ -718,6 +718,145 @@
       }
     },
     {
+      "_comment": "Playtest du 13/12/2026 (TRV-03) : PNJ de service des villes humaines et neutres, poste devant le batiment de son enseigne (tools/world_gen Population, ServiceNpcArchetype). Boutique generale (vendor:1) en attendant les boutiques par metier.",
+      "id": 270,
+      "name": "Forgeron",
+      "level": 1,
+      "stats": {
+        "hp": 500,
+        "damage": 1,
+        "accuracy": 80.0,
+        "rangeMeters": 2.0,
+        "critRate": 2.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 3000
+      },
+      "xpReward": 0,
+      "model": {"mesh": "humains", "scale": 1.06, "gender": "male"},
+      "behavior": {
+        "kind": "ambient",
+        "attackable": false,
+        "moveSpeed": 1.2,
+        "role": "Forgeron",
+        "talkTarget": "vendor:1"
+      }
+    },
+    {
+      "id": 271,
+      "name": "Armurier",
+      "level": 1,
+      "stats": {
+        "hp": 500,
+        "damage": 1,
+        "accuracy": 80.0,
+        "rangeMeters": 2.0,
+        "critRate": 2.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 3000
+      },
+      "xpReward": 0,
+      "model": {"mesh": "humains", "scale": 1.03, "gender": "male"},
+      "behavior": {
+        "kind": "ambient",
+        "attackable": false,
+        "moveSpeed": 1.2,
+        "role": "Armurier",
+        "talkTarget": "vendor:1"
+      }
+    },
+    {
+      "id": 272,
+      "name": "Maître d'armes",
+      "level": 1,
+      "stats": {
+        "hp": 500,
+        "damage": 1,
+        "accuracy": 80.0,
+        "rangeMeters": 2.0,
+        "critRate": 2.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 3000
+      },
+      "xpReward": 0,
+      "model": {"mesh": "humains", "scale": 1.04, "gender": "male"},
+      "behavior": {
+        "kind": "ambient",
+        "attackable": false,
+        "moveSpeed": 1.2,
+        "role": "Maître d'armes",
+        "talkTarget": "vendor:1"
+      }
+    },
+    {
+      "id": 273,
+      "name": "Apothicaire",
+      "level": 1,
+      "stats": {
+        "hp": 500,
+        "damage": 1,
+        "accuracy": 80.0,
+        "rangeMeters": 2.0,
+        "critRate": 2.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 3000
+      },
+      "xpReward": 0,
+      "model": {"mesh": "humains", "scale": 0.97, "gender": "female"},
+      "behavior": {
+        "kind": "ambient",
+        "attackable": false,
+        "moveSpeed": 1.2,
+        "role": "Apothicaire",
+        "talkTarget": "vendor:1"
+      }
+    },
+    {
+      "id": 275,
+      "name": "Fossoyeur",
+      "level": 1,
+      "stats": {
+        "hp": 500,
+        "damage": 1,
+        "accuracy": 80.0,
+        "rangeMeters": 2.0,
+        "critRate": 2.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 3000
+      },
+      "xpReward": 0,
+      "model": {"mesh": "humains", "scale": 1.0, "gender": "male"},
+      "behavior": {
+        "kind": "ambient",
+        "attackable": false,
+        "moveSpeed": 1.2,
+        "role": "Fossoyeur",
+        "dialogueId": "amb_fossoyeur"
+      }
+    },
+    {
+      "id": 276,
+      "name": "Prêtresse",
+      "level": 1,
+      "stats": {
+        "hp": 500,
+        "damage": 1,
+        "accuracy": 80.0,
+        "rangeMeters": 2.0,
+        "critRate": 2.0,
+        "critMult": 1.5,
+        "attackPeriodMs": 3000
+      },
+      "xpReward": 0,
+      "model": {"mesh": "humains", "scale": 0.98, "gender": "female"},
+      "behavior": {
+        "kind": "ambient",
+        "attackable": false,
+        "moveSpeed": 1.2,
+        "role": "Prêtresse",
+        "dialogueId": "amb_pretre"
+      }
+    },
+    {
       "id": 210,
       "name": "Sylvain",
       "level": 1,

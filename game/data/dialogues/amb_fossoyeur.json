@@ -1,0 +1,75 @@
+{
+    "_comment": "Playtest du 13/12/2026 (TRV-03) — dialogue de PNJ de service (behavior.dialogueId d'un archétype 270-276). Même format que villageois.json. Textes accentués.",
+    "start": "intro",
+    "nodes": {
+        "count": 3,
+        "0": {
+            "id": "intro",
+            "lines": {
+                "count": 2,
+                "0": {
+                    "text": "Les morts ne se plaignent jamais. Les vivants, si."
+                },
+                "1": {
+                    "text": "(Il s'appuie sur sa pelle, les bottes couvertes de terre fraîche.)",
+                    "cue": true
+                }
+            },
+            "choices": {
+                "count": 3,
+                "0": {
+                    "text": "Qui repose ici ?",
+                    "next": "a"
+                },
+                "1": {
+                    "text": "Pourquoi revenir ici ?",
+                    "next": "b"
+                },
+                "2": {
+                    "text": "Bonne journée.",
+                    "action": "end"
+                }
+            }
+        },
+        "1": {
+            "id": "a",
+            "lines": {
+                "count": 1,
+                "0": {
+                    "text": "Des voyageurs, surtout. Ceux qui tombent sur la route reviennent souvent ici, debout. Les autres, je les couche sous la pierre."
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Pourquoi revenir ici ?",
+                    "next": "b"
+                },
+                "1": {
+                    "text": "Merci.",
+                    "action": "end"
+                }
+            }
+        },
+        "2": {
+            "id": "b",
+            "lines": {
+                "count": 1,
+                "0": {
+                    "text": "Si tu meurs dans les parages, c'est ici que tu te relèveras. Garde le chemin en tête, ça évite de chercher ses affaires dans le noir."
+                }
+            },
+            "choices": {
+                "count": 2,
+                "0": {
+                    "text": "Qui repose ici ?",
+                    "next": "a"
+                },
+                "1": {
+                    "text": "À bientôt.",
+                    "action": "end"
+                }
+            }
+        }
+    }
+}

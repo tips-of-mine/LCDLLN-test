@@ -1,5 +1,5 @@
 {
-    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes sans accents (convention des dialogues).",
+    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes accentués (playtest 13/12/2026 : la police affiche les accents).",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -8,10 +8,10 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Halte. Tu marches trop fort pour un enfant de la foret."
+                    "text": "Halte. Tu marches trop fort pour un enfant de la forêt."
                 },
                 "1": {
-                    "text": "(La sentinelle garde une fleche encochee, sans menace.)",
+                    "text": "(La sentinelle garde une flèche encochée, sans menace.)",
                     "cue": true
                 }
             },
@@ -22,11 +22,11 @@
                     "next": "a"
                 },
                 "1": {
-                    "text": "La foret est-elle dangereuse ?",
+                    "text": "La forêt est-elle dangereuse ?",
                     "next": "b"
                 },
                 "2": {
-                    "text": "Bonne journee.",
+                    "text": "Bonne journée.",
                     "action": "end"
                 }
             }
@@ -36,13 +36,13 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "Les sentiers de la colline. Sylvanor commande les eclaireurs ; il cherche des volontaires."
+                    "text": "Les sentiers de la colline. Sylvanor commande les éclaireurs ; il cherche des volontaires."
                 }
             },
             "choices": {
                 "count": 2,
                 "0": {
-                    "text": "La foret est-elle dangereuse ?",
+                    "text": "La forêt est-elle dangereuse ?",
                     "next": "b"
                 },
                 "1": {
@@ -56,7 +56,7 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "Plus qu'avant. Les dryades elles-memes se sont detournees de nous."
+                    "text": "Plus qu'avant. Les dryades elles-mêmes se sont détournées de nous."
                 }
             },
             "choices": {
@@ -66,7 +66,7 @@
                     "next": "a"
                 },
                 "1": {
-                    "text": "A bientot.",
+                    "text": "À bientôt.",
                     "action": "end"
                 }
             }

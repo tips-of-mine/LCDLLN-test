@@ -465,7 +465,13 @@ namespace engine
 		{
 			const int ivw = static_cast<int>(dw);
 			const int ivh = static_cast<int>(dh);
-			ImDrawList* fg = ImGui::GetForegroundDrawList();
+			// TRV-02 (playtest 13/12/2026) — les labels monde (interactibles, plaques de
+			// nom, enseignes) passent sur la draw list d'ARRIÈRE-PLAN ImGui : elle est
+			// composée sous TOUTES les fenêtres ImGui. Une fenêtre de dialogue, la carte,
+			// le journal, le chat… recouvrent donc toujours les labels (auparavant,
+			// « Garde du guet [E] » s'affichait au milieu du texte du dialogue). Le
+			// masquage ci-dessous reste utile pour les panneaux sans fond plein.
+			ImDrawList* fg = ImGui::GetBackgroundDrawList();
 			// Z-order : un menu modal (pause / options) doit recouvrir TOUT le monde.
 			// Les labels world-space (interactibles, plaques de nom) sont traces sur la
 			// foreground draw list ImGui, qu'ImGui composite TOUJOURS au-dessus des fenetres
@@ -1145,8 +1151,17 @@ namespace engine
 				if (localDead)
 				{
 					fg->AddRectFilled(ImVec2(0.0f, 0.0f), ImVec2(dw, dh), IM_COL32(10, 0, 0, 140));
-					const float panelW = 360.0f;
-					const float panelH = 170.0f;
+					// ORA-13 (playtest 13/12/2026) — les libellés des boutons étaient coupés
+					// (« Cimetiere le pl… ») et sans accents. Boutons empilés pleine largeur,
+					// largeur du panneau calée sur le libellé le plus long.
+					const char* deadTitle = "VOUS ÊTES MORT";
+					const char* graveLabel = "Cimetière le plus proche";
+					const char* innLabel = "Auberge la plus proche";
+					const float btnPadX = ImGui::GetStyle().FramePadding.x * 2.0f + 24.0f;
+					const float widestLabel = std::max(ImGui::CalcTextSize(graveLabel).x, ImGui::CalcTextSize(innLabel).x);
+					const float btnW = std::max(300.0f, widestLabel + btnPadX);
+					const float panelW = btnW + 40.0f;
+					const float panelH = 210.0f;
 					ImGui::SetNextWindowPos(ImVec2((dw - panelW) * 0.5f, (dh - panelH) * 0.5f), ImGuiCond_Always);
 					ImGui::SetNextWindowSize(ImVec2(panelW, panelH), ImGuiCond_Always);
 					ImGui::SetNextWindowBgAlpha(0.95f);
@@ -1154,28 +1169,26 @@ namespace engine
 						ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove
 						| ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav);
 					ImGui::SetWindowFontScale(1.3f);
-					const char* deadTitle = "VOUS ETES MORT";
 					const float deadTitleW = ImGui::CalcTextSize(deadTitle).x;
 					ImGui::SetCursorPosX((panelW - deadTitleW) * 0.5f);
 					ImGui::TextUnformatted(deadTitle);
 					ImGui::SetWindowFontScale(1.0f);
 					ImGui::Separator();
 					ImGui::Spacing();
-					ImGui::Spacing();
 					// Validation v12 (wire v13) — deux destinations : cimetière ou
 					// auberge la plus proche (le serveur choisit le point du type
 					// demandé le plus proche du lieu de mort).
-					const float deathBtnW = (panelW - 30.0f) * 0.5f;
-					ImGui::SetCursorPosX(10.0f);
-					if (ImGui::Button("Cimetiere le plus proche", ImVec2(deathBtnW, 40.0f)))
+					ImGui::SetCursorPosX((panelW - btnW) * 0.5f);
+					if (ImGui::Button(graveLabel, ImVec2(btnW, 40.0f)))
 					{
 						const uint32_t gameplayClientId = m_gameplayUdp.ServerClientId();
 						if (gameplayClientId != 0u)
 							(void)m_gameplayUdp.SendRespawnRequest(gameplayClientId,
 								engine::server::kRespawnDestinationGraveyard);
 					}
-					ImGui::SameLine();
-					if (ImGui::Button("Auberge la plus proche", ImVec2(deathBtnW, 40.0f)))
+					ImGui::Spacing();
+					ImGui::SetCursorPosX((panelW - btnW) * 0.5f);
+					if (ImGui::Button(innLabel, ImVec2(btnW, 40.0f)))
 					{
 						const uint32_t gameplayClientId = m_gameplayUdp.ServerClientId();
 						if (gameplayClientId != 0u)

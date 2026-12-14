@@ -386,6 +386,12 @@ namespace tools::world_gen
 				if (w.IsWater(p)) continue;
 				AddProp(w, "Sign_Service_" + svc, p, YawAlong(f), 1.0, kSolid, 1, 0.5);
 				w.Occupy(p, 0.7);
+				// TRV-03 (playtest 13/12/2026) — devant de la porte : le PNJ du service s'y poste.
+				{
+					const Vec2 front = b.position + f * (depth + 2.2) - side * (off * 0.4);
+					if (!w.IsWater(front))
+						w.serviceFronts[c.id].push_back(ServiceFront{ svc, front, front + f * 6.0 });
+				}
 				// Armurier (atelier décors T3, pl.17) : présentoir d'armure de l'autre côté de la porte.
 				if (svc == "armures")
 				{
@@ -2348,6 +2354,10 @@ namespace tools::world_gen
 					{
 						w.buildings[static_cast<size_t>(placed)].isInn = true;
 						L.innDoor = w.buildings[static_cast<size_t>(placed)].doorPoint;
+						// TRV-04 — l'aubergiste travaille à l'intérieur (35 % du centre vers la porte).
+						const Vec2 innCenter = w.buildings[static_cast<size_t>(placed)].position;
+						L.innInterior = innCenter + (L.innDoor - innCenter) * 0.35;
+						L.hasInnInterior = true;
 						L.buildingIndices.push_back(placed);
 					}
 					else L.innDoor = c.center;

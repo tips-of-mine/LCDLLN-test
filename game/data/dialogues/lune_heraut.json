@@ -1,5 +1,5 @@
 {
-    "_comment": "Lune (lore v1.0.149) — PNJ de quete (world_master.json interactables ou tools/world_gen/lib/Lune.cpp). Les boutons Accepter/Rendre sont injectes a l'execution (UIModel.giverList), pas dans ce JSON. Textes sans accents (convention des dialogues).",
+    "_comment": "Lune (lore v1.0.149) — PNJ de quete (world_master.json interactables ou tools/world_gen/lib/Lune.cpp). Les boutons Accepter/Rendre sont injectes a l'execution (UIModel.giverList), pas dans ce JSON. Textes accentués (playtest 13/12/2026 : la police affiche les accents).",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -8,17 +8,17 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Bienvenue dans la maison de la Lune Noire. Ici, on sert ou on disparait."
+                    "text": "Bienvenue dans la maison de la Lune Noire. Ici, on sert ou on disparaît."
                 },
                 "1": {
-                    "text": "Vaeltharn leve les yeux vers la Terre bleue, immobile au-dessus des remparts.",
+                    "text": "Vaeltharn lève les yeux vers la Terre bleue, immobile au-dessus des remparts.",
                     "cue": true
                 }
             },
             "choices": {
                 "count": 3,
                 "0": {
-                    "text": "Ou suis-je ?",
+                    "text": "Où suis-je ?",
                     "next": "about"
                 },
                 "1": {
@@ -36,10 +36,10 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Sur la Lune, voyageur. Au Palais de la Lune Noire. L'arche aux flammes vertes relie cette cuvette au coeur de la Tour Carree, sur Terre."
+                    "text": "Sur la Lune, voyageur. Au Palais de la Lune Noire. L'arche aux flammes vertes relie cette cuvette au cœur de la Tour Carrée, sur Terre."
                 },
                 "1": {
-                    "text": "Le Donjon du Trone est au nord. Le seigneur Haazheel y siege."
+                    "text": "Le Donjon du Trône est au nord. Le seigneur Haazheel y siège."
                 }
             },
             "choices": {
@@ -59,10 +59,10 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Va trouver Morgwen, sur la Terrasse des Vers, a l'est. Elle eprouve chaque nouveau serviteur."
+                    "text": "Va trouver Morgwen, sur la Terrasse des Vers, à l'est. Elle éprouve chaque nouveau serviteur."
                 },
                 "1": {
-                    "text": "(Pour t'engager ou rendre une tache, choisis 'Accepter' / 'Rendre' ci-dessous.)",
+                    "text": "(Pour t'engager ou rendre une tâche, choisis 'Accepter' / 'Rendre' ci-dessous.)",
                     "cue": true
                 }
             },

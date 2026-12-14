@@ -1,5 +1,5 @@
 {
-    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes sans accents (convention des dialogues).",
+    "_comment": "Monde Royaumes (genere par scratch content script, edite a la main ensuite) — dialogue de PNJ d'ambiance (behavior.dialogueId d'un archetype 200-259). Meme format que villageois.json. Textes accentués (playtest 13/12/2026 : la police affiche les accents).",
     "start": "intro",
     "nodes": {
         "count": 3,
@@ -8,10 +8,10 @@
             "lines": {
                 "count": 2,
                 "0": {
-                    "text": "Patrouille imperiale. Rien a signaler ?"
+                    "text": "Patrouille impériale. Rien à signaler ?"
                 },
                 "1": {
-                    "text": "(Le soldat scrute l'horizon par-dessus ton epaule.)",
+                    "text": "(Le soldat scrute l'horizon par-dessus ton épaule.)",
                     "cue": true
                 }
             },
@@ -22,11 +22,11 @@
                     "next": "a"
                 },
                 "1": {
-                    "text": "Ou allez-vous ?",
+                    "text": "Où allez-vous ?",
                     "next": "b"
                 },
                 "2": {
-                    "text": "Bonne journee.",
+                    "text": "Bonne journée.",
                     "action": "end"
                 }
             }
@@ -36,13 +36,13 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "Les grandes routes. Brigands, betes et deserteurs n'y ont pas leur place."
+                    "text": "Les grandes routes. Brigands, bêtes et déserteurs n'y ont pas leur place."
                 }
             },
             "choices": {
                 "count": 2,
                 "0": {
-                    "text": "Ou allez-vous ?",
+                    "text": "Où allez-vous ?",
                     "next": "b"
                 },
                 "1": {
@@ -56,7 +56,7 @@
             "lines": {
                 "count": 1,
                 "0": {
-                    "text": "D'une ville a l'autre, aller et retour, de l'aube au crepuscule."
+                    "text": "D'une ville à l'autre, aller et retour, de l'aube au crépuscule."
                 }
             },
             "choices": {
@@ -66,7 +66,7 @@
                     "next": "a"
                 },
                 "1": {
-                    "text": "A bientot.",
+                    "text": "À bientôt.",
                     "action": "end"
                 }
             }

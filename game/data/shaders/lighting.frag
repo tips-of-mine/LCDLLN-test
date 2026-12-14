@@ -28,7 +28,7 @@
 //                         (skyHorizon) côté CPU. w = 1.0 si SkyPass est
 //                         ready (alors on lit GBufferA pour la sky), 0.0
 //                         si on utilise la flat skyColor.
-//   float useIBL        – 1.0 = use IBL, 0.0 = constant ambient
+//   float useIBL        – 0.0 = constant ambient ; [1, 2] = IBL, atténué de (useIBL - 1) (zones sombres)
 //   float useDdgi       – M45.7 : 1.0 = ajoute l'irradiance DDGI dynamique, 0.0 = inchangé
 //   vec3  pad0..2       – padding (alignement vec4)
 //   vec4  ddgiOrigin    – xyz origine monde grille (m)
@@ -685,7 +685,13 @@ void main()
         vec2  brdfSample  = texture(brdfLut, vec2(NdotV, roughness)).rg;
         vec3  specIBL     = prefiltered * (F * brdfSample.x + brdfSample.y);
 
-        ambient = (diffuseIBL + specIBL) * ao_final;
+        // ORA-25 (playtest 13/12/2026) — zones d'ambiance sombres (salle de l'Oracle,
+        // gouffre) : useIBL ∈ [1, 2] porte un facteur d'atténuation de l'IBL
+        // (1,0 = pleine lumière du ciel, inchangé ; 1,85 = 15 % de la lumière du ciel).
+        // Avant, seul l'ambiant de repli était assombri : sous la voûte, le ciel
+        // éclairait encore la salle comme en plein air.
+        float iblScale = clamp(2.0 - pc.useIBL, 0.0, 1.0);
+        ambient = (diffuseIBL + specIBL) * ao_final * iblScale;
     }
     else
     {

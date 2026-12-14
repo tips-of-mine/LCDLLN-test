@@ -21,7 +21,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t1",
-                       "name":  "Pas Leger",
+                       "name":  "Pas Léger",
                        "branch":  "def",
                        "tier":  1,
                        "level":  1,
@@ -38,7 +38,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t1",
-                       "name":  "Tir Vise",
+                       "name":  "Tir Visé",
                        "branch":  "single",
                        "tier":  1,
                        "level":  1,
@@ -55,7 +55,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t2",
-                       "name":  "Pluie de Fleches  Aiguise",
+                       "name":  "Pluie de Flèches  Aiguisé",
                        "branch":  "aoe",
                        "tier":  2,
                        "level":  2,
@@ -72,7 +72,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t2",
-                       "name":  "Camouflage  Aiguise",
+                       "name":  "Camouflage  Aiguisé",
                        "branch":  "def",
                        "tier":  2,
                        "level":  2,
@@ -89,7 +89,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t2",
-                       "name":  "Fleche Percante  Aiguise",
+                       "name":  "Flèche Perçante  Aiguisé",
                        "branch":  "single",
                        "tier":  2,
                        "level":  2,
@@ -106,7 +106,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t3",
-                       "name":  "Salve  Renforce",
+                       "name":  "Salve  Renforcé",
                        "branch":  "aoe",
                        "tier":  3,
                        "level":  3,
@@ -123,7 +123,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t3",
-                       "name":  "Roulade  Renforce",
+                       "name":  "Roulade  Renforcé",
                        "branch":  "def",
                        "tier":  3,
                        "level":  3,
@@ -140,7 +140,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t3",
-                       "name":  "Tir en Plein Cur  Renforce",
+                       "name":  "Tir en Plein Cœur  Renforcé",
                        "branch":  "single",
                        "tier":  3,
                        "level":  3,
@@ -157,7 +157,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t4",
-                       "name":  "Tir Eclate  Affute",
+                       "name":  "Tir Éclaté  Affûté",
                        "branch":  "aoe",
                        "tier":  4,
                        "level":  4,
@@ -174,7 +174,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t4",
-                       "name":  "Recul Agile  Affute",
+                       "name":  "Recul Agile  Affûté",
                        "branch":  "def",
                        "tier":  4,
                        "level":  4,
@@ -191,7 +191,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t4",
-                       "name":  "Fleche Barbelee  Affute",
+                       "name":  "Flèche Barbelée  Affûté",
                        "branch":  "single",
                        "tier":  4,
                        "level":  4,
@@ -208,7 +208,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t5",
-                       "name":  "Deluge  Brutal",
+                       "name":  "Déluge  Brutal",
                        "branch":  "aoe",
                        "tier":  5,
                        "level":  5,
@@ -259,7 +259,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t6",
-                       "name":  "Tempete de Traits  Vorace",
+                       "name":  "Tempête de Traits  Vorace",
                        "branch":  "aoe",
                        "tier":  6,
                        "level":  6,
@@ -293,7 +293,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t6",
-                       "name":  "Fleche Mortelle  Vorace",
+                       "name":  "Flèche Mortelle  Vorace",
                        "branch":  "single",
                        "tier":  6,
                        "level":  6,
@@ -327,7 +327,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t7",
-                       "name":  "Pas Leger  Implacable",
+                       "name":  "Pas Léger  Implacable",
                        "branch":  "def",
                        "tier":  7,
                        "level":  7,
@@ -344,7 +344,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t7",
-                       "name":  "Tir Vise  Implacable",
+                       "name":  "Tir Visé  Implacable",
                        "branch":  "single",
                        "tier":  7,
                        "level":  7,
@@ -361,7 +361,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t8",
-                       "name":  "Pluie de Fleches  Funeste",
+                       "name":  "Pluie de Flèches  Funeste",
                        "branch":  "aoe",
                        "tier":  8,
                        "level":  8,
@@ -395,7 +395,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t8",
-                       "name":  "Fleche Percante  Funeste",
+                       "name":  "Flèche Perçante  Funeste",
                        "branch":  "single",
                        "tier":  8,
                        "level":  8,
@@ -446,7 +446,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t9",
-                       "name":  "Tir en Plein Cur  Cruel",
+                       "name":  "Tir en Plein Cœur  Cruel",
                        "branch":  "single",
                        "tier":  9,
                        "level":  9,
@@ -463,7 +463,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t10",
-                       "name":  "Tir Eclate  Sanglant",
+                       "name":  "Tir Éclaté  Sanglant",
                        "branch":  "aoe",
                        "tier":  10,
                        "level":  10,
@@ -497,7 +497,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t10",
-                       "name":  "Fleche Barbelee  Sanglant",
+                       "name":  "Flèche Barbelée  Sanglant",
                        "branch":  "single",
                        "tier":  10,
                        "level":  10,
@@ -514,7 +514,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t11",
-                       "name":  "Deluge  Devastateur",
+                       "name":  "Déluge  Dévastateur",
                        "branch":  "aoe",
                        "tier":  11,
                        "level":  11,
@@ -531,7 +531,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t11",
-                       "name":  "Vision du Chasseur  Devastateur",
+                       "name":  "Vision du Chasseur  Dévastateur",
                        "branch":  "def",
                        "tier":  11,
                        "level":  11,
@@ -548,7 +548,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t11",
-                       "name":  "Tir du Faucon  Devastateur",
+                       "name":  "Tir du Faucon  Dévastateur",
                        "branch":  "single",
                        "tier":  11,
                        "level":  11,
@@ -565,7 +565,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t12",
-                       "name":  "Tempete de Traits  Foudroyant",
+                       "name":  "Tempête de Traits  Foudroyant",
                        "branch":  "aoe",
                        "tier":  12,
                        "level":  12,
@@ -599,7 +599,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t12",
-                       "name":  "Fleche Mortelle  Foudroyant",
+                       "name":  "Flèche Mortelle  Foudroyant",
                        "branch":  "single",
                        "tier":  12,
                        "level":  12,
@@ -633,7 +633,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t13",
-                       "name":  "Pas Leger  Mortel",
+                       "name":  "Pas Léger  Mortel",
                        "branch":  "def",
                        "tier":  13,
                        "level":  13,
@@ -650,7 +650,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t13",
-                       "name":  "Tir Vise  Mortel",
+                       "name":  "Tir Visé  Mortel",
                        "branch":  "single",
                        "tier":  13,
                        "level":  13,
@@ -667,7 +667,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t14",
-                       "name":  "Pluie de Fleches  Inexorable",
+                       "name":  "Pluie de Flèches  Inexorable",
                        "branch":  "aoe",
                        "tier":  14,
                        "level":  14,
@@ -701,7 +701,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t14",
-                       "name":  "Fleche Percante  Inexorable",
+                       "name":  "Flèche Perçante  Inexorable",
                        "branch":  "single",
                        "tier":  14,
                        "level":  14,
@@ -752,7 +752,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t15",
-                       "name":  "Tir en Plein Cur  Terrible",
+                       "name":  "Tir en Plein Cœur  Terrible",
                        "branch":  "single",
                        "tier":  15,
                        "level":  15,
@@ -769,7 +769,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t16",
-                       "name":  "Tir Eclate  Souverain",
+                       "name":  "Tir Éclaté  Souverain",
                        "branch":  "aoe",
                        "tier":  16,
                        "level":  16,
@@ -803,7 +803,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t16",
-                       "name":  "Fleche Barbelee  Souverain",
+                       "name":  "Flèche Barbelée  Souverain",
                        "branch":  "single",
                        "tier":  16,
                        "level":  16,
@@ -820,7 +820,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t17",
-                       "name":  "Deluge  Legendaire",
+                       "name":  "Déluge  Légendaire",
                        "branch":  "aoe",
                        "tier":  17,
                        "level":  17,
@@ -837,7 +837,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t17",
-                       "name":  "Vision du Chasseur  Legendaire",
+                       "name":  "Vision du Chasseur  Légendaire",
                        "branch":  "def",
                        "tier":  17,
                        "level":  17,
@@ -854,7 +854,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t17",
-                       "name":  "Tir du Faucon  Legendaire",
+                       "name":  "Tir du Faucon  Légendaire",
                        "branch":  "single",
                        "tier":  17,
                        "level":  17,
@@ -871,7 +871,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t18",
-                       "name":  "Tempete de Traits  Cataclysmique",
+                       "name":  "Tempête de Traits  Cataclysmique",
                        "branch":  "aoe",
                        "tier":  18,
                        "level":  18,
@@ -905,7 +905,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t18",
-                       "name":  "Fleche Mortelle  Cataclysmique",
+                       "name":  "Flèche Mortelle  Cataclysmique",
                        "branch":  "single",
                        "tier":  18,
                        "level":  18,
@@ -939,7 +939,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t19",
-                       "name":  "Pas Leger  Apocalyptique",
+                       "name":  "Pas Léger  Apocalyptique",
                        "branch":  "def",
                        "tier":  19,
                        "level":  19,
@@ -956,7 +956,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t19",
-                       "name":  "Tir Vise  Apocalyptique",
+                       "name":  "Tir Visé  Apocalyptique",
                        "branch":  "single",
                        "tier":  19,
                        "level":  19,
@@ -973,7 +973,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t20",
-                       "name":  "Pluie de Fleches  Ultime",
+                       "name":  "Pluie de Flèches  Ultime",
                        "branch":  "aoe",
                        "tier":  20,
                        "level":  20,
@@ -1007,7 +1007,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t20",
-                       "name":  "Fleche Percante  Ultime",
+                       "name":  "Flèche Perçante  Ultime",
                        "branch":  "single",
                        "tier":  20,
                        "level":  20,
@@ -1024,7 +1024,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t21",
-                       "name":  "Salve  Maitrise 21",
+                       "name":  "Salve  Maîtrise 21",
                        "branch":  "aoe",
                        "tier":  21,
                        "level":  21,
@@ -1041,7 +1041,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t21",
-                       "name":  "Roulade  Maitrise 21",
+                       "name":  "Roulade  Maîtrise 21",
                        "branch":  "def",
                        "tier":  21,
                        "level":  21,
@@ -1058,7 +1058,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t21",
-                       "name":  "Tir en Plein Cur  Maitrise 21",
+                       "name":  "Tir en Plein Cœur  Maîtrise 21",
                        "branch":  "single",
                        "tier":  21,
                        "level":  21,
@@ -1075,7 +1075,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t22",
-                       "name":  "Tir Eclate  Maitrise 22",
+                       "name":  "Tir Éclaté  Maîtrise 22",
                        "branch":  "aoe",
                        "tier":  22,
                        "level":  22,
@@ -1092,7 +1092,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t22",
-                       "name":  "Recul Agile  Maitrise 22",
+                       "name":  "Recul Agile  Maîtrise 22",
                        "branch":  "def",
                        "tier":  22,
                        "level":  22,
@@ -1109,7 +1109,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t22",
-                       "name":  "Fleche Barbelee  Maitrise 22",
+                       "name":  "Flèche Barbelée  Maîtrise 22",
                        "branch":  "single",
                        "tier":  22,
                        "level":  22,
@@ -1126,7 +1126,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t23",
-                       "name":  "Deluge  Maitrise 23",
+                       "name":  "Déluge  Maîtrise 23",
                        "branch":  "aoe",
                        "tier":  23,
                        "level":  23,
@@ -1143,7 +1143,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t23",
-                       "name":  "Vision du Chasseur  Maitrise 23",
+                       "name":  "Vision du Chasseur  Maîtrise 23",
                        "branch":  "def",
                        "tier":  23,
                        "level":  23,
@@ -1160,7 +1160,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t23",
-                       "name":  "Tir du Faucon  Maitrise 23",
+                       "name":  "Tir du Faucon  Maîtrise 23",
                        "branch":  "single",
                        "tier":  23,
                        "level":  23,
@@ -1177,7 +1177,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t24",
-                       "name":  "Tempete de Traits  Maitrise 24",
+                       "name":  "Tempête de Traits  Maîtrise 24",
                        "branch":  "aoe",
                        "tier":  24,
                        "level":  24,
@@ -1194,7 +1194,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t24",
-                       "name":  "Insaisissable  Maitrise 24",
+                       "name":  "Insaisissable  Maîtrise 24",
                        "branch":  "def",
                        "tier":  24,
                        "level":  24,
@@ -1211,7 +1211,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t24",
-                       "name":  "Fleche Mortelle  Maitrise 24",
+                       "name":  "Flèche Mortelle  Maîtrise 24",
                        "branch":  "single",
                        "tier":  24,
                        "level":  24,
@@ -1228,7 +1228,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t25",
-                       "name":  "Tir en Cloche  Maitrise 25",
+                       "name":  "Tir en Cloche  Maîtrise 25",
                        "branch":  "aoe",
                        "tier":  25,
                        "level":  25,
@@ -1245,7 +1245,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t25",
-                       "name":  "Pas Leger  Maitrise 25",
+                       "name":  "Pas Léger  Maîtrise 25",
                        "branch":  "def",
                        "tier":  25,
                        "level":  25,
@@ -1262,7 +1262,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t25",
-                       "name":  "Tir Vise  Maitrise 25",
+                       "name":  "Tir Visé  Maîtrise 25",
                        "branch":  "single",
                        "tier":  25,
                        "level":  25,
@@ -1279,7 +1279,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t26",
-                       "name":  "Pluie de Fleches  Maitrise 26",
+                       "name":  "Pluie de Flèches  Maîtrise 26",
                        "branch":  "aoe",
                        "tier":  26,
                        "level":  26,
@@ -1296,7 +1296,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t26",
-                       "name":  "Camouflage  Maitrise 26",
+                       "name":  "Camouflage  Maîtrise 26",
                        "branch":  "def",
                        "tier":  26,
                        "level":  26,
@@ -1313,7 +1313,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t26",
-                       "name":  "Fleche Percante  Maitrise 26",
+                       "name":  "Flèche Perçante  Maîtrise 26",
                        "branch":  "single",
                        "tier":  26,
                        "level":  26,
@@ -1330,7 +1330,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t27",
-                       "name":  "Salve  Maitrise 27",
+                       "name":  "Salve  Maîtrise 27",
                        "branch":  "aoe",
                        "tier":  27,
                        "level":  27,
@@ -1347,7 +1347,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t27",
-                       "name":  "Roulade  Maitrise 27",
+                       "name":  "Roulade  Maîtrise 27",
                        "branch":  "def",
                        "tier":  27,
                        "level":  27,
@@ -1364,7 +1364,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t27",
-                       "name":  "Tir en Plein Cur  Maitrise 27",
+                       "name":  "Tir en Plein Cœur  Maîtrise 27",
                        "branch":  "single",
                        "tier":  27,
                        "level":  27,
@@ -1381,7 +1381,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t28",
-                       "name":  "Tir Eclate  Maitrise 28",
+                       "name":  "Tir Éclaté  Maîtrise 28",
                        "branch":  "aoe",
                        "tier":  28,
                        "level":  28,
@@ -1398,7 +1398,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t28",
-                       "name":  "Recul Agile  Maitrise 28",
+                       "name":  "Recul Agile  Maîtrise 28",
                        "branch":  "def",
                        "tier":  28,
                        "level":  28,
@@ -1415,7 +1415,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t28",
-                       "name":  "Fleche Barbelee  Maitrise 28",
+                       "name":  "Flèche Barbelée  Maîtrise 28",
                        "branch":  "single",
                        "tier":  28,
                        "level":  28,
@@ -1432,7 +1432,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t29",
-                       "name":  "Deluge  Maitrise 29",
+                       "name":  "Déluge  Maîtrise 29",
                        "branch":  "aoe",
                        "tier":  29,
                        "level":  29,
@@ -1449,7 +1449,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t29",
-                       "name":  "Vision du Chasseur  Maitrise 29",
+                       "name":  "Vision du Chasseur  Maîtrise 29",
                        "branch":  "def",
                        "tier":  29,
                        "level":  29,
@@ -1466,7 +1466,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t29",
-                       "name":  "Tir du Faucon  Maitrise 29",
+                       "name":  "Tir du Faucon  Maîtrise 29",
                        "branch":  "single",
                        "tier":  29,
                        "level":  29,
@@ -1483,7 +1483,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t30",
-                       "name":  "Tempete de Traits  Maitrise 30",
+                       "name":  "Tempête de Traits  Maîtrise 30",
                        "branch":  "aoe",
                        "tier":  30,
                        "level":  30,
@@ -1500,7 +1500,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t30",
-                       "name":  "Insaisissable  Maitrise 30",
+                       "name":  "Insaisissable  Maîtrise 30",
                        "branch":  "def",
                        "tier":  30,
                        "level":  30,
@@ -1517,7 +1517,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t30",
-                       "name":  "Fleche Mortelle  Maitrise 30",
+                       "name":  "Flèche Mortelle  Maîtrise 30",
                        "branch":  "single",
                        "tier":  30,
                        "level":  30,
@@ -1534,7 +1534,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t31",
-                       "name":  "Tir en Cloche  Maitrise 31",
+                       "name":  "Tir en Cloche  Maîtrise 31",
                        "branch":  "aoe",
                        "tier":  31,
                        "level":  31,
@@ -1551,7 +1551,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t31",
-                       "name":  "Pas Leger  Maitrise 31",
+                       "name":  "Pas Léger  Maîtrise 31",
                        "branch":  "def",
                        "tier":  31,
                        "level":  31,
@@ -1568,7 +1568,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t31",
-                       "name":  "Tir Vise  Maitrise 31",
+                       "name":  "Tir Visé  Maîtrise 31",
                        "branch":  "single",
                        "tier":  31,
                        "level":  31,
@@ -1585,7 +1585,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t32",
-                       "name":  "Pluie de Fleches  Maitrise 32",
+                       "name":  "Pluie de Flèches  Maîtrise 32",
                        "branch":  "aoe",
                        "tier":  32,
                        "level":  32,
@@ -1602,7 +1602,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t32",
-                       "name":  "Camouflage  Maitrise 32",
+                       "name":  "Camouflage  Maîtrise 32",
                        "branch":  "def",
                        "tier":  32,
                        "level":  32,
@@ -1619,7 +1619,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t32",
-                       "name":  "Fleche Percante  Maitrise 32",
+                       "name":  "Flèche Perçante  Maîtrise 32",
                        "branch":  "single",
                        "tier":  32,
                        "level":  32,
@@ -1636,7 +1636,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t33",
-                       "name":  "Salve  Maitrise 33",
+                       "name":  "Salve  Maîtrise 33",
                        "branch":  "aoe",
                        "tier":  33,
                        "level":  33,
@@ -1653,7 +1653,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t33",
-                       "name":  "Roulade  Maitrise 33",
+                       "name":  "Roulade  Maîtrise 33",
                        "branch":  "def",
                        "tier":  33,
                        "level":  33,
@@ -1670,7 +1670,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t33",
-                       "name":  "Tir en Plein Cur  Maitrise 33",
+                       "name":  "Tir en Plein Cœur  Maîtrise 33",
                        "branch":  "single",
                        "tier":  33,
                        "level":  33,
@@ -1687,7 +1687,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t34",
-                       "name":  "Tir Eclate  Maitrise 34",
+                       "name":  "Tir Éclaté  Maîtrise 34",
                        "branch":  "aoe",
                        "tier":  34,
                        "level":  34,
@@ -1704,7 +1704,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t34",
-                       "name":  "Recul Agile  Maitrise 34",
+                       "name":  "Recul Agile  Maîtrise 34",
                        "branch":  "def",
                        "tier":  34,
                        "level":  34,
@@ -1721,7 +1721,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t34",
-                       "name":  "Fleche Barbelee  Maitrise 34",
+                       "name":  "Flèche Barbelée  Maîtrise 34",
                        "branch":  "single",
                        "tier":  34,
                        "level":  34,
@@ -1738,7 +1738,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t35",
-                       "name":  "Deluge  Maitrise 35",
+                       "name":  "Déluge  Maîtrise 35",
                        "branch":  "aoe",
                        "tier":  35,
                        "level":  35,
@@ -1755,7 +1755,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t35",
-                       "name":  "Vision du Chasseur  Maitrise 35",
+                       "name":  "Vision du Chasseur  Maîtrise 35",
                        "branch":  "def",
                        "tier":  35,
                        "level":  35,
@@ -1772,7 +1772,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t35",
-                       "name":  "Tir du Faucon  Maitrise 35",
+                       "name":  "Tir du Faucon  Maîtrise 35",
                        "branch":  "single",
                        "tier":  35,
                        "level":  35,
@@ -1789,7 +1789,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t36",
-                       "name":  "Tempete de Traits  Maitrise 36",
+                       "name":  "Tempête de Traits  Maîtrise 36",
                        "branch":  "aoe",
                        "tier":  36,
                        "level":  36,
@@ -1806,7 +1806,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t36",
-                       "name":  "Insaisissable  Maitrise 36",
+                       "name":  "Insaisissable  Maîtrise 36",
                        "branch":  "def",
                        "tier":  36,
                        "level":  36,
@@ -1823,7 +1823,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t36",
-                       "name":  "Fleche Mortelle  Maitrise 36",
+                       "name":  "Flèche Mortelle  Maîtrise 36",
                        "branch":  "single",
                        "tier":  36,
                        "level":  36,
@@ -1840,7 +1840,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t37",
-                       "name":  "Tir en Cloche  Maitrise 37",
+                       "name":  "Tir en Cloche  Maîtrise 37",
                        "branch":  "aoe",
                        "tier":  37,
                        "level":  37,
@@ -1857,7 +1857,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t37",
-                       "name":  "Pas Leger  Maitrise 37",
+                       "name":  "Pas Léger  Maîtrise 37",
                        "branch":  "def",
                        "tier":  37,
                        "level":  37,
@@ -1874,7 +1874,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t37",
-                       "name":  "Tir Vise  Maitrise 37",
+                       "name":  "Tir Visé  Maîtrise 37",
                        "branch":  "single",
                        "tier":  37,
                        "level":  37,
@@ -1891,7 +1891,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t38",
-                       "name":  "Pluie de Fleches  Maitrise 38",
+                       "name":  "Pluie de Flèches  Maîtrise 38",
                        "branch":  "aoe",
                        "tier":  38,
                        "level":  38,
@@ -1908,7 +1908,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t38",
-                       "name":  "Camouflage  Maitrise 38",
+                       "name":  "Camouflage  Maîtrise 38",
                        "branch":  "def",
                        "tier":  38,
                        "level":  38,
@@ -1925,7 +1925,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t38",
-                       "name":  "Fleche Percante  Maitrise 38",
+                       "name":  "Flèche Perçante  Maîtrise 38",
                        "branch":  "single",
                        "tier":  38,
                        "level":  38,
@@ -1942,7 +1942,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t39",
-                       "name":  "Salve  Maitrise 39",
+                       "name":  "Salve  Maîtrise 39",
                        "branch":  "aoe",
                        "tier":  39,
                        "level":  39,
@@ -1959,7 +1959,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t39",
-                       "name":  "Roulade  Maitrise 39",
+                       "name":  "Roulade  Maîtrise 39",
                        "branch":  "def",
                        "tier":  39,
                        "level":  39,
@@ -1976,7 +1976,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t39",
-                       "name":  "Tir en Plein Cur  Maitrise 39",
+                       "name":  "Tir en Plein Cœur  Maîtrise 39",
                        "branch":  "single",
                        "tier":  39,
                        "level":  39,
@@ -1993,7 +1993,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t40",
-                       "name":  "Tir Eclate  Maitrise 40",
+                       "name":  "Tir Éclaté  Maîtrise 40",
                        "branch":  "aoe",
                        "tier":  40,
                        "level":  40,
@@ -2010,7 +2010,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t40",
-                       "name":  "Recul Agile  Maitrise 40",
+                       "name":  "Recul Agile  Maîtrise 40",
                        "branch":  "def",
                        "tier":  40,
                        "level":  40,
@@ -2027,7 +2027,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t40",
-                       "name":  "Fleche Barbelee  Maitrise 40",
+                       "name":  "Flèche Barbelée  Maîtrise 40",
                        "branch":  "single",
                        "tier":  40,
                        "level":  40,
@@ -2044,7 +2044,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t41",
-                       "name":  "Deluge  Maitrise 41",
+                       "name":  "Déluge  Maîtrise 41",
                        "branch":  "aoe",
                        "tier":  41,
                        "level":  41,
@@ -2061,7 +2061,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t41",
-                       "name":  "Vision du Chasseur  Maitrise 41",
+                       "name":  "Vision du Chasseur  Maîtrise 41",
                        "branch":  "def",
                        "tier":  41,
                        "level":  41,
@@ -2078,7 +2078,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t41",
-                       "name":  "Tir du Faucon  Maitrise 41",
+                       "name":  "Tir du Faucon  Maîtrise 41",
                        "branch":  "single",
                        "tier":  41,
                        "level":  41,
@@ -2095,7 +2095,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t42",
-                       "name":  "Tempete de Traits  Maitrise 42",
+                       "name":  "Tempête de Traits  Maîtrise 42",
                        "branch":  "aoe",
                        "tier":  42,
                        "level":  42,
@@ -2112,7 +2112,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t42",
-                       "name":  "Insaisissable  Maitrise 42",
+                       "name":  "Insaisissable  Maîtrise 42",
                        "branch":  "def",
                        "tier":  42,
                        "level":  42,
@@ -2129,7 +2129,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t42",
-                       "name":  "Fleche Mortelle  Maitrise 42",
+                       "name":  "Flèche Mortelle  Maîtrise 42",
                        "branch":  "single",
                        "tier":  42,
                        "level":  42,
@@ -2146,7 +2146,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t43",
-                       "name":  "Tir en Cloche  Maitrise 43",
+                       "name":  "Tir en Cloche  Maîtrise 43",
                        "branch":  "aoe",
                        "tier":  43,
                        "level":  43,
@@ -2163,7 +2163,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t43",
-                       "name":  "Pas Leger  Maitrise 43",
+                       "name":  "Pas Léger  Maîtrise 43",
                        "branch":  "def",
                        "tier":  43,
                        "level":  43,
@@ -2180,7 +2180,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t43",
-                       "name":  "Tir Vise  Maitrise 43",
+                       "name":  "Tir Visé  Maîtrise 43",
                        "branch":  "single",
                        "tier":  43,
                        "level":  43,
@@ -2197,7 +2197,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t44",
-                       "name":  "Pluie de Fleches  Maitrise 44",
+                       "name":  "Pluie de Flèches  Maîtrise 44",
                        "branch":  "aoe",
                        "tier":  44,
                        "level":  44,
@@ -2214,7 +2214,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t44",
-                       "name":  "Camouflage  Maitrise 44",
+                       "name":  "Camouflage  Maîtrise 44",
                        "branch":  "def",
                        "tier":  44,
                        "level":  44,
@@ -2231,7 +2231,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t44",
-                       "name":  "Fleche Percante  Maitrise 44",
+                       "name":  "Flèche Perçante  Maîtrise 44",
                        "branch":  "single",
                        "tier":  44,
                        "level":  44,
@@ -2248,7 +2248,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t45",
-                       "name":  "Salve  Maitrise 45",
+                       "name":  "Salve  Maîtrise 45",
                        "branch":  "aoe",
                        "tier":  45,
                        "level":  45,
@@ -2265,7 +2265,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t45",
-                       "name":  "Roulade  Maitrise 45",
+                       "name":  "Roulade  Maîtrise 45",
                        "branch":  "def",
                        "tier":  45,
                        "level":  45,
@@ -2282,7 +2282,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t45",
-                       "name":  "Tir en Plein Cur  Maitrise 45",
+                       "name":  "Tir en Plein Cœur  Maîtrise 45",
                        "branch":  "single",
                        "tier":  45,
                        "level":  45,
@@ -2299,7 +2299,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t46",
-                       "name":  "Tir Eclate  Maitrise 46",
+                       "name":  "Tir Éclaté  Maîtrise 46",
                        "branch":  "aoe",
                        "tier":  46,
                        "level":  46,
@@ -2316,7 +2316,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t46",
-                       "name":  "Recul Agile  Maitrise 46",
+                       "name":  "Recul Agile  Maîtrise 46",
                        "branch":  "def",
                        "tier":  46,
                        "level":  46,
@@ -2333,7 +2333,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t46",
-                       "name":  "Fleche Barbelee  Maitrise 46",
+                       "name":  "Flèche Barbelée  Maîtrise 46",
                        "branch":  "single",
                        "tier":  46,
                        "level":  46,
@@ -2350,7 +2350,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t47",
-                       "name":  "Deluge  Maitrise 47",
+                       "name":  "Déluge  Maîtrise 47",
                        "branch":  "aoe",
                        "tier":  47,
                        "level":  47,
@@ -2367,7 +2367,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t47",
-                       "name":  "Vision du Chasseur  Maitrise 47",
+                       "name":  "Vision du Chasseur  Maîtrise 47",
                        "branch":  "def",
                        "tier":  47,
                        "level":  47,
@@ -2384,7 +2384,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t47",
-                       "name":  "Tir du Faucon  Maitrise 47",
+                       "name":  "Tir du Faucon  Maîtrise 47",
                        "branch":  "single",
                        "tier":  47,
                        "level":  47,
@@ -2401,7 +2401,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t48",
-                       "name":  "Tempete de Traits  Maitrise 48",
+                       "name":  "Tempête de Traits  Maîtrise 48",
                        "branch":  "aoe",
                        "tier":  48,
                        "level":  48,
@@ -2418,7 +2418,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t48",
-                       "name":  "Insaisissable  Maitrise 48",
+                       "name":  "Insaisissable  Maîtrise 48",
                        "branch":  "def",
                        "tier":  48,
                        "level":  48,
@@ -2435,7 +2435,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t48",
-                       "name":  "Fleche Mortelle  Maitrise 48",
+                       "name":  "Flèche Mortelle  Maîtrise 48",
                        "branch":  "single",
                        "tier":  48,
                        "level":  48,
@@ -2452,7 +2452,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t49",
-                       "name":  "Tir en Cloche  Maitrise 49",
+                       "name":  "Tir en Cloche  Maîtrise 49",
                        "branch":  "aoe",
                        "tier":  49,
                        "level":  49,
@@ -2469,7 +2469,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t49",
-                       "name":  "Pas Leger  Maitrise 49",
+                       "name":  "Pas Léger  Maîtrise 49",
                        "branch":  "def",
                        "tier":  49,
                        "level":  49,
@@ -2486,7 +2486,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t49",
-                       "name":  "Tir Vise  Maitrise 49",
+                       "name":  "Tir Visé  Maîtrise 49",
                        "branch":  "single",
                        "tier":  49,
                        "level":  49,
@@ -2503,7 +2503,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t50",
-                       "name":  "Pluie de Fleches  Maitrise 50",
+                       "name":  "Pluie de Flèches  Maîtrise 50",
                        "branch":  "aoe",
                        "tier":  50,
                        "level":  50,
@@ -2520,7 +2520,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t50",
-                       "name":  "Camouflage  Maitrise 50",
+                       "name":  "Camouflage  Maîtrise 50",
                        "branch":  "def",
                        "tier":  50,
                        "level":  50,
@@ -2537,7 +2537,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t50",
-                       "name":  "Fleche Percante  Maitrise 50",
+                       "name":  "Flèche Perçante  Maîtrise 50",
                        "branch":  "single",
                        "tier":  50,
                        "level":  50,
@@ -2554,7 +2554,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t51",
-                       "name":  "Salve  Maitrise 51",
+                       "name":  "Salve  Maîtrise 51",
                        "branch":  "aoe",
                        "tier":  51,
                        "level":  51,
@@ -2571,7 +2571,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t51",
-                       "name":  "Roulade  Maitrise 51",
+                       "name":  "Roulade  Maîtrise 51",
                        "branch":  "def",
                        "tier":  51,
                        "level":  51,
@@ -2588,7 +2588,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t51",
-                       "name":  "Tir en Plein Cur  Maitrise 51",
+                       "name":  "Tir en Plein Cœur  Maîtrise 51",
                        "branch":  "single",
                        "tier":  51,
                        "level":  51,
@@ -2605,7 +2605,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t52",
-                       "name":  "Tir Eclate  Maitrise 52",
+                       "name":  "Tir Éclaté  Maîtrise 52",
                        "branch":  "aoe",
                        "tier":  52,
                        "level":  52,
@@ -2622,7 +2622,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t52",
-                       "name":  "Recul Agile  Maitrise 52",
+                       "name":  "Recul Agile  Maîtrise 52",
                        "branch":  "def",
                        "tier":  52,
                        "level":  52,
@@ -2639,7 +2639,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t52",
-                       "name":  "Fleche Barbelee  Maitrise 52",
+                       "name":  "Flèche Barbelée  Maîtrise 52",
                        "branch":  "single",
                        "tier":  52,
                        "level":  52,
@@ -2656,7 +2656,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t53",
-                       "name":  "Deluge  Maitrise 53",
+                       "name":  "Déluge  Maîtrise 53",
                        "branch":  "aoe",
                        "tier":  53,
                        "level":  53,
@@ -2673,7 +2673,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t53",
-                       "name":  "Vision du Chasseur  Maitrise 53",
+                       "name":  "Vision du Chasseur  Maîtrise 53",
                        "branch":  "def",
                        "tier":  53,
                        "level":  53,
@@ -2690,7 +2690,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t53",
-                       "name":  "Tir du Faucon  Maitrise 53",
+                       "name":  "Tir du Faucon  Maîtrise 53",
                        "branch":  "single",
                        "tier":  53,
                        "level":  53,
@@ -2707,7 +2707,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t54",
-                       "name":  "Tempete de Traits  Maitrise 54",
+                       "name":  "Tempête de Traits  Maîtrise 54",
                        "branch":  "aoe",
                        "tier":  54,
                        "level":  54,
@@ -2724,7 +2724,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t54",
-                       "name":  "Insaisissable  Maitrise 54",
+                       "name":  "Insaisissable  Maîtrise 54",
                        "branch":  "def",
                        "tier":  54,
                        "level":  54,
@@ -2741,7 +2741,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t54",
-                       "name":  "Fleche Mortelle  Maitrise 54",
+                       "name":  "Flèche Mortelle  Maîtrise 54",
                        "branch":  "single",
                        "tier":  54,
                        "level":  54,
@@ -2758,7 +2758,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t55",
-                       "name":  "Tir en Cloche  Maitrise 55",
+                       "name":  "Tir en Cloche  Maîtrise 55",
                        "branch":  "aoe",
                        "tier":  55,
                        "level":  55,
@@ -2775,7 +2775,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t55",
-                       "name":  "Pas Leger  Maitrise 55",
+                       "name":  "Pas Léger  Maîtrise 55",
                        "branch":  "def",
                        "tier":  55,
                        "level":  55,
@@ -2792,7 +2792,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t55",
-                       "name":  "Tir Vise  Maitrise 55",
+                       "name":  "Tir Visé  Maîtrise 55",
                        "branch":  "single",
                        "tier":  55,
                        "level":  55,
@@ -2809,7 +2809,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t56",
-                       "name":  "Pluie de Fleches  Maitrise 56",
+                       "name":  "Pluie de Flèches  Maîtrise 56",
                        "branch":  "aoe",
                        "tier":  56,
                        "level":  56,
@@ -2826,7 +2826,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t56",
-                       "name":  "Camouflage  Maitrise 56",
+                       "name":  "Camouflage  Maîtrise 56",
                        "branch":  "def",
                        "tier":  56,
                        "level":  56,
@@ -2843,7 +2843,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t56",
-                       "name":  "Fleche Percante  Maitrise 56",
+                       "name":  "Flèche Perçante  Maîtrise 56",
                        "branch":  "single",
                        "tier":  56,
                        "level":  56,
@@ -2860,7 +2860,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t57",
-                       "name":  "Salve  Maitrise 57",
+                       "name":  "Salve  Maîtrise 57",
                        "branch":  "aoe",
                        "tier":  57,
                        "level":  57,
@@ -2877,7 +2877,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t57",
-                       "name":  "Roulade  Maitrise 57",
+                       "name":  "Roulade  Maîtrise 57",
                        "branch":  "def",
                        "tier":  57,
                        "level":  57,
@@ -2894,7 +2894,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t57",
-                       "name":  "Tir en Plein Cur  Maitrise 57",
+                       "name":  "Tir en Plein Cœur  Maîtrise 57",
                        "branch":  "single",
                        "tier":  57,
                        "level":  57,
@@ -2911,7 +2911,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t58",
-                       "name":  "Tir Eclate  Maitrise 58",
+                       "name":  "Tir Éclaté  Maîtrise 58",
                        "branch":  "aoe",
                        "tier":  58,
                        "level":  58,
@@ -2928,7 +2928,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t58",
-                       "name":  "Recul Agile  Maitrise 58",
+                       "name":  "Recul Agile  Maîtrise 58",
                        "branch":  "def",
                        "tier":  58,
                        "level":  58,
@@ -2945,7 +2945,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t58",
-                       "name":  "Fleche Barbelee  Maitrise 58",
+                       "name":  "Flèche Barbelée  Maîtrise 58",
                        "branch":  "single",
                        "tier":  58,
                        "level":  58,
@@ -2962,7 +2962,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t59",
-                       "name":  "Deluge  Maitrise 59",
+                       "name":  "Déluge  Maîtrise 59",
                        "branch":  "aoe",
                        "tier":  59,
                        "level":  59,
@@ -2979,7 +2979,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t59",
-                       "name":  "Vision du Chasseur  Maitrise 59",
+                       "name":  "Vision du Chasseur  Maîtrise 59",
                        "branch":  "def",
                        "tier":  59,
                        "level":  59,
@@ -2996,7 +2996,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t59",
-                       "name":  "Tir du Faucon  Maitrise 59",
+                       "name":  "Tir du Faucon  Maîtrise 59",
                        "branch":  "single",
                        "tier":  59,
                        "level":  59,
@@ -3013,7 +3013,7 @@
                    },
                    {
                        "id":  "archer_bois_aoe_t60",
-                       "name":  "Tempete de Traits  Maitrise 60",
+                       "name":  "Tempête de Traits  Maîtrise 60",
                        "branch":  "aoe",
                        "tier":  60,
                        "level":  60,
@@ -3030,7 +3030,7 @@
                    },
                    {
                        "id":  "archer_bois_def_t60",
-                       "name":  "Insaisissable  Maitrise 60",
+                       "name":  "Insaisissable  Maîtrise 60",
                        "branch":  "def",
                        "tier":  60,
                        "level":  60,
@@ -3047,7 +3047,7 @@
                    },
                    {
                        "id":  "archer_bois_single_t60",
-                       "name":  "Fleche Mortelle  Maitrise 60",
+                       "name":  "Flèche Mortelle  Maîtrise 60",
                        "branch":  "single",
                        "tier":  60,
                        "level":  60,

@@ -5,6 +5,7 @@
 #include "src/shardd/gameplay/gm/GmPlayerState.h"
 #include "src/shared/network/ServerProtocol.h"
 
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <string>
@@ -188,6 +189,20 @@ int main()
 		const auto marn = dir.Search("Marn");
 		Check(!marn.empty() && !marn[0]->hasArrival && std::fabs(marn[0]->TeleportX() - marn[0]->x) < 0.01f,
 			"lieu sans arrivée : téléportation au centre");
+	}
+
+	// 14/12/2026 (playtest MAG-01) — le nom de la cité trouve la ville dont l'identifiant
+	// finit par « _of_<cité> », avant un lieu voisin qui porte ce nom.
+	{
+		Check(dir.AppendFromText(R"({ "schema_version": 1, "world": "royaumes",
+		  "cities": [ { "id": "sauken_glude_of_magistrya", "name": "Sauken Glude", "kind": "ville", "x": -30000, "z": -30000 } ],
+		  "pois": [ { "id": "poi_tumulus_magistrya", "name": "Tumulus de la plaine de Magistrya", "kind": "sanctuaire", "x": -20000, "z": -30000 } ] })", err),
+			"ajout de la ville-tour : " + err);
+		const auto city = dir.Search("magistrya");
+		Check(city.size() >= 2u && city[0]->id == "sauken_glude_of_magistrya", "/tp magistrya : la ville avant le tumulus");
+		const auto listed = dir.List("Magistrya");
+		Check(std::any_of(listed.begin(), listed.end(), [](const GmPlace* q) { return q->id == "sauken_glude_of_magistrya"; }),
+			"/places magistrya : la ville listée");
 	}
 
 	if (s_failCount == 0)

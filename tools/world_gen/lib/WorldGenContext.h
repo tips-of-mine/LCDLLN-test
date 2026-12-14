@@ -586,6 +586,11 @@ namespace tools::world_gen
 	/// (pente 0,6 depuis le bord de la plateforme jusqu'au niveau de la grand-place, raccord de
 	/// 4 m sur les côtés). 0 si la forme est désactivée. Fonction pure. Terrain.cpp
 	double AcropoleOffset(const AcropoleShape& a, Vec2 p);
+	/// Playtest FEY-01 (14/12/2026) — arrivée des téléportations vers une ville en gradins
+	/// (tp_x, tp_z de places.json) : dans l'axe sommet → ville, au milieu du premier replat
+	/// entier au-delà du pied de l'escalier (ou sur la plaine, au-delà du pied de la butte) ;
+	/// jamais dans un talus. Fonction pure. Terrain.cpp
+	Vec2 AcropoleArrival(const AcropoleShape& a);
 	/// v1.0.140 — vrai si \p p est sur la plateforme du sommet d'une acropole du master
 	/// (rayon topRadiusM + \p marginM). Terrain.cpp
 	bool OnAcropoleSummit(const WorldMaster& m, Vec2 p, double marginM);

@@ -347,6 +347,22 @@ namespace tools::world_gen
 		return Lerp(terr, ramp, wAcross * wAlong);
 	}
 
+	Vec2 AcropoleArrival(const AcropoleShape& a)
+	{
+		// Le raccord de l'escalier s'arrête 4 m après son pied : on cherche au-delà (+5 m).
+		const double from = a.stairBottomM + 5.0;
+		const double period = a.bankM + a.terraceM;
+		double d = std::max(from + 3.0, a.FootRadiusM() + 8.0); // plaine au pied de la butte
+		if (a.terraces > 0 && period > 1e-6)
+			for (int k = 0; k < a.terraces - 1; ++k)
+			{
+				// Replat k : de topRadiusM + k * période + talus, sur terraceM.
+				const double flat0 = a.topRadiusM + k * period + a.bankM;
+				if (flat0 >= from && a.terraceM >= 6.0) { d = flat0 + 0.5 * a.terraceM; break; }
+			}
+		return a.summit + a.stairDir * d;
+	}
+
 	bool OnAcropoleSummit(const WorldMaster& m, Vec2 p, double marginM)
 	{
 		for (const ReliefDef& r : m.reliefs)

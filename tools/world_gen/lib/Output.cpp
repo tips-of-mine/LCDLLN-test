@@ -2202,9 +2202,23 @@ namespace tools::world_gen
 			// (`tp_x`, `tp_z`, lus par l'annuaire des lieux du shard), quand son centre n'est pas
 			// un sol sûr : Camp de l'Oracle, dont le centre est le trou du dais de la salle.
 			// Champs absents pour les autres villes (on arrive au centre, comme avant).
+			// 14/12/2026 (playtest MAG-02, FEY-01) — étendu aux villes dont le centre n'est pas
+			// non plus un sol sûr : Sauken Glude, ville-tour de Magistrya (centre = axe de
+			// l'aiguille, sous le palais : on arrivait enfoncé dans le sol de la salle du trône)
+			// → place du socle au départ du ponton ; villes en gradins (acropole, Feyhin, Lhynn)
+			// → replat au-delà du pied de l'escalier (on arrivait dans les talus des gradins).
 			auto arrival = [](const CityDef& c) -> std::string {
-				if (c.layout != "oracle") return {};
-				const Vec2 a = OracleHallArrival(c.center);
+				Vec2 a;
+				if (c.layout == "oracle") a = OracleHallArrival(c.center);
+				else if (c.layout == "ville_tour" && c.tower.enabled)
+				{
+					// Même point que la place du socle de BuildTowerCity (Settlements.cpp).
+					const TowerShape& t = c.tower;
+					a = t.center + Vec2{ std::cos(t.entryRad), std::sin(t.entryRad) } * (0.5 * (t.baseRadiusM + 1.0 + t.SocleR()) + 2.0);
+				}
+				else if (c.acropole.enabled)
+					a = AcropoleArrival(c.acropole);
+				else return {};
 				return ", \"tp_x\": " + Num(a.x) + ", \"tp_z\": " + Num(a.z);
 			};
 			// Une ville (forme commune à places.json et secret_places.json).

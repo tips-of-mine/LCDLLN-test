@@ -55,7 +55,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildOutdoorPvpZoneListRequestPayload();
 		if (!m_send(engine::network::kOpcodeOutdoorPvpZoneListRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (liste zones).";
+			m_state.lastErrorText = "Échec de l'envoi (liste zones).";
 			LOG_WARN(Net, "[OutdoorPvpUiPresenter] RequestList: send failed");
 			return;
 		}
@@ -79,7 +79,7 @@ namespace engine::client
 		m_pendingSubscribeZoneId = zoneId;
 		if (!m_send(engine::network::kOpcodeOutdoorPvpSubscribeRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (subscribe).";
+			m_state.lastErrorText = "Échec de l'envoi (subscribe).";
 			LOG_WARN(Net, "[OutdoorPvpUiPresenter] Subscribe: send failed zoneId={}", zoneId);
 			return;
 		}
@@ -103,7 +103,7 @@ namespace engine::client
 		m_pendingUnsubscribeZoneId = zoneId;
 		if (!m_send(engine::network::kOpcodeOutdoorPvpUnsubscribeRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (unsubscribe).";
+			m_state.lastErrorText = "Échec de l'envoi (unsubscribe).";
 			LOG_WARN(Net, "[OutdoorPvpUiPresenter] Unsubscribe: send failed zoneId={}", zoneId);
 			return;
 		}
@@ -138,7 +138,7 @@ namespace engine::client
 		m_pendingCaptureFaction     = faction;
 		if (!m_send(engine::network::kOpcodeOutdoorPvpCaptureStartRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (capture).";
+			m_state.lastErrorText = "Échec de l'envoi (capture).";
 			LOG_WARN(Net, "[OutdoorPvpUiPresenter] StartCapture: send failed");
 			return;
 		}

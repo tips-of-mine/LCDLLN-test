@@ -3902,6 +3902,18 @@ namespace engine
 			tp.sunColor[0] = m_transSunColor[0];
 			tp.sunColor[1] = m_transSunColor[1];
 			tp.sunColor[2] = m_transSunColor[2];
+			// Playtest 14/12/2026 (ORA-18, fumée du puits en bloc blanc) : même extinction du
+			// soleil et de l'ambiant que lighting.frag dans une zone d'ambiance sombre (salle de
+			// l'Oracle, gouffre) ; sinon le décor transmissif y reste éclairé en plein soleil.
+			if (rs.ambianceDarkness > 0.0f)
+			{
+				const float dk = std::clamp(rs.ambianceDarkness, 0.0f, 1.0f);
+				const float sunK = 1.0f - 0.92f * dk;
+				const float ambK = 1.0f - 0.75f * dk;
+				for (int i = 0; i < 3; ++i)
+					tp.sunColor[i] *= sunK;
+				tp.sunDir[3] *= ambK;
+			}
 			m_transmissivePass.Record(m_vkDeviceContext.GetDevice(), cmd, reg, m_vkSwapchain.GetExtent(),
 				m_fgSceneColorHDRId, m_fgDepthId, m_fgSceneColorHDRPostWaterId, tp,
 				m_transmissiveBatches.data(), static_cast<uint32_t>(m_transmissiveBatches.size()),

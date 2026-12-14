@@ -86,7 +86,7 @@ namespace engine::client
 		m_pendingDungeonId = dungeonId;
 		if (!m_send(engine::network::kOpcodeLfgQueueRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (queue LFG).";
+			m_state.lastErrorText = "Échec de l'envoi (queue LFG).";
 			LOG_WARN(Net, "[LfgUiPresenter] RequestQueue: send failed");
 			return;
 		}
@@ -104,7 +104,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildLfgLeaveRequestPayload();
 		if (!m_send(engine::network::kOpcodeLfgLeaveRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (leave LFG).";
+			m_state.lastErrorText = "Échec de l'envoi (leave LFG).";
 			LOG_WARN(Net, "[LfgUiPresenter] RequestLeave: send failed");
 			return;
 		}
@@ -137,7 +137,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildLfgMatchAcceptRequestPayload(proposalId, accept);
 		if (!m_send(engine::network::kOpcodeLfgMatchAcceptRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (accept match).";
+			m_state.lastErrorText = "Échec de l'envoi (accept match).";
 			LOG_WARN(Net, "[LfgUiPresenter] AcceptMatch: send failed");
 			return;
 		}

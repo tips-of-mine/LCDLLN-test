@@ -50,13 +50,13 @@ namespace engine::client
 	{
 		switch (kind)
 		{
-		case 1: return "Quete principale";
-		case 2: return "Quete de groupe";
-		case 3: return "Quete de faction";
-		case 4: return "Quete de donjon";
-		case 5: return "Quete de raid";
-		case 6: return "Quete periodique";
-		case 7: return "Evenement";
+		case 1: return "Quête principale";
+		case 2: return "Quête de groupe";
+		case 3: return "Quête de faction";
+		case 4: return "Quête de donjon";
+		case 5: return "Quête de raid";
+		case 6: return "Quête périodique";
+		case 7: return "Événement";
 		default: return "";
 		}
 	}
@@ -66,11 +66,11 @@ namespace engine::client
 		switch (eligibility)
 		{
 		case 0: return "";
-		case 1: return "reservee a une autre faction";
-		case 2: return "reservee a une autre classe";
+		case 1: return "réservée à une autre faction";
+		case 2: return "réservée à une autre classe";
 		case 3: return "niveau trop bas";
-		case 4: return "niveau trop eleve";
-		case 5: return "pas a cette phase de la lune"; // 12/12/2026 — conditions lunaires
+		case 4: return "niveau trop élevé";
+		case 5: return "pas à cette phase de la lune"; // 12/12/2026 — conditions lunaires
 		default: return "conditions non remplies";
 		}
 	}

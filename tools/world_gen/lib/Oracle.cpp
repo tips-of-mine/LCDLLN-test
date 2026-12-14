@@ -279,7 +279,11 @@ namespace tools::world_gen
 					if (lat < kGrandHalfW && along > kHallR - kGrandRun)
 					{
 						paint = 2;
-						return HallFloorH() + kHallDrop * Clamp((along - (kHallR - kGrandRun)) / kGrandRun, 0.0, 1.0);
+						// Playtest ORA-44 (14/12/2026) : la rampe du relief passait au-dessus des marches
+						// (bande blanche lisse en travers de l'escalier) et ses flancs formaient une butte ;
+						// elle reste 0,8 m sous la ligne des marches (posées dessus, solides), au moins
+						// au niveau du dallage.
+						return std::max(HallFloorH(), HallFloorH() + kHallDrop * Clamp((along - (kHallR - kGrandRun)) / kGrandRun, 0.0, 1.0) - 0.8);
 					}
 					paint = 3;
 					// Playtest 13/12/2026 : sol plat, seul le puits central est creusé (voir kWellDepth).
@@ -1271,7 +1275,10 @@ namespace tools::world_gen
 			Inner("Oracle_Hole_Smoke", o, rng.Range(0.0, 360.0), 1.0, 0, 0.0, -kWellDepth);
 			// Lueur bleutée qui monte du puits, et lumière de la salle réduite (ORA-25 : salle trop
 			// claire ; l'éclairage vient désormais surtout des torches des colonnes, ORA-34).
-			Light(w, c.id + "_oracle", o, floorY + 3.0, 40.0, 2.2, 0.55, 0.75, 1.0);
+			// Playtest 14/12/2026 (ORA-33, disque du dais encore très clair) : la lueur est
+			// descendue DANS le puits (6 m sous le dallage, rayon 26 m) ; elle éclaire les parois
+			// et la fumée, plus le disque gravé, qui ne prend que les torches.
+			Light(w, c.id + "_oracle", o, floorY - 6.0, 26.0, 1.6, 0.55, 0.75, 1.0);
 			for (int k = 0; k < 16; ++k)
 			{
 				const double a = (k + 0.25) * kPi / 8.0;

@@ -123,7 +123,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildGameEventListRequestPayload();
 		if (!m_send(engine::network::kOpcodeGameEventListRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (liste events).";
+			m_state.lastErrorText = "Échec de l'envoi (liste events).";
 			LOG_WARN(Net, "[GameEventUiPresenter] RequestList: send failed");
 			return;
 		}
@@ -140,7 +140,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildGameEventSubscribeRequestPayload();
 		if (!m_send(engine::network::kOpcodeGameEventSubscribeRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (subscribe events).";
+			m_state.lastErrorText = "Échec de l'envoi (subscribe events).";
 			LOG_WARN(Net, "[GameEventUiPresenter] Subscribe: send failed");
 			return;
 		}
@@ -157,7 +157,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildGameEventUnsubscribeRequestPayload();
 		if (!m_send(engine::network::kOpcodeGameEventUnsubscribeRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (unsubscribe events).";
+			m_state.lastErrorText = "Échec de l'envoi (unsubscribe events).";
 			LOG_WARN(Net, "[GameEventUiPresenter] Unsubscribe: send failed");
 			return;
 		}

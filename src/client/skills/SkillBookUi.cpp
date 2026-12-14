@@ -30,7 +30,7 @@ namespace engine::client
 		default: break;
 		}
 		char buf[32]{};
-		std::snprintf(buf, sizeof(buf), "Skill #%u", static_cast<unsigned>(skillId));
+		std::snprintf(buf, sizeof(buf), "Compétence #%u", static_cast<unsigned>(skillId));
 		return buf;
 	}
 
@@ -77,7 +77,7 @@ namespace engine::client
 		if (!m_send(engine::network::kOpcodeSkillsListRequest, payload))
 		{
 			m_state.isLoading = false;
-			m_state.lastErrorText = "Echec envoi (liste skills).";
+			m_state.lastErrorText = "Échec de l'envoi (liste des compétences).";
 			LOG_WARN(Net, "[SkillBookUiPresenter] RequestList: send failed");
 			return;
 		}
@@ -94,7 +94,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildSkillLearnRequestPayload(skillId);
 		if (!m_send(engine::network::kOpcodeSkillLearnRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (apprendre skill).";
+			m_state.lastErrorText = "Échec de l'envoi (apprentissage).";
 			LOG_WARN(Net, "[SkillBookUiPresenter] RequestLearn: send failed (skillId={})", skillId);
 			return;
 		}
@@ -111,7 +111,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildSkillUseRequestPayload(skillId, targetEntityId);
 		if (!m_send(engine::network::kOpcodeSkillUseRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (utiliser skill).";
+			m_state.lastErrorText = "Échec de l'envoi (utilisation).";
 			LOG_WARN(Net, "[SkillBookUiPresenter] RequestUse: send failed (skillId={})", skillId);
 			return;
 		}
@@ -188,7 +188,7 @@ namespace engine::client
 			switch (static_cast<SkillErrorCode>(resp.error))
 			{
 			case SkillErrorCode::AlreadyLearned:
-				m_state.lastErrorText = "Vous connaissez deja cette competence.";
+				m_state.lastErrorText = "Vous connaissez déjà cette compétence.";
 				break;
 			case SkillErrorCode::UnknownSkill:
 				m_state.lastErrorText = "Competence inconnue.";

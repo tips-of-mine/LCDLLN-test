@@ -1219,11 +1219,17 @@ namespace tools::world_gen
 			// Tirages aléatoires : aucun (les tirages suivants restent dans le même ordre).
 			{
 				// Torche murale tournée vers le centre de la salle, posée sur la face d'une colonne.
+				// Rayon du fût d'Oracle_Hall_Column entre 1,2 m et 2,7 m de haut (socle carré de 1,8 m
+				// jusqu'à 1,2 m, fût rond de 1,30 m évasé à 1,42 m vers le haut).
+				constexpr double kColumnShaftR = 1.32;
 				auto ColumnTorch = [&](Vec2 colCenter, double colR, const std::string& id) {
 					const Vec2 dv = o - colCenter;
 					const double dl = Len(dv);
 					const Vec2 toCenter = dl > 1e-6 ? dv * (1.0 / dl) : nSO;
-					const Vec2 p = colCenter + toCenter * (colR + 0.15);
+					// Playtest 14/12/2026 (« les torches ne sont pas collées aux colonnes ») : \p colR
+					// est le rayon du FÛT à hauteur de torche (≈ 1,32 m, pas le socle de 1,8 m) ;
+					// la platine du support (z = -0,116 m, ×1,5) vient contre la pierre.
+					const Vec2 p = colCenter + toCenter * (colR + 0.116 * 1.5);
 					Prop(w, "Wall_Torch_Bracket_1", p, YawFacing(toCenter), 1.5, 0, 0, 0.0, floorY + 1.6 - w.HeightAt(p));
 					Light(w, id, p + toCenter * 0.4, floorY + 2.7, 16.0, 2.4, 1.0, 0.58, 0.22, "torch");
 				};
@@ -1231,7 +1237,7 @@ namespace tools::world_gen
 				for (int i = 0; i < kHallPanels; i += 2)
 				{
 					const Vec2 dc = Dir((i + 0.5) * 2.0 * kPi / kHallPanels);
-					ColumnTorch(o + dc * (kHallWallR - 2.2), 1.8, c.id + "_torche_paroi_" + std::to_string(i));
+					ColumnTorch(o + dc * (kHallWallR - 2.2), kColumnShaftR, c.id + "_torche_paroi_" + std::to_string(i));
 				}
 				// Couronne de 12 colonnes à 60 m du centre (le dais fait 50 m), décalées de 15° de
 				// l'axe du grand escalier : le chemin porte → dais et l'arrivée des téléportations
@@ -1245,7 +1251,7 @@ namespace tools::world_gen
 					const Vec2 d = Dir(a);
 					const Vec2 cp = o + d * kDaisColumnR;
 					Inner("Oracle_Hall_Column", cp, YawFacing(d * -1.0), 1.0, kSolid, 1.8, 0.0);
-					ColumnTorch(cp, 1.8, c.id + "_torche_dais_" + std::to_string(k));
+					ColumnTorch(cp, kColumnShaftR, c.id + "_torche_dais_" + std::to_string(k));
 				}
 			}
 

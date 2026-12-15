@@ -1361,7 +1361,8 @@ def dais_glow(name="Floor_Oracle_Dais", seed=127, size=2048):
     glyph = np.asarray(img.filter(ImageFilter.GaussianBlur(1.2)), np.float32) / 255.0
     # Playtest ORA-33 (13/12/2026, « la couleur du dais est beaucoup trop claire ») : pierre
     # gris-bleu moyenne au lieu d'un quasi-blanc ; les gravures restent plus sombres.
-    col = colorize(n, [(0, (92, 112, 126)), (0.5, (110, 130, 144)), (1, (130, 150, 162))])
+    # Playtest 15/12/2026 : encore trop clair dans la salle sombre, pierre gris-bleu foncé.
+    col = colorize(n, [(0, (64, 80, 92)), (0.5, (78, 94, 106)), (1, (94, 110, 122))])
     col = col * (1 - 0.42 * glyph[..., None])
     col[..., 2] = np.minimum(255.0, col[..., 2] * (1 + 0.08 * glyph))  # gravures bleutées
     hgt = (1 - glyph) * (0.85 + 0.15 * n)

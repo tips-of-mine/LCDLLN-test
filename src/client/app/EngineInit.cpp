@@ -3997,6 +3997,20 @@ namespace engine
 				fogStart = std::min(fogStart, fogEnd * 0.5f); // garde un rayon clair autour du joueur (25/11/2026 : 0,35 -> 0,5)
 			}
 		}
+		// Playtest TRV-13 / ORH-12 (15/12/2026) : à 400 m au-dessus de Lhynn, l'image était
+		// entièrement blanche (le sol était plus loin que le fondu total). Le brouillard est
+		// une couche près du sol : la hauteur de la caméra au-dessus du terrain repousse le
+		// début et la fin du fondu d'autant (sans effet au sol).
+		if (m_cellWorld && fogEnd > fogStart)
+		{
+			const float camGround = m_terrainCollider.GroundHeightAt(rs.camera.position.x, rs.camera.position.z);
+			const float above = std::clamp(rs.camera.position.y - camGround, 0.0f, 2000.0f);
+			if (above > 20.0f)
+			{
+				fogStart += above - 20.0f;
+				fogEnd += above - 20.0f;
+			}
+		}
 		lp.cameraPos[3] = fogStart;
 		lp.lightDir[0] = m_zoneAtmosphere.sunDirection[0]; lp.lightDir[1] = m_zoneAtmosphere.sunDirection[1]; lp.lightDir[2] = m_zoneAtmosphere.sunDirection[2];
 		lp.lightDir[3] = fogEnd; // brouillard : distance de fondu total (cf. cameraPos.w = start)

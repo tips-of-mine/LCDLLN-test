@@ -2546,7 +2546,7 @@ namespace engine
 			// (cf. armement dans le bloc T ci-dessus).
 			if (m_outOfRangeHintSec > 0.0f)
 			{
-				const char* rangeHint = "Hors de port\xC3\xA9e  (approchez-vous)";
+				const char* rangeHint = "Hors de port\xC3\xA9" "e  (approchez-vous)";
 				const ImVec2 hintTs = ImGui::CalcTextSize(rangeHint);
 				fg->AddText(ImVec2(fx + (frameW - hintTs.x) * 0.5f, fy + frameH + 6.0f),
 					IM_COL32(240, 170, 60, 255), rangeHint);

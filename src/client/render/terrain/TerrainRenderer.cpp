@@ -274,9 +274,15 @@ namespace engine::render::terrain
             if (holeMaskRelPath.empty() ||
                 !TerrainHoleMask::LoadFromFile(fullPath, m_holeMaskData))
             {
-                LOG_WARN(Render,
-                    "[TerrainRenderer] Hole mask '{}' not found — using fully-solid fallback",
-                    holeMaskRelPath);
+                // Playtest LOG-01 (15/12/2026) : aucun masque déclaré (chemin vide) est le cas
+                // normal du monde en cellules : simple trace DEBUG, l'avertissement reste pour
+                // un fichier déclaré mais introuvable.
+                if (holeMaskRelPath.empty())
+                    LOG_DEBUG(Render, "[TerrainRenderer] Pas de masque de trous : terrain plein");
+                else
+                    LOG_WARN(Render,
+                        "[TerrainRenderer] Hole mask '{}' not found — using fully-solid fallback",
+                        holeMaskRelPath);
                 // Fallback: one entry per terrain quad, all solid (no holes).
                 const uint32_t quadW = (m_heightmapData.width  > 0u) ? m_heightmapData.width  - 1u : 0u;
                 const uint32_t quadH = (m_heightmapData.height > 0u) ? m_heightmapData.height - 1u : 0u;

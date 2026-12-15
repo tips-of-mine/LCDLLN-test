@@ -1,0 +1,23 @@
+{
+  "_comment": "GÉNÉRÉ par tools/asset_pipeline/entity_props/build_entity_props.py à partir du décor meshes/props/Animal_Rabbit.gltf — ne pas modifier à la main. Textures de chaque matériau du .glb voisin, chemins relatifs à game/data ; bounds = sphère englobante (m) au-dessus de l'origine de l'objet (lu par le client : src/client/world/EntityPropCatalog.h).",
+  "schema_version": 1,
+  "source": "meshes/props/Animal_Rabbit.gltf",
+  "bounds": {
+    "center_y": 0.18,
+    "radius": 0.31
+  },
+  "materials": [
+    {
+      "name": "MI_Decor_Fur_Rabbit",
+      "base_color": "meshes/props/T_Decor_Fur_Rabbit_BaseColor.png",
+      "normal": "meshes/props/T_Decor_Fur_Rabbit_Normal.png",
+      "orm": "meshes/props/T_Decor_Fur_Rabbit_ORM.png"
+    },
+    {
+      "name": "MI_Decor_Iron",
+      "base_color": "meshes/props/T_Decor_Iron_BaseColor.png",
+      "normal": "meshes/props/T_Decor_Iron_Normal.png",
+      "orm": "meshes/props/T_Decor_Iron_ORM.png"
+    }
+  ]
+}

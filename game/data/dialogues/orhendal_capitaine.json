@@ -1,0 +1,82 @@
+{
+  "_comment": "Playtest QST-01 (15/12/2026) — capitaine du guet d'Orhendal (npc:guard_captain, interactable du master pour hameau_dawnmere). Les boutons Accepter/Rendre sont injectés à l'exécution par DialogueImGuiRenderer.",
+  "start": "intro",
+  "nodes": {
+    "count": 3,
+    "0": {
+      "id": "intro",
+      "lines": {
+        "count": 2,
+        "0": {
+          "text": "Halte. Un nouveau Chevalier ? Bien. Le guet a toujours besoin de lames."
+        },
+        "1": {
+          "text": "(Le capitaine ne quitte pas la route des yeux.)",
+          "cue": true
+        }
+      },
+      "choices": {
+        "count": 3,
+        "0": {
+          "text": "Quelles sont les menaces ?",
+          "next": "menace"
+        },
+        "1": {
+          "text": "As-tu une mission pour moi ?",
+          "next": "mission"
+        },
+        "2": {
+          "text": "Au revoir.",
+          "action": "end"
+        }
+      }
+    },
+    "1": {
+      "id": "menace",
+      "lines": {
+        "count": 2,
+        "0": {
+          "text": "Les loups descendent de l'ouest, et des bandits rôdent sur les routes du sud."
+        },
+        "1": {
+          "text": "Tant qu'ils traînent dans les parages, les marchands ne viennent plus jusqu'ici."
+        }
+      },
+      "choices": {
+        "count": 2,
+        "0": {
+          "text": "As-tu une mission pour moi ?",
+          "next": "mission"
+        },
+        "1": {
+          "text": "Bon courage, capitaine.",
+          "action": "end"
+        }
+      }
+    },
+    "2": {
+      "id": "mission",
+      "lines": {
+        "count": 2,
+        "0": {
+          "text": "Choisis ton front, Chevalier : les loups ou les bandits."
+        },
+        "1": {
+          "text": "(Pour t'engager, choisis « Accepter » ci-dessous, sans quitter la conversation.)",
+          "cue": true
+        }
+      },
+      "choices": {
+        "count": 2,
+        "0": {
+          "text": "Revenir.",
+          "next": "intro"
+        },
+        "1": {
+          "text": "Au revoir.",
+          "action": "end"
+        }
+      }
+    }
+  }
+}

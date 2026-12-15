@@ -1,0 +1,82 @@
+{
+  "_comment": "Playtest QST-01 (15/12/2026) — Marn, doyen d'Orhendal (npc:elder_marn, interactable du master pour hameau_dawnmere). Les boutons Accepter/Rendre sont injectés à l'exécution par DialogueImGuiRenderer (UIModel.giverList).",
+  "start": "intro",
+  "nodes": {
+    "count": 3,
+    "0": {
+      "id": "intro",
+      "lines": {
+        "count": 2,
+        "0": {
+          "text": "Bienvenue à Orhendal, jeune Chevalier. Les anciens disent que la Lumière choisit ceux qui viennent ici."
+        },
+        "1": {
+          "text": "(Le vieil homme s'appuie sur un bâton noueux et te dévisage avec bienveillance.)",
+          "cue": true
+        }
+      },
+      "choices": {
+        "count": 3,
+        "0": {
+          "text": "Parle-moi du hameau.",
+          "next": "hameau"
+        },
+        "1": {
+          "text": "As-tu une tâche pour moi ?",
+          "next": "tache"
+        },
+        "2": {
+          "text": "Au revoir.",
+          "action": "end"
+        }
+      }
+    },
+    "1": {
+      "id": "hameau",
+      "lines": {
+        "count": 2,
+        "0": {
+          "text": "Orhendal n'est qu'un hameau, mais c'est ici que les Chevaliers de la Lumière font leurs premiers pas."
+        },
+        "1": {
+          "text": "Le forgeron, l'armurier et l'apothicaire t'équiperont. Le cimetière est derrière les maisons, prie pour ne pas y revenir trop tôt."
+        }
+      },
+      "choices": {
+        "count": 2,
+        "0": {
+          "text": "As-tu une tâche pour moi ?",
+          "next": "tache"
+        },
+        "1": {
+          "text": "Merci, doyen.",
+          "action": "end"
+        }
+      }
+    },
+    "2": {
+      "id": "tache",
+      "lines": {
+        "count": 2,
+        "0": {
+          "text": "Les sangliers des collines ravagent nos champs, et la forêt devient dangereuse. Nous avons besoin de bras."
+        },
+        "1": {
+          "text": "(Pour t'en charger, choisis « Accepter » ci-dessous, sans quitter la conversation.)",
+          "cue": true
+        }
+      },
+      "choices": {
+        "count": 2,
+        "0": {
+          "text": "Revenir.",
+          "next": "intro"
+        },
+        "1": {
+          "text": "Au revoir.",
+          "action": "end"
+        }
+      }
+    }
+  }
+}

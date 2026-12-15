@@ -77,7 +77,7 @@ namespace engine::server
 		if (message.quantity == 0u || message.quantity > kMaxShopQuantityPerRequest)
 		{
 			LOG_WARN(Net, "[ServerApp] ShopBuy ignored: bad quantity ({})", message.quantity);
-			SendChatSystemNotice(*client, "Invalid quantity.");
+			SendChatSystemNotice(*client, "Quantité invalide.");
 			return;
 		}
 
@@ -88,7 +88,7 @@ namespace engine::server
 				"[ServerApp] ShopBuy ignored: unknown offer (vendor_id={}, item_id={})",
 				message.vendorId,
 				message.itemId);
-			SendChatSystemNotice(*client, "Item not sold here.");
+			SendChatSystemNotice(*client, "Cet objet n'est pas vendu ici.");
 			return;
 		}
 
@@ -99,7 +99,7 @@ namespace engine::server
 			if (have < message.quantity)
 			{
 				LOG_WARN(Net, "[ServerApp] ShopBuy blocked: out of stock (have={}, need={})", have, message.quantity);
-				SendChatSystemNotice(*client, "Vendor is out of stock.");
+				SendChatSystemNotice(*client, "Le marchand n'en a plus en stock.");
 				return;
 			}
 		}
@@ -107,7 +107,7 @@ namespace engine::server
 		if (row->buyPrice > 0u && message.quantity > (std::numeric_limits<uint32_t>::max() / row->buyPrice))
 		{
 			LOG_WARN(Net, "[ServerApp] ShopBuy blocked: cost overflow");
-			SendChatSystemNotice(*client, "Invalid purchase.");
+			SendChatSystemNotice(*client, "Achat impossible.");
 			return;
 		}
 
@@ -115,7 +115,7 @@ namespace engine::server
 		if (totalCostU64 > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max()))
 		{
 			LOG_WARN(Net, "[ServerApp] ShopBuy blocked: cost overflow");
-			SendChatSystemNotice(*client, "Invalid purchase.");
+			SendChatSystemNotice(*client, "Achat impossible.");
 			return;
 		}
 
@@ -123,7 +123,7 @@ namespace engine::server
 		if (!m_playerWallet.SubtractCurrency(*client, kCurrencyGold, totalCostU64, walletErr))
 		{
 			LOG_WARN(Net, "[ServerApp] ShopBuy blocked: wallet ({})", walletErr);
-			SendChatSystemNotice(*client, "Not enough gold.");
+			SendChatSystemNotice(*client, "Vous n'avez pas assez d'argent.");
 			return;
 		}
 
@@ -135,7 +135,7 @@ namespace engine::server
 				std::string refundErr;
 				(void)m_playerWallet.AddCurrency(*client, kCurrencyGold, totalCostU64, refundErr);
 				LOG_WARN(Net, "[ServerApp] ShopBuy rolled back: stock ({})", stockErr);
-				SendChatSystemNotice(*client, "Vendor is out of stock.");
+				SendChatSystemNotice(*client, "Le marchand n'en a plus en stock.");
 				return;
 			}
 		}
@@ -175,7 +175,7 @@ namespace engine::server
 		if (message.quantity == 0u || message.quantity > kMaxShopQuantityPerRequest)
 		{
 			LOG_WARN(Net, "[ServerApp] ShopSell ignored: bad quantity ({})", message.quantity);
-			SendChatSystemNotice(*client, "Invalid quantity.");
+			SendChatSystemNotice(*client, "Quantité invalide.");
 			return;
 		}
 
@@ -186,7 +186,7 @@ namespace engine::server
 				"[ServerApp] ShopSell ignored: item not in vendor table (vendor_id={}, item_id={})",
 				message.vendorId,
 				message.itemId);
-			SendChatSystemNotice(*client, "Cannot sell that here.");
+			SendChatSystemNotice(*client, "Vous ne pouvez pas vendre cet objet ici.");
 			return;
 		}
 
@@ -194,7 +194,7 @@ namespace engine::server
 		if (unitSell > 0u && message.quantity > (std::numeric_limits<uint32_t>::max() / unitSell))
 		{
 			LOG_WARN(Net, "[ServerApp] ShopSell blocked: gold overflow");
-			SendChatSystemNotice(*client, "Invalid sale.");
+			SendChatSystemNotice(*client, "Vente impossible.");
 			return;
 		}
 
@@ -202,7 +202,7 @@ namespace engine::server
 		if (totalGoldU64 > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max()))
 		{
 			LOG_WARN(Net, "[ServerApp] ShopSell blocked: gold overflow");
-			SendChatSystemNotice(*client, "Invalid sale.");
+			SendChatSystemNotice(*client, "Vente impossible.");
 			return;
 		}
 
@@ -210,7 +210,7 @@ namespace engine::server
 		if (!RemoveStackFromInventory(*client, message.itemId, message.quantity, invErr))
 		{
 			LOG_WARN(Net, "[ServerApp] ShopSell blocked: inventory ({})", invErr);
-			SendChatSystemNotice(*client, "Not enough items.");
+			SendChatSystemNotice(*client, "Vous n'avez pas assez d'exemplaires de cet objet.");
 			return;
 		}
 
@@ -219,7 +219,7 @@ namespace engine::server
 		{
 			AddItemToInventory(*client, ItemStack{ message.itemId, message.quantity });
 			LOG_WARN(Net, "[ServerApp] ShopSell rolled back: wallet ({})", walletErr);
-			SendChatSystemNotice(*client, "Cannot carry more gold.");
+			SendChatSystemNotice(*client, "Votre bourse est pleine.");
 			return;
 		}
 
@@ -321,7 +321,7 @@ namespace engine::server
 		if (message.quantity == 0u || message.quantity > kMaxShopQuantityPerRequest)
 		{
 			LOG_WARN(Net, "[ServerApp] AuctionListItem ignored: bad quantity ({})", message.quantity);
-			SendChatSystemNotice(*client, "Invalid quantity.");
+			SendChatSystemNotice(*client, "Quantité invalide.");
 			return;
 		}
 		std::string verr;
@@ -332,7 +332,7 @@ namespace engine::server
 				verr))
 		{
 			LOG_WARN(Net, "[ServerApp] AuctionListItem blocked: {}", verr);
-			SendChatSystemNotice(*client, "Invalid auction parameters.");
+			SendChatSystemNotice(*client, "Paramètres de l'enchère invalides.");
 			return;
 		}
 		if (AuctionInDb())
@@ -344,7 +344,7 @@ namespace engine::server
 		if (!RemoveStackFromInventory(*client, message.itemId, message.quantity, invErr))
 		{
 			LOG_WARN(Net, "[ServerApp] AuctionListItem blocked: {}", invErr);
-			SendChatSystemNotice(*client, "You do not have that item.");
+			SendChatSystemNotice(*client, "Vous ne possédez pas cet objet.");
 			return;
 		}
 		AuctionListingRecord row{};
@@ -360,7 +360,7 @@ namespace engine::server
 		(void)SendInventoryDelta(
 			*client,
 			std::span<const ItemStack>(client->inventory.data(), client->inventory.size()));
-		SendChatSystemNotice(*client, "Item listed on auction house.");
+		SendChatSystemNotice(*client, "Objet mis en vente à l'hôtel des ventes.");
 		LOG_INFO(Net,
 			"[ServerApp] AuctionListItem OK (client_id={}, listing_id={}, item_id={}, qty={})",
 			client->clientId,
@@ -389,32 +389,32 @@ namespace engine::server
 		if (row == nullptr)
 		{
 			LOG_WARN(Net, "[ServerApp] AuctionBid ignored: unknown listing_id={}", message.listingId);
-			SendChatSystemNotice(*client, "That listing is gone.");
+			SendChatSystemNotice(*client, "Cette vente n'existe plus.");
 			return;
 		}
 		// ETAPE4.2 — les échéances sont réglées une fois par seconde : une annonce
 		// échue mais pas encore réglée n'accepte plus d'offre.
 		if (row->expiresAtTick != 0u && m_currentTick >= row->expiresAtTick)
 		{
-			SendChatSystemNotice(*client, "That auction has ended.");
+			SendChatSystemNotice(*client, "Cette enchère est terminée.");
 			return;
 		}
 		if (row->sellerCharacterKey == client->persistenceCharacterKey)
 		{
-			SendChatSystemNotice(*client, "You cannot bid on your own auction.");
+			SendChatSystemNotice(*client, "Vous ne pouvez pas enchérir sur votre propre vente.");
 			LOG_WARN(Net, "[ServerApp] AuctionBid blocked: own listing (client_id={})", client->clientId);
 			return;
 		}
 		const uint32_t minBid = m_auctionHouse.MinimumNextBid(*row);
 		if (message.bidAmount < minBid)
 		{
-			SendChatSystemNotice(*client, "Bid too low.");
+			SendChatSystemNotice(*client, "Enchère trop basse.");
 			LOG_WARN(Net, "[ServerApp] AuctionBid blocked: bid {} < min {}", message.bidAmount, minBid);
 			return;
 		}
 		if (row->currentBid > 0u && message.bidAmount <= row->currentBid)
 		{
-			SendChatSystemNotice(*client, "Bid too low.");
+			SendChatSystemNotice(*client, "Enchère trop basse.");
 			return;
 		}
 		if (AuctionInDb())
@@ -435,7 +435,7 @@ namespace engine::server
 			&& !m_playerWallet.SubtractCurrency(*client, kCurrencyGold, charge, werr))
 		{
 			LOG_WARN(Net, "[ServerApp] AuctionBid blocked: wallet ({})", werr);
-			SendChatSystemNotice(*client, "Not enough gold.");
+			SendChatSystemNotice(*client, "Vous n'avez pas assez d'argent.");
 			return;
 		}
 		if (charge > 0u)
@@ -449,14 +449,14 @@ namespace engine::server
 			ConnectedClient* prev = FindConnectedClientByCharacterKey(prevCk);
 			if (prev != nullptr)
 			{
-				SendChatSystemNotice(*prev, "You were outbid.");
+				SendChatSystemNotice(*prev, "Vous avez été surenchéri.");
 			}
 		}
 		row->currentBid = message.bidAmount;
 		row->highBidderCharacterKey = bidderCk;
 		row->highBidderClientId = client->clientId;
 		(void)m_auctionHouse.PersistListings();
-		SendChatSystemNotice(*client, "Bid accepted.");
+		SendChatSystemNotice(*client, "Enchère acceptée.");
 		LOG_INFO(Net,
 			"[ServerApp] AuctionBid OK (client_id={}, listing_id={}, bid={})",
 			client->clientId,
@@ -484,18 +484,18 @@ namespace engine::server
 		if (row == nullptr || row->buyoutPrice == 0u)
 		{
 			LOG_WARN(Net, "[ServerApp] AuctionBuyout ignored: invalid listing_id={}", message.listingId);
-			SendChatSystemNotice(*client, "Buyout not available.");
+			SendChatSystemNotice(*client, "Achat immédiat indisponible.");
 			return;
 		}
 		// ETAPE4.2 — annonce échue en attente de règlement (au plus 1 s) : plus d'achat.
 		if (row->expiresAtTick != 0u && m_currentTick >= row->expiresAtTick)
 		{
-			SendChatSystemNotice(*client, "That auction has ended.");
+			SendChatSystemNotice(*client, "Cette enchère est terminée.");
 			return;
 		}
 		if (row->sellerCharacterKey == client->persistenceCharacterKey)
 		{
-			SendChatSystemNotice(*client, "You cannot buy out your own auction.");
+			SendChatSystemNotice(*client, "Vous ne pouvez pas acheter votre propre vente.");
 			return;
 		}
 		if (AuctionInDb())
@@ -513,7 +513,7 @@ namespace engine::server
 		if (charge > 0u && !m_playerWallet.SubtractCurrency(*client, kCurrencyGold, charge, werr))
 		{
 			LOG_WARN(Net, "[ServerApp] AuctionBuyout blocked: wallet ({})", werr);
-			SendChatSystemNotice(*client, "Not enough gold.");
+			SendChatSystemNotice(*client, "Vous n'avez pas assez d'argent.");
 			return;
 		}
 		if (charge > 0u)
@@ -529,7 +529,7 @@ namespace engine::server
 			ConnectedClient* prev = FindConnectedClientByCharacterKey(hiCk);
 			if (prev != nullptr)
 			{
-				SendChatSystemNotice(*prev, "Auction ended (buyout). Your bid was refunded.");
+				SendChatSystemNotice(*prev, "Enchère terminée (achat immédiat). Votre mise vous est rendue.");
 			}
 		}
 		AuctionSettlement settlement{};
@@ -546,7 +546,7 @@ namespace engine::server
 		const uint32_t buyoutPaid = row->buyoutPrice;
 		m_auctionHouse.EraseListing(lid);
 		ApplyAuctionSettlement(settlement);
-		SendChatSystemNotice(*client, "Buyout successful.");
+		SendChatSystemNotice(*client, "Achat immédiat effectué.");
 		LOG_INFO(Net,
 			"[ServerApp] AuctionBuyout OK (client_id={}, listing_id={}, price={})",
 			client->clientId,
@@ -1084,7 +1084,7 @@ namespace engine::server
 			if (payerCharge > 0u && !m_playerWallet.SubtractCurrency(*payer, kCurrencyGold, payerCharge, werr))
 			{
 				tx.Revert();
-				SendChatSystemNotice(*payer, "Not enough gold.");
+				SendChatSystemNotice(*payer, "Vous n'avez pas assez d'argent.");
 				return CharacterDbSaveResult::Failed;
 			}
 		}
@@ -1118,13 +1118,13 @@ namespace engine::server
 		}
 		if (ConnectedClient* seller = FindConnectedClientByCharacterKey(s.sellerCharacterKey))
 		{
-			SendChatSystemNotice(*seller, s.expiredWithoutBids ? "Auction expired. Item returned." : "Your auction sold.");
+			SendChatSystemNotice(*seller, s.expiredWithoutBids ? "Vente expirée : l'objet vous est rendu." : "Votre objet a été vendu.");
 		}
 		if (!s.expiredWithoutBids)
 		{
 			if (ConnectedClient* buyer = FindConnectedClientByCharacterKey(s.buyerCharacterKey))
 			{
-				SendChatSystemNotice(*buyer, "You won an auction: item received.");
+				SendChatSystemNotice(*buyer, "Enchère remportée : objet reçu.");
 			}
 		}
 		LOG_INFO(Net, "[ServerApp] Auction settled in DB (listing_id={}, no_bids={}, mail_rows={})",
@@ -1141,7 +1141,7 @@ namespace engine::server
 		{
 			tx.Revert();
 			LOG_WARN(Net, "[ServerApp] AuctionListItem blocked: {}", invErr);
-			SendChatSystemNotice(client, "You do not have that item.");
+			SendChatSystemNotice(client, "Vous ne possédez pas cet objet.");
 			return;
 		}
 		tx.plan.op = AuctionListingOp::Insert;
@@ -1160,7 +1160,7 @@ namespace engine::server
 			{
 				tx.Revert(); // l'objet revient dans le sac
 			}
-			SendChatSystemNotice(client, "Auction house unavailable, try again later.");
+			SendChatSystemNotice(client, "Hôtel des ventes indisponible, réessayez plus tard.");
 			LOG_ERROR(Net, "[ServerApp] AuctionListItem FAILED in DB (client_id={}, item_id={})", client.clientId, message.itemId);
 			return;
 		}
@@ -1169,7 +1169,7 @@ namespace engine::server
 		row.expiresAtTick = m_currentTick + message.durationHours * 3600u * static_cast<uint32_t>(m_tickHz);
 		m_auctionHouse.InsertListingWithId(row);
 		(void)SendInventoryDelta(client, std::span<const ItemStack>(client.inventory.data(), client.inventory.size()));
-		SendChatSystemNotice(client, "Item listed on auction house.");
+		SendChatSystemNotice(client, "Objet mis en vente à l'hôtel des ventes.");
 		LOG_INFO(Net, "[ServerApp] AuctionListItem OK (db, client_id={}, listing_id={}, item_id={}, qty={})",
 			client.clientId, listingId, message.itemId, message.quantity);
 	}
@@ -1191,7 +1191,7 @@ namespace engine::server
 		{
 			tx.Revert();
 			LOG_WARN(Net, "[ServerApp] AuctionBid blocked: wallet ({})", werr);
-			SendChatSystemNotice(client, "Not enough gold.");
+			SendChatSystemNotice(client, "Vous n'avez pas assez d'argent.");
 			return;
 		}
 		// Remboursement du précédent enchérisseur dans la même transaction.
@@ -1210,10 +1210,10 @@ namespace engine::server
 			if (result == CharacterDbSaveResult::AlreadyApplied)
 			{
 				m_auctionHouse.EraseListing(row.listingId); // annonce disparue de la base
-				SendChatSystemNotice(client, "That listing is gone.");
+				SendChatSystemNotice(client, "Cette vente n'existe plus.");
 				return;
 			}
-			SendChatSystemNotice(client, "Auction house unavailable, try again later.");
+			SendChatSystemNotice(client, "Hôtel des ventes indisponible, réessayez plus tard.");
 			LOG_ERROR(Net, "[ServerApp] AuctionBid FAILED in DB (client_id={}, listing_id={})", client.clientId, row.listingId);
 			return;
 		}
@@ -1225,10 +1225,10 @@ namespace engine::server
 		{
 			if (ConnectedClient* prev = FindConnectedClientByCharacterKey(prevCk))
 			{
-				SendChatSystemNotice(*prev, "You were outbid.");
+				SendChatSystemNotice(*prev, "Vous avez été surenchéri.");
 			}
 		}
-		SendChatSystemNotice(client, "Bid accepted.");
+		SendChatSystemNotice(client, "Enchère acceptée.");
 		LOG_INFO(Net, "[ServerApp] AuctionBid OK (db, client_id={}, listing_id={}, bid={})", client.clientId, row.listingId, bidAmount);
 	}
 
@@ -1257,12 +1257,12 @@ namespace engine::server
 		if (result == CharacterDbSaveResult::AlreadyApplied)
 		{
 			m_auctionHouse.EraseListing(listingId); // déjà réglée en base
-			SendChatSystemNotice(client, "That listing is gone.");
+			SendChatSystemNotice(client, "Cette vente n'existe plus.");
 			return;
 		}
 		if (result != CharacterDbSaveResult::Saved)
 		{
-			SendChatSystemNotice(client, "Auction house unavailable, try again later.");
+			SendChatSystemNotice(client, "Hôtel des ventes indisponible, réessayez plus tard.");
 			return;
 		}
 		m_auctionHouse.EraseListing(listingId);
@@ -1270,10 +1270,10 @@ namespace engine::server
 		{
 			if (ConnectedClient* prev = FindConnectedClientByCharacterKey(hiCk))
 			{
-				SendChatSystemNotice(*prev, "Auction ended (buyout). Your bid was refunded.");
+				SendChatSystemNotice(*prev, "Enchère terminée (achat immédiat). Votre mise vous est rendue.");
 			}
 		}
-		SendChatSystemNotice(client, "Buyout successful.");
+		SendChatSystemNotice(client, "Achat immédiat effectué.");
 		LOG_INFO(Net, "[ServerApp] AuctionBuyout OK (db, client_id={}, listing_id={}, price={})",
 			client.clientId, listingId, settlement.finalPrice);
 	}
@@ -1438,7 +1438,7 @@ namespace engine::server
 			{
 				AddItemToInventory(*seller, s.item);
 				SaveConnectedClient(*seller, "auction_expired_return");
-				SendChatSystemNotice(*seller, "Auction expired. Item returned.");
+				SendChatSystemNotice(*seller, "Vente expirée : l'objet vous est rendu.");
 				(void)SendInventoryDelta(
 					*seller,
 					std::span<const ItemStack>(seller->inventory.data(), seller->inventory.size()));
@@ -1462,7 +1462,7 @@ namespace engine::server
 			(void)SendInventoryDelta(
 				*buyer,
 				std::span<const ItemStack>(buyer->inventory.data(), buyer->inventory.size()));
-			SendChatSystemNotice(*buyer, "You won an auction: item received.");
+			SendChatSystemNotice(*buyer, "Enchère remportée : objet reçu.");
 			LOG_INFO(Net, "[ServerApp] Auction won: buyer online (buyer_ck={})", s.buyerCharacterKey);
 		}
 		else if (!DepositMailboxDelivery(s.buyerCharacterKey, 0, &s.item))
@@ -1482,7 +1482,7 @@ namespace engine::server
 			{
 				(void)SendWalletUpdate(*seller);
 				SaveConnectedClient(*seller, "auction_seller_paid");
-				SendChatSystemNotice(*seller, "Your auction sold.");
+				SendChatSystemNotice(*seller, "Votre objet a été vendu.");
 				LOG_INFO(Net, "[ServerApp] Auction seller paid online (ck={}, amount={})", s.sellerCharacterKey, s.sellerProceeds);
 			}
 			else
@@ -1556,14 +1556,14 @@ namespace engine::server
 		const std::string_view targetName = argsRemainder;
 		if (targetName.empty())
 		{
-			SendChatSystemNotice(sender, "Usage: /trade <player_name>");
+			SendChatSystemNotice(sender, "Syntaxe : /trade <joueur>");
 			return true;
 		}
 
 		ConnectedClient* target = FindConnectedClientByChatDisplayName(targetName);
 		if (target == nullptr)
 		{
-			SendChatSystemNotice(sender, "Player not found or not in range.");
+			SendChatSystemNotice(sender, "Joueur introuvable ou trop loin.");
 			LOG_WARN(Net, "[TradeSystem] /trade target not found (sender={}, target='{}')",
 			         sender.clientId, targetName);
 			return true;
@@ -1571,7 +1571,7 @@ namespace engine::server
 
 		if (target->clientId == sender.clientId)
 		{
-			SendChatSystemNotice(sender, "You cannot trade with yourself.");
+			SendChatSystemNotice(sender, "Vous ne pouvez pas échanger avec vous-même.");
 			return true;
 		}
 
@@ -1579,7 +1579,7 @@ namespace engine::server
 		const TradeOpResult result = m_tradeSystem.SendTradeRequest(sender, *target, error);
 		if (result != TradeOpResult::Ok)
 		{
-			SendChatSystemNotice(sender, "Trade request failed: " + error);
+			SendChatSystemNotice(sender, "Demande d'échange impossible : " + error);
 			return true;
 		}
 
@@ -1588,7 +1588,7 @@ namespace engine::server
 		const auto packet = EncodeTradeRequestNotify(notify);
 		SendDatagram(target->endpoint, std::span<const std::byte>(packet.data(), packet.size()));
 
-		SendChatSystemNotice(sender, "Trade request sent to " + std::string(targetName) + ".");
+		SendChatSystemNotice(sender, "Demande d'échange envoyée à " + std::string(targetName) + ".");
 		LOG_INFO(Net, "[TradeSystem] /trade request sent (sender={}, target={})",
 		         sender.clientId, target->clientId);
 		return true;
@@ -1607,7 +1607,7 @@ namespace engine::server
 		const TradeOpResult result = m_tradeSystem.AcceptTradeRequest(*acceptor, error);
 		if (result != TradeOpResult::Ok)
 		{
-			SendChatSystemNotice(*acceptor, "Trade accept failed: " + error);
+			SendChatSystemNotice(*acceptor, "Échange impossible : " + error);
 			LOG_WARN(Net, "[TradeSystem] TradeAccept failed (client={}, reason={})",
 			         acceptor->clientId, error);
 			return;
@@ -1635,7 +1635,7 @@ namespace engine::server
 		std::string error;
 		m_tradeSystem.DeclineTradeRequest(*decliner, error);
 
-		SendChatSystemNotice(*decliner, "Trade request declined.");
+		SendChatSystemNotice(*decliner, "Demande d'échange refusée.");
 		if (initiatorClientId != 0)
 		{
 			ConnectedClient* initiator = FindConnectedClient(initiatorClientId);
@@ -1661,7 +1661,7 @@ namespace engine::server
 		const TradeOpResult result = m_tradeSystem.AddItem(*caller, message.itemId, message.quantity, error);
 		if (result != TradeOpResult::Ok)
 		{
-			SendChatSystemNotice(*caller, "Cannot add item: " + error);
+			SendChatSystemNotice(*caller, "Impossible d'ajouter l'objet : " + error);
 			LOG_WARN(Net, "[TradeSystem] AddItem failed (client={}, item={}, reason={})",
 			         caller->clientId, message.itemId, error);
 			return;
@@ -1684,7 +1684,7 @@ namespace engine::server
 		const TradeOpResult result = m_tradeSystem.SetGold(*caller, message.goldAmount, error);
 		if (result != TradeOpResult::Ok)
 		{
-			SendChatSystemNotice(*caller, "Cannot set gold: " + error);
+			SendChatSystemNotice(*caller, "Impossible de fixer la somme : " + error);
 			LOG_WARN(Net, "[TradeSystem] SetGold failed (client={}, reason={})",
 			         caller->clientId, error);
 			return;
@@ -1707,7 +1707,7 @@ namespace engine::server
 		const TradeOpResult result = m_tradeSystem.Lock(*caller, m_currentTick, error);
 		if (result != TradeOpResult::Ok)
 		{
-			SendChatSystemNotice(*caller, "Cannot lock trade: " + error);
+			SendChatSystemNotice(*caller, "Impossible de valider l'échange : " + error);
 			LOG_WARN(Net, "[TradeSystem] Lock failed (client={}, reason={})",
 			         caller->clientId, error);
 			return;
@@ -1733,7 +1733,7 @@ namespace engine::server
 			/// Partner disconnected — cancel the trade.
 			std::string cancelError;
 			m_tradeSystem.Cancel(caller->clientId, cancelError);
-			SendChatSystemNotice(*caller, "Trade cancelled: partner disconnected.");
+			SendChatSystemNotice(*caller, "Échange annulé : votre partenaire s'est déconnecté.");
 			LOG_WARN(Net, "[TradeSystem] TradeConfirm: partner not found (caller={}, partner_id={})",
 			         caller->clientId, partnerClientId);
 			return;
@@ -1834,7 +1834,7 @@ namespace engine::server
 			const TradeCompleteMessage msg{ clientId };
 			const auto packet = EncodeTradeComplete(msg);
 			SendDatagram(client->endpoint, std::span<const std::byte>(packet.data(), packet.size()));
-			SendChatSystemNotice(*client, "Trade completed successfully.");
+			SendChatSystemNotice(*client, "Échange terminé.");
 		};
 		sendComplete(clientIdA);
 		sendComplete(clientIdB);
@@ -1854,7 +1854,7 @@ namespace engine::server
 				return;
 			}
 			SendDatagram(client->endpoint, std::span<const std::byte>(packet.data(), packet.size()));
-			SendChatSystemNotice(*client, "Trade cancelled: " + std::string(reason));
+			SendChatSystemNotice(*client, "Échange annulé : " + std::string(reason));
 		};
 		sendCancelled(clientIdA);
 		if (clientIdB != 0 && clientIdB != clientIdA)

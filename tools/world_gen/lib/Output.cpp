@@ -2218,6 +2218,11 @@ namespace tools::world_gen
 				}
 				else if (c.acropole.enabled)
 					a = AcropoleArrival(c.acropole);
+				// Playtest ORH-20 (15/12/2026) : le centre des autres villes porte le chaudron
+				// (hameau, village) ou la fontaine (ville) de la place ; on arrivait dedans.
+				// Arrivée 3,5 m à l'est du centre, sur la place (rayon du décor ≤ 1,35 m).
+				else if (c.layout.empty())
+					a = c.center + Vec2{ 3.5, 0.0 };
 				else return {};
 				return ", \"tp_x\": " + Num(a.x) + ", \"tp_z\": " + Num(a.z);
 			};

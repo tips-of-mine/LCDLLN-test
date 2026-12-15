@@ -422,7 +422,7 @@ namespace engine::server
 		m_vendors.clear();
 		VendorDefinition v{};
 		v.vendorId = 1;
-		v.displayName = "General Goods";
+		v.displayName = "Marchandises générales";
 		v.kind = "general";
 		v.items.push_back(VendorItemDefinition{ 1u, 100u, 50 });
 		v.items.push_back(VendorItemDefinition{ 2u, 500u, -1 });

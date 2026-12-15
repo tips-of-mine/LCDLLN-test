@@ -15,7 +15,7 @@
         "attackPeriodMs": 2000
       },
       "xpReward": 10,
-      "model": {"mesh": "orcs", "scale": 0.9}
+      "model": {"mesh": "orcs", "scale": 1.0, "prop": "sanglier"}
     },
     {
       "id": 101,
@@ -32,11 +32,11 @@
         "attackPeriodMs": 1600
       },
       "xpReward": 7,
-      "model": {"mesh": "orcs", "scale": 0.7}
+      "model": {"mesh": "orcs", "scale": 1.0, "prop": "loup"}
     },
     {
       "id": 102,
-      "name": "Lapin des pres",
+      "name": "Lapin des prés",
       "category": "animal",
       "level": 1,
       "stats": {
@@ -49,7 +49,7 @@
         "attackPeriodMs": 2500
       },
       "xpReward": 2,
-      "model": {"mesh": "orcs", "scale": 0.4}
+      "model": {"mesh": "orcs", "scale": 1.0, "prop": "lapin"}
     },
     {
       "id": 103,
@@ -82,12 +82,12 @@
         "attackPeriodMs": 2100
       },
       "xpReward": 30,
-      "model": {"mesh": "orcs", "scale": 1.2}
+      "model": {"mesh": "orcs", "scale": 1.3, "prop": "sanglier"}
     },
     {
       "_comment": "Contenu Feyhin lot 1 (2026-07-20) — 105-107. Rapide et fragile : l'araignee mord vite mais tombe vite.",
       "id": 105,
-      "name": "Araignee des sous-bois",
+      "name": "Araignée des sous-bois",
       "category": "animal",
       "level": 3,
       "stats": {
@@ -122,7 +122,7 @@
     {
       "_comment": "Gibier paisible de l'est (quete stag_offering) : ne fait presque pas mal, s'enfuit peu (leash court au spawner).",
       "id": 107,
-      "name": "Cerf des clairieres",
+      "name": "Cerf des clairières",
       "category": "animal",
       "level": 2,
       "stats": {
@@ -152,11 +152,11 @@
         "attackPeriodMs": 1700
       },
       "xpReward": 12,
-      "model": {"mesh": "orcs", "scale": 0.72}
+      "model": {"mesh": "orcs", "scale": 1.05, "prop": "loup"}
     },
     {
       "id": 121,
-      "name": "Dryade dechue",
+      "name": "Dryade déchue",
       "level": 3,
       "stats": {
         "hp": 95,
@@ -222,7 +222,7 @@
     },
     {
       "id": 141,
-      "name": "Golem de pierre fele",
+      "name": "Golem de pierre fêlé",
       "level": 3,
       "stats": {
         "hp": 140,
@@ -267,7 +267,7 @@
         "attackPeriodMs": 1800
       },
       "xpReward": 24,
-      "model": {"mesh": "orcs", "scale": 0.8}
+      "model": {"mesh": "orcs", "scale": 0.95, "prop": "loup"}
     },
     {
       "id": 160,
@@ -336,7 +336,7 @@
     },
     {
       "id": 164,
-      "name": "Elementaire de braise",
+      "name": "Élémentaire de braise",
       "level": 12,
       "stats": {
         "hp": 560,
@@ -352,7 +352,7 @@
     },
     {
       "id": 165,
-      "name": "Scorpion geant",
+      "name": "Scorpion géant",
       "category": "animal",
       "level": 8,
       "stats": {
@@ -370,7 +370,7 @@
     {
       "_comment": "Lore v1.0.141 — raid de la salle des Echos (Camp de l'Oracle, porte E) : gardien de cristal, prevu pour un groupe de 3 a 5 (quete oracle_echos) ; phases dans encounters/encounters.json (gardien_echos). Modele provisoire (nains agrandi) en attendant un modele de golem de cristal.",
       "id": 170,
-      "name": "Gardien des Echos",
+      "name": "Gardien des Échos",
       "level": 20,
       "stats": {
         "hp": 4200,
@@ -387,7 +387,7 @@
     {
       "_comment": "Lore v1.0.141 — echos de cristal qui gardent la salle des Echos avec le Gardien (raid de la porte E du Camp de l'Oracle).",
       "id": 171,
-      "name": "Echo de cristal",
+      "name": "Écho de cristal",
       "level": 18,
       "stats": {
         "hp": 520,
@@ -404,7 +404,7 @@
     {
       "_comment": "Donjon de la salle des Echos (07/12/2026) — echo qui hante les couloirs et la rampe du Puits. Modele provisoire (nains).",
       "id": 172,
-      "name": "Echo errant",
+      "name": "Écho errant",
       "level": 18,
       "stats": {
         "hp": 420,
@@ -421,7 +421,7 @@
     {
       "_comment": "Donjon de la salle des Echos — voix invoquees par le Gardien pendant son chant (rencontre gardien_echos, phase chant) : les abattre toutes interrompt le chant. Modele provisoire (nains).",
       "id": 173,
-      "name": "Echo resonant",
+      "name": "Écho résonant",
       "level": 19,
       "stats": {
         "hp": 480,
@@ -438,7 +438,7 @@
     {
       "_comment": "Donjon de la salle des Echos — mini-boss des Archives (rencontre archiviste_echos) : bouclier tant que ses porteurs de memoire vivent, renforts periodiques. Modele provisoire (nains agrandi).",
       "id": 174,
-      "name": "Archiviste des Echos",
+      "name": "Archiviste des Échos",
       "level": 20,
       "stats": {
         "hp": 2200,
@@ -455,7 +455,7 @@
     {
       "_comment": "Donjon de la salle des Echos — renforts de l'Archiviste des Echos (rencontre archiviste_echos). Modele provisoire (nains).",
       "id": 175,
-      "name": "Porteur de memoire",
+      "name": "Porteur de mémoire",
       "level": 18,
       "stats": {
         "hp": 340,
@@ -472,7 +472,7 @@
     {
       "_comment": "Donjon de la salle des Echos — groupe lie de la salle du Choeur (rencontre choeur_fele) : les trois Voix doivent tomber dans la meme fenetre, sinon les mortes se relevent. Modele provisoire (nains).",
       "id": 176,
-      "name": "Voix du Choeur fele",
+      "name": "Voix du Chœur fêlé",
       "level": 19,
       "stats": {
         "hp": 900,
@@ -530,7 +530,7 @@
     {
       "_comment": "Lore v1.0.149 — faune de la Lune (region de depart de la Lune Noire, niveaux 1 a 10) : jeune ver fouisseur des crateres. Modele provisoire.",
       "id": 181,
-      "name": "Ver des crateres",
+      "name": "Ver des cratères",
       "category": "animal",
       "level": 3,
       "stats": {
@@ -548,7 +548,7 @@
     {
       "_comment": "Lore v1.0.149 — rencontre forte de la Lune (Nid de la Ver-mere, quete lune_mere) : prevue pour un joueur de niveau 10 bien equipe ou deux joueurs. Modele provisoire.",
       "id": 182,
-      "name": "Ver-mere des crateres",
+      "name": "Ver-mère des cratères",
       "level": 12,
       "stats": {
         "hp": 1900,
@@ -696,7 +696,7 @@
     },
     {
       "id": 206,
-      "name": "Patrouille imperiale",
+      "name": "Patrouille impériale",
       "level": 1,
       "stats": {
         "hp": 500,
@@ -1007,7 +1007,7 @@
     },
     {
       "id": 230,
-      "name": "Nain de la cite",
+      "name": "Nain de la cité",
       "level": 1,
       "stats": {
         "hp": 500,
@@ -1053,7 +1053,7 @@
     },
     {
       "id": 232,
-      "name": "Negociant nain",
+      "name": "Négociant nain",
       "level": 1,
       "stats": {
         "hp": 500,
@@ -1095,7 +1095,7 @@
     },
     {
       "id": 241,
-      "name": "Legionnaire",
+      "name": "Légionnaire",
       "level": 12,
       "stats": {
         "hp": 800,

@@ -14104,6 +14104,66 @@
       "billboard": false,
       "replaces": null,
       "ref": "Playtest du camp de l'Oracle ORA-02 (12/12/2026) : choix du propriétaire, pictogramme du service peint sur l'étoffe (sans texte ; nom localisé au survol, comme Sign_Service_*)"
+    },
+    {
+      "id": "Animal_Boar",
+      "num": 398,
+      "family": "objets",
+      "builder": "animal_boar",
+      "seed": 27101,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.5,
+        0.75
+      ],
+      "height_m": [
+        0.85,
+        1.0
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "Playtest ORH-15 (15/12/2026) : les animaux s'affichaient en humanoïdes ; silhouette low-poly rendue comme objet mobile (models/props/entities)"
+    },
+    {
+      "id": "Animal_Wolf",
+      "num": 399,
+      "family": "objets",
+      "builder": "animal_wolf",
+      "seed": 27102,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.4,
+        0.6
+      ],
+      "height_m": [
+        0.8,
+        1.0
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "Playtest ORH-15 (15/12/2026) : les animaux s'affichaient en humanoïdes ; silhouette low-poly rendue comme objet mobile (models/props/entities)"
+    },
+    {
+      "id": "Animal_Rabbit",
+      "num": 400,
+      "family": "objets",
+      "builder": "animal_rabbit",
+      "seed": 27103,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.18,
+        0.3
+      ],
+      "height_m": [
+        0.3,
+        0.45
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "Playtest ORH-15 (15/12/2026) : les animaux s'affichaient en humanoïdes ; silhouette low-poly rendue comme objet mobile (models/props/entities)"
     }
   ]
 }

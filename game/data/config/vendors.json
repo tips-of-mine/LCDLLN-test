@@ -2,7 +2,7 @@
   "vendors": [
     {
       "vendor_id": 1,
-      "display_name": "General Goods",
+      "display_name": "Marchandises générales",
       "kind": "general",
       "items": [
         { "item_id": 1, "buy_price": 100, "stock": 50 },

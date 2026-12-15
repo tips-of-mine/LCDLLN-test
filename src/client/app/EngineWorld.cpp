@@ -591,8 +591,14 @@ namespace engine
 					float r = 0.0f;
 					engine::world::scatter::TransformBounds(it.model, mesh.localMin, mesh.localMax, c, r, lo, hi);
 					occ.hasBox = true;
-					occ.boxMin = engine::math::Vec3{ lo.x + layer.offsetX, lo.y, lo.z + layer.offsetZ };
-					occ.boxMax = engine::math::Vec3{ hi.x + layer.offsetX, hi.y, hi.z + layer.offsetZ };
+					// Playtest ORH-13 (15/12/2026) : arbres et buissons proches devenaient
+					// translucides sans masquer le personnage. La boîte englobante d'un houppier
+					// (rond) est vide dans ses coins : on la resserre de 25 % en X et Z autour de
+					// son centre, pour ne fondre que ce qui est vraiment entre caméra et joueur.
+					const float shrinkX = (hi.x - lo.x) * 0.125f;
+					const float shrinkZ = (hi.z - lo.z) * 0.125f;
+					occ.boxMin = engine::math::Vec3{ lo.x + shrinkX + layer.offsetX, lo.y, lo.z + shrinkZ + layer.offsetZ };
+					occ.boxMax = engine::math::Vec3{ hi.x - shrinkX + layer.offsetX, hi.y, hi.z - shrinkZ + layer.offsetZ };
 				}
 				out.push_back(occ);
 			}

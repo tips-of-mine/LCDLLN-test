@@ -180,6 +180,7 @@ namespace engine::render
 	class GameEventImGuiRenderer;
 	class GuildImGuiRenderer;
 	class AuctionImGuiRenderer;
+	class ShopImGuiRenderer;
 	class LootRollImGuiRenderer;
 	class DeferredPipeline;
 }
@@ -1028,6 +1029,7 @@ namespace engine
 		// --- Dialogue PNJ (cellule dédiée) ---
 		engine::client::DialoguePresenter m_dialogue;                                        ///< Logique runtime du dialogue.
 		std::unique_ptr<engine::render::DialogueImGuiRenderer> m_dialogueImGui;              ///< Rendu (Windows).
+		std::unique_ptr<engine::render::ShopImGuiRenderer> m_shopImGui;                      ///< Playtest ECO-01 : fenêtre de boutique.
 		std::unique_ptr<engine::client::QuestConversationJournal> m_dialogueJournal;         ///< Journal local (créé au login).
 		bool m_dialogueActive = false;                                                       ///< Vrai pendant un dialogue (verrouille le déplacement).
 		/// SP2 — id réseau (npcTargetId) du PNJ dont le dialogue est actuellement

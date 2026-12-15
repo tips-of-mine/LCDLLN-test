@@ -245,10 +245,10 @@ namespace engine::server
 			         client->clientId, message.professionKey);
 			break;
 		case LearnProfessionResult::AlreadyKnown:
-			SendChatSystemNotice(*client, "You already know that profession.");
+			SendChatSystemNotice(*client, "Vous connaissez déjà ce métier.");
 			break;
 		case LearnProfessionResult::TooManyPrimary:
-			SendChatSystemNotice(*client, "You already have the maximum number of primary professions.");
+			SendChatSystemNotice(*client, "Vous avez déjà le nombre maximal de métiers principaux.");
 			LOG_WARN(Gameplay, "[CraftingSystem] LearnProfession blocked: too many primary (client={})",
 			         client->clientId);
 			break;
@@ -331,19 +331,19 @@ namespace engine::server
 			break;
 		}
 		case CraftOpResult::RecipeNotFound:
-			SendChatSystemNotice(*client, "Unknown recipe.");
+			SendChatSystemNotice(*client, "Recette inconnue.");
 			break;
 		case CraftOpResult::NoProfession:
-			SendChatSystemNotice(*client, "You don't have the required profession.");
+			SendChatSystemNotice(*client, "Vous n'avez pas le métier requis.");
 			break;
 		case CraftOpResult::SkillTooLow:
 			SendChatSystemNotice(*client, "Your skill level is too low for this recipe.");
 			break;
 		case CraftOpResult::MissingIngredients:
-			SendChatSystemNotice(*client, "You are missing required ingredients.");
+			SendChatSystemNotice(*client, "Il vous manque des ingrédients.");
 			break;
 		case CraftOpResult::AlreadyCrafting:
-			SendChatSystemNotice(*client, "You are already crafting something.");
+			SendChatSystemNotice(*client, "Vous fabriquez déjà quelque chose.");
 			break;
 		}
 	}

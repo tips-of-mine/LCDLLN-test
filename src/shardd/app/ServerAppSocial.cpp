@@ -141,7 +141,7 @@ namespace engine::server
 
 		if (sub == FriendSubCommand::Unknown || targetName.empty())
 		{
-			SendChatSystemNotice(sender, "Usage: /friend add|accept|decline|remove <name>");
+			SendChatSystemNotice(sender, "Syntaxe : /friend add|accept|decline|remove <nom>");
 			LOG_WARN(Net, "[ServerApp] /friend unknown sub-command (client_id={}, args='{}')",
 				sender.clientId, argsRemainder);
 			return true;
@@ -342,14 +342,14 @@ namespace engine::server
 	{
 		if (!m_partySystem.IsInitialized())
 		{
-			SendChatSystemNotice(sender, "Party system unavailable.");
+			SendChatSystemNotice(sender, "Groupes indisponibles pour le moment.");
 			return true;
 		}
 
 		std::string targetName;
 		if (!ParsePartyTargetName(argsRemainder, targetName))
 		{
-			SendChatSystemNotice(sender, "Usage: /invite <player_name>");
+			SendChatSystemNotice(sender, "Syntaxe : /invite <joueur>");
 			return true;
 		}
 		// Lot 3.4 — groupes tenus par le master : invitation par nom de personnage, même
@@ -364,7 +364,7 @@ namespace engine::server
 		ConnectedClient* target = FindConnectedClientByChatDisplayName(targetName);
 		if (target == nullptr)
 		{
-			SendChatSystemNotice(sender, "Player '" + targetName + "' not found.");
+			SendChatSystemNotice(sender, "Joueur « " + targetName + " » introuvable.");
 			LOG_WARN(Net, "[ServerApp] /invite target not found (client_id={}, target='{}')",
 			    sender.clientId, targetName);
 			return true;
@@ -372,14 +372,14 @@ namespace engine::server
 
 		if (target->clientId == sender.clientId)
 		{
-			SendChatSystemNotice(sender, "You cannot invite yourself.");
+			SendChatSystemNotice(sender, "Vous ne pouvez pas vous inviter vous-même.");
 			return true;
 		}
 
 		const std::string senderLabel = "P" + std::to_string(sender.clientId);
 		if (!m_partySystem.SendInvite(sender.clientId, target->clientId, targetName, m_currentTick))
 		{
-			SendChatSystemNotice(sender, "Cannot invite '" + targetName + "' (already in party or invite pending).");
+			SendChatSystemNotice(sender, "Impossible d'inviter « " + targetName + " » (déjà dans un groupe ou invitation en attente).");
 			return true;
 		}
 
@@ -392,8 +392,8 @@ namespace engine::server
 			LOG_WARN(Net, "[ServerApp] PartyInviteNotify send failed (target_client_id={})", target->clientId);
 		}
 
-		SendChatSystemNotice(sender, "Party invite sent to '" + targetName + "'.");
-		SendChatSystemNotice(*target, "'" + senderLabel + "' has invited you to a party. Type /accept to join.");
+		SendChatSystemNotice(sender, "Invitation envoyée à « " + targetName + " ».");
+		SendChatSystemNotice(*target, "« " + senderLabel + " » vous invite dans son groupe. Tapez /accept pour le rejoindre.");
 		LOG_INFO(Net, "[ServerApp] /invite sent (inviter_client_id={}, invitee_client_id={})",
 		    sender.clientId, target->clientId);
 		return true;
@@ -403,7 +403,7 @@ namespace engine::server
 	{
 		if (!m_partySystem.IsInitialized())
 		{
-			SendChatSystemNotice(sender, "Party system unavailable.");
+			SendChatSystemNotice(sender, "Groupes indisponibles pour le moment.");
 			return true;
 		}
 		if (MasterGroupsActive()) // Lot 3.4
@@ -415,11 +415,11 @@ namespace engine::server
 		const uint32_t partyId = m_partySystem.LeaveParty(sender.clientId);
 		if (partyId == 0)
 		{
-			SendChatSystemNotice(sender, "You are not in a party.");
+			SendChatSystemNotice(sender, "Vous n'êtes pas dans un groupe.");
 			return true;
 		}
 
-		SendChatSystemNotice(sender, "You have left the party.");
+		SendChatSystemNotice(sender, "Vous avez quitté le groupe.");
 
 		// Broadcast updated state to remaining members.
 		const Party* party = m_partySystem.FindPartyById(partyId);
@@ -432,7 +432,7 @@ namespace engine::server
 			{
 				ConnectedClient* member = FindClientByEntityId(m.entityId);
 				if (member != nullptr)
-					SendChatSystemNotice(*member, "'" + senderLabel + "' has left the party.");
+					SendChatSystemNotice(*member, "« " + senderLabel + " » a quitté le groupe.");
 			}
 		}
 
@@ -444,34 +444,34 @@ namespace engine::server
 	{
 		if (!m_partySystem.IsInitialized())
 		{
-			SendChatSystemNotice(sender, "Party system unavailable.");
+			SendChatSystemNotice(sender, "Groupes indisponibles pour le moment.");
 			return true;
 		}
 
 		const Party* party = m_partySystem.FindPartyByMember(sender.clientId);
 		if (party == nullptr)
 		{
-			SendChatSystemNotice(sender, "You are not in a party.");
+			SendChatSystemNotice(sender, "Vous n'êtes pas dans un groupe.");
 			return true;
 		}
 
 		if (!m_partySystem.IsPartyLeader(sender.clientId))
 		{
-			SendChatSystemNotice(sender, "Only the party leader can change the loot mode.");
+			SendChatSystemNotice(sender, "Seul le chef du groupe peut changer le mode de butin.");
 			return true;
 		}
 
 		std::string token;
 		if (!ParseLootCommandToken(argsRemainder, token))
 		{
-			SendChatSystemNotice(sender, "Usage: /loot <ffa|roundrobin|master|needgreed>");
+			SendChatSystemNotice(sender, "Syntaxe : /loot <ffa|roundrobin|master|needgreed>");
 			return true;
 		}
 
 		LootMode mode = LootMode::FreeForAll;
 		if (!ParseLootModeToken(token, mode))
 		{
-			SendChatSystemNotice(sender, "Unknown loot mode '" + token + "'. Use: ffa, roundrobin, master, needgreed.");
+			SendChatSystemNotice(sender, "Mode de butin inconnu « " + token + " ». Modes : ffa, roundrobin, master, needgreed.");
 			return true;
 		}
 		if (MasterGroupsActive()) // Lot 3.4 : le master vérifie le chef
@@ -482,7 +482,7 @@ namespace engine::server
 
 		if (!m_partySystem.SetLootMode(party->partyId, sender.clientId, mode))
 		{
-			SendChatSystemNotice(sender, "Failed to change loot mode.");
+			SendChatSystemNotice(sender, "Impossible de changer le mode de butin.");
 			return true;
 		}
 
@@ -508,27 +508,27 @@ namespace engine::server
 	{
 		if (!m_partySystem.IsInitialized())
 		{
-			SendChatSystemNotice(sender, "Party system unavailable.");
+			SendChatSystemNotice(sender, "Groupes indisponibles pour le moment.");
 			return true;
 		}
 
 		const Party* party = m_partySystem.FindPartyByMember(sender.clientId);
 		if (party == nullptr)
 		{
-			SendChatSystemNotice(sender, "You are not in a party.");
+			SendChatSystemNotice(sender, "Vous n'êtes pas dans un groupe.");
 			return true;
 		}
 
 		if (!m_partySystem.IsPartyLeader(sender.clientId))
 		{
-			SendChatSystemNotice(sender, "Only the party leader can kick members.");
+			SendChatSystemNotice(sender, "Seul le chef du groupe peut exclure un membre.");
 			return true;
 		}
 
 		std::string targetName;
 		if (!ParsePartyTargetName(argsRemainder, targetName))
 		{
-			SendChatSystemNotice(sender, "Usage: /pkick <player_name>");
+			SendChatSystemNotice(sender, "Syntaxe : /pkick <joueur>");
 			return true;
 		}
 		if (MasterGroupsActive()) // Lot 3.4 : la cible peut jouer sur un autre shard
@@ -540,20 +540,20 @@ namespace engine::server
 		ConnectedClient* target = FindConnectedClientByChatDisplayName(targetName);
 		if (target == nullptr)
 		{
-			SendChatSystemNotice(sender, "Player '" + targetName + "' not found.");
+			SendChatSystemNotice(sender, "Joueur « " + targetName + " » introuvable.");
 			return true;
 		}
 
 		const uint32_t savedPartyId = party->partyId;
 		if (!m_partySystem.KickMember(savedPartyId, sender.clientId, target->clientId))
 		{
-			SendChatSystemNotice(sender, "Could not kick '" + targetName + "' (not in party or not leader).");
+			SendChatSystemNotice(sender, "Impossible d'exclure « " + targetName + " » (absent du groupe, ou vous n'en êtes pas le chef).");
 			return true;
 		}
 
 		const std::string senderLabel = "P" + std::to_string(sender.clientId);
-		SendChatSystemNotice(*target, "You have been kicked from the party by '" + senderLabel + "'.");
-		SendChatSystemNotice(sender, "'" + targetName + "' has been kicked from the party.");
+		SendChatSystemNotice(*target, "Vous avez été exclu du groupe par « " + senderLabel + " ».");
+		SendChatSystemNotice(sender, "« " + targetName + " » a été exclu du groupe.");
 
 		// Broadcast updated party state to remaining members.
 		const Party* updatedParty = m_partySystem.FindPartyById(savedPartyId);

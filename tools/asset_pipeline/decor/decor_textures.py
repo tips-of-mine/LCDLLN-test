@@ -553,6 +553,18 @@ def flat(name, seed, base, rough=0.85, var=0.18, aspect=(1.0, 1.0), stripes=None
     save(f"T_Decor_{name}_ORM.png", orm(n, rough, metallic, 0.25))
 
 
+def painted(name, rough=0.9, relief=1.5):
+    """Texture PEINTE (15/12/2026) : couleur reprise telle quelle de painted/<name>.png
+    (512 x 512, raccordable, produite avec ComfyUI à partir d'un prompt de Claude puis rendue
+    raccordable par fondu décalé) ; relief et rugosité dérivés de sa luminance."""
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "painted", name + ".png")
+    col = np.asarray(Image.open(src).convert("RGB"), np.uint8)
+    lum = col.astype(np.float32).mean(axis=2) / 255.0
+    save(f"T_Decor_{name}_BaseColor.png", col)
+    save(f"T_Decor_{name}_Normal.png", normal_from_height(lum, relief))
+    save(f"T_Decor_{name}_ORM.png", orm(lum, rough))
+
+
 def thatch(name, seed, size=1024):
     h = w = size
     straw = fbm(h, w, seed, 6, 6, aspect=(6.0, 0.2))   # fibres dans le sens de la pente (v)
@@ -627,6 +639,11 @@ TEXTURES.update({
     "Canvas": lambda: flat("Canvas", 65, (182, 168, 136), 0.92, 0.2, (1.0, 6.0)),
     "Leather": lambda: flat("Leather", 66, (98, 64, 40), 0.7, 0.25),
     "Fur": lambda: flat("Fur", 67, (122, 98, 72), 0.98, 0.4, (3.0, 1.0)),
+    # Playtest ORH-15 (15/12/2026) : pelages des animaux (sanglier, loup, lapin), peints
+    # avec ComfyUI (sources dans painted/).
+    "Fur_Boar": lambda: painted("Fur_Boar", 0.98),
+    "Fur_Wolf": lambda: painted("Fur_Wolf", 0.95),
+    "Fur_Rabbit": lambda: painted("Fur_Rabbit", 0.92),
     "Wax": lambda: flat("Wax", 68, (226, 214, 180), 0.55, 0.08),
     "Ceramic": lambda: flat("Ceramic", 69, (160, 92, 58), 0.7, 0.18),
     "Glass_Green": lambda: flat("Glass_Green", 70, (88, 120, 96), 0.15, 0.1),

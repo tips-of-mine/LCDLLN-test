@@ -119,7 +119,9 @@ namespace tools::world_gen
 				{ "Fern_1", 2.5, 0.85, 1.2, 0 }, { "Fern_2", 1.8, 0.85, 1.15, 0 },
 				// v1.0.145 (Q7 a) : Plant_1, Plant_1_Big et Plant_7_Big (low-poly, Plant_7_Big sans
 				// texture : rendu blanc) remplacés par les sous-bois peints de l'atelier décors.
-				{ "Bush_Common", 0.6, 0.6, 0.9, 0 }, { "Plant_Mullein_1", 0.4, 0.85, 1.15, 0 } };
+				{ "Bush_Common", 0.6, 0.6, 0.9, 0 }, { "Plant_Mullein_1", 0.15, 0.4, 0.6, 0 } };
+			// Playtest ORH-14 (15/12/2026) : molènes « de la taille d'un humain », très nombreuses ;
+			// échelle ramenée à 0,4-0,6 (≈ 0,5-1 m) et fréquence divisée par 2,5 à 3.
 			static const std::vector<Species> open = {
 				{ "Bush_Common", 2, 0.7, 1.2, 0 }, { "Bush_Common_Flowers", 1.5, 0.7, 1.2, 0 }, { "Fern_1", 0.5, 0.7, 1.1, 0 } };
 			// Atelier décors T2 (n° 80, 90) : sol craquelé et crâne de grande bête (désert, aride).
@@ -144,7 +146,7 @@ namespace tools::world_gen
 				{ "Grass_Common_Short", 2, 0.8, 1.4, 0 }, { "Flower_3_Single", 0.4, 0.8, 1.2, 0 },
 				{ "Grass_Wispy_Short", 1, 0.8, 1.3, 0 } };
 			static const std::vector<Species> meadow = {
-				{ "Flower_3_Group", 1.6, 0.8, 1.3, 0 }, { "Plant_Mullein_1", 0.35, 0.85, 1.15, 0 },
+				{ "Flower_3_Group", 1.6, 0.8, 1.3, 0 }, { "Plant_Mullein_1", 0.12, 0.4, 0.6, 0 },   // ORH-14
 				{ "Grass_Common_Tall", 2, 0.8, 1.3, 0 }, { "Grass_Common_Short", 2, 0.8, 1.4, 0 },
 				{ "Grass_Wispy_Tall", 1, 0.8, 1.3, 0 }, { "Grass_Wispy_Short", 0.7, 0.8, 1.3, 0 }, { "Flower_3_Single", 0.5, 0.9, 1.4, 0 } };
 			static const std::vector<Species> marsh = {

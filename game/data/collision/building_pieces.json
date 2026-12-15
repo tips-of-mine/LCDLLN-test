@@ -970,6 +970,27 @@
     "fallen_beam_1": {
       "box_count": 1,
       "box_0": { "cx": 0, "cy": 0.45, "cz": 0, "hx": 1.75, "hy": 0.45, "hz": 0.2 }
+    },
+    "_comment_tents": "15/12/2026 (playtest ORA-31) : tentes du camp de l'Oracle. Le cylindre de collision (rayon 2 a 3,1 m) laissait traverser les bouts des tentes rectangulaires et les coins des pavillons. Une boite pleine de 2 m de haut couvrant 85 % de l'emprise (le bas des toiles en pente reste visuellement atteignable) ; l'auvent (Tent_Awning_1) reste ouvert dessous.",
+    "tent_pilgrim_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 3.12, "hy": 1.0, "hz": 1.75 }
+    },
+    "tent_pilgrim_2": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 3.25, "hy": 1.0, "hz": 1.81 }
+    },
+    "tent_pilgrim_3": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 2.86, "hy": 1.0, "hz": 1.61 }
+    },
+    "tent_pavilion_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 2.56, "hy": 1.0, "hz": 2.56 }
+    },
+    "tent_striped_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 2.55, "hy": 1.0, "hz": 2.48 }
     }
   }
 }

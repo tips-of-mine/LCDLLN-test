@@ -65,7 +65,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildArenaTeamListRequestPayload();
 		if (!m_send(engine::network::kOpcodeArenaTeamListRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (liste arena teams).";
+			m_state.lastErrorText = "Échec de l'envoi (liste arena teams).";
 			LOG_WARN(Net, "[ArenaUiPresenter] RequestTeams: send failed");
 			return;
 		}
@@ -100,7 +100,7 @@ namespace engine::client
 		m_pendingSize   = size;
 		if (!m_send(engine::network::kOpcodeArenaQueueRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (queue arena).";
+			m_state.lastErrorText = "Échec de l'envoi (queue arena).";
 			LOG_WARN(Net, "[ArenaUiPresenter] Queue: send failed");
 			return;
 		}
@@ -118,7 +118,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildArenaLeaveQueueRequestPayload();
 		if (!m_send(engine::network::kOpcodeArenaLeaveQueueRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (leave queue arena).";
+			m_state.lastErrorText = "Échec de l'envoi (leave queue arena).";
 			LOG_WARN(Net, "[ArenaUiPresenter] LeaveQueue: send failed");
 			return;
 		}
@@ -135,7 +135,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildArenaMatchAcceptRequestPayload(proposalId, accept);
 		if (!m_send(engine::network::kOpcodeArenaMatchAcceptRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (accept match).";
+			m_state.lastErrorText = "Échec de l'envoi (accept match).";
 			LOG_WARN(Net, "[ArenaUiPresenter] AcceptProposal: send failed");
 			return;
 		}

@@ -705,7 +705,8 @@ namespace engine
 			m_skillBookUi.SetSendCallback(retiredMasterFeature("skills"));
 			// TRV-06 (playtest 13/12/2026) — fonction retirée du master : message neutre
 			// au lieu de l'erreur rouge « Echec envoi (liste skills) » à chaque ouverture.
-			m_skillBookUi.SetUnavailable("Les compétences de métier ne sont pas encore disponibles.");
+			// Échappements UTF-8 : Engine.cpp a un BOM, MSVC convertirait sinon les accents en ANSI (cp1252).
+			m_skillBookUi.SetUnavailable("Les comp\xC3\xA9tences de m\xC3\xA9tier ne sont pas encore disponibles.");
 		}
 
 		// Grimoire (Task 13) — Init du presenter Grimoire + câblage du send callback
@@ -4796,7 +4797,7 @@ namespace engine
 			line.timestampUnixMs = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
 				std::chrono::system_clock::now().time_since_epoch()).count());
 			line.channel = engine::net::ChatChannel::Server;
-			line.sender = "Système";
+			line.sender = "Syst\xC3\xA8me"; // UTF-8 explicite (BOM + MSVC)
 			line.text = engine::client::FormatDiscoveryEventLine(event);
 			m_chatUi.PushNetworkLine(line);
 			if (event.kind == engine::server::DiscoveryEventKind::ExploitUnlocked)
@@ -4813,7 +4814,7 @@ namespace engine
 			line.timestampUnixMs = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
 				std::chrono::system_clock::now().time_since_epoch()).count());
 			line.channel = engine::net::ChatChannel::Server;
-			line.sender = "Système";
+			line.sender = "Syst\xC3\xA8me"; // UTF-8 explicite (BOM + MSVC)
 			line.text = "Liaison avec le serveur de jeu perdue : tes actions ne sont plus transmises. Reconnecte-toi.";
 			m_chatUi.PushNetworkLine(line);
 		}

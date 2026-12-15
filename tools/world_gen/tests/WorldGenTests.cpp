@@ -4587,6 +4587,14 @@ namespace
 		Check(mc && mc->tower.enabled && mc->layout == "ville_tour" && towers == 1, "ville-tour v1.0.143 : Magistrya seule ville-tour");
 		if (!mc || !mc->tower.enabled) return;
 		const TowerShape& t = mc->tower;
+		// Playtest MAG-02 (14/12/2026) : arrivée des téléportations sur la place du socle (hors de
+		// l'aiguille et du palais), entre l'enveloppe des façades et le bord du socle.
+		{
+			const Vec2 arr = t.center + Vec2{ std::cos(t.entryRad), std::sin(t.entryRad) } * (0.5 * (t.baseRadiusM + 1.0 + t.SocleR()) + 2.0);
+			const double r = std::hypot(arr.x - t.center.x, arr.z - t.center.z);
+			Check(r > t.baseRadiusM + 1.0 && r < t.SocleR() && std::fabs(TowerOffset(t, arr)) < 1e-9,
+				"ville-tour MAG-02 : arrivee des teleportations sur la place du socle, hors de l'aiguille");
+		}
 		const int T = t.Tiers();
 		const double Ht = t.TierM(), halfG = t.shaftM * 0.5;
 		// Silhouette : 600 m, cône étroit (120 m au socle, 30 m au sommet), niveaux de 12,5 m.
@@ -4848,6 +4856,20 @@ namespace
 		const CityDef* c = nullptr;
 		for (const CityDef& x : w->cities) if (x.id == "ville_feyhin_lokcthat") c = &x;
 		Check(c != nullptr && std::fabs(c->radiusM - 150.0) < 1e-9, "feyhin v1.0.144 : ville dans la cellule, rayon 150 m");
+		// Playtest FEY-01 (14/12/2026) : arrivée des téléportations (tp_x/tp_z de places.json) sur
+		// un replat au-delà du pied de l'escalier, pas dans les talus des gradins : sol presque plat
+		// sur 4 m, aucun bâtiment dessus.
+		{
+			const Vec2 arr = AcropoleArrival(a);
+			double maxDev = 0.0;
+			for (int k = 0; k < 8; ++k)
+				maxDev = std::max(maxDev, std::fabs(w->HeightAt(arr + Vec2{ std::cos(k * 0.785398), std::sin(k * 0.785398) } * 4.0) - w->HeightAt(arr)));
+			bool free = true;
+			for (const BuildingPlacementDef& b : w->buildings)
+				free = free && std::hypot(b.position.x - arr.x, b.position.z - arr.z) > b.footprintRadius;
+			Check(maxDev < 1.2 && free, "feyhin FEY-01 : arrivee des teleportations sur un replat au-dela de l'escalier (sol plat, sans batiment)");
+			if (maxDev >= 1.2 || !free) std::printf("  ecart du sol a l'arrivee : %.2f m, libre=%d\n", maxDev, free ? 1 : 0);
+		}
 		if (c == nullptr) return;
 		Check(std::fabs(w->HeightAt(a.summit) - (c->plateauY + 90.0)) < 2.0, "feyhin v1.0.144 : sommet a +90 m au-dessus de la ville basse");
 		// La rivière garde sa boucle autour de l'éperon (pas de lit dans la ville) et passe au pied du revers.

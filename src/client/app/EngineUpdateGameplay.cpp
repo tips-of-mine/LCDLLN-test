@@ -1370,7 +1370,7 @@ namespace engine
 									? "Appuyez sur E pour vous allonger." : "Appuyez sur E pour vous asseoir.");
 						}
 						else if (nearestI >= 0)
-							pushInteractChat("[Interaction]", "Pres de " + m_interactables[nearestI].label + " - appuyez sur E.");
+							pushInteractChat("[Interaction]", "Près de " + m_interactables[nearestI].label + " - appuyez sur E.");
 					}
 					// Refermeture automatique du coffre 2 s apres la derniere ouverture
 					// (verifie chaque frame, independamment de l'appui sur E).
@@ -1404,7 +1404,7 @@ namespace engine
 					{
 						m_ambientNpcInRange = ambientId;
 						if (ambientNpc && !m_dialogueActive)
-							pushInteractChat("[Interaction]", "Pres de " + ambientApp->name + " - appuyez sur E.");
+							pushInteractChat("[Interaction]", "Près de " + ambientApp->name + " - appuyez sur E.");
 					}
 					if (interactPressed && nearestI < 0 && ambientNpc && !m_dialogueActive)
 					{

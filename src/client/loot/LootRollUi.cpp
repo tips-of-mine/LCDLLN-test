@@ -124,7 +124,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildLootRollChoiceRequestPayload(rollId, choice);
 		if (!m_send(engine::network::kOpcodeLootRollChoiceRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (loot choice).";
+			m_state.lastErrorText = "Échec de l'envoi (choix de butin).";
 			LOG_WARN(Net, "[LootRollUiPresenter] Choose: send failed rollId={}", rollId);
 			return;
 		}
@@ -152,7 +152,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildLootSimulateRollRequestPayload();
 		if (!m_send(engine::network::kOpcodeLootSimulateRollRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (simulate roll).";
+			m_state.lastErrorText = "Échec de l'envoi (tirage simulé).";
 			LOG_WARN(Net, "[LootRollUiPresenter] SimulateRoll: send failed");
 			return;
 		}
@@ -178,13 +178,13 @@ namespace engine::client
 				m_state.lastErrorText = "Choix invalide.";
 				break;
 			case LootResponseStatus::RollNotFound:
-				m_state.lastErrorText = "Roll inconnue (deja terminee ?).";
+				m_state.lastErrorText = "Tirage inconnu (déjà terminé ?).";
 				break;
 			case LootResponseStatus::RollEnded:
-				m_state.lastErrorText = "Roll deja terminee.";
+				m_state.lastErrorText = "Tirage déjà terminé.";
 				break;
 			default:
-				m_state.lastErrorText = "Erreur Loot inconnue.";
+				m_state.lastErrorText = "Erreur de butin inconnue.";
 				break;
 			}
 			LOG_WARN(Net, "[LootRollUiPresenter] OnChoiceResponse error={}",
@@ -205,14 +205,14 @@ namespace engine::client
 			if (err == LootResponseStatus::Unauthorized)
 				m_state.lastErrorText = "Session invalide. Reconnectez-vous.";
 			else
-				m_state.lastErrorText = "Erreur Loot inconnue.";
+				m_state.lastErrorText = "Erreur de butin inconnue.";
 			LOG_WARN(Net, "[LootRollUiPresenter] OnSimulateRollResponse error={}",
 				static_cast<unsigned>(resp.status));
 			return;
 		}
 
 		m_state.lastErrorText.clear();
-		m_state.lastInfoText = "Roll simulee.";
+		m_state.lastInfoText = "Tirage simulé.";
 		LOG_INFO(Net, "[LootRollUiPresenter] OnSimulateRollResponse OK rollId={}", resp.rollId);
 	}
 

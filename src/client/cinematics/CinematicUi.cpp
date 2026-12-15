@@ -242,7 +242,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildCinematicSkipRequestPayload(m_state.activeSequenceId);
 		if (!m_send(engine::network::kOpcodeCinematicSkipRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (skip cinematique).";
+			m_state.lastErrorText = "Échec de l'envoi (skip cinematique).";
 			LOG_WARN(Net, "[CinematicUiPresenter] RequestSkip: send failed");
 			return;
 		}

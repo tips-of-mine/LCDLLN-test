@@ -72,7 +72,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildWeatherListRequestPayload();
 		if (!m_send(engine::network::kOpcodeWeatherListRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (liste meteo).";
+			m_state.lastErrorText = "Échec de l'envoi (liste meteo).";
 			LOG_WARN(Net, "[WeatherUiPresenter] RequestList: send failed");
 			return;
 		}
@@ -96,7 +96,7 @@ namespace engine::client
 		m_pendingSubscribeZoneId = zoneId;
 		if (!m_send(engine::network::kOpcodeWeatherSubscribeRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (subscribe meteo).";
+			m_state.lastErrorText = "Échec de l'envoi (subscribe meteo).";
 			LOG_WARN(Net, "[WeatherUiPresenter] Subscribe: send failed zoneId={}", zoneId);
 			return;
 		}
@@ -120,7 +120,7 @@ namespace engine::client
 		m_pendingUnsubscribeZoneId = zoneId;
 		if (!m_send(engine::network::kOpcodeWeatherUnsubscribeRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (unsubscribe meteo).";
+			m_state.lastErrorText = "Échec de l'envoi (unsubscribe meteo).";
 			LOG_WARN(Net, "[WeatherUiPresenter] Unsubscribe: send failed zoneId={}", zoneId);
 			return;
 		}

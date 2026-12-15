@@ -71,7 +71,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildBgListRequestPayload();
 		if (!m_send(engine::network::kOpcodeBgListRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (liste BG).";
+			m_state.lastErrorText = "Échec de l'envoi (liste BG).";
 			LOG_WARN(Net, "[BattleGroundUiPresenter] RequestList: send failed");
 			return;
 		}
@@ -105,7 +105,7 @@ namespace engine::client
 		m_pendingFaction = faction;
 		if (!m_send(engine::network::kOpcodeBgQueueRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (queue BG).";
+			m_state.lastErrorText = "Échec de l'envoi (queue BG).";
 			LOG_WARN(Net, "[BattleGroundUiPresenter] Queue: send failed");
 			return;
 		}
@@ -123,7 +123,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildBgLeaveQueueRequestPayload();
 		if (!m_send(engine::network::kOpcodeBgLeaveQueueRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (leave queue BG).";
+			m_state.lastErrorText = "Échec de l'envoi (leave queue BG).";
 			LOG_WARN(Net, "[BattleGroundUiPresenter] LeaveQueue: send failed");
 			return;
 		}
@@ -140,7 +140,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildBgLeaveMatchRequestPayload();
 		if (!m_send(engine::network::kOpcodeBgLeaveMatchRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (forfait BG).";
+			m_state.lastErrorText = "Échec de l'envoi (forfait BG).";
 			LOG_WARN(Net, "[BattleGroundUiPresenter] LeaveMatch: send failed");
 			return;
 		}

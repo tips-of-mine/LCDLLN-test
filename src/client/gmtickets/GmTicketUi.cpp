@@ -49,7 +49,7 @@ namespace engine::client
 		if (!m_send(engine::network::kOpcodeGmTicketListMineRequest, payload))
 		{
 			m_state.isListLoading = false;
-			m_state.lastErrorText = "Echec envoi (liste tickets).";
+			m_state.lastErrorText = "Échec de l'envoi (liste des tickets).";
 			LOG_WARN(Net, "[GmTicketUiPresenter] RequestMyTickets: send failed");
 			return;
 		}
@@ -86,7 +86,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildGmTicketOpenRequestPayload(body);
 		if (!m_send(engine::network::kOpcodeGmTicketOpenRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (ouverture ticket).";
+			m_state.lastErrorText = "Échec de l'envoi (ouverture du ticket).";
 			LOG_WARN(Net, "[GmTicketUiPresenter] OpenTicket: send failed");
 			return;
 		}
@@ -107,7 +107,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildGmTicketCancelRequestPayload(ticketId);
 		if (!m_send(engine::network::kOpcodeGmTicketCancelRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (annulation).";
+			m_state.lastErrorText = "Échec de l'envoi (annulation).";
 			LOG_WARN(Net, "[GmTicketUiPresenter] CancelTicket: send failed (ticket={})", ticketId);
 			return;
 		}
@@ -171,7 +171,7 @@ namespace engine::client
 				m_state.lastErrorText = "Session invalide. Reconnectez-vous.";
 				break;
 			default:
-				m_state.lastErrorText = "Erreur a l'ouverture du ticket.";
+				m_state.lastErrorText = "Erreur à l'ouverture du ticket.";
 				break;
 			}
 			LOG_WARN(Net, "[GmTicketUiPresenter] OnOpenResponse: server error code={}",
@@ -218,13 +218,13 @@ namespace engine::client
 				m_state.lastErrorText = "Ce ticket ne vous appartient pas.";
 				break;
 			case GmTicketErrorCode::AlreadyResolved:
-				m_state.lastErrorText = "Ticket deja resolu, annulation impossible.";
+				m_state.lastErrorText = "Ticket déjà résolu, annulation impossible.";
 				break;
 			case GmTicketErrorCode::Unauthorized:
 				m_state.lastErrorText = "Session invalide. Reconnectez-vous.";
 				break;
 			default:
-				m_state.lastErrorText = "Erreur a l'annulation.";
+				m_state.lastErrorText = "Erreur à l'annulation.";
 				break;
 			}
 			LOG_WARN(Net, "[GmTicketUiPresenter] OnCancelResponse: server error code={} ticket={}",

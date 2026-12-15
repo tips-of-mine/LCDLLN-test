@@ -56,7 +56,7 @@ namespace engine::client
 		if (!m_send(engine::network::kOpcodeReputationListRequest, payload))
 		{
 			m_state.isLoading = false;
-			m_state.lastErrorText = "Echec envoi (liste reputations).";
+			m_state.lastErrorText = "Échec de l'envoi (liste reputations).";
 			LOG_WARN(Net, "[ReputationUiPresenter] RequestReputationList: send failed");
 			return;
 		}

@@ -279,7 +279,11 @@ namespace tools::world_gen
 					if (lat < kGrandHalfW && along > kHallR - kGrandRun)
 					{
 						paint = 2;
-						return HallFloorH() + kHallDrop * Clamp((along - (kHallR - kGrandRun)) / kGrandRun, 0.0, 1.0);
+						// Playtest ORA-44 (14/12/2026) : la rampe du relief passait au-dessus des marches
+						// (bande blanche lisse en travers de l'escalier) et ses flancs formaient une butte ;
+						// elle reste 0,8 m sous la ligne des marches (posées dessus, solides), au moins
+						// au niveau du dallage.
+						return std::max(HallFloorH(), HallFloorH() + kHallDrop * Clamp((along - (kHallR - kGrandRun)) / kGrandRun, 0.0, 1.0) - 0.8);
 					}
 					paint = 3;
 					// Playtest 13/12/2026 : sol plat, seul le puits central est creusé (voir kWellDepth).
@@ -1219,11 +1223,17 @@ namespace tools::world_gen
 			// Tirages aléatoires : aucun (les tirages suivants restent dans le même ordre).
 			{
 				// Torche murale tournée vers le centre de la salle, posée sur la face d'une colonne.
+				// Rayon du fût d'Oracle_Hall_Column entre 1,2 m et 2,7 m de haut (socle carré de 1,8 m
+				// jusqu'à 1,2 m, fût rond de 1,30 m évasé à 1,42 m vers le haut).
+				constexpr double kColumnShaftR = 1.32;
 				auto ColumnTorch = [&](Vec2 colCenter, double colR, const std::string& id) {
 					const Vec2 dv = o - colCenter;
 					const double dl = Len(dv);
 					const Vec2 toCenter = dl > 1e-6 ? dv * (1.0 / dl) : nSO;
-					const Vec2 p = colCenter + toCenter * (colR + 0.15);
+					// Playtest 14/12/2026 (« les torches ne sont pas collées aux colonnes ») : \p colR
+					// est le rayon du FÛT à hauteur de torche (≈ 1,32 m, pas le socle de 1,8 m) ;
+					// la platine du support (z = -0,116 m, ×1,5) vient contre la pierre.
+					const Vec2 p = colCenter + toCenter * (colR + 0.116 * 1.5);
 					Prop(w, "Wall_Torch_Bracket_1", p, YawFacing(toCenter), 1.5, 0, 0, 0.0, floorY + 1.6 - w.HeightAt(p));
 					Light(w, id, p + toCenter * 0.4, floorY + 2.7, 16.0, 2.4, 1.0, 0.58, 0.22, "torch");
 				};
@@ -1231,7 +1241,7 @@ namespace tools::world_gen
 				for (int i = 0; i < kHallPanels; i += 2)
 				{
 					const Vec2 dc = Dir((i + 0.5) * 2.0 * kPi / kHallPanels);
-					ColumnTorch(o + dc * (kHallWallR - 2.2), 1.8, c.id + "_torche_paroi_" + std::to_string(i));
+					ColumnTorch(o + dc * (kHallWallR - 2.2), kColumnShaftR, c.id + "_torche_paroi_" + std::to_string(i));
 				}
 				// Couronne de 12 colonnes à 60 m du centre (le dais fait 50 m), décalées de 15° de
 				// l'axe du grand escalier : le chemin porte → dais et l'arrivée des téléportations
@@ -1245,7 +1255,7 @@ namespace tools::world_gen
 					const Vec2 d = Dir(a);
 					const Vec2 cp = o + d * kDaisColumnR;
 					Inner("Oracle_Hall_Column", cp, YawFacing(d * -1.0), 1.0, kSolid, 1.8, 0.0);
-					ColumnTorch(cp, 1.8, c.id + "_torche_dais_" + std::to_string(k));
+					ColumnTorch(cp, kColumnShaftR, c.id + "_torche_dais_" + std::to_string(k));
 				}
 			}
 
@@ -1265,7 +1275,10 @@ namespace tools::world_gen
 			Inner("Oracle_Hole_Smoke", o, rng.Range(0.0, 360.0), 1.0, 0, 0.0, -kWellDepth);
 			// Lueur bleutée qui monte du puits, et lumière de la salle réduite (ORA-25 : salle trop
 			// claire ; l'éclairage vient désormais surtout des torches des colonnes, ORA-34).
-			Light(w, c.id + "_oracle", o, floorY + 3.0, 40.0, 2.2, 0.55, 0.75, 1.0);
+			// Playtest 14/12/2026 (ORA-33, disque du dais encore très clair) : la lueur est
+			// descendue DANS le puits (6 m sous le dallage, rayon 26 m) ; elle éclaire les parois
+			// et la fumée, plus le disque gravé, qui ne prend que les torches.
+			Light(w, c.id + "_oracle", o, floorY - 6.0, 26.0, 1.6, 0.55, 0.75, 1.0);
 			for (int k = 0; k < 16; ++k)
 			{
 				const double a = (k + 0.25) * kPi / 8.0;

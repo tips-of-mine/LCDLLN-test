@@ -101,7 +101,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildGuildListRequestPayload();
 		if (!m_send(engine::network::kOpcodeGuildListRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (liste guildes).";
+			m_state.lastErrorText = "Échec de l'envoi (liste guildes).";
 			LOG_WARN(Net, "[GuildUiPresenter] RequestList: send failed");
 			return;
 		}
@@ -137,7 +137,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildGuildMembersRequestPayload(guildId);
 		if (!m_send(engine::network::kOpcodeGuildMembersRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (membres guilde).";
+			m_state.lastErrorText = "Échec de l'envoi (membres guilde).";
 			LOG_WARN(Net, "[GuildUiPresenter] RequestMembers: send failed guildId={}", guildId);
 			return;
 		}
@@ -154,7 +154,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildGuildPermissionsRequestPayload(guildId);
 		if (!m_send(engine::network::kOpcodeGuildPermissionsRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (permissions guilde).";
+			m_state.lastErrorText = "Échec de l'envoi (permissions guilde).";
 			LOG_WARN(Net, "[GuildUiPresenter] RequestPermissions: send failed guildId={}", guildId);
 			return;
 		}
@@ -171,7 +171,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildGuildBankRequestPayload(guildId, tabIndex);
 		if (!m_send(engine::network::kOpcodeGuildBankRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (bank guilde).";
+			m_state.lastErrorText = "Échec de l'envoi (bank guilde).";
 			LOG_WARN(Net, "[GuildUiPresenter] RequestBank: send failed guildId={} tab={}",
 				guildId, static_cast<unsigned>(tabIndex));
 			return;

@@ -76,6 +76,20 @@ namespace engine::server::gm
 			p.arrivalZ = z;
 		}
 
+		/// Playtest MAG-01 (14/12/2026) : vrai si \p p est une ville dont l'identifiant porte le
+		/// nom de sa cité après « _of_ » (ex. sauken_glude_of_magistrya pour « magistrya ») :
+		/// le nom de la cité désigne alors la ville, pas un lieu voisin qui porte ce nom.
+		/// \param foldedQuery requête déjà repliée (FoldPlaceText).
+		bool IsCityOf(const GmPlace& p, const std::string& foldedQuery)
+		{
+			if (p.kind != GmPlaceKind::City || foldedQuery.empty())
+				return false;
+			const std::string suffix = "of" + foldedQuery;
+			const std::string id = FoldPlaceText(p.id);
+			return id.size() > suffix.size() && id.compare(id.size() - suffix.size(), suffix.size(), suffix) == 0
+				&& p.id.find("_of_") != std::string::npos;
+		}
+
 		/// Score de correspondance (plus petit = meilleur), -1 = aucune.
 		int MatchScore(const GmPlace& p, const std::string& foldedQuery)
 		{
@@ -85,7 +99,7 @@ namespace engine::server::gm
 				return 0;
 			if (id == foldedQuery)
 				return 1;
-			if (name.rfind(foldedQuery, 0) == 0)
+			if (name.rfind(foldedQuery, 0) == 0 || IsCityOf(p, foldedQuery))
 				return 2;
 			if (name.find(foldedQuery) != std::string::npos)
 				return 3;
@@ -264,7 +278,7 @@ namespace engine::server::gm
 		const std::string folded = FoldPlaceText(filter);
 		for (const GmPlace& p : m_places)
 		{
-			if (folded.empty() || FoldPlaceText(p.name).find(folded) != std::string::npos)
+			if (folded.empty() || FoldPlaceText(p.name).find(folded) != std::string::npos || IsCityOf(p, folded))
 				out.push_back(&p);
 		}
 		std::sort(out.begin(), out.end(), [](const GmPlace* a, const GmPlace* b) {

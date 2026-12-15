@@ -161,7 +161,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildAuctionListRequestPayload(filter);
 		if (!m_send(engine::network::kOpcodeAuctionListRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (liste encheres).";
+			m_state.lastErrorText = "Échec de l'envoi (liste encheres).";
 			LOG_WARN(Net, "[AuctionHousePresenter] RequestList: send failed filter={}", filter);
 			return;
 		}
@@ -180,7 +180,7 @@ namespace engine::client
 			itemTemplateId, count, startBidCopper, buyoutCopper, durationHours);
 		if (!m_send(engine::network::kOpcodeAuctionPostRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (poste enchere).";
+			m_state.lastErrorText = "Échec de l'envoi (poste enchere).";
 			LOG_WARN(Net, "[AuctionHousePresenter] Post: send failed item={} count={}",
 				itemTemplateId, count);
 			return;
@@ -200,7 +200,7 @@ namespace engine::client
 			auctionId, bidAmountCopper);
 		if (!m_send(engine::network::kOpcodeAuctionBidRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (mise enchere).";
+			m_state.lastErrorText = "Échec de l'envoi (mise enchere).";
 			LOG_WARN(Net, "[AuctionHousePresenter] Bid: send failed auctionId={} amount={}",
 				auctionId, bidAmountCopper);
 			return;
@@ -220,7 +220,7 @@ namespace engine::client
 		const auto payload = engine::network::BuildAuctionCancelRequestPayload(auctionId);
 		if (!m_send(engine::network::kOpcodeAuctionCancelRequest, payload))
 		{
-			m_state.lastErrorText = "Echec envoi (annulation enchere).";
+			m_state.lastErrorText = "Échec de l'envoi (annulation enchere).";
 			LOG_WARN(Net, "[AuctionHousePresenter] Cancel: send failed auctionId={}", auctionId);
 			return;
 		}

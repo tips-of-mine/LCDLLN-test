@@ -157,7 +157,7 @@ int main()
 		using engine::client::QuestEligibilityReason;
 		using engine::client::QuestKindLabel;
 		using engine::client::QuestSecondsLeft;
-		Check(std::string(QuestKindLabel(0u)).empty() && std::string(QuestKindLabel(4u)) == "Quete de donjon"
+		Check(std::string(QuestKindLabel(0u)).empty() && std::string(QuestKindLabel(4u)) == "Quête de donjon"
 			&& std::string(QuestKindLabel(200u)).empty(), "QuestKindLabel : secondaire et inconnu sans libelle");
 		Check(std::string(QuestEligibilityReason(0u)).empty() && std::string(QuestEligibilityReason(3u)) == "niveau trop bas"
 			&& !std::string(QuestEligibilityReason(99u)).empty(), "QuestEligibilityReason : vide si acceptable, raison sinon");

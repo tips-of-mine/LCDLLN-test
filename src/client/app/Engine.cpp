@@ -8,6 +8,7 @@
 #include "src/shared/world/BoatDeck.h"
 #include "src/client/render/AuthImGuiRenderer.h"
 #include "src/client/render/DialogueImGuiRenderer.h"
+#include "src/client/render/ShopImGuiRenderer.h"
 #include "src/client/render/ChatImGuiRenderer.h"
 #include "src/client/render/QuestImGuiRenderer.h"
 #include "src/client/render/MailImGuiRenderer.h"
@@ -2965,14 +2966,40 @@ namespace engine
 		const float maxDist = static_cast<float>(m_cfg.GetDouble("client.entity_props.render_distance_m", 400.0));
 		const engine::world::scatter::Frustum frustum = engine::world::scatter::Frustum::FromViewProj(rs.viewProjMatrix.m);
 		// Budget de sûreté : ces objets partagent l'anneau de matrices des maillages animés
-		// avec les personnages (cf. RecordRemoteAvatars) ; ils sont rares par construction.
-		constexpr int kMaxEntityPropDraws = 8;
-		int drawn = 0;
-		for (const engine::client::UIRemoteEntity& re : remotes)
+		// avec les personnages (cf. RecordRemoteAvatars, plafonnés à 48 draws). Playtest
+		// ORH-15 (15/12/2026) : les animaux (sanglier, loup, lapin) sont désormais des objets
+		// mobiles et peuvent être nombreux ; on dessine donc les PLUS PROCHES d'abord, au plus
+		// client.entity_props.max_draws (10 maximum : 48 avatars + 10 objets + avatar local
+		// + aperçu laissent encore quelques bateaux sous les 64 draws par image de
+		// SkinnedRenderer::kFrameSlots).
+		const size_t maxPropDraws = std::min<size_t>(10u, static_cast<size_t>(std::max(0.0,
+			m_cfg.GetDouble("client.entity_props.max_draws", 10.0))));
+		struct PropCandidate { size_t index; float dist2; };
+		static thread_local std::vector<PropCandidate> propCandidates;
+		propCandidates.clear();
+		for (size_t ri = 0; ri < remotes.size(); ++ri)
 		{
-			if (drawn >= kMaxEntityPropDraws) break;
+			const engine::client::UIRemoteEntity& re = remotes[ri];
 			if (re.playerClientId != 0u || (re.stateFlags & engine::server::kEntityStateDead) != 0u) continue;
 			if (re.archetypeId == 0u || re.archetypeId >= engine::server::kGatheringNodeArchetypeBase) continue;
+			if (!IsEntityPropArchetype(re.archetypeId)) continue;
+			float x = re.positionX, z = re.positionZ;
+			if (const auto it = m_remoteSmoothed.find(re.entityId); it != m_remoteSmoothed.end() && it->second.valid)
+			{
+				x = it->second.x; z = it->second.z;
+			}
+			const float dx = x - rs.camera.position.x, dz = z - rs.camera.position.z;
+			const float d2 = dx * dx + dz * dz;
+			if (d2 > maxDist * maxDist) continue;
+			propCandidates.push_back(PropCandidate{ ri, d2 });
+		}
+		std::sort(propCandidates.begin(), propCandidates.end(),
+			[](const PropCandidate& a, const PropCandidate& b) { return a.dist2 < b.dist2; });
+		size_t drawn = 0;
+		for (const PropCandidate& cand : propCandidates)
+		{
+			if (drawn >= maxPropDraws) break;
+			const engine::client::UIRemoteEntity& re = remotes[cand.index];
 			const engine::client::CreatureAppearance* appearance = m_creatureCatalog.Find(re.archetypeId);
 			if (appearance == nullptr || appearance->propModel.empty()) continue;
 			float x = re.positionX, y = re.positionY, z = re.positionZ, yaw = re.yawRadians;
@@ -2980,8 +3007,6 @@ namespace engine
 			{
 				x = it->second.x; y = it->second.y; z = it->second.z; yaw = it->second.yaw;
 			}
-			const float dx = x - rs.camera.position.x, dz = z - rs.camera.position.z;
-			if (dx * dx + dz * dz > maxDist * maxDist) continue;
 			EntityPropMesh* prop = LoadEntityProp(appearance->propModel);
 			if (prop == nullptr) continue;
 			// Même règle de hauteur que les créatures : le serveur ne connaît pas le relief,
@@ -4094,6 +4119,14 @@ namespace engine
 			{
 				continue; // loot bag : pipeline dédié, pas de mesh humanoïde
 			}
+			// Playtest AVA-01 (15/12/2026) : le modèle des nains (avatars/nains.glb) n'est pas
+			// encore livré ; en attendant, un nain prend l'avatar humain réduit à 80 % au lieu
+			// d'un humain grandeur nature (et sans avertissement répété à chaque image).
+			if (meshRace == "nains" && m_raceMeshes.find(RaceMeshKey("nains", "male")) == m_raceMeshes.end())
+			{
+				meshRace = "humains";
+				meshScale *= 0.8f;
+			}
 			engine::render::skinned::SkinnedMesh* remoteMesh = GetRaceMesh(meshRace, gender);
 			if (remoteMesh == nullptr && re.archetypeId != 0u)
 			{
@@ -5143,13 +5176,17 @@ namespace engine
 				static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())));
 		};
 
-		if (!chatBlocks && m_input.WasPressed(engine::platform::Key::V))
+		// Playtest ECO-02 (15/12/2026) : V et H ouvraient la boutique et l'hôtel des ventes de
+		// n'importe où (raccourcis de test). Désormais réservés au mode test
+		// (config debug.vendor_hotkeys, faux par défaut) ; en jeu on parle au PNJ.
+		const bool vendorHotkeys = m_cfg.GetBool("debug.vendor_hotkeys", false);
+		if (vendorHotkeys && !chatBlocks && m_input.WasPressed(engine::platform::Key::V))
 		{
 			(void)m_gameplayUdp.SendTalkRequest(clientId, m_gameplayVendorTalkTarget);
 			LOG_INFO(Core, "[GameplayNet] Vendor talk requested ({})", m_gameplayVendorTalkTarget);
 		}
 
-		if (!chatBlocks && m_input.WasPressed(engine::platform::Key::H))
+		if (vendorHotkeys && !chatBlocks && m_input.WasPressed(engine::platform::Key::H))
 		{
 			(void)m_gameplayUdp.SendTalkRequest(clientId, m_gameplayAuctionTalkTarget);
 			LOG_INFO(Core, "[GameplayNet] Auction talk requested ({})", m_gameplayAuctionTalkTarget);
@@ -5316,7 +5353,10 @@ namespace engine
 			}
 		}
 
-		if (!chatBlocks && ui.shop.isOpen)
+		// Playtest ECO-01 (15/12/2026) : les touches 1-9 achetaient dans la boutique au lieu de
+		// lancer les techniques de la barre d'action ; l'achat passe par la fenêtre de boutique
+		// (bouton « Acheter »). Gardé pour le mode test seulement (debug.vendor_hotkeys).
+		if (vendorHotkeys && !chatBlocks && ui.shop.isOpen)
 		{
 			for (int d = 0; d < 9; ++d)
 			{

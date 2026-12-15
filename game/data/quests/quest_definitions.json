@@ -80,6 +80,7 @@
       "id": "elfes_accueil",
       "giver": "npc:elfe_iaelith",
       "turnIn": "npc:elfe_sylvanor",
+      "factions": ["elfe"],
       "prereqs": [],
       "steps": [{"type": "talk", "target": "npc:elfe_sylvanor", "requiredCount": 1}],
       "rewards": {"xp": 60, "gold": 10, "items": []}
@@ -88,6 +89,7 @@
       "id": "elfes_chasse",
       "giver": "npc:elfe_sylvanor",
       "turnIn": "npc:elfe_sylvanor",
+      "factions": ["elfe"],
       "prereqs": ["elfes_accueil"],
       "steps": [{"type": "kill", "target": "mob:120", "requiredCount": 6}],
       "rewards": {"xp": 240, "gold": 55, "items": [{"itemId": 2003, "quantity": 1}]}
@@ -96,6 +98,7 @@
       "id": "elfes_epreuve",
       "giver": "npc:elfe_iaelith",
       "turnIn": "npc:elfe_iaelith",
+      "factions": ["elfe"],
       "prereqs": ["elfes_chasse"],
       "steps": [{"type": "kill", "target": "mob:121", "requiredCount": 2}],
       "rewards": {"xp": 380, "gold": 110, "items": [{"itemId": 2003, "quantity": 3}]}
@@ -104,6 +107,7 @@
       "id": "orcs_accueil",
       "giver": "npc:orc_grokhaar",
       "turnIn": "npc:orc_shazka",
+      "factions": ["dzorak"],
       "prereqs": [],
       "steps": [{"type": "talk", "target": "npc:orc_shazka", "requiredCount": 1}],
       "rewards": {"xp": 60, "gold": 10, "items": []}
@@ -112,6 +116,7 @@
       "id": "orcs_chasse",
       "giver": "npc:orc_shazka",
       "turnIn": "npc:orc_shazka",
+      "factions": ["dzorak"],
       "prereqs": ["orcs_accueil"],
       "steps": [{"type": "kill", "target": "mob:130", "requiredCount": 6}],
       "rewards": {"xp": 240, "gold": 55, "items": [{"itemId": 2003, "quantity": 1}]}
@@ -120,6 +125,7 @@
       "id": "orcs_epreuve",
       "giver": "npc:orc_grokhaar",
       "turnIn": "npc:orc_grokhaar",
+      "factions": ["dzorak"],
       "prereqs": ["orcs_chasse"],
       "steps": [{"type": "kill", "target": "mob:131", "requiredCount": 2}],
       "rewards": {"xp": 380, "gold": 110, "items": [{"itemId": 2003, "quantity": 3}]}
@@ -128,6 +134,7 @@
       "id": "nains_accueil",
       "giver": "npc:nain_thrain",
       "turnIn": "npc:nain_brunhild",
+      "factions": ["naine"],
       "prereqs": [],
       "steps": [{"type": "talk", "target": "npc:nain_brunhild", "requiredCount": 1}],
       "rewards": {"xp": 60, "gold": 10, "items": []}
@@ -136,6 +143,7 @@
       "id": "nains_chasse",
       "giver": "npc:nain_brunhild",
       "turnIn": "npc:nain_brunhild",
+      "factions": ["naine"],
       "prereqs": ["nains_accueil"],
       "steps": [{"type": "kill", "target": "mob:140", "requiredCount": 6}],
       "rewards": {"xp": 240, "gold": 55, "items": [{"itemId": 2003, "quantity": 1}]}
@@ -144,6 +152,7 @@
       "id": "nains_epreuve",
       "giver": "npc:nain_thrain",
       "turnIn": "npc:nain_thrain",
+      "factions": ["naine"],
       "prereqs": ["nains_chasse"],
       "steps": [{"type": "kill", "target": "mob:141", "requiredCount": 2}],
       "rewards": {"xp": 380, "gold": 110, "items": [{"itemId": 2003, "quantity": 3}]}
@@ -152,6 +161,7 @@
       "id": "demons_accueil",
       "giver": "npc:demon_maltheus",
       "turnIn": "npc:demon_ysviel",
+      "factions": ["legion"],
       "prereqs": [],
       "steps": [{"type": "talk", "target": "npc:demon_ysviel", "requiredCount": 1}],
       "rewards": {"xp": 60, "gold": 10, "items": []}
@@ -160,6 +170,7 @@
       "id": "demons_chasse",
       "giver": "npc:demon_ysviel",
       "turnIn": "npc:demon_ysviel",
+      "factions": ["legion"],
       "prereqs": ["demons_accueil"],
       "steps": [{"type": "kill", "target": "mob:150", "requiredCount": 6}],
       "rewards": {"xp": 240, "gold": 55, "items": [{"itemId": 2003, "quantity": 1}]}
@@ -168,6 +179,7 @@
       "id": "demons_epreuve",
       "giver": "npc:demon_maltheus",
       "turnIn": "npc:demon_maltheus",
+      "factions": ["legion"],
       "prereqs": ["demons_chasse"],
       "steps": [{"type": "kill", "target": "mob:151", "requiredCount": 2}],
       "rewards": {"xp": 380, "gold": 110, "items": [{"itemId": 2003, "quantity": 3}]}

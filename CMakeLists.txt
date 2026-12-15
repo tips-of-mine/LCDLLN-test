@@ -436,6 +436,7 @@ add_library(engine_core
   src/client/render/AuthImGuiRenderer.cpp
   src/client/render/ChatImGuiRenderer.cpp
   src/client/render/DialogueImGuiRenderer.cpp
+  src/client/render/ShopImGuiRenderer.cpp
   src/client/render/QuestImGuiRenderer.cpp
   src/client/render/MailImGuiRenderer.cpp
   src/client/render/GmTicketImGuiRenderer.cpp

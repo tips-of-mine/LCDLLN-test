@@ -37,6 +37,10 @@ OUTPUT_DIR = "models/props/entities"
 ENTITY_PROPS = {
     "chariot": "Prop_Wagon_Loaded",     # chariot bâché du convoi d'escorte (lot 3 bis, Q8 b)
     "reliquaire": "Relic_Casket_1",     # objet unique d'une opération multifactions (lot 4)
+    # Playtest ORH-15 (15/12/2026) : animaux affichés jusque-là en humanoïdes.
+    "sanglier": "Animal_Boar",
+    "loup": "Animal_Wolf",
+    "lapin": "Animal_Rabbit",
 }
 
 

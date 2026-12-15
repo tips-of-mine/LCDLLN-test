@@ -627,6 +627,10 @@ TEXTURES.update({
     "Canvas": lambda: flat("Canvas", 65, (182, 168, 136), 0.92, 0.2, (1.0, 6.0)),
     "Leather": lambda: flat("Leather", 66, (98, 64, 40), 0.7, 0.25),
     "Fur": lambda: flat("Fur", 67, (122, 98, 72), 0.98, 0.4, (3.0, 1.0)),
+    # Playtest ORH-15 (15/12/2026) : pelages des animaux (sanglier, loup, lapin).
+    "Fur_Boar": lambda: flat("Fur_Boar", 140, (70, 56, 44), 0.98, 0.45, (3.0, 1.0)),
+    "Fur_Wolf": lambda: flat("Fur_Wolf", 141, (118, 116, 110), 0.98, 0.4, (3.0, 1.0)),
+    "Fur_Rabbit": lambda: flat("Fur_Rabbit", 142, (150, 122, 92), 0.98, 0.35, (3.0, 1.0)),
     "Wax": lambda: flat("Wax", 68, (226, 214, 180), 0.55, 0.08),
     "Ceramic": lambda: flat("Ceramic", 69, (160, 92, 58), 0.7, 0.18),
     "Glass_Green": lambda: flat("Glass_Green", 70, (88, 120, 96), 0.15, 0.1),

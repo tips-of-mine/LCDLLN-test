@@ -8910,6 +8910,86 @@ def p_tb9_chain_pile(spec, lod):
     return m.out()
 
 
+
+# ------------------------------------------------------------------ animaux (playtest 15/12/2026)
+# Playtest ORH-15 : sangliers, loups et lapins s'affichaient en humanoïdes (maillage « orcs »).
+# Silhouettes low-poly posées sur leurs pattes, tête vers +Y (convention du chariot : le
+# client tourne l'objet mobile selon le cap du serveur). Origine au sol, entre les pattes.
+# Rendus comme objets mobiles (models/props/entities, build_entity_props.py) : pas de
+# squelette, donc pas d'animation de marche pour l'instant.
+def _quadruped(m, rng, fur, L, H, girth, head, leg_r, snout, ears, tail, extra=None, lod=0):
+    """Corps tubulaire le long de Y (longueur L, garrot H), quatre pattes, tête et museau.
+    \param girth rayon du corps ; head rayon de la tête ; leg_r rayon des pattes ;
+    \param snout (longueur, rayon bout) ; ears (hauteur, rayon, écart) ; tail (longueur, rayon)."""
+    sides = S(lod, 10)
+    belly = H - girth * 2.0          # dessus du dos au garrot H
+    body = [Vector((0, -L * 0.5, belly + girth * 0.9)), Vector((0, -L * 0.25, belly + girth)),
+            Vector((0, L * 0.15, belly + girth * 1.05)), Vector((0, L * 0.42, belly + girth * 1.1))]
+    API["tube"](fur, body, [girth * 0.55, girth * 0.95, girth, girth * 0.8], sides, 0.5)
+    # pattes (légèrement évasées)
+    for sx in (-1, 1):
+        for sy, k in ((-1, 0.32), (1, 0.30)):
+            x, y = sx * girth * 0.55, sy * L * k
+            cyl(fur, (x, y, belly + girth * 0.5), (x * 1.05, y, 0.0), leg_r, leg_r * 0.7, S(lod, 6), True, 0.5)
+    # cou et tête
+    neck = Vector((0, L * 0.5, belly + girth * 1.15))
+    hc = Vector((0, L * 0.5 + head * 0.9, belly + girth * 1.15 + head * 0.15))
+    API["tube"](fur, [neck, hc], [girth * 0.7, head], sides, 0.5)
+    tip = hc + Vector((0, snout[0], -head * 0.25))
+    API["tube"](fur, [hc, tip], [head * 0.95, snout[1]], sides, 0.5)
+    # oreilles
+    for sx in (-1, 1):
+        base = hc + Vector((sx * ears[2], -head * 0.2, head * 0.75))
+        cyl(fur, tuple(base), tuple(base + Vector((sx * ears[1] * 0.4, -ears[1] * 0.5, ears[0]))), ears[1], 0.01, 4, True, 0.5)
+    # queue
+    tb = Vector((0, -L * 0.5, belly + girth * 1.1))
+    cyl(fur, tuple(tb), tuple(tb + Vector((0, -tail[0], -tail[0] * 0.4))), tail[1], tail[1] * 0.4, 4, True, 0.5)
+    # yeux (petites sphères sombres approximées par cônes doubles)
+    eye = m.p("Iron")
+    for sx in (-1, 1):
+        e = hc + Vector((sx * head * 0.62, head * 0.45, head * 0.25))
+        cyl(eye, tuple(e - Vector((0, 0.01, 0))), tuple(e + Vector((0, 0.03, 0))), head * 0.14, head * 0.05, 5, True)
+    return hc, tip
+
+
+def p_animal_boar(spec, lod):
+    """Sanglier des collines (≈ 1,3 m, 0,8 m au garrot) : corps massif, défenses d'os."""
+    m = M()
+    rng = random.Random(spec["seed"])
+    fur = m.p("Fur_Boar")
+    hc, tip = _quadruped(m, rng, fur, L=1.15, H=0.85, girth=0.3, head=0.2, leg_r=0.07,
+                         snout=(0.32, 0.07), ears=(0.12, 0.05, 0.12), tail=(0.18, 0.02), lod=lod)
+    bone = m.p("Bone")
+    for sx in (-1, 1):
+        b = tip + Vector((sx * 0.06, -0.08, 0.0))
+        cyl(bone, tuple(b), tuple(b + Vector((sx * 0.05, 0.03, 0.12))), 0.022, 0.004, 5, True)
+    # crinière dorsale
+    for k in range({0: 7, 1: 4, 2: 2}[lod]):
+        y = -0.35 + 0.12 * k
+        cyl(fur, (0, y, 0.8), (0, y + 0.03, 0.93), 0.05, 0.01, 4, True, 0.5)
+    return m.out()
+
+
+def p_animal_wolf(spec, lod):
+    """Loup gris (≈ 1,4 m, 0,8 m au garrot) : longues pattes, museau pointu, queue touffue."""
+    m = M()
+    rng = random.Random(spec["seed"])
+    fur = m.p("Fur_Wolf")
+    _quadruped(m, rng, fur, L=1.1, H=0.82, girth=0.22, head=0.15, leg_r=0.05,
+               snout=(0.24, 0.04), ears=(0.13, 0.05, 0.08), tail=(0.45, 0.07), lod=lod)
+    return m.out()
+
+
+def p_animal_rabbit(spec, lod):
+    """Lapin des prés (≈ 0,4 m) : corps rond, longues oreilles dressées."""
+    m = M()
+    rng = random.Random(spec["seed"])
+    fur = m.p("Fur_Rabbit")
+    _quadruped(m, rng, fur, L=0.26, H=0.26, girth=0.11, head=0.075, leg_r=0.025,
+               snout=(0.05, 0.03), ears=(0.13, 0.025, 0.035), tail=(0.04, 0.035), lod=lod)
+    return m.out()
+
+
 def register(api):
     API.update(api)
     out = {}

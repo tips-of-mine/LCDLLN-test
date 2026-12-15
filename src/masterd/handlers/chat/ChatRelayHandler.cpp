@@ -171,7 +171,7 @@ namespace engine::server
 					return;
 				case chat::ChatGateDecision::Muted:
 				{
-					std::string body = "You are muted";
+					std::string body = "Vous êtes réduit au silence";
 					if (!gateResult.reason.empty())
 						body += " (" + gateResult.reason + ")";
 					if (gateResult.untilTsMs == 0)
@@ -191,7 +191,7 @@ namespace engine::server
 				{
 					auto notice = BuildChatRelayPacket(nowMs,
 						static_cast<uint8_t>(engine::net::ChatChannel::Server),
-						"system", "Slow down — too many messages.", sessionIdHeader);
+						"system", "Doucement : trop de messages à la suite.", sessionIdHeader);
 					if (!notice.empty())
 						m_server->Send(connId, notice);
 					LOG_INFO(Net, "[ChatRelayHandler] gate flooding account={}", *accountId);
@@ -285,7 +285,7 @@ namespace engine::server
 				auto notice = BuildChatRelayPacket(ts0,
 					static_cast<uint8_t>(engine::net::ChatChannel::Server),
 					"system",
-					"Whisper requires a target.",
+					"Précisez à qui chuchoter.",
 					sessionIdHeader);
 				if (!notice.empty())
 					m_server->Send(connId, notice);
@@ -299,7 +299,7 @@ namespace engine::server
 				auto notice = BuildChatRelayPacket(ts0,
 					static_cast<uint8_t>(engine::net::ChatChannel::Server),
 					"system",
-					"Player '" + parsed->targetToken + "' is not online.",
+					"Le joueur « " + parsed->targetToken + " » n'est pas connecté.",
 					sessionIdHeader);
 				if (!notice.empty())
 					m_server->Send(connId, notice);
@@ -403,7 +403,7 @@ namespace engine::server
 					auto notice = BuildChatRelayPacket(ts0,
 						static_cast<uint8_t>(engine::net::ChatChannel::Server),
 						"system",
-						"You are not in a guild.",
+						"Vous n'êtes dans aucune guilde.",
 						sessionIdHeader);
 					if (!notice.empty())
 						m_server->Send(connId, notice);
@@ -486,7 +486,7 @@ namespace engine::server
 					auto notice = BuildChatRelayPacket(ts0,
 						static_cast<uint8_t>(engine::net::ChatChannel::Server),
 						"system",
-						"No friends online to receive your message.",
+						"Aucun ami connecté pour recevoir votre message.",
 						sessionIdHeader);
 					if (!notice.empty())
 						m_server->Send(connId, notice);

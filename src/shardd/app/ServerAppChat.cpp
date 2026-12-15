@@ -82,7 +82,7 @@ namespace engine::server
 			}
 
 			LOG_WARN(Net, "[ServerApp] TalkRequest vendor not in catalog (client_id={}, vendor_id={})", client->clientId, vendorId);
-			SendChatSystemNotice(*client, "Vendor not available.");
+			SendChatSystemNotice(*client, "Ce marchand n'est pas disponible.");
 			return;
 		}
 
@@ -168,7 +168,7 @@ namespace engine::server
 				sender->clientId,
 				sender->chatMutedUntilServerTick,
 				m_currentTick);
-			SendChatSystemNotice(*sender, "You are muted.");
+			SendChatSystemNotice(*sender, "Vous êtes réduit au silence.");
 			return;
 		}
 
@@ -515,7 +515,7 @@ namespace engine::server
 		notice.channel = static_cast<uint8_t>(engine::net::ChatChannel::Say);
 		notice.senderEntityId = 0;
 		notice.timestampUnixMs = NowUnixEpochMsUtc();
-		notice.senderDisplay = "System";
+		notice.senderDisplay = "System"; // affiché « Système » par le client (playtest TRV-16)
 		notice.text.assign(text.begin(), text.end());
 		if (!SendChatRelay(receiver, notice))
 		{
@@ -532,7 +532,7 @@ namespace engine::server
 		notice.channel = static_cast<uint8_t>(engine::net::ChatChannel::Global);
 		notice.senderEntityId = 0;
 		notice.timestampUnixMs = NowUnixEpochMsUtc();
-		notice.senderDisplay = "Moderation";
+		notice.senderDisplay = "Modération";
 		notice.text.assign(text.begin(), text.end());
 		size_t sentOk = 0;
 		for (ConnectedClient& client : m_clients)
@@ -713,7 +713,7 @@ namespace engine::server
 			(void)extra;
 			if (targetName.empty())
 			{
-				SendChatSystemNotice(sender, "Usage: /ignore <player>");
+				SendChatSystemNotice(sender, "Syntaxe : /ignore <joueur>");
 				LOG_WARN(Net, "[ServerApp] /ignore rejected: missing target (client_id={})", sender.clientId);
 				return true;
 			}
@@ -721,14 +721,14 @@ namespace engine::server
 			const std::string selfLabel = "P" + std::to_string(sender.clientId);
 			if (ChatNameEqualsAsciiI(targetName, selfLabel))
 			{
-				SendChatSystemNotice(sender, "Cannot ignore yourself.");
+				SendChatSystemNotice(sender, "Vous ne pouvez pas vous ignorer vous-même.");
 				LOG_WARN(Net, "[ServerApp] /ignore rejected: self-target (client_id={})", sender.clientId);
 				return true;
 			}
 
 			if (sender.chatIgnoredDisplayNames.size() >= 32)
 			{
-				SendChatSystemNotice(sender, "Ignore list full (max 32).");
+				SendChatSystemNotice(sender, "Liste des joueurs ignorés pleine (32 au plus).");
 				LOG_WARN(Net, "[ServerApp] /ignore rejected: list full (client_id={})", sender.clientId);
 				return true;
 			}
@@ -737,7 +737,7 @@ namespace engine::server
 			{
 				if (ChatNameEqualsAsciiI(existing, targetName))
 				{
-					SendChatSystemNotice(sender, "Already ignoring that player.");
+					SendChatSystemNotice(sender, "Vous ignorez déjà ce joueur.");
 					LOG_INFO(Net, "[ServerApp] /ignore duplicate ignored (client_id={})", sender.clientId);
 					return true;
 				}
@@ -745,7 +745,7 @@ namespace engine::server
 
 			sender.chatIgnoredDisplayNames.push_back(targetName);
 			SaveConnectedClient(sender, "chat_ignore");
-			SendChatSystemNotice(sender, "Ignored " + targetName + ".");
+			SendChatSystemNotice(sender, "Vous ignorez désormais " + targetName + ".");
 			LOG_INFO(Net, "[ServerApp] /ignore applied (client_id={}, target={})", sender.clientId, targetName);
 			return true;
 		}
@@ -755,7 +755,7 @@ namespace engine::server
 			(void)extra;
 			if (targetName.empty())
 			{
-				SendChatSystemNotice(sender, "Usage: /unignore <player>");
+				SendChatSystemNotice(sender, "Syntaxe : /unignore <joueur>");
 				LOG_WARN(Net, "[ServerApp] /unignore rejected: missing target (client_id={})", sender.clientId);
 				return true;
 			}
@@ -766,14 +766,14 @@ namespace engine::server
 				[&](const std::string& entry) { return ChatNameEqualsAsciiI(entry, targetName); });
 			if (it == sender.chatIgnoredDisplayNames.end())
 			{
-				SendChatSystemNotice(sender, "Not ignoring that player.");
+				SendChatSystemNotice(sender, "Vous n'ignorez pas ce joueur.");
 				LOG_WARN(Net, "[ServerApp] /unignore rejected: not found (client_id={})", sender.clientId);
 				return true;
 			}
 
 			sender.chatIgnoredDisplayNames.erase(it);
 			SaveConnectedClient(sender, "chat_unignore");
-			SendChatSystemNotice(sender, "Unignored " + targetName + ".");
+			SendChatSystemNotice(sender, "Vous n'ignorez plus " + targetName + ".");
 			LOG_INFO(Net, "[ServerApp] /unignore applied (client_id={}, target={})", sender.clientId, targetName);
 			return true;
 		}
@@ -782,13 +782,13 @@ namespace engine::server
 			const auto [targetName, reason] = SplitFirstChatArg(command.argsRemainder);
 			if (targetName.empty() || reason.empty())
 			{
-				SendChatSystemNotice(sender, "Usage: /report <player> <reason>");
+				SendChatSystemNotice(sender, "Syntaxe : /report <joueur> <raison>");
 				LOG_WARN(Net, "[ServerApp] /report rejected: bad args (client_id={})", sender.clientId);
 				return true;
 			}
 
 			AuditLogChatReport(actorLabel, targetName, reason);
-			SendChatSystemNotice(sender, "Report recorded. Thank you.");
+			SendChatSystemNotice(sender, "Signalement enregistré. Merci.");
 			LOG_INFO(Net, "[ServerApp] /report recorded (client_id={}, target={})", sender.clientId, targetName);
 			return true;
 		}
@@ -799,7 +799,7 @@ namespace engine::server
 		{
 			if (!sender.chatModeratorRole)
 			{
-				SendChatSystemNotice(sender, "Permission denied.");
+				SendChatSystemNotice(sender, "Action non autorisée.");
 				LOG_WARN(Net,
 					"[ServerApp] Admin chat command denied (client_id={}, cmd={})",
 					sender.clientId,
@@ -812,14 +812,14 @@ namespace engine::server
 				const std::string_view announcement = TrimChatArg(command.argsRemainder);
 				if (announcement.empty())
 				{
-					SendChatSystemNotice(sender, "Usage: /announce <message>");
+					SendChatSystemNotice(sender, "Syntaxe : /announce <message>");
 					LOG_WARN(Net, "[ServerApp] /announce rejected: empty (client_id={})", sender.clientId);
 					return true;
 				}
 
 				BroadcastModerationAnnouncement(announcement);
 				AuditLogModeration("ANNOUNCE", actorLabel, "*", announcement);
-				SendChatSystemNotice(sender, "Announcement broadcast.");
+				SendChatSystemNotice(sender, "Annonce diffusée.");
 				LOG_INFO(Net, "[ServerApp] /announce executed (client_id={})", sender.clientId);
 				return true;
 			}
@@ -827,7 +827,7 @@ namespace engine::server
 			const auto [targetName, detail] = SplitFirstChatArg(command.argsRemainder);
 			if (targetName.empty())
 			{
-				SendChatSystemNotice(sender, "Usage: /kick|/ban|/mute <player> [detail]");
+				SendChatSystemNotice(sender, "Syntaxe : /kick|/ban|/mute <joueur> [détail]");
 				LOG_WARN(Net, "[ServerApp] Admin chat command rejected: missing target (client_id={})", sender.clientId);
 				return true;
 			}
@@ -835,14 +835,14 @@ namespace engine::server
 			ConnectedClient* target = FindConnectedClientByChatDisplayName(targetName);
 			if (target == nullptr)
 			{
-				SendChatSystemNotice(sender, "Target not online.");
+				SendChatSystemNotice(sender, "Ce joueur n'est pas connecté.");
 				LOG_WARN(Net, "[ServerApp] Admin chat command rejected: target offline (client_id={})", sender.clientId);
 				return true;
 			}
 
 			if (target->clientId == sender.clientId)
 			{
-				SendChatSystemNotice(sender, "Cannot target yourself.");
+				SendChatSystemNotice(sender, "Vous ne pouvez pas vous cibler vous-même.");
 				return true;
 			}
 
@@ -861,7 +861,7 @@ namespace engine::server
 					}
 					else
 					{
-						SendChatSystemNotice(sender, "Mute duration invalid; using 60s.");
+						SendChatSystemNotice(sender, "Durée invalide : silence de 60 s appliqué.");
 						LOG_WARN(Net, "[ServerApp] /mute duration fallback 60s (client_id={})", sender.clientId);
 					}
 				}
@@ -869,8 +869,8 @@ namespace engine::server
 				const uint32_t deltaTicks = durationSeconds * static_cast<uint32_t>(m_tickHz > 0 ? m_tickHz : 20u);
 				target->chatMutedUntilServerTick = m_currentTick + deltaTicks;
 				AuditLogModeration("MUTE", actorLabel, targetLabel, std::to_string(durationSeconds) + "s");
-				SendChatSystemNotice(*target, "You have been muted.");
-				SendChatSystemNotice(sender, "Mute applied.");
+				SendChatSystemNotice(*target, "Vous avez été réduit au silence.");
+				SendChatSystemNotice(sender, "Mise en silence appliquée.");
 				LOG_INFO(Net,
 					"[ServerApp] /mute applied (actor_client_id={}, target_client_id={}, seconds={})",
 					sender.clientId,
@@ -884,7 +884,7 @@ namespace engine::server
 				AuditLogModeration("KICK", actorLabel, targetLabel, detail);
 				SendChatSystemNotice(*target, "You were kicked from the server.");
 				DisconnectConnectedClient(target->clientId, "moderation_kick");
-				SendChatSystemNotice(sender, "Kick executed.");
+				SendChatSystemNotice(sender, "Joueur expulsé.");
 				LOG_INFO(Net, "[ServerApp] /kick executed (actor_client_id={}, target={})", sender.clientId, targetLabel);
 				return true;
 			}
@@ -894,7 +894,7 @@ namespace engine::server
 				const uint64_t characterKey = target->persistenceCharacterKey;
 				if (characterKey == 0)
 				{
-					SendChatSystemNotice(sender, "Ban failed: target has no persistence key.");
+					SendChatSystemNotice(sender, "Bannissement impossible : ce joueur n'a pas de compte persistant.");
 					LOG_WARN(Net, "[ServerApp] /ban rejected: no persistence key (target_client_id={})", target->clientId);
 					return true;
 				}
@@ -902,9 +902,9 @@ namespace engine::server
 				m_bannedCharacterKeys.insert(characterKey);
 				SaveChatBanFile();
 				AuditLogModeration("BAN", actorLabel, targetLabel, detail);
-				SendChatSystemNotice(*target, "You are banned from this server.");
+				SendChatSystemNotice(*target, "Vous êtes banni de ce serveur.");
 				DisconnectConnectedClient(target->clientId, "moderation_ban");
-				SendChatSystemNotice(sender, "Ban applied.");
+				SendChatSystemNotice(sender, "Bannissement appliqué.");
 				LOG_INFO(Net,
 					"[ServerApp] /ban executed (actor_client_id={}, character_key={})",
 					sender.clientId,
@@ -952,7 +952,7 @@ namespace engine::server
 		const auto [targetName, levelArg] = SplitFirstChatArg(command.argsRemainder);
 		if (targetName.empty() || levelArg.empty())
 		{
-			SendChatSystemNotice(sender, "Usage: /setlevel <joueur> <niveau>");
+			SendChatSystemNotice(sender, "Syntaxe : /setlevel <joueur> <niveau>");
 			LOG_WARN(Net, "[ServerApp] /setlevel rejeté : arguments manquants (client_id={})", sender.clientId);
 			return true;
 		}
@@ -962,7 +962,7 @@ namespace engine::server
 		const long parsedLevel = std::strtol(levelArg.c_str(), &endPtr, 10);
 		if (endPtr == levelArg.c_str() || *endPtr != '\0' || parsedLevel < 1)
 		{
-			SendChatSystemNotice(sender, "Usage: /setlevel <joueur> <niveau>");
+			SendChatSystemNotice(sender, "Syntaxe : /setlevel <joueur> <niveau>");
 			LOG_WARN(Net, "[ServerApp] /setlevel rejeté : niveau invalide (client_id={}, arg={})", sender.clientId, levelArg);
 			return true;
 		}

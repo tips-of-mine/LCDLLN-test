@@ -1010,7 +1010,7 @@ namespace engine::server
 						{
 							ConnectedClient* member = FindClientByEntityId(m.entityId);
 							if (member != nullptr)
-								SendChatSystemNotice(*member, inviteeLabel + " has joined the party.");
+								SendChatSystemNotice(*member, inviteeLabel + " a rejoint le groupe.");
 						}
 					}
 					LOG_INFO(Net, "[ServerApp] Party invite accepted via packet (client_id={}, party_id={})",
@@ -1018,7 +1018,7 @@ namespace engine::server
 				}
 				else
 				{
-					SendChatSystemNotice(*sender, "Party invite expired or invalid.");
+					SendChatSystemNotice(*sender, "Invitation expirée ou invalide.");
 					LOG_WARN(Net, "[ServerApp] Party invite accept failed (client_id={})", sender->clientId);
 				}
 			}
@@ -1042,7 +1042,7 @@ namespace engine::server
 				const uint32_t inviterClientId   = invite ? invite->inviterClientId : 0;
 				m_partySystem.DeclineInvite(sender->clientId);
 
-				SendChatSystemNotice(*sender, "Party invite declined.");
+				SendChatSystemNotice(*sender, "Invitation refusée.");
 
 				if (inviterClientId != 0)
 				{
@@ -1051,7 +1051,7 @@ namespace engine::server
 						if (c.clientId == inviterClientId)
 						{
 							const std::string senderLabel = "P" + std::to_string(sender->clientId);
-							SendChatSystemNotice(c, "'" + senderLabel + "' declined your party invite.");
+							SendChatSystemNotice(c, "« " + senderLabel + " » a refusé votre invitation dans le groupe.");
 							break;
 						}
 					}

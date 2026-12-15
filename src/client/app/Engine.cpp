@@ -2401,7 +2401,9 @@ namespace engine
 		{
 			m_profiler.EndFrame();
 		}
-		if (m_currentFrame > 0 && (m_currentFrame % 60) == 0)
+		// Playtest LOG-01 (15/12/2026) : bilan toutes les ~30 s (1800 images) au lieu de
+		// chaque seconde, qui saturait le journal.
+		if (m_currentFrame > 0 && (m_currentFrame % 1800) == 0)
 			m_chunkStats.LogStats();
 		LOG_DEBUG(Render, "[DIAG] EndFrame done frame={}", m_currentFrame);
 	}

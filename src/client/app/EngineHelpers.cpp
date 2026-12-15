@@ -65,6 +65,12 @@ namespace engine::helpers
 
 	std::string KeyGlyph(engine::platform::Key k)
 	{
+		// Playtest HUD-01 (15/12/2026) : sur un clavier AZERTY, la rangée des chiffres
+		// s'affichait « & é \" ' ( - è _ ç à » sur la barre d'action. Ces touches sont
+		// connues des joueurs par leur chiffre : on affiche donc 1…9 et 0.
+		const int code = static_cast<int>(k);
+		if (code >= '0' && code <= '9')
+			return std::string(1, static_cast<char>(code));
 	#if defined(_WIN32)
 		const UINT vk = static_cast<UINT>(k); // l'enum Key == codes VK_* Win32
 		const UINT ch = ::MapVirtualKeyW(vk, MAPVK_VK_TO_CHAR) & 0x7FFFu;

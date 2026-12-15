@@ -720,7 +720,9 @@ namespace engine::render
 		// change pas d'échelle, elle est simplement découverte par le bas.
 		if (unrolling)
 			avail.y += std::max(0.0f, view.fullH - ImGui::GetWindowSize().y);
-		const float footerH = ImGui::GetTextLineHeightWithSpacing() * 1.6f;
+		// Playtest MAP-01 (15/12/2026) : l'aide du bas était coupée (une seule ligne, sous le
+		// rouleau de bois) ; deux lignes de pied + marge pour le rouleau.
+		const float footerH = ImGui::GetTextLineHeightWithSpacing() * 2.8f;
 		const float canvasW = std::max(64.0f, avail.x);
 		const float canvasH = std::max(64.0f, avail.y - footerH);
 		const float pxPerUv = std::min(canvasW, canvasH) * view.zoom;
@@ -902,7 +904,11 @@ namespace engine::render
 		const std::string myFaction = in.playerFaction ? in.playerFaction : "";
 		for (const engine::client::PlaceCity& c : places.Cities())
 		{
-			if (!discovered(c.x, c.z))
+			const bool myStart = !myFaction.empty() && std::find(c.startFor.begin(), c.startFor.end(), myFaction) != c.startFor.end();
+			// Playtest MAP-01 (15/12/2026) : un personnage neuf ne voyait aucun repère sur sa
+			// carte. Sa ville de départ et les capitales (connues de tous) sont toujours
+			// signalées, même sous le voile ; le reste attend d'être découvert.
+			if (!discovered(c.x, c.z) && !myStart && c.kind != "capitale")
 				continue;
 			float u = 0, v = 0;
 			places.WorldToMapUv(c.x, c.z, u, v);
@@ -910,7 +916,6 @@ namespace engine::render
 			const float r = KindRadius(c.kind) * (0.8f + 0.25f * markerZoom);
 			const bool ruin = c.state == "ruine";
 			const bool isStart = !c.startFor.empty();
-			const bool myStart = !myFaction.empty() && std::find(c.startFor.begin(), c.startFor.end(), myFaction) != c.startFor.end();
 			dl->AddCircleFilled(s, r, ruin ? IM_COL32(120, 112, 104, 235) : RaceColor(c.race, 240));
 			dl->AddCircle(s, r, IM_COL32(20, 16, 12, 255), 0, 1.5f);
 			if (isStart) dl->AddCircle(s, r + 3.0f, IM_COL32(255, 210, 90, 255), 0, myStart ? 3.0f : 1.5f);
@@ -1054,8 +1059,7 @@ namespace engine::render
 			else
 				ImGui::TextDisabled("~%.0f m visibles", visibleM);
 		}
-		ImGui::SameLine();
-		ImGui::TextDisabled("Molette : zoom - Glisser : deplacer - M : fermer");
+		ImGui::TextDisabled("Molette : zoom - Glisser : d\xC3\xA9placer - M : fermer");
 		DrawParchmentRolls(skin);
 		ImGui::End();
 		PopParchmentStyle();

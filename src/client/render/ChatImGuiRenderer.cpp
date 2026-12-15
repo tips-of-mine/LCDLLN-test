@@ -192,15 +192,19 @@ namespace engine::render
 				// Format epure demande : canal Say (defaut) -> pas de tag, separateur
 				// « - » : "HH:MM - sender: text" (sans heure : "sender: text"). Autres
 				// canaux -> tag entre crochets (l'info canal reste, en plus de la couleur).
+				// Playtest TRV-16 (15/12/2026) : l'expéditeur technique « system » / « System »
+				// (avis du serveur) s'affiche « Système » pour le joueur.
+				const char* senderLabel = (msg.sender == "system" || msg.sender == "System")
+					? "Syst\xC3\xA8me" : msg.sender.c_str();
 				if (msg.channel == engine::net::ChatChannel::Say)
 				{
 					ImGui::TextColored(color, "%s%s%s: %s",
-						timePrefix.c_str(), showTimestamps ? "- " : "", msg.sender.c_str(), msg.text.c_str());
+						timePrefix.c_str(), showTimestamps ? "- " : "", senderLabel, msg.text.c_str());
 				}
 				else
 				{
 					ImGui::TextColored(color, "%s[%s] %s: %s",
-						timePrefix.c_str(), ChannelTag(msg.channel), msg.sender.c_str(), msg.text.c_str());
+						timePrefix.c_str(), ChannelTag(msg.channel), senderLabel, msg.text.c_str());
 				}
 			}
 

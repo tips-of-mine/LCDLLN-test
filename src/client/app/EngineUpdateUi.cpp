@@ -1466,10 +1466,11 @@ namespace engine
 			m_lootRollImGui->SetViewportSize(static_cast<uint32_t>(dw), static_cast<uint32_t>(dh));
 			m_lootRollImGui->Render();
 		}
-		// DIAG chat-only branch (in-game).
+		// DIAG chat-only branch (in-game). Playtest LOG-01 (15/12/2026) : niveau DEBUG
+		// (écrit chaque seconde, il saturait le journal en INFO).
 		if ((m_currentFrame % 60u) == 0u)
 		{
-			LOG_INFO(Render, "[ChatDiag-InGameBranch] frame={} dw={} dh={} inWorldShard={} chatFocus={}",
+			LOG_DEBUG(Render, "[ChatDiag-InGameBranch] frame={} dw={} dh={} inWorldShard={} chatFocus={}",
 				m_currentFrame, dw, dh, m_authUi.IsInWorldShard(), m_chatUi.IsChatFocusActive());
 		}
 		// Menu pause in-game superpose au chat HUD : meme branche de rendu pour
@@ -2545,7 +2546,7 @@ namespace engine
 			// (cf. armement dans le bloc T ci-dessus).
 			if (m_outOfRangeHintSec > 0.0f)
 			{
-				const char* rangeHint = "Hors de portee  (approchez-vous)";
+				const char* rangeHint = "Hors de port\xC3\xA9e  (approchez-vous)";
 				const ImVec2 hintTs = ImGui::CalcTextSize(rangeHint);
 				fg->AddText(ImVec2(fx + (frameW - hintTs.x) * 0.5f, fy + frameH + 6.0f),
 					IM_COL32(240, 170, 60, 255), rangeHint);
@@ -2559,9 +2560,18 @@ namespace engine
 		if (m_advancedCombatVisible)
 		{
 			const engine::client::AdvancedCombatState& acs = m_advancedCombat.GetState();
-			ImGui::SetNextWindowPos(ImVec2(dw - 420.0f, 90.0f), ImGuiCond_FirstUseEver);
+			// Playtest HUD-02 (15/12/2026) : la fenêtre s'ouvrait sous le radar (coin haut-droit).
+			// Elle s'ouvre désormais à GAUCHE du radar ; nouvel identifiant ImGui pour que la
+			// position enregistrée de l'ancienne fenêtre (« Combat avance ») ne s'applique plus.
+			const engine::client::RadarScreenRect combatRadar =
+				engine::client::ComputeRadarScreenRect(m_cfg, dw, ImGui::GetIO().DisplaySize.y);
+			const float combatPanelX = combatRadar.enabled
+				? std::max(16.0f, combatRadar.x0 - 380.0f - 16.0f)
+				: std::max(16.0f, dw - 420.0f);
+			const float combatPanelY = combatRadar.enabled ? combatRadar.y0 : 90.0f;
+			ImGui::SetNextWindowPos(ImVec2(combatPanelX, combatPanelY), ImGuiCond_FirstUseEver);
 			ImGui::SetNextWindowSize(ImVec2(380.0f, 420.0f), ImGuiCond_FirstUseEver);
-			if (ImGui::Begin("Combat avance", &m_advancedCombatVisible))
+			if (ImGui::Begin("Combat avanc\xC3\xA9###combat_avance_v2", &m_advancedCombatVisible))
 			{
 				ImGui::Text("Combat : %s  (%.1f s)", acs.inCombat ? "en cours" : "inactif", acs.fightElapsedSec);
 				ImGui::Separator();
@@ -2604,7 +2614,7 @@ namespace engine
 					}
 					ImGui::SameLine();
 				};
-				toggleChip("Degats", engine::client::CombatLogFilterDamage);
+				toggleChip("D\xC3\xA9g\xC3\xA2ts", engine::client::CombatLogFilterDamage);
 				toggleChip("Soins", engine::client::CombatLogFilterHealing);
 				toggleChip("Morts", engine::client::CombatLogFilterDeaths);
 				ImGui::NewLine();
@@ -2661,9 +2671,11 @@ namespace engine
 						IM_COL32(220, 150, 190, 200), 6.0f, 0, 2.0f);
 					const engine::items::ItemDefinition* cakeDef = m_itemCatalog.Find(cakeItemId);
 					const char* cakeLabel = (cakeDef != nullptr && !cakeDef->name.empty())
-						? cakeDef->name.c_str() : "Gateau";
-					fg->AddText(ImVec2(sx0 + 4.0f, barY + slotSize * 0.5f - 8.0f),
-						IM_COL32(255, 230, 245, 255), cakeLabel);
+						? cakeDef->name.c_str() : "G\xC3\xA2teau";
+					const ImVec4 cakeClip(sx0 + 2.0f, barY, sx0 + slotSize - 2.0f, barY + slotSize);
+					fg->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f,
+						ImVec2(sx0 + 4.0f, barY + slotSize * 0.5f - 8.0f),
+						IM_COL32(255, 230, 245, 255), cakeLabel, nullptr, 0.0f, &cakeClip);
 					const std::string cakeKeyLabel = KeyGlyph(slotKey);
 					fg->AddText(ImVec2(sx0 + 4.0f, barY + 2.0f),
 						IM_COL32(255, 220, 240, 220), cakeKeyLabel.c_str());
@@ -2720,10 +2732,15 @@ namespace engine
 				fg->AddText(ImVec2(sx0 + 4.0f, barY + 2.0f), IM_COL32(255, 230, 150, 230), keyLabel.c_str());
 				if (!slotHasIcon)
 				{
-					std::string spellLabel = spell.name.substr(0, 9);
-					fg->AddText(ImVec2(sx0 + 4.0f, barY + slotSize - 18.0f),
+					// Playtest HUD-01 (15/12/2026) : le nom débordait sur les cases voisines et
+					// substr(0, 9) coupait les lettres accentuées en deux (octets UTF-8). Nom
+					// entier sur une ligne, police 85 %, découpé net au bord de la case.
+					ImFont* labelFont = ImGui::GetFont();
+					const float labelSize = ImGui::GetFontSize() * 0.85f;
+					const ImVec4 clip(sx0 + 2.0f, barY, sx0 + slotSize - 2.0f, barY + slotSize);
+					fg->AddText(labelFont, labelSize, ImVec2(sx0 + 4.0f, barY + slotSize - labelSize - 4.0f),
 						ready ? IM_COL32(225, 225, 225, 255) : IM_COL32(140, 140, 140, 255),
-						spellLabel.c_str());
+						spell.name.c_str(), nullptr, 0.0f, &clip);
 				}
 				// Voile + décompte pendant le cooldown affiché.
 				if (cooldownRemaining > 0.0f)

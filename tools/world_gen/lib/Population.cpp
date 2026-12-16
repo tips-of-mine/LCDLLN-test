@@ -474,7 +474,18 @@ namespace tools::world_gen
 					SpawnerDef s;
 					s.id = "import_" + id->stringValue;
 					s.archetypeId = static_cast<uint32_t>(num("archetypeId", 0));
-					s.position = { pos->arrayValue[0].numberValue + off.x, pos->arrayValue[2].numberValue + off.z };
+					// Playtest ANI-02 (16/12/2026) : aucun animal ni monstre dans les villes,
+					// villages et hameaux. Les positions historiques (12 à 56 m du centre) sont
+					// repoussées dans la même direction jusqu'à 40 m au-delà du rayon de la ville
+					// d'ancrage (même côté : les quêtes « loups de l'ouest »… restent justes).
+					Vec2 local{ pos->arrayValue[0].numberValue, pos->arrayValue[2].numberValue };
+					{
+						const double minDist = anchor->radiusM + 40.0;
+						const double d = std::hypot(local.x, local.z);
+						if (d < minDist)
+							local = (d > 1e-3) ? local * (minDist / d) : Vec2{ minDist, 0.0 };
+					}
+					s.position = { local.x + off.x, local.z + off.z };
 					s.count = static_cast<uint32_t>(num("count", 1));
 					s.respawnSec = static_cast<uint32_t>(num("respawnSec", 60));
 					s.leashM = num("leashDistanceMeters", 24.0);

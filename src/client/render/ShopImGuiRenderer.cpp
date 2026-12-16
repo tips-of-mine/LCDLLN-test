@@ -1,4 +1,5 @@
 #include "src/client/render/ShopImGuiRenderer.h"
+#include "src/client/render/SkillIconCache.h"
 
 #if defined(_WIN32)
 #	include "imgui.h"
@@ -57,7 +58,10 @@ namespace engine::render
 		const float winW = std::clamp(vh * 0.55f, 480.0f, 680.0f);
 		// Centre gauche de l'écran : la fenêtre Personnage (inventaire) reste visible à droite
 		// pour y prendre l'objet à vendre.
-		ImGui::SetNextWindowPos(ImVec2(vw * 0.5f - winW * 0.55f, vh * 0.5f), ImGuiCond_Always, ImVec2(1.0f, 0.5f));
+		// Playtest ECO-05 (16/12/2026) : la fenêtre Personnage (1120 px de large, centrée)
+		// recouvrait la boutique ; le bord droit de la boutique s'arrête 16 px avant elle.
+		const float shopRight = std::max(winW + 16.0f, vw * 0.5f - 560.0f - 16.0f);
+		ImGui::SetNextWindowPos(ImVec2(shopRight, vh * 0.5f), ImGuiCond_Always, ImVec2(1.0f, 0.5f));
 		ImGui::SetNextWindowSizeConstraints(ImVec2(winW, 0.0f), ImVec2(winW, vh * 0.85f));
 
 		ImGui::PushStyleColor(ImGuiCol_WindowBg, kParchment);
@@ -128,7 +132,17 @@ namespace engine::render
 				dl->AddRectFilled(p0, p1, Col(hovered ? kRowHover : kRow), 5.0f);
 				dl->AddRect(p0, p1, Col(ImVec4(kGold.x, kGold.y, kGold.z, hovered ? 1.0f : 0.55f)), 5.0f);
 				const float textY = p0.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f;
-				dl->AddText(ImVec2(p0.x + 10.0f, textY), Col(canBuy ? kInk : kInkSoft), name.c_str());
+				// Icône de l'objet (playtest 16/12/2026) à gauche du nom, si elle se charge.
+				float nameX = p0.x + 10.0f;
+				if (m_icons != nullptr && def != nullptr && !def->iconPath.empty())
+					if (const uint64_t tex = m_icons->GetOrLoad(def->iconPath); tex != 0)
+					{
+						const float isz = rowH - 8.0f;
+						dl->AddImage(static_cast<ImTextureID>(tex), ImVec2(p0.x + 6.0f, p0.y + 4.0f),
+							ImVec2(p0.x + 6.0f + isz, p0.y + 4.0f + isz));
+						nameX = p0.x + 12.0f + isz;
+					}
+				dl->AddText(ImVec2(nameX, textY), Col(canBuy ? kInk : kInkSoft), name.c_str());
 				// Prix (et stock) alignés à droite, avant le bouton.
 				const std::string right = stock.empty() ? price : (stock + "  ·  " + price);
 				const ImVec2 rs = ImGui::CalcTextSize(right.c_str());
@@ -149,7 +163,7 @@ namespace engine::render
 			// LN_EQUIP_ITEM de la fenêtre Personnage, itemId u32). Le serveur fixe le prix de rachat.
 			ImGui::Separator();
 			const ImVec2 z0 = ImGui::GetCursorScreenPos();
-			const float zoneH = ImGui::GetTextLineHeight() * 2.2f;
+			const float zoneH = ImGui::GetTextLineHeight() * 2.8f;
 			ImGui::InvisibleButton("##zone_vente", ImVec2(contentW, zoneH));
 			const bool dragging = ImGui::GetDragDropPayload() != nullptr && ImGui::GetDragDropPayload()->IsDataType("LN_EQUIP_ITEM");
 			if (ImGui::BeginDragDropTarget())
@@ -161,9 +175,16 @@ namespace engine::render
 			}
 			const ImVec2 z1(z0.x + contentW, z0.y + zoneH);
 			dl->AddRect(z0, z1, Col(ImVec4(kGold.x, kGold.y, kGold.z, dragging ? 1.0f : 0.45f)), 5.0f, 0, dragging ? 2.5f : 1.0f);
-			const char* hint = "Glissez ici un objet de votre inventaire pour le vendre";
-			const ImVec2 hs = ImGui::CalcTextSize(hint);
-			dl->AddText(ImVec2(z0.x + (contentW - hs.x) * 0.5f, z0.y + (zoneH - hs.y) * 0.5f), Col(kInkSoft), hint);
+			// Playtest ECO-05 (16/12/2026) : la phrase d'une ligne débordait de la fenêtre ;
+			// deux lignes centrées.
+			const char* hintTop = "Glissez ici un objet";
+			const char* hintBottom = "de votre inventaire pour le vendre";
+			const float lineH = ImGui::GetTextLineHeight();
+			const ImVec2 hs1 = ImGui::CalcTextSize(hintTop);
+			const ImVec2 hs2 = ImGui::CalcTextSize(hintBottom);
+			const float hy = z0.y + (zoneH - 2.0f * lineH) * 0.5f;
+			dl->AddText(ImVec2(z0.x + (contentW - hs1.x) * 0.5f, hy), Col(kInkSoft), hintTop);
+			dl->AddText(ImVec2(z0.x + (contentW - hs2.x) * 0.5f, hy + lineH), Col(kInkSoft), hintBottom);
 
 			ImGui::Spacing();
 			if (ImGui::Button("Fermer", ImVec2(0.0f, ImGui::GetFrameHeight() * 1.2f)))

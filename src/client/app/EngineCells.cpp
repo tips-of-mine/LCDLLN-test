@@ -182,6 +182,7 @@ namespace engine
 		// 2) Contenu « léger » des cellules : PNJ statiques, leurs props et collisions,
 		//    coffre animé, marqueurs de respawn. Rechargés avec les cellules de la carte.
 		m_interactables.clear();
+		m_interactableNpcAnims.clear();
 		m_interactableInRange = -1;
 		m_props.clear();
 		m_worldCollider.ClearCylinders();
@@ -1255,6 +1256,15 @@ namespace engine
 				const float gy = m_terrainCollider.GroundHeightAt(e.position.x, e.position.z);
 				m_worldCollider.AddCylinder(engine::gameplay::PropCylinder{
 					e.position.x, e.position.z, 0.6f, gy, gy + 1.0f });
+				continue;
+			}
+			// Playtest PNJ-01 (16/12/2026) : PNJ fixe à mesh de personnage → avatar animé
+			// (RecordInteractableNpcs) ; ici seulement son cylindre de collision.
+			if (std::string npcGender; IsSkinnedInteractableNpc(e, npcGender))
+			{
+				const float gy = m_terrainCollider.GroundHeightAt(e.position.x, e.position.z);
+				m_worldCollider.AddCylinder(engine::gameplay::PropCylinder{
+					e.position.x, e.position.z, 0.45f, gy, gy + 1.8f });
 				continue;
 			}
 			BuildPropFromMesh(e.meshPath, e.position.x, e.position.z, e.meshYawDeg,

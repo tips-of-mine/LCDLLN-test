@@ -277,7 +277,10 @@ namespace engine
 					LOG_INFO(Net, "[Engine] catalogue d'objets client charge : {} objet(s)", m_itemCatalog.Count());
 				m_characterWindowImGui->SetItemCatalog(&m_itemCatalog);
 				if (m_shopImGui)
+				{
 					m_shopImGui->SetItemCatalog(&m_itemCatalog);
+					m_shopImGui->SetIconCache(&m_skillIconCache);
+				}
 			}
 			// Task 4 — aperçu 3D : le conteneur affiche la texture offscreen du
 			// viewport perso (alimenté quand la fenêtre est ouverte, cf. Update).
@@ -543,10 +546,12 @@ namespace engine
 				if (selModel.targetStats.hasTarget)
 				{
 					const engine::math::Vec3 selPlayerPos = m_characterController.GetPosition();
+					bool targetReplicated = false;
 					for (const engine::client::UIRemoteEntity& re : selModel.remoteEntities)
 					{
 						if (re.entityId != selModel.targetStats.entityId)
 							continue;
+						targetReplicated = true;
 						const float sdx = re.positionX - selPlayerPos.x;
 						const float sdz = re.positionZ - selPlayerPos.z;
 						if (engine::client::ShouldAutoDeselect(std::sqrt(sdx * sdx + sdz * sdz), plateParams))
@@ -555,6 +560,13 @@ namespace engine
 							m_uiModelBinding.ClearLocalTarget();
 						}
 						break;
+					}
+					// Playtest HUD-04 (16/12/2026) : une cible retirée du monde (/cleanup, despawn)
+					// laissait son cadre « Cible 60/60 » à l'écran.
+					if (!targetReplicated)
+					{
+						LOG_DEBUG(Core, "[Nameplate] cible {} absente de la replication : deselection", selModel.targetStats.entityId);
+						m_uiModelBinding.ClearLocalTarget();
 					}
 				}
 			}
@@ -611,14 +623,25 @@ namespace engine
 						{
 							wx = sit->second.x; wy = sit->second.y; wz = sit->second.z;
 						}
-						wy = ResolveRemoteDisplayCenterY(false, wy, wx, wz, re.stateFlags);
-						// Playtest CMB-02 (15/12/2026) : un seul point d'ancrage près des pieds ratait
-						// tous les clics sur le corps d'un mob proche (à 6 m, le torse est à ~140 px
-						// au-dessus des pieds sur un écran de 1080 px de haut). On mesure désormais la
-						// distance du clic au SEGMENT projeté pieds → tête (0 à 1,8 m).
+						// ResolveRemoteDisplayCenterY rend le CENTRE d'affichage (sol + 0,9 m) : on
+						// repart des pieds.
+						const float feetY = ResolveRemoteDisplayCenterY(false, wy, wx, wz, re.stateFlags) - 0.9f;
+						// Playtest CMB-02 (15/12/2026) : distance du clic au SEGMENT projeté pieds →
+						// sommet. Playtest CMB-04 (16/12/2026) : le segment partait du centre (0,9 m)
+						// et passait AU-DESSUS des animaux (sanglier 0,85 m, lapin 0,4 m) — aucun clic
+						// ne les touchait. Hauteur : 1,8 m pour un humanoïde, sommet de la sphère
+						// englobante du modèle pour un objet mobile (animal, chariot).
+						float pickHeightM = 1.8f;
+						if (IsEntityPropArchetype(re.archetypeId))
+						{
+							const engine::client::CreatureAppearance* pickApp = m_creatureCatalog.Find(re.archetypeId);
+							if (pickApp != nullptr)
+								if (const auto pit = m_entityProps.find(pickApp->propModel); pit != m_entityProps.end() && pit->second.loaded)
+									pickHeightM = std::max(0.3f, (pit->second.boundCenterY + pit->second.boundRadius) * pickApp->scale);
+						}
 						float sxp = 0.0f, syp = 0.0f, sxt = 0.0f, syt = 0.0f;
-						const bool baseOk = WorldToScreenPx(out.viewProjMatrix.m, wx, wy, wz, ivw, ivh, sxp, syp);
-						const bool topOk = WorldToScreenPx(out.viewProjMatrix.m, wx, wy + 1.8f, wz, ivw, ivh, sxt, syt);
+						const bool baseOk = WorldToScreenPx(out.viewProjMatrix.m, wx, feetY, wz, ivw, ivh, sxp, syp);
+						const bool topOk = WorldToScreenPx(out.viewProjMatrix.m, wx, feetY + pickHeightM, wz, ivw, ivh, sxt, syt);
 						if (!baseOk && !topOk)
 							continue;
 						if (!baseOk) { sxp = sxt; syp = syt; }
@@ -2090,10 +2113,21 @@ namespace engine
 			// FIX.10 — le nom n'apparaît qu'à portée d'interaction (retour joueur
 			// 29/10/2026 : « Coffre », « Caisse en bois »… saturaient l'écran). Le
 			// marqueur de quête plus bas garde sa propre portée.
-			if (inRange)
+			// Playtest PNJ-01 (16/12/2026) : un PNJ fixe porte son nom (et son rôle) jusqu'à
+			// 20 m, comme les PNJ du serveur ; les objets gardent la règle FIX.10.
+			bool showLabel = inRange;
+			std::string npcPlate;
+			if (!showLabel && e.isNpc && !e.label.empty())
 			{
-				const ImVec2 ts = ImGui::CalcTextSize(e.label.c_str());
-				fg->AddText(ImVec2(sx - ts.x * 0.5f, sy - ts.y), col, e.label.c_str());
+				const engine::math::Vec3 plateViewer = m_characterController.GetPosition();
+				const float pdx = e.position.x - plateViewer.x, pdz = e.position.z - plateViewer.z;
+				showLabel = (pdx * pdx + pdz * pdz) <= 20.0f * 20.0f;
+			}
+			if (showLabel)
+			{
+				npcPlate = (e.isNpc && !e.role.empty()) ? (e.label + " - " + e.role) : e.label;
+				const ImVec2 ts = ImGui::CalcTextSize(npcPlate.c_str());
+				fg->AddText(ImVec2(sx - ts.x * 0.5f, sy - ts.y), col, npcPlate.c_str());
 			}
 			// Repere d'interaction : badge "touche E" sous le label quand a portee.
 			if (inRange)

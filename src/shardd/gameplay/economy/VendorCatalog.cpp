@@ -424,8 +424,10 @@ namespace engine::server
 		v.vendorId = 1;
 		v.displayName = "Marchandises générales";
 		v.kind = "general";
-		v.items.push_back(VendorItemDefinition{ 1u, 100u, 50 });
-		v.items.push_back(VendorItemDefinition{ 2u, 500u, -1 });
+		// Playtest ECO-04 (16/12/2026) : les ids 1 et 2 n'existent pas dans items.json
+		// (« Objet n° 1 / 2 » en boutique) ; petite potion de soin et épée rouillée.
+		v.items.push_back(VendorItemDefinition{ 2002u, 100u, 50 });
+		v.items.push_back(VendorItemDefinition{ 2001u, 500u, -1 });
 		m_vendors.push_back(std::move(v));
 	}
 

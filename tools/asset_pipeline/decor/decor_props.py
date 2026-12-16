@@ -8952,6 +8952,16 @@ def _quadruped(m, rng, fur, L, H, girth, head, leg_r, snout, ears, tail, extra=N
     return hc, tip
 
 
+def _face_minus_y(m):
+    """Playtest ANI-01 (16/12/2026) : les animaux marchaient à reculons (tête vers +Y comme
+    le timon du chariot, alors que leur cap de marche pointe vers -Y). Retourne le modèle de
+    180° autour de Z : (x, y) → (-x, -y), rotation qui conserve l'ordre des faces."""
+    for part in m.parts.values():
+        part.v = [Vector((-v.x, -v.y, v.z)) for v in part.v]
+        part.cn = [None if c is None else [Vector((-n.x, -n.y, n.z)) for n in c] for c in part.cn]
+    return m
+
+
 def p_animal_boar(spec, lod):
     """Sanglier des collines (≈ 1,3 m, 0,8 m au garrot) : corps massif, défenses d'os."""
     m = M()
@@ -8967,7 +8977,7 @@ def p_animal_boar(spec, lod):
     for k in range({0: 7, 1: 4, 2: 2}[lod]):
         y = -0.35 + 0.12 * k
         cyl(fur, (0, y, 0.8), (0, y + 0.03, 0.93), 0.05, 0.01, 4, True, 0.5)
-    return m.out()
+    return _face_minus_y(m).out()
 
 
 def p_animal_wolf(spec, lod):
@@ -8977,7 +8987,7 @@ def p_animal_wolf(spec, lod):
     fur = m.p("Fur_Wolf")
     _quadruped(m, rng, fur, L=1.1, H=0.82, girth=0.22, head=0.15, leg_r=0.05,
                snout=(0.24, 0.04), ears=(0.13, 0.05, 0.08), tail=(0.45, 0.07), lod=lod)
-    return m.out()
+    return _face_minus_y(m).out()
 
 
 def p_animal_rabbit(spec, lod):
@@ -8987,7 +8997,7 @@ def p_animal_rabbit(spec, lod):
     fur = m.p("Fur_Rabbit")
     _quadruped(m, rng, fur, L=0.26, H=0.26, girth=0.11, head=0.075, leg_r=0.025,
                snout=(0.05, 0.03), ears=(0.13, 0.025, 0.035), tail=(0.04, 0.035), lod=lod)
-    return m.out()
+    return _face_minus_y(m).out()
 
 
 def register(api):

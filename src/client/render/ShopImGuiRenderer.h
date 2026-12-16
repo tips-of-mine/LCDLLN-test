@@ -15,6 +15,7 @@
 #include <cstdint>
 
 namespace engine::items { class ItemCatalog; }
+namespace engine::client { class SkillIconCache; }
 
 namespace engine::render
 {
@@ -36,6 +37,10 @@ namespace engine::render
 		/// Branche le catalogue d'objets client (noms, descriptions) ; pointeur non possédé.
 		void SetItemCatalog(const engine::items::ItemCatalog* catalog) { m_itemCatalog = catalog; }
 
+		/// Branche le cache d'icônes ImGui (icônes des objets, playtest 16/12/2026) ;
+		/// pointeur non possédé, nullptr = lignes sans icône.
+		void SetIconCache(engine::client::SkillIconCache* icons) { m_icons = icons; }
+
 		/// Dessine la fenêtre si \p shop.isOpen et renvoie l'intention du joueur.
 		/// \param shop        boutique courante (UIModel)
 		/// \param walletGold  or du joueur (UIModel::wallet.gold), pour griser les articles trop chers
@@ -46,5 +51,6 @@ namespace engine::render
 
 	private:
 		const engine::items::ItemCatalog* m_itemCatalog = nullptr;
+		engine::client::SkillIconCache* m_icons = nullptr;
 	};
 }

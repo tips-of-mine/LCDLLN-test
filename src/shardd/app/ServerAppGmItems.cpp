@@ -191,10 +191,23 @@ namespace engine::server
 		const uint32_t balance = currency == kCurrencyGold ? target->gold
 			: currency == kCurrencyHonor ? target->honor
 			: currency == kCurrencyBadges ? target->badges : target->premiumCurrency;
-		Say(std::string(*amount > 0 ? "+" : "") + std::to_string(*amount) + " " + currencyLabel + " pour " + NameOf(*target)
-			+ " — solde " + std::to_string(balance) + ".");
-		NotifyTarget(*target, std::string("Un maître de jeu a modifié votre bourse : ") + (*amount > 0 ? "+" : "")
-			+ std::to_string(*amount) + " " + currencyLabel + ".");
+		// Playtest ECO-06 (16/12/2026) : « +10000 or » pour 10 000 pièces de BRONZE (soit 1 po).
+		// La bourse est en bronze (1 po = 100 pa = 10 000 pb) : on l'écrit comme la boutique.
+		const auto amountText = [&](uint64_t v) -> std::string {
+			if (currency != kCurrencyGold)
+				return std::to_string(v) + " " + currencyLabel;
+			const uint64_t po = v / 10000u, pa = (v / 100u) % 100u, pb = v % 100u;
+			std::string out;
+			if (po) out += std::to_string(po) + " po";
+			if (pa) out += (out.empty() ? "" : " ") + std::to_string(pa) + " pa";
+			if (pb || out.empty()) out += (out.empty() ? "" : " ") + std::to_string(pb) + " pb";
+			return out;
+		};
+		const uint64_t magnitude = static_cast<uint64_t>(*amount > 0 ? *amount : -*amount);
+		Say(std::string(*amount > 0 ? "+" : "-") + amountText(magnitude) + " pour " + NameOf(*target)
+			+ " — solde " + amountText(balance) + ".");
+		NotifyTarget(*target, std::string("Un maître de jeu a modifié votre bourse : ") + (*amount > 0 ? "+" : "-")
+			+ amountText(magnitude) + ".");
 	}
 
 	void GmCommandExecutor::CmdInventory()

@@ -3,7 +3,7 @@
   "items": [
     {
       "id": 2001,
-      "name": "Rusty Sword",
+      "name": "Épée rouillée",
       "description": "Une lame de fer rouillee, lachee par les ennemis du debut.",
       "icon": "ui/icons/item_2001.png",
       "type": "weapon",
@@ -12,7 +12,7 @@
     },
     {
       "id": 2002,
-      "name": "Minor Potion",
+      "name": "Petite potion de soin",
       "description": "Une potion mineure. Consommable — ne s'equipe pas.",
       "icon": "ui/icons/item_2002.png",
       "type": "consumable",
@@ -329,7 +329,7 @@
       "id": 2003,
       "name": "Potion de soin moyenne",
       "description": "Un flacon ambre au gout d'herbes des sous-bois. Consommable — ne s'equipe pas.",
-      "icon": "ui/icons/item_2002.png",
+      "icon": "ui/icons/item_2003.png",
       "type": "consumable",
       "slot": "none"
     },

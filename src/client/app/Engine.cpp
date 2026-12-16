@@ -2640,6 +2640,15 @@ namespace engine
 					e.position.x, e.position.z, 0.6f, gy, gy + 1.0f });
 				continue;
 			}
+			// Playtest PNJ-01 (16/12/2026) : un PNJ fixe à mesh de personnage est dessiné en
+			// avatar animé (RecordInteractableNpcs) ; ici seulement son cylindre de collision.
+			if (std::string npcGender; IsSkinnedInteractableNpc(e, npcGender))
+			{
+				const float gy = m_terrainCollider.GroundHeightAt(e.position.x, e.position.z);
+				m_worldCollider.AddCylinder(engine::gameplay::PropCylinder{
+					e.position.x, e.position.z, 0.45f, gy, gy + 1.8f });
+				continue;
+			}
 			// Interactibles solides (coffre, PNJ...) : collision auto (empreinte XZ du mesh).
 			BuildPropFromMesh(e.meshPath, e.position.x, e.position.z, e.meshYawDeg,
 			                  e.meshRotXDeg, e.meshScale, static_cast<int>(ii),
@@ -2694,10 +2703,17 @@ namespace engine
 		if (!chest) return;
 
 		const std::string full = contentRoot + "/" + chest->meshPath;
+		// Playtest LOG-02 (16/12/2026) : Chest_Wood.gltf n'a pas de squelette ; la tentative
+		// (et ses deux avertissements) se répétait à chaque chargement de cellule (15 fois par
+		// session). Un échec est mémorisé : le coffre reste rendu en statique, sans relance.
+		static std::unordered_set<std::string> s_chestSkinFailures;
+		if (s_chestSkinFailures.count(full) != 0u)
+			return;
 		auto loaded = engine::render::skinned::SkinnedMeshLoader::Load(
 			m_vkDeviceContext.GetDevice(), m_vkDeviceContext.GetPhysicalDevice(), full);
 		if (!loaded)
 		{
+			s_chestSkinFailures.insert(full);
 			LOG_WARN(Render, "[Chest] chargement skinne ECHEC '{}' (coffre non anime)", full);
 			return;
 		}
@@ -2971,11 +2987,11 @@ namespace engine
 		// avec les personnages (cf. RecordRemoteAvatars, plafonnés à 48 draws). Playtest
 		// ORH-15 (15/12/2026) : les animaux (sanglier, loup, lapin) sont désormais des objets
 		// mobiles et peuvent être nombreux ; on dessine donc les PLUS PROCHES d'abord, au plus
-		// client.entity_props.max_draws (10 maximum : 48 avatars + 10 objets + avatar local
-		// + aperçu laissent encore quelques bateaux sous les 64 draws par image de
-		// SkinnedRenderer::kFrameSlots).
-		const size_t maxPropDraws = std::min<size_t>(10u, static_cast<size_t>(std::max(0.0,
-			m_cfg.GetDouble("client.entity_props.max_draws", 10.0))));
+		// client.entity_props.max_draws (8 maximum : 48 avatars + 8 objets + 4 PNJ fixes
+		// (RecordInteractableNpcs) + avatar local + aperçu laissent encore deux bateaux sous
+		// les 64 draws par image de SkinnedRenderer::kFrameSlots).
+		const size_t maxPropDraws = std::min<size_t>(8u, static_cast<size_t>(std::max(0.0,
+			m_cfg.GetDouble("client.entity_props.max_draws", 8.0))));
 		struct PropCandidate { size_t index; float dist2; };
 		static thread_local std::vector<PropCandidate> propCandidates;
 		propCandidates.clear();
@@ -3035,6 +3051,93 @@ namespace engine
 						rs.prevViewProjMatrix.m, rs.viewProjMatrix.m,
 						prop->mesh, finals, materialCache.GetDescriptorSet(),
 						model.m, subMat.empty() ? 0u : subMat.front(), subMat, subMat.empty() ? 0u : subMat.front(), 0.0f, 0.0f);
+				});
+			++drawn;
+		}
+	}
+
+	bool Engine::IsSkinnedInteractableNpc(const InteractableEntity& e, std::string& outGender)
+	{
+		if (!e.isNpc || e.meshPath.rfind("models/characters/", 0) != 0)
+			return false;
+		outGender = (e.meshPath.find("Female") != std::string::npos) ? "female" : "male";
+		return true;
+	}
+
+	void Engine::RecordInteractableNpcs(VkCommandBuffer cmd, engine::render::Registry& reg, const engine::RenderState& rs)
+	{
+		if (!m_pipeline || !m_skinnedRenderer.IsValid() || m_interactables.empty()) return;
+		auto& materialCache = m_pipeline->GetMaterialDescriptorCache();
+		const engine::world::scatter::Frustum frustum = engine::world::scatter::Frustum::FromViewProj(rs.viewProjMatrix.m);
+		// Au-delà de 60 m un PNJ fixe ne se distingue plus ; 4 au plus (budget de l'anneau,
+		// cf. RecordEntityProps), les plus proches de la caméra d'abord.
+		constexpr float kMaxDistM = 60.0f;
+		constexpr size_t kMaxNpcDraws = 4u;
+		struct NpcCandidate { int index; float dist2; };
+		static thread_local std::vector<NpcCandidate> npcCandidates;
+		npcCandidates.clear();
+		std::string gender;
+		for (size_t ii = 0; ii < m_interactables.size(); ++ii)
+		{
+			const InteractableEntity& e = m_interactables[ii];
+			if (!IsSkinnedInteractableNpc(e, gender)) continue;
+			const float dx = e.position.x - rs.camera.position.x, dz = e.position.z - rs.camera.position.z;
+			const float d2 = dx * dx + dz * dz;
+			if (d2 > kMaxDistM * kMaxDistM) continue;
+			npcCandidates.push_back(NpcCandidate{ static_cast<int>(ii), d2 });
+		}
+		std::sort(npcCandidates.begin(), npcCandidates.end(),
+			[](const NpcCandidate& a, const NpcCandidate& b) { return a.dist2 < b.dist2; });
+		const float nowSec = EngineNowSec();
+		size_t drawn = 0;
+		for (const NpcCandidate& cand : npcCandidates)
+		{
+			if (drawn >= kMaxNpcDraws) break;
+			const InteractableEntity& e = m_interactables[static_cast<size_t>(cand.index)];
+			(void)IsSkinnedInteractableNpc(e, gender);
+			engine::render::skinned::SkinnedMesh* mesh = GetRaceMesh("humains", gender);
+			if (mesh == nullptr) mesh = GetRaceMesh("humains", "male");
+			if (mesh == nullptr) continue;
+			const float groundY = SampleGroundHeight(e.position.x, e.position.z);
+			if (!frustum.SphereVisible(engine::math::Vec3{ e.position.x, groundY + 0.9f, e.position.z }, 1.2f)) continue;
+			RemoteAvatarAnim& anim = m_interactableNpcAnims[cand.index];
+			const char* idleClip = StateToClipName(AvatarLocomotionState::Idle);
+			if (anim.lastClipName != idleClip)
+			{
+				if (const engine::render::skinned::AnimationClip* clip = mesh->FindClip(idleClip))
+				{
+					anim.crossfade.Play(*clip, /*loops=*/ true, nowSec);
+					anim.lastClipName = idleClip;
+				}
+			}
+			// Pose ré-échantillonnée à ~10 Hz (personnage immobile : imperceptible).
+			if (anim.cachedFinals.empty() || anim.lastSampleSec < 0.0f || (nowSec - anim.lastSampleSec) >= 0.1f)
+			{
+				auto locals = anim.crossfade.Sample(mesh->skeleton, nowSec);
+				auto globals = engine::render::skinned::AnimationSampler::ComputeGlobalMatrices(mesh->skeleton, locals);
+				anim.cachedFinals = engine::render::skinned::AnimationSampler::ComputeFinalMatrices(mesh->skeleton, globals);
+				anim.lastSampleSec = nowSec;
+			}
+			// Orientation : yaw_deg de l'interactible (même valeur que l'ancien rendu statique).
+			const float yawRad = e.meshYawDeg * 3.14159265f / 180.0f;
+			const engine::math::Mat4 model =
+				engine::math::Mat4::Translate(engine::math::Vec3{ e.position.x, groundY, e.position.z }) *
+				engine::math::Mat4::RotateY(yawRad) * mesh->importTransform;
+			const uint32_t outfitMaterialIndex = m_avatarMaterialId;
+			const uint32_t skinMaterialIndex = (gender == "female") ? m_avatarBodyMaterialIdFemale : m_avatarBodyMaterialIdMale;
+			std::vector<engine::math::Mat4> finals = anim.cachedFinals;
+			m_pipeline->GetGeometryPass().RecordTerrainChunkBatch(
+				m_vkDeviceContext.GetDevice(), cmd, reg, m_vkSwapchain.GetExtent(),
+				m_fgGBufferAId, m_fgGBufferBId, m_fgGBufferCId, m_fgGBufferVelocityId, m_fgDepthId,
+				[this, &rs, mesh, finals = std::move(finals), &materialCache, model, outfitMaterialIndex, skinMaterialIndex](VkCommandBuffer innerCmd) {
+					const std::vector<uint32_t> noSubmeshMaterials;
+					m_skinnedRenderer.Record(
+						m_vkDeviceContext.GetDevice(), innerCmd, m_vkSwapchain.GetExtent(),
+						m_pipeline->GetGeometryPass().GetRenderPassLoad(), VK_NULL_HANDLE,
+						rs.prevViewProjMatrix.m, rs.viewProjMatrix.m,
+						*mesh, finals, materialCache.GetDescriptorSet(),
+						model.m, outfitMaterialIndex, noSubmeshMaterials, skinMaterialIndex,
+						m_avatarSkinDepthBiasConstant, m_avatarSkinDepthBiasSlope);
 				});
 			++drawn;
 		}
@@ -4319,6 +4422,13 @@ namespace engine
 		}
 		if (m_inGamePauseMenuVisible)
 			return false; // Échap referme la pause (bascule de l'appelant).
+		// Playtest ECO-03 (16/12/2026) : Échap laissait la boutique ouverte (la fenêtre
+		// d'un marchand passe avant le dialogue qui l'a ouverte).
+		if (m_gameplayNetInitialized && m_uiModelBinding.GetModel().shop.isOpen)
+		{
+			m_uiModelBinding.CloseShop();
+			return true;
+		}
 		if (m_dialogueActive)
 			return true; // fermé par m_dialogue dans la même frame.
 		if (m_worldMapVisible)

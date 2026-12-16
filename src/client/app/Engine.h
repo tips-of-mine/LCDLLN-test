@@ -1633,6 +1633,16 @@ namespace engine
 		/// objet mobile, à leur pose lissée, posées sur le sol du client (même règle que les
 		/// créatures), jusqu'à client.entity_props.render_distance_m.
 		void RecordEntityProps(VkCommandBuffer cmd, engine::render::Registry& reg, const engine::RenderState& rs);
+		/// Playtest PNJ-01 (16/12/2026) — dessine les PNJ fixes (interactibles \c npc dont le
+		/// mesh est un personnage, `models/characters/...`) avec l'avatar animé de leur race au
+		/// repos (clip Idle), au lieu du rendu statique qui les montrait blancs, bras en croix.
+		/// Au plus 4 PNJ, les plus proches (anneau de matrices partagé avec RecordRemoteAvatars
+		/// et RecordEntityProps). À appeler dans la passe géométrie, après RecordEntityProps.
+		void RecordInteractableNpcs(VkCommandBuffer cmd, engine::render::Registry& reg, const engine::RenderState& rs);
+		/// Vrai si l'interactible \p e est un PNJ à rendre en avatar animé (cf.
+		/// RecordInteractableNpcs) ; \p outGender reçoit "female" si le mesh est un modèle
+		/// féminin (`Female_` dans le chemin), sinon "male".
+		static bool IsSkinnedInteractableNpc(const InteractableEntity& e, std::string& outGender);
 
 		/// Helper partagé : charge un mesh statique, cuit sa transformation monde dans les
 		/// sommets, l'ancre au sol, crée ses matériaux (texture trim OU couleur de sommet si
@@ -2294,6 +2304,9 @@ namespace engine
 			float lastSampleSec = -1.0f;
 		};
 		std::unordered_map<engine::server::EntityId, RemoteAvatarAnim> m_remoteAnims;
+		/// Playtest PNJ-01 — état d'animation des PNJ fixes rendus en avatars (clé = index
+		/// dans m_interactables). Vidé quand la liste des interactibles est reconstruite.
+		std::unordered_map<int, RemoteAvatarAnim> m_interactableNpcAnims;
 		engine::gameplay::MoveInput                               m_lastMoveInput{};
 
 		/// Terrain décalé (jeu + world editor exclusif : un seul actif selon le binaire / reload).

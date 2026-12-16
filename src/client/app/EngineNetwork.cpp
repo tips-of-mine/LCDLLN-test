@@ -1286,21 +1286,23 @@ namespace engine
 				parsed.command,
 				static_cast<unsigned>(parsed.status),
 				parsed.message);
-			const char* statusName = "ERROR";
+			// Playtest TRV-17 (16/12/2026) : libellés du refus en français (codes techniques
+			// conservés dans le journal ci-dessus).
+			const char* statusName = "erreur du serveur";
 			switch (parsed.status)
 			{
 				case engine::network::admin::AdminCommandStatus::Unauthorized:
-					statusName = "UNAUTHORIZED"; break;
+					statusName = "non autoris\xC3\xA9" "e"; break;
 				case engine::network::admin::AdminCommandStatus::Denied:
-					statusName = "DENIED (role insuffisant)"; break;
+					statusName = "r\xC3\xB4le insuffisant"; break;
 				case engine::network::admin::AdminCommandStatus::UnknownCommand:
-					statusName = "UNKNOWN_COMMAND"; break;
+					statusName = "commande inconnue"; break;
 				case engine::network::admin::AdminCommandStatus::InvalidArgs:
-					statusName = "INVALID_ARGS"; break;
+					statusName = "arguments invalides"; break;
 				default: break;
 			}
-			pushAdminChatLine("[AdminCommand]",
-				"REFUSE %s : %s -- %s",
+			pushAdminChatLine("[Admin]",
+				"Refus\xC3\xA9" "e (%s) : %s \xE2\x80\x94 %s",
 				statusName, parsed.command.c_str(), parsed.message.c_str());
 		}
 	}

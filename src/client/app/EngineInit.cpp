@@ -2915,6 +2915,7 @@ namespace engine
 			if (!m_cellWorld)
 			{
 				m_interactables.clear();
+				m_interactableNpcAnims.clear();
 				AppendInteractables(m_cfg, 0.0, 0.0);
 			}
 			// Pas de cibles de test à l'origine dans le monde en cellules.
@@ -4472,6 +4473,8 @@ namespace engine
 		RecordBoats(cmd, reg, rs);
 		// 10/12/2026 — objets mobiles (chariot d'escorte, reliquaire d'opération).
 		RecordEntityProps(cmd, reg, rs);
+		// Playtest PNJ-01 (16/12/2026) — PNJ fixes (donneurs de quêtes…) en avatars animés.
+		RecordInteractableNpcs(cmd, reg, rs);
 
 		// M100 — Task 12 : drawcall terrain chunk (post-Phase-3a).
 		// Dessine les chunks visibles qui ont terrain.bin + splat.bin

@@ -667,18 +667,31 @@ namespace engine::render
 					wdl->AddRect(mn, mx, occ ? IM_COL32(150, 130, 60, 220) : IM_COL32(64, 66, 74, 180), 5.0f, 0, 1.5f);
 					if (!occ)
 						continue;
+					// Playtest ECO-04 (16/12/2026) : un objet absent des métadonnées de l'inventaire
+					// s'affichait « Item 51 » (libellé technique « Item 5132 x1 » coupé à 7 octets) ;
+					// le catalogue client fournit son nom et son icône.
+					const engine::items::ItemDefinition* cellDef =
+						(m_itemCatalog != nullptr) ? m_itemCatalog->Find(s.itemId) : nullptr;
+					const std::string cellLabel = (cellDef != nullptr && !cellDef->name.empty()) ? cellDef->name : s.label;
+					const std::string cellIcon = !s.iconPath.empty() ? s.iconPath
+						: ((cellDef != nullptr) ? cellDef->iconPath : std::string{});
 					bool hasIcon = false;
-					if (m_icons != nullptr && !s.iconPath.empty())
+					if (m_icons != nullptr && !cellIcon.empty())
 					{
-						const uint64_t tex = m_icons->GetOrLoad(s.iconPath);
+						const uint64_t tex = m_icons->GetOrLoad(cellIcon);
 						if (tex != 0)
 						{
 							wdl->AddImage(static_cast<ImTextureID>(tex), ImVec2(x0 + 3, y0 + 3), ImVec2(mx.x - 3, mx.y - 3));
 							hasIcon = true;
 						}
 					}
-					if (!hasIcon && !s.label.empty())
-						wdl->AddText(ImVec2(x0 + 4, y0 + 5), IM_COL32(220, 220, 225, 255), s.label.substr(0, 7).c_str());
+					if (!hasIcon && !cellLabel.empty())
+					{
+						// Nom découpé au bord de la case (plus de coupure d'octets UTF-8).
+						const ImVec4 cellClip(x0 + 2, y0 + 2, mx.x - 2, mx.y - 2);
+						wdl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(x0 + 4, y0 + 5),
+							IM_COL32(220, 220, 225, 255), cellLabel.c_str(), nullptr, cell - 8.0f, &cellClip);
+					}
 					if (s.quantity > 1u)
 					{
 						char q[12];
@@ -687,8 +700,7 @@ namespace engine::render
 						wdl->AddText(ImVec2(mx.x - qs.x - 3, mx.y - qs.y - 2), IM_COL32(255, 240, 190, 255), q);
 					}
 					// Chantier 2 SP-A — objet équipable ? (catalogue client, source d'affichage).
-					const engine::items::ItemDefinition* def =
-						(m_itemCatalog != nullptr) ? m_itemCatalog->Find(s.itemId) : nullptr;
+					const engine::items::ItemDefinition* def = cellDef;
 					const bool equippable = (def != nullptr) && def->IsEquippable();
 
 					// Roadmap-3 (2026-07-19) — tout CONSOMMABLE (gâteau, potion,
@@ -706,16 +718,19 @@ namespace engine::render
 					char invId[24];
 					std::snprintf(invId, sizeof(invId), "##invcell%d", i);
 					ImGui::InvisibleButton(invId, ImVec2(cell, cell));
-					if ((equippable || isCake) && ImGui::BeginDragDropSource(ImGuiDragDropFlags_None))
+					// Playtest ECO-05 (16/12/2026) : TOUT objet se glisse (zone de vente de la
+					// boutique) ; les cases d'équipement et de ceinture refusent côté serveur ce
+					// qui ne s'y place pas.
+					if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_None))
 					{
 						ImGui::SetDragDropPayload("LN_EQUIP_ITEM", &s.itemId, sizeof(uint32_t));
-						ImGui::TextUnformatted(s.label.empty() ? "Objet" : s.label.c_str());
+						ImGui::TextUnformatted(cellLabel.empty() ? "Objet" : cellLabel.c_str());
 						ImGui::EndDragDropSource();
 					}
-					if (ImGui::IsItemHovered() && !s.label.empty())
+					if (ImGui::IsItemHovered() && !cellLabel.empty())
 					{
 						ImGui::BeginTooltip();
-						ImGui::TextUnformatted(s.label.c_str());
+						ImGui::TextUnformatted(cellLabel.c_str());
 						if (def != nullptr)
 						{
 							if (equippable)

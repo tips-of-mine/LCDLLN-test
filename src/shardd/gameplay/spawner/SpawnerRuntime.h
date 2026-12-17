@@ -3,6 +3,7 @@
 #include "src/shared/core/Config.h"
 #include "src/shardd/gameplay/ambient/AmbientRoutine.h"
 #include "src/shardd/gameplay/ambient/DailyAgenda.h"
+#include "src/shardd/Movement/StaticObstacleMap.h"
 #include "src/shared/world/PopulationClass.h"
 
 #include <cstdint>
@@ -56,12 +57,17 @@ namespace engine::server
 		/// Return the loaded spawner definitions.
 		const std::vector<SpawnerDefinition>& GetDefinitions() const { return m_definitions; }
 
+		/// Playtest 17/12/2026 — obstacles du décor lus dans les spawners.json (champ
+		/// « obstacles », identifiant de CARTE déjà résolu). Vide si aucun fichier n'en porte.
+		const std::vector<engine::server::movement::StaticObstacle>& GetObstacles() const { return m_obstacles; }
+
 	private:
 		/// Load spawner JSON files from the `zones/*/spawners.json` content locations.
 		bool LoadDefinitions();
 
 		engine::core::Config m_config;
 		std::vector<SpawnerDefinition> m_definitions;
+		std::vector<engine::server::movement::StaticObstacle> m_obstacles;
 		bool m_initialized = false;
 	};
 }

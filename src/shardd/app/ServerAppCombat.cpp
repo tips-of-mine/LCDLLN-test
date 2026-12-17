@@ -721,6 +721,21 @@ namespace engine::server
 		}
 	}
 
+	void ServerApp::ResolveMobStaticObstacles(MobEntity& mob, float targetPositionX, float targetPositionZ)
+	{
+		// Playtest 17/12/2026 (« un PNJ passe au travers d'un tonneau ») : après un pas, le mob
+		// est repoussé hors des obstacles fixes du décor (tonneaux, caisses, étals, tentes) ;
+		// il glisse le long de leur bord. Le yaw (direction de marche) est conservé.
+		// Routine à altitude réelle (ville-tour) : étages au-dessus du décor au sol, ignorée.
+		constexpr float kMobBodyRadiusMeters = 0.35f;
+		if (m_staticObstacles.Count() == 0u)
+			return;
+		if (const ambient::RoutineDefinition* routine = FindMobRoutine(mob); routine != nullptr && routine->realHeight)
+			return;
+		(void)m_staticObstacles.Resolve(engine::world::cells::MapIdOfZone(mob.zoneId),
+			mob.positionMetersX, mob.positionMetersZ, targetPositionX, targetPositionZ, kMobBodyRadiusMeters);
+	}
+
 	bool ServerApp::MoveMobTowards(MobEntity& mob, float targetPositionX, float targetPositionZ)
 	{
 		const float dx = targetPositionX - mob.positionMetersX;
@@ -749,6 +764,7 @@ namespace engine::server
 			mob.velocityMetersPerSecondZ = dz / simulationDt;
 			mob.positionMetersX = targetPositionX;
 			mob.positionMetersZ = targetPositionZ;
+			ResolveMobStaticObstacles(mob, targetPositionX, targetPositionZ);
 			// Validation v12 — pas de mise à jour du yaw sur un micro-pas final
 			// (< 15 cm) : combiné aux corrections de séparation, le mob « vibrait »
 			// sur lui-même en recalculant son orientation sur des restes de pas.
@@ -765,6 +781,7 @@ namespace engine::server
 		mob.positionMetersX += dx * stepScale;
 		mob.positionMetersZ += dz * stepScale;
 		mob.yawRadians = std::atan2(mob.velocityMetersPerSecondX, mob.velocityMetersPerSecondZ);
+		ResolveMobStaticObstacles(mob, targetPositionX, targetPositionZ);
 		// ETAPE4.1 — pas intermédiaire : PAS arrivé. Avant, le résultat de la grille
 		// (presque toujours vrai) était renvoyé tel quel : une errance s'arrêtait après
 		// un seul pas, un retour au point d'attache repassait au repos (et pouvait

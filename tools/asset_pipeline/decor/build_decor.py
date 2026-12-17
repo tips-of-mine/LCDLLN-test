@@ -134,7 +134,9 @@ EMISSIVE = {
     "Crystal_Tip": 0.12,   # pointes des amas (04/12/2026) : lueur douce, couleur du cristal gardée
     # ORA-18 (playtest 15/12/2026) : 0,12 rendait la fumée blanche pleine dans la salle sombre
     # (exposition adaptée à la pénombre) ; à peine une lueur, la brume reste translucide.
-    "Mist_Frozen": 0.03,
+    # Playtest 17/12/2026 : à 0,03 la fumée, très transmissive, ne se voyait plus du tout dans la
+    # salle sombre ; 0,06 (entre 0,03 invisible et 0,12 blanc plein) la rend visible et translucide.
+    "Mist_Frozen": 0.06,
     # Disque gravé du dais de la salle de l'Oracle (playtest ORA-17, 13/12/2026, BD-T1 p.3) :
     # la pierre du dais luit à peine dans la pénombre (ORA-33 : 0,25 rendait le disque blanc).
     # Playtest 15/12/2026 : encore trop clair ; plus de lueur, la pierre ne prend que les torches.

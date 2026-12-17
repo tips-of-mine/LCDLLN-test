@@ -34,9 +34,9 @@
     }
    },
    "emissiveFactor": [
-    0.03,
-    0.03,
-    0.03
+    0.06,
+    0.06,
+    0.06
    ],
    "extensions": {
     "KHR_materials_transmission": {

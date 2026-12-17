@@ -1068,6 +1068,9 @@ elseif(UNIX)
   # avec ajout vcpkg recastnavigation + RecastNavmeshProvider impl.
   lcdlln_add_simple_test(movement_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/Movement/MovementTests.cpp)
+  # Playtest 17/12/2026 : obstacles fixes du décor pour les mobs du shard (header-only).
+  lcdlln_add_simple_test(static_obstacle_map_tests
+    ${CMAKE_SOURCE_DIR}/src/shardd/Movement/StaticObstacleMapTests.cpp)
   # CMANGOS.42 (Phase 4.42a) : WeatherManager (header-only).
   lcdlln_add_simple_test(weather_manager_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/weather/WeatherManagerTests.cpp)

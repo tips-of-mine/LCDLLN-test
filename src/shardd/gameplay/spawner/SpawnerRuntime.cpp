@@ -533,7 +533,7 @@ namespace engine::server
 		}
 
 		m_initialized = true;
-		LOG_INFO(Net, "[SpawnerRuntime] Init OK (spawners={})", m_definitions.size());
+		LOG_INFO(Net, "[SpawnerRuntime] Init OK (spawners={}, obstacles={})", m_definitions.size(), m_obstacles.size());
 		return true;
 	}
 
@@ -546,6 +546,7 @@ namespace engine::server
 
 		const size_t definitionCount = m_definitions.size();
 		m_definitions.clear();
+		m_obstacles.clear();
 		m_initialized = false;
 		LOG_INFO(Net, "[SpawnerRuntime] Destroyed (spawners={})", definitionCount);
 	}
@@ -553,6 +554,7 @@ namespace engine::server
 	bool SpawnerRuntime::LoadDefinitions()
 	{
 		m_definitions.clear();
+		m_obstacles.clear();
 
 		const std::filesystem::path zonesDirectory = engine::platform::FileSystem::ResolveContentPath(m_config, "zones");
 		const std::vector<std::filesystem::path> zoneEntries = engine::platform::FileSystem::ListDirectory(zonesDirectory);
@@ -611,6 +613,31 @@ namespace engine::server
 				LOG_ERROR(Net, "[SpawnerRuntime] Definition load FAILED: {} must define a valid root.zoneId", relativePath);
 				m_definitions.clear();
 				return false;
+			}
+			// Playtest 17/12/2026 — obstacles du décor pour le déplacement des PNJ (champ
+			// ADDITIF « obstacles » : [x, z, rayon] en mètres globaux, cf. tools/world_gen
+			// Output.cpp). Optionnel et tolérant : une entrée invalide est ignorée, jamais
+			// bloquante pour le chargement des spawners.
+			if (const JsonValue* obstaclesValue = FindObjectMember(root, "obstacles");
+				obstaclesValue != nullptr && obstaclesValue->type == JsonType::Array)
+			{
+				const uint32_t mapId = engine::world::cells::MapIdOfZone(zoneId);
+				size_t skipped = 0;
+				for (const JsonValue& entry : obstaclesValue->arrayValue)
+				{
+					engine::server::movement::StaticObstacle obstacle{};
+					obstacle.mapId = mapId;
+					if (entry.type != JsonType::Array || entry.arrayValue.size() != 3u
+						|| !TryGetFloat(entry.arrayValue[0], obstacle.x) || !TryGetFloat(entry.arrayValue[1], obstacle.z)
+						|| !TryGetFloat(entry.arrayValue[2], obstacle.radius))
+					{
+						++skipped;
+						continue;
+					}
+					m_obstacles.push_back(obstacle);
+				}
+				if (skipped != 0u)
+					LOG_WARN(Net, "[SpawnerRuntime] {} : {} obstacle(s) invalide(s) ignore(s)", relativePath, skipped);
 			}
 			// Monde « Royaumes » : une cellule générée peut n'avoir aucun spawner
 			// (désert, mer) — liste vide acceptée pour les dossiers de cellules seulement

@@ -111,6 +111,13 @@ namespace engine::server
 			return false;
 		}
 
+		// Playtest 17/12/2026 — obstacles du décor (tonneaux, étals…) : les mobs glissent
+		// autour au lieu de les traverser (MoveMobTowards).
+		m_staticObstacles.Clear();
+		for (const engine::server::movement::StaticObstacle& obstacle : m_spawnerRuntime.GetObstacles())
+			(void)m_staticObstacles.Add(obstacle.mapId, obstacle.x, obstacle.z, obstacle.radius);
+		LOG_INFO(Net, "[ServerApp] Obstacles du decor pour les PNJ : {}", m_staticObstacles.Count());
+
 		m_instanceSpawners.clear();
 		for (const SpawnerDefinition& definition : m_spawnerRuntime.GetDefinitions())
 		{

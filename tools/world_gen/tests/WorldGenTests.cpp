@@ -716,6 +716,15 @@ namespace
 			Check(routinesOk, "spawners : routines tour/patrol avec chemin >= 2 points");
 			Check(withRoutine > 20, "spawners : PNJ d'ambiance presents");
 			Check(withAgenda > 5 && agendasOk, "spawners : agendas de metier (metier connu, domicile)");
+			// Playtest 17/12/2026 — obstacles du décor pour les PNJ du shard : [x, z, r], r dans ]0, 4].
+			const auto* obs = ok ? tools::zone_builder::FindObjectMember(root, "obstacles") : nullptr;
+			bool obsOk = obs != nullptr && obs->type == tools::zone_builder::JsonType::Array;
+			if (obsOk)
+				for (const auto& o : obs->arrayValue)
+					if (o.type != tools::zone_builder::JsonType::Array || o.arrayValue.size() != 3u
+						|| !(o.arrayValue[2].numberValue > 0.0) || o.arrayValue[2].numberValue > 4.0)
+						obsOk = false;
+			Check(obsOk && !obs->arrayValue.empty(), "spawners : obstacles du decor (tonneaux, etals) pres des PNJ");
 		}
 
 		// Raccord : la cellule voisine à l'ouest partage la colonne x = -95000.

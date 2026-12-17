@@ -105,6 +105,67 @@ namespace tools::world_gen
 			return s;
 		}
 
+		/// Playtest 17/12/2026 — obstacles du décor pour le déplacement des PNJ côté shard
+		/// (spawners.json, champ « obstacles »). Retourne le contenu du tableau JSON
+		/// (« [x, z, r], [x, z, r] … », sans crochets extérieurs) :
+		///   - décor solide (bit 0) hors pièce de bâtiment (bit 1 : murs et escaliers ont leur
+		///     propre collision), portes exclues (franchissables côté client) ;
+		///   - rayon de collision explicite (0 < r ≤ 4 m, ex. tonneau 0,4, étal 1,0, tente 3) :
+		///     un rayon automatique dépend de la boîte du mesh, inconnue ici ;
+		///   - à moins de 80 m d'un point d'un PNJ à routine ou à agenda (position, chemin,
+		///     lieux de l'agenda) : la faune errante n'en a pas besoin, et la liste reste courte ;
+		///   - au sol (décalage ≤ 1 m) ; routines à altitude réelle (ville-tour) ignorées.
+		/// Pur (lecture de \p w) ; ordre du décor conservé (sortie déterministe).
+		std::string NpcObstaclesJson(const World& w)
+		{
+			constexpr double kNearNpcM = 80.0;
+			constexpr double kMaxRadiusM = 4.0;
+			// Points des PNJ à routine ou à agenda, rangés par case de 80 m.
+			std::map<std::pair<int, int>, std::vector<Vec2>> anchors;
+			auto cellOf = [&](const Vec2& p) {
+				return std::make_pair(static_cast<int>(std::floor(p.x / kNearNpcM)), static_cast<int>(std::floor(p.z / kNearNpcM)));
+			};
+			for (const SpawnerDef& d : w.spawners)
+			{
+				// Routines à altitude réelle (ville-tour) : étages au-dessus du décor au sol, exclues.
+				if ((d.routineKind.empty() && d.agendaProfession.empty()) || d.realHeight) continue;
+				anchors[cellOf(d.position)].push_back(d.position);
+				for (const Vec2& p : d.path) anchors[cellOf(p)].push_back(p);
+				for (const auto& [place, pts] : d.agendaPlaces)
+					for (const Vec2& p : pts) anchors[cellOf(p)].push_back(p);
+			}
+			if (anchors.empty()) return std::string();
+			auto nearNpc = [&](const Vec2& p) {
+				const auto c = cellOf(p);
+				for (int dz = -1; dz <= 1; ++dz)
+					for (int dx = -1; dx <= 1; ++dx)
+					{
+						const auto it = anchors.find({ c.first + dx, c.second + dz });
+						if (it == anchors.end()) continue;
+						for (const Vec2& a : it->second)
+						{
+							const double ex = a.x - p.x, ez = a.z - p.z;
+							if (ex * ex + ez * ez <= kNearNpcM * kNearNpcM) return true;
+						}
+					}
+				return false;
+			};
+			std::string out;
+			for (const ScatterDef& d : w.scatter)
+			{
+				if ((d.flags & 1u) == 0u || (d.flags & 2u) != 0u) continue;
+				if (d.collisionRadius <= 0.0 || d.collisionRadius > kMaxRadiusM) continue;
+				if (d.yOffset > 1.0) continue; // décor en hauteur (étage, rempart) : hors du chemin au sol
+				std::string lower = d.mesh;
+				for (char& ch : lower) if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch - 'A' + 'a');
+				if (lower.find("door") != std::string::npos) continue;
+				if (!nearNpc(d.position)) continue;
+				if (!out.empty()) out += ", ";
+				out += "[" + Num(d.position.x) + ", " + Num(d.position.z) + ", " + Num(d.collisionRadius) + "]";
+			}
+			return out;
+		}
+
 		/// Sérialise un JsonValue avec clés TRIÉES (sortie déterministe).
 		void DumpJson(const JsonValue& v, std::string& out, int indent)
 		{
@@ -1508,7 +1569,14 @@ namespace tools::world_gen
 		// ---- spawners.json (zoneId = identifiant numérique de la cellule).
 		{
 			std::string j = "{\n  \"_comment\": \"GENERE par tools/world_gen — cellule " + w.cellName + " : PNJ d'ambiance (routine : tour/patrol/post, schedule day/night/always) et faune. Positions GLOBALES. Les spawners sans 'routine' gardent l'IA de creature historique (errance + riposte). Voir docs/world/ROYAUMES.md.\",\n";
-			j += "  \"zoneId\": " + std::to_string(w.zoneId) + ",\n  \"spawners\": [\n";
+			j += "  \"zoneId\": " + std::to_string(w.zoneId) + ",\n";
+			// Playtest 17/12/2026 (« un PNJ passe au travers d'un tonneau ») : obstacles du décor
+			// pour les PNJ du shard, qui marchaient en ligne droite à travers tonneaux, caisses
+			// et étals. Champ ADDITIF (un shard plus ancien l'ignore) : [x, z, rayon] en mètres
+			// globaux, décor solide hors pièces de bâtiment, à rayon explicite (≤ 4 m), proche
+			// (80 m) d'un PNJ à routine ou à agenda. Liste triée par construction (ordre du décor).
+			j += "  \"obstacles\": [" + NpcObstaclesJson(w) + "],\n";
+			j += "  \"spawners\": [\n";
 			for (size_t k = 0; k < w.spawners.size(); ++k)
 			{
 				const SpawnerDef& d = w.spawners[k];

@@ -28,6 +28,7 @@ namespace
 	/// Spawner de la ville-tour tel que l'écrit tools/world_gen (Output.cpp, v1.0.143).
 	const char* kSpawners = R"({
   "zoneId": 1,
+  "obstacles": [[-10000.5, -5000.25, 0.4], [3, 4, 1], [1, 2], "x"],
   "spawners": [
     { "id": "tour3d", "archetypeId": 2001, "position": [10.0, 82.5, 20.0], "count": 1, "respawnSec": 30, "leashDistanceMeters": 200,
       "routine": { "kind": "tour", "schedule": "day", "pauseMinSec": 3, "pauseMaxSec": 14, "pauseChance": 0.4,
@@ -77,6 +78,13 @@ int main()
 			"pathY de mauvaise taille : routine gardee, sans altitude reelle");
 		const SpawnerDefinition* c = Find(rt, "plat");
 		Check(c != nullptr && !c->routine.realHeight && c->routine.path.size() == 2, "routine sans champs 3D inchangee");
+		// Playtest 17/12/2026 — obstacles du décor (champ additif) : entrées invalides ignorées.
+		const auto& obstacles = rt.GetObstacles();
+		Check(obstacles.size() == 2u, "deux obstacles valides relus, deux invalides ignores");
+		if (obstacles.size() == 2u)
+			Check(std::fabs(obstacles[0].x + 10000.5f) < 1e-3f && std::fabs(obstacles[0].z + 5000.25f) < 1e-3f
+					&& std::fabs(obstacles[0].radius - 0.4f) < 1e-4f && std::fabs(obstacles[1].radius - 1.0f) < 1e-4f,
+				"x, z et rayon des obstacles");
 	}
 	rt.Shutdown();
 	std::filesystem::remove_all(root);

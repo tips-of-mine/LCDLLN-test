@@ -1503,6 +1503,12 @@ namespace engine::server
 		/// ETAPE4.1 — pas = mob.aiStepSeconds ; \return vrai seulement à l'arrivée.
 		bool MoveMobTowards(MobEntity& mob, float targetPositionX, float targetPositionZ);
 
+		/// Playtest 17/12/2026 — repousse le mob hors des obstacles fixes du décor
+		/// (m_staticObstacles) après un pas, en glissant vers la cible (\p targetPositionX/Z,
+		/// mètres globaux). Sans effet pour une routine à altitude réelle (ville-tour) ou sans
+		/// obstacle chargé. Modifie seulement mob.positionMetersX/Z.
+		void ResolveMobStaticObstacles(MobEntity& mob, float targetPositionX, float targetPositionZ);
+
 		/// Synchronize one mob position with the zone spatial partition.
 		bool UpdateMobSpatialState(MobEntity& mob);
 
@@ -2293,6 +2299,9 @@ namespace engine::server
 		EventRuntime m_eventRuntime;
 		QuestRuntime m_questRuntime;
 		SpawnerRuntime m_spawnerRuntime;
+		/// Playtest 17/12/2026 — obstacles fixes du décor (spawners.json « obstacles ») :
+		/// MoveMobTowards repousse les mobs hors de ces cercles (rempli à l'init des spawners).
+		engine::server::movement::StaticObstacleMap m_staticObstacles;
 		/// Combat SP1 — catalogue d'archétypes de créatures (stats data-driven,
 		/// initialisé par InitSpawners avant le chargement des spawners).
 		CreatureArchetypeLibrary m_archetypeLibrary;

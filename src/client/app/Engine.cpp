@@ -3064,6 +3064,19 @@ namespace engine
 		return true;
 	}
 
+	// Playtest 17/12/2026 — index matériau d'habit d'un PNJ (voir Engine.h). Pur lecteur :
+	// m_npcOutfitMaterialIds est rempli au boot (EngineInit) ; aucun effet de bord.
+	// \param name nom affiché du PNJ ; \param role sous-titre affiché (peuvent être vides).
+	uint32_t Engine::NpcOutfitMaterialFor(std::string_view name, std::string_view role) const
+	{
+		const engine::render::skinned::NpcOutfitKind kind = engine::render::skinned::NpcOutfitForRole(name, role);
+		if (kind == engine::render::skinned::NpcOutfitKind::Default)
+			return m_avatarMaterialId;
+		const size_t slot = static_cast<size_t>(kind) - 1u;
+		const uint32_t id = (slot < m_npcOutfitMaterialIds.size()) ? m_npcOutfitMaterialIds[slot] : 0u;
+		return id != 0u ? id : m_avatarMaterialId;
+	}
+
 	void Engine::RecordInteractableNpcs(VkCommandBuffer cmd, engine::render::Registry& reg, const engine::RenderState& rs)
 	{
 		if (!m_pipeline || !m_skinnedRenderer.IsValid() || m_interactables.empty()) return;
@@ -3123,7 +3136,8 @@ namespace engine
 			const engine::math::Mat4 model =
 				engine::math::Mat4::Translate(engine::math::Vec3{ e.position.x, groundY, e.position.z }) *
 				engine::math::Mat4::RotateY(yawRad) * mesh->importTransform;
-			const uint32_t outfitMaterialIndex = m_avatarMaterialId;
+			// Playtest 17/12/2026 : habit selon le rôle (doyen, capitaine du guet…).
+			const uint32_t outfitMaterialIndex = NpcOutfitMaterialFor(e.label, e.role);
 			const uint32_t skinMaterialIndex = (gender == "female") ? m_avatarBodyMaterialIdFemale : m_avatarBodyMaterialIdMale;
 			std::vector<engine::math::Mat4> finals = anim.cachedFinals;
 			m_pipeline->GetGeometryPass().RecordTerrainChunkBatch(
@@ -4194,6 +4208,8 @@ namespace engine
 			std::string meshRace;
 			std::string gender;
 			float meshScale = 1.0f;
+			// Playtest 17/12/2026 : habit selon le rôle pour les PNJ (joueurs : habit commun).
+			uint32_t outfitMaterialIndex = m_avatarMaterialId;
 			if (re.playerClientId != 0u)
 			{
 				// TD.6 — genre du personnage propagé par le snapshot. Fallback "male" si vide
@@ -4219,6 +4235,8 @@ namespace engine
 				// Monde vivant : villageoises, sentinelles… (variante Female_ si chargée).
 				gender = (appearance != nullptr) ? appearance->gender : std::string{"male"};
 				meshScale = (appearance != nullptr) ? appearance->scale : 1.0f;
+				if (appearance != nullptr)
+					outfitMaterialIndex = NpcOutfitMaterialFor(appearance->name, appearance->role);
 			}
 			else
 			{
@@ -4331,10 +4349,9 @@ namespace engine
 				engine::math::Mat4::RotateY(yaw) *
 				scaleMat *
 				(remoteMesh->importTransform);
-			// Matériau : on prend le même matériau habit (m_avatarMaterialId) que l'avatar
-			// local. Pas encore de skin par-personnage côté serveur — toute la flotte distante
-			// partage le même habit pour V1. Idem pour la peau (m_avatarBodyMaterialId{Male,Female}).
-			const uint32_t outfitMaterialIndex = m_avatarMaterialId;
+			// Matériau : les joueurs partagent l'habit de l'avatar local (pas encore de skin
+			// par personnage côté serveur) ; les PNJ prennent l'habit de leur famille de rôle
+			// (outfitMaterialIndex, choisi plus haut). Peau : m_avatarBodyMaterialId{Male,Female}.
 			const uint32_t skinMaterialIndex = (gender == "female")
 				? m_avatarBodyMaterialIdFemale
 				: m_avatarBodyMaterialIdMale;

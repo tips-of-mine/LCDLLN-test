@@ -324,7 +324,9 @@ namespace engine::client
 
 		const size_t offerCount = model.shop.offers.size();
 
-		const float bodyH = headerH + (static_cast<float>(offerCount) * rowH) + sellH + innerPad;
+		// Playtest 17/12/2026 : marge haute ET basse (2 × innerPad), sinon la dernière offre
+		// était jugée « coupée » (avertissement à chaque ouverture avec 5 offres).
+		const float bodyH = headerH + (static_cast<float>(offerCount) * rowH) + sellH + (innerPad * 2.0f);
 
 		const float panelHeight = std::min(bodyH, std::max(160.0f, vh * 0.55f));
 

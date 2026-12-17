@@ -899,6 +899,11 @@ elseif(UNIX)
   lcdlln_add_simple_test(nameplate_visibility_tests
     ${CMAKE_SOURCE_DIR}/src/client/gameplay/NameplateVisibilityTests.cpp)
 
+  # Playtest 17/12/2026 — habit des PNJ selon leur rôle (client, pur) + textures livrées.
+  # NpcOutfit.cpp est déjà dans engine_core (CMakeLists racine).
+  lcdlln_add_simple_test(npc_outfit_tests
+    ${CMAKE_SOURCE_DIR}/src/client/render/skinned/NpcOutfitTests.cpp)
+
   # FIX.11 — zoom de la carte du monde en mètres visibles (en-tête pur).
   lcdlln_add_simple_test(world_map_zoom_tests
     ${CMAKE_SOURCE_DIR}/src/client/world/places/WorldMapZoomTests.cpp)
@@ -1063,6 +1068,9 @@ elseif(UNIX)
   # avec ajout vcpkg recastnavigation + RecastNavmeshProvider impl.
   lcdlln_add_simple_test(movement_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/Movement/MovementTests.cpp)
+  # Playtest 17/12/2026 : obstacles fixes du décor pour les mobs du shard (header-only).
+  lcdlln_add_simple_test(static_obstacle_map_tests
+    ${CMAKE_SOURCE_DIR}/src/shardd/Movement/StaticObstacleMapTests.cpp)
   # CMANGOS.42 (Phase 4.42a) : WeatherManager (header-only).
   lcdlln_add_simple_test(weather_manager_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/weather/WeatherManagerTests.cpp)

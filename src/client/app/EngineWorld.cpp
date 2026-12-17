@@ -159,6 +159,11 @@ namespace engine
 						mat.flags = static_cast<engine::render::MaterialFlags>(
 							static_cast<uint32_t>(mat.flags) | static_cast<uint32_t>(engine::render::MaterialFlags::Transmissive));
 						mat.transmission = rep->transmission;
+						// Playtest 17/12/2026 — fumées et brumes (« MI_*Mist* », ex. fumée du puits de
+						// l'Oracle) : volume doux au lieu d'une surface de verre (cf. transmissive.frag).
+						if (matName.find("Mist") != std::string::npos)
+							mat.flags = static_cast<engine::render::MaterialFlags>(
+								static_cast<uint32_t>(mat.flags) | static_cast<uint32_t>(engine::render::MaterialFlags::SoftVolume));
 					}
 					idx = materialCache.CreateMaterial(m_vkDeviceContext.GetDevice(), mat);
 					if (transmissive && idx != materialCache.GetDefaultMaterialIndex())

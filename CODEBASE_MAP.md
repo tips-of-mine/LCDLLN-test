@@ -831,8 +831,10 @@ naturellement centré. Affecte tous les écrans qui utilisent `BeginPanel`.
 
 ### 13.5 Police principale : Cinzel (depuis le 17/12/2026)
 
-`game/data/fonts/Cinzel-Regular.ttf` (licence SIL OFL 1.1) remplace Windlass, un shareware payant
-retiré du dépôt. Elle couvre les accents de toutes les langues du jeu : les libellés n'ont plus
+`game/data/fonts/Cinzel-Regular.ttf` (licence SIL OFL 1.1) remplace Windlass comme police générale.
+Windlass (shareware payant, choix du propriétaire) reste réservée au titre du jeu des écrans de
+connexion : `SharedFontHandles::g_gameTitleFont`, chargée à 65 px dans `ImGuiOverlay`, utilisée par
+`LnWidgets::BigTitle` (échelles 1 et 0,5) et par le titre Win32 de `Window.cpp`. Elle couvre les accents de toutes les langues du jeu : les libellés n'ont plus
 besoin de rester en ASCII. `FontVMetrics::CompactLineMetrics` resserre sa boîte verticale en mémoire ;
 `render.auth_ui.imgui.font_pixel_height` (21 par défaut) est l'interligne. Arial ne sert plus que
 de repli pour les flèches et symboles rares. Provenance : `game/data/fonts/CREDITS.md`. Le launcher conserve le `config.json` du

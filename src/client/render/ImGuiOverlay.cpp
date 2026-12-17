@@ -510,6 +510,33 @@ namespace engine::render
 				fh::g_parchTitle = loadParch(parchTitle.c_str(), 20.0f);
 				fh::g_parchBody = loadParch(parchBody.c_str(), 21.0f);
 				fh::g_parchSmall = loadParch(parchBody.c_str(), 18.0f);
+
+				// Titre du jeu (Windlass, 17/12/2026) : police à part, jamais police par défaut.
+				// Taille demandée 65 px = 5 × 13 px, l'ancienne police d'interface agrandie 5 fois par
+				// LnWidgets::BigTitle : même encombrement qu'avant, mais glyphes nets (pas d'agrandissement).
+				// Mêmes corrections de métriques verticales que l'ancienne police générale (FixLineMetrics).
+				// Plage ASCII : les titres traduits (fr, en, de, pt, pl) sont écrits sans accents.
+				static const ImWchar kGameTitleRanges[] = { 0x0020, 0x007E, 0 };
+				std::vector<uint8_t> titleBytes = engine::platform::FileSystem::ReadAllBytesContent(
+					*cfg, std::string(engine::render::kGameTitleFontPath));
+				if (titleBytes.empty())
+				{
+					LOG_WARN(Render, "[ImGuiOverlay] Police du titre introuvable : {} (titre en police generale)",
+						engine::render::kGameTitleFontPath);
+				}
+				else
+				{
+					const engine::render::font_vmetrics::FixResult titleFix =
+						engine::render::font_vmetrics::FixLineMetrics(titleBytes, 65.0f);
+					void* titleOwned = IM_ALLOC(titleBytes.size());
+					std::memcpy(titleOwned, titleBytes.data(), titleBytes.size());
+					ImFontConfig titleCfg{};
+					ImFont* titleFont = io.Fonts->AddFontFromMemoryTTF(titleOwned, static_cast<int>(titleBytes.size()),
+						titleFix.pixelHeight, &titleCfg, kGameTitleRanges);
+					if (titleFont == nullptr)
+						IM_FREE(titleOwned);
+					fh::g_gameTitleFont = static_cast<void*>(titleFont);
+				}
 			}
 		}
 

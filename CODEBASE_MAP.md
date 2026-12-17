@@ -835,7 +835,9 @@ naturellement centré. Affecte tous les écrans qui utilisent `BeginPanel`.
 retiré du dépôt. Elle couvre les accents de toutes les langues du jeu : les libellés n'ont plus
 besoin de rester en ASCII. `FontVMetrics::CompactLineMetrics` resserre sa boîte verticale en mémoire ;
 `render.auth_ui.imgui.font_pixel_height` (21 par défaut) est l'interligne. Arial ne sert plus que
-de repli pour les flèches et symboles rares. Provenance : `game/data/fonts/CREDITS.md`.
+de repli pour les flèches et symboles rares. Provenance : `game/data/fonts/CREDITS.md`. Le launcher conserve le `config.json` du
+joueur : `UiFontPath.h` remplace donc une police retirée encore demandée par un ancien fichier, et
+l'overlay charge toujours au moins une police avant de fusionner les replis.
 
 ---
 

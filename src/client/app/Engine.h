@@ -2776,6 +2776,9 @@ namespace engine
 		float m_rmbPressMouseX = 0.0f;
 		float m_rmbPressMouseY = 0.0f;
 		bool m_rmbClickCandidate = false;
+		/// Playtest 17/12/2026 — clic droit commencé sur une fenêtre d'interface : la caméra
+		/// ne tourne pas tant que le bouton reste enfoncé (EngineUpdateGameplay).
+		bool m_rmbLookBlockedByUi = false;
 		/// Validation v12 — true tant que le clip de mort de l'avatar local est
 		/// posé (évite de le rejouer chaque frame ; la SM locomotion est gelée
 		/// pendant la mort et relancée sur Idle au respawn).

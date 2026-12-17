@@ -15,7 +15,7 @@
  "nodes": [
   {
    "mesh": 0,
-   "name": "Oracle_Hole_Smoke_LOD1"
+   "name": "Oracle_Hole_Smoke"
   }
  ],
  "materials": [
@@ -47,7 +47,7 @@
  ],
  "meshes": [
   {
-   "name": "Oracle_Hole_Smoke_LOD1",
+   "name": "Oracle_Hole_Smoke",
    "primitives": [
     {
      "attributes": {
@@ -96,61 +96,61 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 300,
+   "count": 928,
    "max": [
-    3.263854503631592,
-    70.52562713623047,
-    3.9163010120391846
+    3.9273695945739746,
+    70.56299591064453,
+    3.912450075149536
    ],
    "min": [
-    -3.959963321685791,
-    -0.015666145831346512,
-    -4.041191101074219
+    -3.9273695945739746,
+    -0.014905998483300209,
+    -3.912450075149536
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 300,
+   "count": 928,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 300,
+   "count": 928,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 1152,
+   "count": 4140,
    "type": "SCALAR"
   }
  ],
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 3600,
+   "byteLength": 11136,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 3600,
-   "byteOffset": 3600,
+   "byteLength": 11136,
+   "byteOffset": 11136,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 2400,
-   "byteOffset": 7200,
+   "byteLength": 7424,
+   "byteOffset": 22272,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 2304,
-   "byteOffset": 9600,
+   "byteLength": 8280,
+   "byteOffset": 29696,
    "target": 34963
   }
  ],
@@ -162,7 +162,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 11904,
+   "byteLength": 37976,
    "uri": "Oracle_Hole_Smoke_LOD1.bin"
   }
  ],

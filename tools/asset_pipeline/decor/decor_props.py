@@ -4713,7 +4713,12 @@ def p_oracle_hole_smoke(spec, lod):
     trois filets fins torsadés qui s'élargissent en montant, sortent du trou et se défont en
     volutes une dizaine de mètres au-dessus du dais (z ≈ 70 m). Matériau Mist_Frozen,
     translucide (TRANSMISSION) et faiblement émissif.
-    Remplace la « colonne de brume et de lumière » (Oracle_Light_Pillar)."""
+    Remplace la « colonne de brume et de lumière » (Oracle_Light_Pillar).
+    Playtest 17/12/2026 (« toujours pas de fumée au centre du dais ») : le client choisit le
+    niveau de détail d'après la distance à l'ORIGINE du mesh, au fond du puits (60 m sous le
+    dais) : depuis la salle on ne voyait que le LOD2 (un filet à 8 pas, quelques faces), deux
+    plaques blanches. Asset unique, peu de triangles : les trois niveaux sont identiques au LOD0."""
+    lod = 0
     m = M()
     rng = random.Random(spec["seed"])
     mi = m.p("Mist_Frozen")

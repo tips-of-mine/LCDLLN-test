@@ -882,8 +882,15 @@ namespace engine
 				const bool attackKeyBound = !attackKeyName.empty() && std::string(KeyName(attackKey)) == attackKeyName;
 				// Pendant un dialogue PNJ : aucune attaque. Le clic gauche sert à
 				// sélectionner une réponse (sinon le perso frappe en même temps).
+				// Playtest 17/12/2026 : un clic gauche de validation dans une fenêtre d'interface
+				// (Acheter, Apprendre, onglet…) faisait AUSSI frapper le personnage. Clic gauche
+				// ignoré quand ImGui capte la souris (curseur sur une fenêtre).
+				bool uiCapturesMouseAttack = false;
+#if defined(_WIN32)
+				uiCapturesMouseAttack = ImGui::GetIO().WantCaptureMouse;
+#endif
 				const bool attackPressed = !m_dialogueActive &&
-					((m_input.WasMousePressed(engine::platform::MouseButton::Left) && !m_invUi.IsDragging())
+					((m_input.WasMousePressed(engine::platform::MouseButton::Left) && !m_invUi.IsDragging() && !uiCapturesMouseAttack)
 					|| (attackKeyBound && m_input.WasPressed(attackKey)));
 
 				// Sort : touche R (edge). Meme bloc gameplay garde contre le focus
@@ -1693,7 +1700,16 @@ namespace engine
 					engine::render::OrbitalCameraController::kKeyYawSpeedDefaultDegPerSec));
 				m_orbitalCameraController.ApplyKeyboardYaw(keyDir, dt, keyTurnSpeed, out.camera);
 			}
-			m_orbitalCameraController.Update(m_input, dt, mouseSensitivity, invertY, rmbLook,
+			// Playtest 17/12/2026 : un clic droit dans une fenêtre d'interface (utiliser un
+			// objet, menu…) faisait aussi tourner la caméra tant que le bouton restait enfoncé.
+			// Un clic droit COMMENCÉ sur une fenêtre ne pilote pas la caméra jusqu'au
+			// relâchement ; commencé dans le monde, il continue même si le curseur passe
+			// ensuite sur une fenêtre.
+			if (m_input.WasMousePressed(engine::platform::MouseButton::Right))
+				m_rmbLookBlockedByUi = imguiWantsMouse;
+			if (!rmbLook)
+				m_rmbLookBlockedByUi = false;
+			m_orbitalCameraController.Update(m_input, dt, mouseSensitivity, invertY, rmbLook && !m_rmbLookBlockedByUi,
 				!mouseOverRadar && !imguiWantsMouse, out.camera);
 
 			// --- Clamp anti-sous-sol : la caméra ne descend pas sous le terrain. ---

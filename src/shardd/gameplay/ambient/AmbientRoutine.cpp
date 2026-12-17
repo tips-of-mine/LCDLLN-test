@@ -144,4 +144,20 @@ namespace engine::server::ambient
 		state.target = def.path[state.waypoint];
 		return false;
 	}
+
+	bool ShouldPauseForPlayer(RoutineState& state, uint64_t nearestPlayerEntityId, uint32_t nowTick, uint32_t maxPauseTicks)
+	{
+		if (nearestPlayerEntityId == 0)
+		{
+			state.pausePlayerEntityId = 0; // personne à proximité : la prochaine rencontre relance une pause
+			return false;
+		}
+		if (state.pausePlayerEntityId != nearestPlayerEntityId)
+		{
+			state.pausePlayerEntityId = nearestPlayerEntityId;
+			state.pausePlayerStartTick = nowTick;
+			return true;
+		}
+		return nowTick - state.pausePlayerStartTick < maxPauseTicks;
+	}
 }

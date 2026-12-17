@@ -395,7 +395,10 @@ namespace engine::server
 		auto roll = [](void* ctx) { return static_cast<ServerApp*>(ctx)->NextCombatRoll01(); };
 
 		// 1) Un joueur tout proche (dialogue, curiosité) : le PNJ s'arrête et le regarde.
+		//    Playtest 17/12/2026 : pause bornée à 3 s par joueur (ShouldPauseForPlayer) ; sinon
+		//    un joueur immobile retenait chaque passant et finissait entouré de PNJ.
 		constexpr float kTalkPauseRadiusMeters = 2.6f;
+		constexpr float kTalkPauseMaxSeconds = 3.0f;
 		const ConnectedClient* nearest = nullptr;
 		float nearestD2 = kTalkPauseRadiusMeters * kTalkPauseRadiusMeters;
 		for (const ConnectedClient& client : m_clients)
@@ -404,7 +407,9 @@ namespace engine::server
 			const float d2 = DistanceSquaredXZ(client.positionMetersX, client.positionMetersZ, mob.positionMetersX, mob.positionMetersZ);
 			if (d2 < nearestD2) { nearestD2 = d2; nearest = &client; }
 		}
-		if (nearest != nullptr)
+		const uint32_t talkPauseMaxTicks = static_cast<uint32_t>(kTalkPauseMaxSeconds * static_cast<float>(m_tickHz));
+		if (ambient::ShouldPauseForPlayer(mob.routine, nearest != nullptr ? static_cast<uint64_t>(nearest->entityId) : 0u,
+				m_currentTick, talkPauseMaxTicks))
 		{
 			mob.velocityMetersPerSecondX = 0.0f;
 			mob.velocityMetersPerSecondZ = 0.0f;

@@ -63,6 +63,10 @@ namespace engine::server::ambient
 		RoutinePoint origin;
 		/// v1.0.143 — retour au logis le long du chemin, à l'envers (routine à altitude réelle).
 		bool homeRetrace = false;
+		/// Playtest 17/12/2026 — joueur devant lequel le PNJ s'est arrêté (0 = aucun) et tick
+		/// du début de l'arrêt : la pause « curiosité » est bornée (cf. ShouldPauseForPlayer).
+		uint64_t pausePlayerEntityId = 0;
+		uint32_t pausePlayerStartTick = 0;
 	};
 
 	/// Convertit les libellés JSON. Inconnu → None / Always (et false).
@@ -100,4 +104,14 @@ namespace engine::server::ambient
 	/// (premier point du chemin) est atteint ; sinon passe au point précédent.
 	/// Effet de bord : `state` (waypoint, target, origin).
 	bool AdvanceHomeRetrace(const RoutineDefinition& def, RoutineState& state);
+
+	/// Playtest 17/12/2026 (« un joueur immobile finit entouré de PNJ ») — pause « curiosité »
+	/// d'un PNJ d'ambiance près d'un joueur, BORNÉE : le PNJ s'arrête et regarde le joueur au
+	/// plus \p maxPauseTicks, puis reprend sa route et ignore ce joueur tant qu'il reste près
+	/// de lui ; un autre joueur, ou le même revenu après s'être éloigné, relance une pause.
+	/// \param nearestPlayerEntityId joueur le plus proche dans le rayon de pause, 0 = aucun.
+	/// \param nowTick tick serveur courant.
+	/// \return true si le PNJ doit rester arrêté ce pas-ci. Effet de bord : met à jour
+	///         state.pausePlayerEntityId / pausePlayerStartTick.
+	bool ShouldPauseForPlayer(RoutineState& state, uint64_t nearestPlayerEntityId, uint32_t nowTick, uint32_t maxPauseTicks);
 }

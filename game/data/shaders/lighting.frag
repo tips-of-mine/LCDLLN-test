@@ -501,7 +501,9 @@ float ContactShadow(vec3 P, vec3 L, float camDist)
     float lengthM = uShadow.softParams.z;
     if (lengthM <= 0.0 || camDist > 50.0)
         return 1.0;
-    const int kSteps = 12;
+    // Playtest 17/12/2026 : marche allongée à 2,4 m (ombre du personnage entière, corps et
+    // tête, et plus seulement les jambes) ; 20 pas gardent un pas d'environ 12 cm.
+    const int kSteps = 20;
     float stepM  = lengthM / float(kSteps);
     float jitter = InterleavedGradientNoise(gl_FragCoord.xy + vec2(17.0, 31.0));
     // Départ décollé de la surface (évite l'auto-ombrage).

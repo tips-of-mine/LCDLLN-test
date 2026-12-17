@@ -4197,7 +4197,7 @@ namespace engine
 		std::memcpy(shadowUbo.viewProj, rs.viewProjMatrix.m, sizeof(float) * 16);
 		shadowUbo.softParams[0] = m_cfg.GetBool("render.shadows.pcss", true) ? 1.0f : 0.0f;
 		shadowUbo.softParams[1] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.shadows.sun_size", 0.02)), 0.0f, 0.2f);
-		shadowUbo.softParams[2] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.shadows.contact_length_m", 0.6)), 0.0f, 3.0f);
+		shadowUbo.softParams[2] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.shadows.contact_length_m", 2.4)), 0.0f, 3.0f);
 		shadowUbo.softParams[3] = static_cast<float>(m_currentFrame % 64u);
 		shadowUbo.surfaceParams[0] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.translucency.foliage", 0.8)), 0.0f, 4.0f);
 		shadowUbo.surfaceParams[1] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.translucency.skin", 0.6)), 0.0f, 4.0f);

@@ -14,6 +14,7 @@
  */
 
 #include "src/client/render/FontVMetrics.h"
+#include "src/client/render/UiFontPath.h"
 
 #include <cmath>
 #include <cstdint>
@@ -142,6 +143,10 @@ int main(int argc, char** argv)
 	TestOverflow(dir, 28.f);
 	TestCompact(dir, 21.f); // police UI ImGui (render.auth_ui.imgui.font_pixel_height)
 	TestCompact(dir, 24.f); // police mot de passe
+	// Ancien config.json conserve par le launcher : police retiree -> police livree, presente.
+	Check(engine::render::ResolveUiFontPath("fonts/Windlass.ttf") == engine::render::kDefaultUiFontPath, "police retiree remplacee");
+	Check(engine::render::ResolveUiFontPath("fonts/Autre.ttf") == "fonts/Autre.ttf", "police choisie conservee");
+	Check(std::filesystem::exists(dir / std::filesystem::path(engine::render::kDefaultUiFontPath).filename()), "police generale livree");
 	TestMorpheus(dir);
 	if (s_failCount == 0)
 	{

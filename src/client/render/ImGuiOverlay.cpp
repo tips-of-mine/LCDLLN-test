@@ -11,6 +11,7 @@
 #include "src/shared/core/Log.h"
 #include "src/shared/platform/FileSystem.h"
 #include "src/shared/platform/Window.h"
+#include "src/client/render/UiFontPath.h"
 #include "src/client/render/FontVMetrics.h"
 #include "src/client/render/SharedFontHandles.h"
 #include "src/client/render/vk/VkDeviceContext.h"
@@ -362,14 +363,28 @@ namespace engine::render
 			// arialLoaded=true (editeur monde) court-circuite Cinzel pour qu'Arial reste
 			// la police par defaut. L'editeur n'utilise pas les ecrans auth, donc Cinzel
 			// n'a pas d'usage la-bas.
-			const std::string uiFontPath = cfg->GetString("render.auth_ui.font_path", "");
+			std::string uiFontPath(engine::render::ResolveUiFontPath(
+				cfg->GetString("render.auth_ui.font_path", engine::render::kDefaultUiFontPath)));
 			const float uiFontPx = static_cast<float>(std::clamp<int64_t>(
 				cfg->GetInt("render.auth_ui.imgui.font_pixel_height", 21), 16, 48));
 			// uiCapPx : hauteur visuelle des capitales, pour fusionner Arial a la meme hauteur.
 			float uiCapPx = 0.f;
 			if (!arialLoaded)
 			{
-				loadAuthFontFromConfig(uiFontPath, uiFontPx, "UI", true, &uiCapPx);
+				bool uiFontLoaded = loadAuthFontFromConfig(uiFontPath, uiFontPx, "UI", true, &uiCapPx);
+				if (!uiFontLoaded && uiFontPath != engine::render::kDefaultUiFontPath)
+				{
+					// Chemin vide, errone ou police retiree : police livree avec le jeu.
+					uiFontPath = engine::render::kDefaultUiFontPath;
+					uiFontLoaded = loadAuthFontFromConfig(uiFontPath, uiFontPx, "UI", true, &uiCapPx);
+				}
+				if (!uiFontLoaded)
+				{
+					// Les replis ci-dessous fusionnent dans la premiere police de l'atlas : sans
+					// aucune police, ImGui lisait hors du tableau (crash au demarrage du 17/12/2026).
+					io.Fonts->AddFontDefault();
+					LOG_ERROR(Render, "[WorldEditorImGui] Aucune police UI lisible : police integree d'ImGui utilisee");
+				}
 			}
 
 			// Fallback merge : la police UI couvre les accents et la ponctuation ; Arial n'apporte

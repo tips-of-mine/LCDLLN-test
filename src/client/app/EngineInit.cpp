@@ -10,6 +10,7 @@
 #include "src/client/app/EngineHelpers.h"
 
 #include "src/shared/platform/FileSystem.h"
+#include "src/client/render/UiFontPath.h"
 #include "src/client/render/clouds/CloudWeatherMapper.h"
 #include "src/client/render/DeferredPipeline.h"
 #include "src/client/render/terrain/TerrainRenderSelection.h"
@@ -2426,7 +2427,7 @@ namespace engine
 						ttfFragWords))
 				{
 					LOG_INFO(Render, "[Boot] AuthGlyphPass OK");
-					const std::string uiFontPath = m_cfg.GetString("render.auth_ui.font_path", "");
+					const std::string uiFontPath(engine::render::ResolveUiFontPath(m_cfg.GetString("render.auth_ui.font_path", "")));
 					if (!uiFontPath.empty() && ttfFragPtr != nullptr)
 					{
 						std::vector<uint8_t> fontBytes = engine::platform::FileSystem::ReadAllBytesContent(m_cfg, uiFontPath);

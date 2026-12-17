@@ -190,6 +190,24 @@ namespace engine
 				}
 				idx = materialCache.CreateMaterial(m_vkDeviceContext.GetDevice(), mat);
 			}
+			else if (engine::world::scatter::IsWornPavingMaterial(matName))
+			{
+				// Playtest du 17/12/2026 (soir) : dalles des rues et des places (RockPath_*) sans
+				// texture ni couleur de sommet, donc blanches ; pierre usée et salie par le temps.
+				const engine::render::TextureHandle bc = m_assetRegistry.LoadTexture(
+					meshDir + std::string(engine::world::scatter::kWornPavingBaseColor), /*useSrgb*/ true);
+				if (bc.IsValid())
+				{
+					mat.baseColor = bc;
+					if (auto n = m_assetRegistry.LoadTexture(meshDir + std::string(engine::world::scatter::kWornPavingNormal), false); n.IsValid())
+						mat.normal = n;
+					if (auto o = m_assetRegistry.LoadTexture(meshDir + std::string(engine::world::scatter::kWornPavingOrm), false); o.IsValid())
+						mat.orm = o;
+				}
+				else
+					mat.flags = engine::render::MaterialFlags::VertexColorAlbedo; // texture absente : rendu d'avant
+				idx = materialCache.CreateMaterial(m_vkDeviceContext.GetDevice(), mat);
+			}
 			else
 			{
 				mat.flags = engine::render::MaterialFlags::VertexColorAlbedo;
@@ -404,6 +422,26 @@ namespace engine
 		for (size_t k = first; k < end; ++k)
 		{
 			const auto& in = file.instances[k];
+			// Playtest du 17/12/2026 : la fumée du puits de l'Oracle n'est plus le mesh figé
+			// (tubes translucides invisibles en jeu) mais une colonne animée (VortexPass, mode 2).
+			if (in.meshIndex < file.meshPaths.size()
+				&& file.meshPaths[in.meshIndex].find("Oracle_Hole_Smoke") != std::string::npos)
+			{
+				const float sx = m_renderFrame.ToRenderX(static_cast<double>(in.x));
+				const float sz = m_renderFrame.ToRenderZ(static_cast<double>(in.z));
+				const float lx = static_cast<float>(static_cast<double>(in.x) - target.originX);
+				const float lz = static_cast<float>(static_cast<double>(in.z) - target.originZ);
+				const float baseY = target.ground(lx, lz) + in.yOffset;
+				bool known = false;
+				for (const SmokeColumn& sc : m_smokeColumns)
+					known = known || (std::fabs(sc.x - sx) < 1.0f && std::fabs(sc.z - sz) < 1.0f);
+				if (!known)
+				{
+					m_smokeColumns.push_back(SmokeColumn{ sx, baseY, sz });
+					LOG_INFO(Render, "[Scatter] fumee du puits de l'Oracle : colonne animee ({:.1f}, {:.1f}, {:.1f})", sx, baseY, sz);
+				}
+				continue;
+			}
 			const uint32_t meshId = remap[in.meshIndex];
 			if (!EnsureScatterMesh(meshId)) { ++skipped; continue; }
 			const ScatterMeshGpu& mesh = m_scatterMeshes[meshId];

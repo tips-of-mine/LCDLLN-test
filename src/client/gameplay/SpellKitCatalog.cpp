@@ -516,6 +516,12 @@ namespace engine::client
 			spell.name = nameValue->stringValue;
 			spell.needsEnemyTarget = (targetValue->stringValue == "SingleEnemy");
 			spell.targetsAlly = (targetValue->stringValue == "SingleAlly");
+			// Portée facultative (0 = mêlée), pour l'indication « Hors de portée » de la barre d'action.
+			if (const JsonValue* rangeValue = FindObjectMember(entry, "rangeMeters");
+				rangeValue != nullptr && rangeValue->type == JsonType::Number && rangeValue->numberValue > 0.0)
+			{
+				spell.rangeMeters = static_cast<float>(rangeValue->numberValue);
+			}
 			kit.push_back(std::move(spell));
 		}
 

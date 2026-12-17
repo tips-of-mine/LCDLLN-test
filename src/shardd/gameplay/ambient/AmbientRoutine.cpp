@@ -160,4 +160,16 @@ namespace engine::server::ambient
 		}
 		return nowTick - state.pausePlayerStartTick < maxPauseTicks;
 	}
+
+	bool IsStuckOnTheWay(RoutineState& state, float distanceToTarget, uint32_t nowTick, uint32_t windowTicks)
+	{
+		constexpr float kMinProgressMeters = 0.5f;
+		if (state.progressBestDistance < 0.0f || distanceToTarget < state.progressBestDistance - kMinProgressMeters)
+		{
+			state.progressBestDistance = distanceToTarget;
+			state.progressSinceTick = nowTick;
+			return false;
+		}
+		return nowTick - state.progressSinceTick >= windowTicks;
+	}
 }

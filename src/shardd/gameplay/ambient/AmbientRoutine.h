@@ -67,6 +67,11 @@ namespace engine::server::ambient
 		/// du début de l'arrêt : la pause « curiosité » est bornée (cf. ShouldPauseForPlayer).
 		uint64_t pausePlayerEntityId = 0;
 		uint32_t pausePlayerStartTick = 0;
+		/// Playtest du 17/12/2026 (soir, « 5 PNJ bloqués ensemble qui marchent en continu ») :
+		/// meilleure distance à la cible atteinte (m, < 0 = aucune mesure) et tick où elle l'a été
+		/// (cf. IsStuckOnTheWay).
+		float progressBestDistance = -1.0f;
+		uint32_t progressSinceTick = 0;
 	};
 
 	/// Convertit les libellés JSON. Inconnu → None / Always (et false).
@@ -114,4 +119,21 @@ namespace engine::server::ambient
 	/// \return true si le PNJ doit rester arrêté ce pas-ci. Effet de bord : met à jour
 	///         state.pausePlayerEntityId / pausePlayerStartTick.
 	bool ShouldPauseForPlayer(RoutineState& state, uint64_t nearestPlayerEntityId, uint32_t nowTick, uint32_t maxPauseTicks);
+
+	/// Playtest du 17/12/2026 (soir) — PNJ qui « marche sur place » : bloqué par d'autres PNJ
+	/// (séparation entre mobs) ou par le décor, il ne se rapproche plus de sa cible.
+	/// \param distanceToTarget distance actuelle à la cible (m).
+	/// \param nowTick tick serveur courant.
+	/// \param windowTicks durée sans progrès (gain < 0,5 m) au-delà de laquelle il est bloqué.
+	/// \return true si le PNJ n'a pas gagné 0,5 m depuis \p windowTicks : l'appelant le traite
+	///         comme arrivé (pause, cible suivante) puis appelle ResetProgressWatch.
+	/// Effet de bord : met à jour state.progressBestDistance / progressSinceTick.
+	bool IsStuckOnTheWay(RoutineState& state, float distanceToTarget, uint32_t nowTick, uint32_t windowTicks);
+
+	/// Oublie la mesure de progrès (nouvelle cible, arrivée, pause).
+	inline void ResetProgressWatch(RoutineState& state)
+	{
+		state.progressBestDistance = -1.0f;
+		state.progressSinceTick = 0;
+	}
 }

@@ -390,7 +390,7 @@ namespace engine::client
 			slot.iconPath = metadata ? metadata->iconPath : "";
 			slot.label = metadata
 				? (metadata->displayName + " x" + std::to_string(item.quantity))
-				: ("Item " + std::to_string(item.itemId) + " x" + std::to_string(item.quantity));
+				: ("Objet n\xC2\xB0" + std::to_string(item.itemId) + " x" + std::to_string(item.quantity));
 		}
 	}
 
@@ -455,7 +455,7 @@ namespace engine::client
 			220.0f,
 			96.0f
 		};
-		m_state.tooltip.title = metadata ? metadata->displayName : ("Item " + std::to_string(slot.itemId));
+		m_state.tooltip.title = metadata ? metadata->displayName : ("Objet n\xC2\xB0" + std::to_string(slot.itemId));
 		m_state.tooltip.description = metadata
 			? metadata->description
 			: ("itemId=" + std::to_string(slot.itemId) + ", qty=" + std::to_string(slot.quantity));
@@ -466,9 +466,34 @@ namespace engine::client
 	std::string InventoryUiPresenter::ResolveItemLabel(uint32_t itemId, uint32_t quantity) const
 	{
 		const InventoryItemMetadata* metadata = FindMetadata(itemId);
+		// Playtest du 17/12/2026 (soir) : « Objet n° » au lieu de « Item » pour un objet inconnu.
 		return metadata
 			? (metadata->displayName + " x" + std::to_string(quantity))
-			: ("Item " + std::to_string(itemId) + " x" + std::to_string(quantity));
+			: ("Objet n\xC2\xB0" + std::to_string(itemId) + " x" + std::to_string(quantity));
+	}
+
+	void InventoryUiPresenter::MergeCatalogEntry(uint32_t itemId, const std::string& name,
+		const std::string& description, const std::string& iconPath)
+	{
+		if (itemId == 0u || name.empty())
+			return;
+		for (InventoryItemMetadata& metadata : m_metadata)
+		{
+			if (metadata.itemId != itemId)
+				continue;
+			metadata.displayName = name;
+			if (!description.empty())
+				metadata.description = description;
+			if (!iconPath.empty())
+				metadata.iconPath = iconPath;
+			return;
+		}
+		InventoryItemMetadata added{};
+		added.itemId = itemId;
+		added.displayName = name;
+		added.description = description;
+		added.iconPath = iconPath;
+		m_metadata.push_back(std::move(added));
 	}
 
 	const InventoryItemMetadata* InventoryUiPresenter::FindMetadata(uint32_t itemId) const

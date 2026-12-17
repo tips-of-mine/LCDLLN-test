@@ -4756,6 +4756,8 @@ namespace engine
 		m_advancedCombatVisible = false;
 		m_attackSendCooldownSec = 0.0f;
 		m_outOfRangeHintSec = 0.0f;
+		m_combatHintSec = 0.0f;
+		m_combatHintText.clear();
 		m_rmbClickCandidate = false;
 		m_invUi.Shutdown();
 		m_auctionUi.Shutdown();
@@ -5148,6 +5150,10 @@ namespace engine
 		if (m_outOfRangeHintSec > 0.0f)
 		{
 			m_outOfRangeHintSec -= deltaSeconds;
+		}
+		if (m_combatHintSec > 0.0f)
+		{
+			m_combatHintSec -= deltaSeconds;
 		}
 
 		// TC.2 — émet la position + orientation de l'avatar local au shard, à la cadence

@@ -351,7 +351,8 @@ namespace engine::server
 		for (size_t i = first; i < list.size() && i < first + kPlacesPerPage; ++i)
 		{
 			const gm::GmPlace& p = *list[i];
-			Say("  " + p.name + " (" + p.detail + ") — " + engine::admin::FormatFixed(p.x, 0) + ", "
+			// Playtest du 17/12/2026 (soir) : l'indentation par deux espaces s'affichait « Système:  … ».
+			Say("\xE2\x80\xA2 " + p.name + " (" + p.detail + ") — " + engine::admin::FormatFixed(p.x, 0) + ", "
 				+ engine::admin::FormatFixed(p.z, 0));
 		}
 		if (page < pages)

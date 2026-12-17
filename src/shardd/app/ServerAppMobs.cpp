@@ -363,6 +363,21 @@ namespace engine::server
 		// La nuit, il rentre : compté « occupé » (4.1) jusqu'au retrait, jamais endormi en route.
 		mob.routine.goingHome = state.activity == ambient::AgendaActivity::Sleep;
 		const ambient::RoutinePoint target = ambient::StrollPoint(agenda, mob.agendaSeed, state, gameSeconds);
+		// Playtest du 17/12/2026 (soir) : bloqué en chemin (autres PNJ, décor) sans se rapprocher
+		// de 0,5 m en 4 s, il s'arrête 3 s puis repart (la séparation latérale entre mobs l'aura
+		// décalé) au lieu de « marcher sur place ».
+		{
+			const float d = std::sqrt(DistanceSquaredXZ(mob.positionMetersX, mob.positionMetersZ, target.x, target.z));
+			const uint32_t window = static_cast<uint32_t>(4.0f * static_cast<float>(m_tickHz));
+			if (d > kArriveRadiusMeters && ambient::IsStuckOnTheWay(mob.routine, d, m_currentTick, window))
+			{
+				ambient::ResetProgressWatch(mob.routine);
+				mob.velocityMetersPerSecondX = 0.0f;
+				mob.velocityMetersPerSecondZ = 0.0f;
+				mob.routine.pauseUntilTick = m_currentTick + static_cast<uint32_t>(3.0f * static_cast<float>(m_tickHz));
+				return;
+			}
+		}
 		(void)MoveMobTowards(mob, target.x, target.z);
 		// Chez lui : rayon élargi (plusieurs PNJ partagent souvent une porte, la séparation
 		// entre mobs les écarte d'1,2 m), et retrait de toute façon une fois l'heure
@@ -416,6 +431,7 @@ namespace engine::server
 			mob.yawRadians = std::atan2(nearest->positionMetersX - mob.positionMetersX, nearest->positionMetersZ - mob.positionMetersZ);
 			// Reprend sa route un peu après le départ du joueur.
 			mob.routine.pauseUntilTick = std::max(mob.routine.pauseUntilTick, m_currentTick + static_cast<uint32_t>(m_tickHz));
+			ambient::ResetProgressWatch(mob.routine); // l'arrêt n'est pas un blocage
 			return;
 		}
 		// ETAPE4.4 — PNJ à agenda de métier : il suit sa journée (prioritaire sur la routine).
@@ -425,6 +441,7 @@ namespace engine::server
 			{
 				mob.velocityMetersPerSecondX = 0.0f;
 				mob.velocityMetersPerSecondZ = 0.0f;
+				ambient::ResetProgressWatch(mob.routine);
 				return; // vient de parler à un joueur : reprend un peu après
 			}
 			UpdateAgendaMob(mob, *agenda);
@@ -443,6 +460,9 @@ namespace engine::server
 		// le même point — sans cette marge, le second « marcherait sur place ».
 		constexpr float kArriveRadiusMeters = 1.4f;
 		constexpr float kHomeRadiusMeters = 1.5f;
+		// Playtest du 17/12/2026 (soir) : au-delà de 4 s sans se rapprocher de 0,5 m, bloqué.
+		constexpr float kStuckSeconds = 4.0f;
+		const uint32_t stuckWindowTicks = static_cast<uint32_t>(kStuckSeconds * static_cast<float>(m_tickHz));
 
 		// 2 bis) v1.0.143 — routine à altitude réelle (ville-tour) : le PNJ rentre en refaisant
 		//     son chemin à l'envers (paliers et volées), jamais en ligne droite à travers les
@@ -474,8 +494,11 @@ namespace engine::server
 		{
 			const ambient::RoutinePoint home = ambient::HomePoint(*def, mob.homePositionMetersX, mob.homePositionMetersZ);
 			(void)MoveMobTowards(mob, home.x, home.z);
-			if (DistanceSquaredXZ(mob.positionMetersX, mob.positionMetersZ, home.x, home.z) < kHomeRadiusMeters * kHomeRadiusMeters)
+			const float homeD2 = DistanceSquaredXZ(mob.positionMetersX, mob.positionMetersZ, home.x, home.z);
+			if (homeD2 < kHomeRadiusMeters * kHomeRadiusMeters
+				|| ambient::IsStuckOnTheWay(mob.routine, std::sqrt(homeD2), m_currentTick, stuckWindowTicks))
 			{
+				ambient::ResetProgressWatch(mob.routine);
 				mob.velocityMetersPerSecondX = 0.0f;
 				mob.velocityMetersPerSecondZ = 0.0f;
 				mob.scheduleRetired = true;
@@ -488,6 +511,7 @@ namespace engine::server
 		{
 			mob.velocityMetersPerSecondX = 0.0f;
 			mob.velocityMetersPerSecondZ = 0.0f;
+			ambient::ResetProgressWatch(mob.routine);
 			if (def->kind == ambient::RoutineKind::Post && def->hasFacePoint)
 				mob.yawRadians = std::atan2(def->facePoint.x - mob.positionMetersX, def->facePoint.z - mob.positionMetersZ);
 			return;
@@ -501,8 +525,13 @@ namespace engine::server
 		if (def->realHeight)
 			mob.positionMetersY = ambient::RoutineHeightAlong(mob.routine.origin, mob.routine.target,
 				mob.positionMetersX, mob.positionMetersZ);
-		if (DistanceSquaredXZ(mob.positionMetersX, mob.positionMetersZ, mob.routine.target.x, mob.routine.target.z) < kArriveRadiusMeters * kArriveRadiusMeters)
+		const float targetD2 = DistanceSquaredXZ(mob.positionMetersX, mob.positionMetersZ, mob.routine.target.x, mob.routine.target.z);
+		// Playtest du 17/12/2026 (soir) : bloqué par d'autres PNJ ou par le décor, il « marchait sur
+		// place » sans fin ; sans progrès pendant kStuckSeconds, il fait comme s'il était arrivé.
+		const bool stuck = ambient::IsStuckOnTheWay(mob.routine, std::sqrt(targetD2), m_currentTick, stuckWindowTicks);
+		if (targetD2 < kArriveRadiusMeters * kArriveRadiusMeters || stuck)
 		{
+			ambient::ResetProgressWatch(mob.routine);
 			mob.velocityMetersPerSecondX = 0.0f;
 			mob.velocityMetersPerSecondZ = 0.0f;
 			const float pauseSec = ambient::RollPauseSeconds(*def, roll, this);

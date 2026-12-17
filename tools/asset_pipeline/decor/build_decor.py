@@ -69,6 +69,11 @@ def tube(part, pts, radii, sides, v_scale=0.5, cap=False):
     rings = []
     for k, p in enumerate(pts):
         t = (pts[min(k + 1, len(pts) - 1)] - pts[max(k - 1, 0)]).normalized()
+        # Playtest du 17/12/2026 (soir, fontaine sans eau) : un disque plat (cyl de a à a, eau
+        # d'une fontaine, couvercle de tonneau) donnait une direction nulle, donc des anneaux de
+        # rayon nul : la face était invisible. Segment de longueur nulle : axe Z.
+        if t.length < 1e-9:
+            t = up.copy()
         if prev_n is None:
             n = (up.cross(t) if abs(t.dot(up)) < 0.95 else Vector((1, 0, 0)).cross(t)).normalized()
         else:

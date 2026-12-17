@@ -47,6 +47,7 @@
 // vk_mem_alloc.h removed: VMA is disabled (STAB.7) — all subsystems use raw Vulkan allocations.
 
 #include <algorithm>
+#include <cfloat>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -274,7 +275,12 @@ namespace engine
 				if (itemsText.empty() || !m_itemCatalog.LoadFromJson(itemsText))
 					LOG_WARN(Net, "[Engine] catalogue d'objets client indisponible (items/items.json)");
 				else
+				{
 					LOG_INFO(Net, "[Engine] catalogue d'objets client charge : {} objet(s)", m_itemCatalog.Count());
+					// Playtest du 17/12/2026 (soir) : butin et sac affichent les noms français du catalogue.
+					for (const auto& [catalogId, def] : m_itemCatalog.All())
+						m_invUi.MergeCatalogEntry(catalogId, def.name, def.description, def.iconPath);
+				}
 				m_characterWindowImGui->SetItemCatalog(&m_itemCatalog);
 				if (m_shopImGui)
 				{
@@ -1110,8 +1116,12 @@ namespace engine
 					{
 						for (const engine::server::ItemStack& lootEntry : uiModel.lootWindow.entries)
 						{
-							ImGui::TextUnformatted(
-								m_invUi.ResolveItemLabel(lootEntry.itemId, lootEntry.quantity).c_str());
+							// Playtest du 17/12/2026 (soir) : nom français du catalogue d'abord.
+							const engine::items::ItemDefinition* lootDef = m_itemCatalog.Find(lootEntry.itemId);
+							const std::string lootLabel = (lootDef != nullptr && !lootDef->name.empty())
+								? lootDef->name + " x" + std::to_string(lootEntry.quantity)
+								: m_invUi.ResolveItemLabel(lootEntry.itemId, lootEntry.quantity);
+							ImGui::TextUnformatted(lootLabel.c_str());
 						}
 						ImGui::Separator();
 						if (ImGui::Button("Fermer", ImVec2(-1.0f, 26.0f)))
@@ -2737,12 +2747,31 @@ namespace engine
 					// Playtest HUD-01 (15/12/2026) : le nom débordait sur les cases voisines et
 					// substr(0, 9) coupait les lettres accentuées en deux (octets UTF-8). Nom
 					// entier sur une ligne, police 85 %, découpé net au bord de la case.
+					// Playtest du 17/12/2026 (soir) : en Cinzel, « Frappe brutale » devenait « Frapp ».
+					// Le nom passe sur deux lignes au plus (coupure aux espaces), en police réduite
+					// jusqu'à tenir dans la case ; découpe nette au bord en dernier recours.
 					ImFont* labelFont = ImGui::GetFont();
-					const float labelSize = ImGui::GetFontSize() * 0.85f;
+					const float innerW = slotSize - 6.0f;
+					const std::vector<std::string> labelLines = engine::client::SplitSlotLabel(spell.name);
+					float labelSize = ImGui::GetFontSize() * 0.75f;
+					const float minLabelSize = ImGui::GetFontSize() * 0.55f;
+					auto widestLine = [&](float size) {
+						float w = 0.0f;
+						for (const std::string& line : labelLines)
+							w = std::max(w, labelFont->CalcTextSizeA(size, FLT_MAX, 0.0f, line.c_str()).x);
+						return w;
+					};
+					while (labelSize > minLabelSize && widestLine(labelSize) > innerW)
+						labelSize -= 0.5f;
 					const ImVec4 clip(sx0 + 2.0f, barY, sx0 + slotSize - 2.0f, barY + slotSize);
-					fg->AddText(labelFont, labelSize, ImVec2(sx0 + 4.0f, barY + slotSize - labelSize - 4.0f),
-						ready ? IM_COL32(225, 225, 225, 255) : IM_COL32(140, 140, 140, 255),
-						spell.name.c_str(), nullptr, 0.0f, &clip);
+					float lineY = barY + slotSize - 4.0f - labelSize * static_cast<float>(labelLines.size());
+					for (const std::string& line : labelLines)
+					{
+						fg->AddText(labelFont, labelSize, ImVec2(sx0 + 3.0f, lineY),
+							ready ? IM_COL32(225, 225, 225, 255) : IM_COL32(140, 140, 140, 255),
+							line.c_str(), nullptr, 0.0f, &clip);
+						lineY += labelSize;
+					}
 				}
 				// Voile + décompte pendant le cooldown affiché.
 				if (cooldownRemaining > 0.0f)
@@ -2767,6 +2796,37 @@ namespace engine
 						|| (uiModel.targetStats.hasTarget
 							&& (uiModel.targetStats.stateFlags & 1u) == 0u);
 					const uint32_t gameplayClientId = m_gameplayUdp.ServerClientId();
+					// Playtest du 17/12/2026 (soir) : une touche sans effet restait muette (cible absente,
+					// recharge, ressource) — le joueur croyait le combat cassé. Raison affichée au-dessus
+					// de la barre ; hors de portée, la recharge locale n'est plus armée pour rien.
+					bool outOfRange = false;
+					if (targetOk && spell.needsEnemyTarget)
+					{
+						// 0 = mêlée : 4 m comme kDefaultAttackRangeMeters (serveur). Marge de 0,5 m pour
+						// l'écart de position client/serveur : le serveur tranche de toute façon.
+						const float spellRange = (spell.rangeMeters > 0.0f) ? spell.rangeMeters : 4.0f;
+						const engine::math::Vec3 casterPos = m_characterController.GetPosition();
+						for (const engine::client::UIRemoteEntity& re : uiModel.remoteEntities)
+						{
+							if (re.entityId != uiModel.targetStats.entityId)
+								continue;
+							const float dxc = re.positionX - casterPos.x;
+							const float dzc = re.positionZ - casterPos.z;
+							outOfRange = (dxc * dxc + dzc * dzc) > (spellRange + 0.5f) * (spellRange + 0.5f);
+							break;
+						}
+					}
+					if (!targetOk)
+						ShowCombatHint("Aucune cible : cliquez sur un ennemi ou appuyez sur Tab");
+					else if (cooldownRemaining > 0.0f)
+						ShowCombatHint(spell.name + " : pas encore pr\xC3\xAAte");
+					else if (!affordable)
+						ShowCombatHint("Ressource insuffisante pour " + spell.name);
+					else if (outOfRange)
+					{
+						ShowCombatHint("Hors de port\xC3\xA9" "e : approchez-vous");
+						m_outOfRangeHintSec = 1.2f;
+					}
 					if (targetOk && ready && gameplayClientId != 0u)
 					{
 						// Groupes SP1 — sorts d'allié : envoie l'allié sélectionné au
@@ -2781,13 +2841,39 @@ namespace engine
 							castTarget = m_selectedAllyEntityId;
 						}
 						(void)m_gameplayUdp.SendCastRequest(gameplayClientId, castTarget, spell.spellId);
-						if (spell.cooldownMs > 0u)
+						// Hors de portée : requête envoyée quand même (le serveur tranche), mais sans
+						// recharge locale, sinon la technique paraît en recharge alors qu'elle n'est pas partie.
+						if (spell.cooldownMs > 0u && !outOfRange)
 						{
 							m_spellCooldownUiUntilSec[spell.spellId] =
 								nowSec + static_cast<float>(spell.cooldownMs) / 1000.0f;
 						}
 					}
 				}
+			}
+
+			// Raison d'une touche de technique sans effet (cf. ShowCombatHint), centrée au-dessus
+			// de la barre, avec un contour sombre pour rester lisible sur un sol clair.
+			if (m_combatHintSec > 0.0f && !m_combatHintText.empty())
+			{
+				const ImVec2 hintTs = ImGui::CalcTextSize(m_combatHintText.c_str());
+				const ImVec2 hintPos((dw - hintTs.x) * 0.5f, barY - hintTs.y - 124.0f);
+				const float alpha = std::clamp(m_combatHintSec / 0.4f, 0.0f, 1.0f);
+				fg->AddRectFilled(ImVec2(hintPos.x - 10.0f, hintPos.y - 4.0f),
+					ImVec2(hintPos.x + hintTs.x + 10.0f, hintPos.y + hintTs.y + 4.0f),
+					IM_COL32(10, 10, 14, static_cast<int>(170.0f * alpha)), 6.0f);
+				fg->AddText(hintPos, IM_COL32(240, 170, 60, static_cast<int>(255.0f * alpha)), m_combatHintText.c_str());
+			}
+
+			// Invite d'interaction (playtest du 17/12/2026, soir) : sous le message de combat.
+			if (!m_interactPromptText.empty() && !m_dialogueActive)
+			{
+				const ImVec2 promptTs = ImGui::CalcTextSize(m_interactPromptText.c_str());
+				const ImVec2 promptPos((dw - promptTs.x) * 0.5f, barY - promptTs.y - 96.0f);
+				fg->AddRectFilled(ImVec2(promptPos.x - 10.0f, promptPos.y - 4.0f),
+					ImVec2(promptPos.x + promptTs.x + 10.0f, promptPos.y + promptTs.y + 4.0f),
+					IM_COL32(10, 10, 14, 170), 6.0f);
+				fg->AddText(promptPos, IM_COL32(245, 225, 160, 255), m_interactPromptText.c_str());
 			}
 
 			// Ceinture v2 (2026-07-20) — barre d'objets ACTIFS à taille
@@ -3295,8 +3381,13 @@ namespace engine
 				const std::string playerHpText =
 					std::to_string(playerCurHp) + " / " + std::to_string(playerMaxHp);
 				const ImVec2 playerHpTs = ImGui::CalcTextSize(playerHpText.c_str());
-				fg->AddText(ImVec2(gaugeX + (gaugeW - playerHpTs.x) * 0.5f, gaugeY + 1.0f),
-					IM_COL32(255, 255, 255, 255), playerHpText.c_str());
+				{
+					// Contour noir : lisible quelle que soit la couleur de la barre (vert clair, orange).
+					const ImVec2 hpPos(gaugeX + (gaugeW - playerHpTs.x) * 0.5f, gaugeY + 1.0f);
+					for (const ImVec2 o : { ImVec2(-1.0f, 0.0f), ImVec2(1.0f, 0.0f), ImVec2(0.0f, -1.0f), ImVec2(0.0f, 1.0f) })
+						fg->AddText(ImVec2(hpPos.x + o.x, hpPos.y + o.y), IM_COL32(0, 0, 0, 200), playerHpText.c_str());
+					fg->AddText(hpPos, IM_COL32(255, 255, 255, 255), playerHpText.c_str());
+				}
 				// Ressource de classe (mana/énergie…) : barre fine dessous,
 				// alimentée par les ResourceUpdate (SP3).
 				if (uiModel.playerStats.secondaryResourceMax > 0u)
@@ -3332,8 +3423,18 @@ namespace engine
 					char lvlBuf[32];
 					std::snprintf(lvlBuf, sizeof(lvlBuf), "Nv. %u", uiModel.playerStats.level);
 					const ImVec2 lvlTs = ImGui::CalcTextSize(lvlBuf);
-					fg->AddText(ImVec2(gaugeX - lvlTs.x - 8.0f, xpY - 4.0f),
-						IM_COL32(230, 210, 150, 255), lvlBuf);
+					// Playtest du 17/12/2026 (soir) : « Nv. » et l'XP étaient illisibles sur un sol
+					// clair (dalles, neige) : plaque sombre derrière et contour noir des lettres.
+					auto outlinedText = [fg](ImVec2 pos, ImU32 color, const char* text) {
+						const ImU32 shadow = IM_COL32(0, 0, 0, 220);
+						for (const ImVec2 o : { ImVec2(-1.0f, 0.0f), ImVec2(1.0f, 0.0f), ImVec2(0.0f, -1.0f), ImVec2(0.0f, 1.0f) })
+							fg->AddText(ImVec2(pos.x + o.x, pos.y + o.y), shadow, text);
+						fg->AddText(pos, color, text);
+					};
+					const ImVec2 lvlPos(gaugeX - lvlTs.x - 8.0f, xpY - 4.0f);
+					fg->AddRectFilled(ImVec2(lvlPos.x - 5.0f, lvlPos.y - 2.0f),
+						ImVec2(lvlPos.x + lvlTs.x + 5.0f, lvlPos.y + lvlTs.y + 2.0f), IM_COL32(10, 10, 14, 170), 4.0f);
+					outlinedText(lvlPos, IM_COL32(240, 220, 160, 255), lvlBuf);
 					// Progression xp/prochain niveau (ou « Niveau max ») centrée dessous.
 					char xpBuf[48];
 					if (atCap)
@@ -3342,8 +3443,10 @@ namespace engine
 						std::snprintf(xpBuf, sizeof(xpBuf), "%u / %u XP",
 							uiModel.playerStats.xpIntoLevel, uiModel.playerStats.xpForNextLevel);
 					const ImVec2 xpTs = ImGui::CalcTextSize(xpBuf);
-					fg->AddText(ImVec2(gaugeX + (gaugeW - xpTs.x) * 0.5f, xpY + xpH + 1.0f),
-						IM_COL32(200, 190, 160, 220), xpBuf);
+					const ImVec2 xpPos(gaugeX + (gaugeW - xpTs.x) * 0.5f, xpY + xpH + 1.0f);
+					fg->AddRectFilled(ImVec2(xpPos.x - 6.0f, xpPos.y - 1.0f),
+						ImVec2(xpPos.x + xpTs.x + 6.0f, xpPos.y + xpTs.y + 1.0f), IM_COL32(10, 10, 14, 170), 4.0f);
+					outlinedText(xpPos, IM_COL32(235, 225, 195, 255), xpBuf);
 				}
 			}
 			else

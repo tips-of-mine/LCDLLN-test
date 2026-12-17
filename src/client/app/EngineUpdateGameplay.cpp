@@ -1376,9 +1376,12 @@ namespace engine
 								pushInteractChat("[Interaction]", m_interactables[nearestI].seatLie
 									? "Appuyez sur E pour vous allonger." : "Appuyez sur E pour vous asseoir.");
 						}
-						else if (nearestI >= 0)
-							pushInteractChat("[Interaction]", "Près de " + m_interactables[nearestI].label + " - appuyez sur E.");
+						// Playtest du 17/12/2026 (soir) : l'invite « Près de … - appuyez sur E » remplissait
+						// le chat à chaque passant ; elle s'affiche désormais à l'écran (m_interactPromptText).
 					}
+					m_interactPromptText.clear();
+					if (nearestI >= 0 && !m_interactables[nearestI].isSeat)
+						m_interactPromptText = "E : " + m_interactables[nearestI].label;
 					// Refermeture automatique du coffre 2 s apres la derniere ouverture
 					// (verifie chaque frame, independamment de l'appui sur E).
 					if (m_chestLoaded && m_chestOpen && EngineNowSec() >= m_chestAutoCloseAtSec)
@@ -1408,11 +1411,9 @@ namespace engine
 					}
 					const uint32_t ambientId = ambientNpc ? static_cast<uint32_t>(ambientNpc->entityId) : 0u;
 					if (ambientId != m_ambientNpcInRange)
-					{
 						m_ambientNpcInRange = ambientId;
-						if (ambientNpc && !m_dialogueActive)
-							pushInteractChat("[Interaction]", "Près de " + ambientApp->name + " - appuyez sur E.");
-					}
+					if (ambientNpc && !m_dialogueActive)
+						m_interactPromptText = "E : parler \xC3\xA0 " + ambientApp->name;
 					if (interactPressed && nearestI < 0 && ambientNpc && !m_dialogueActive)
 					{
 						if (!ambientApp->dialogueId.empty())

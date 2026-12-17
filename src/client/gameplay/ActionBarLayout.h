@@ -20,4 +20,9 @@ namespace engine::client
 
 	/// Retourne le SpellDisplay d'un spellId dans \p kit, ou nullptr.
 	const SpellDisplay* FindSpellInKit(const std::vector<SpellDisplay>& kit, const std::string& spellId);
+
+	/// Nom d'une technique découpé pour sa case de barre d'action : deux lignes au plus, coupées
+	/// à l'espace le plus proche du milieu (« Frappe brutale » → « Frappe » / « brutale »).
+	/// Un nom d'un seul mot, ou vide, reste sur une ligne. Espaces multiples ignorés.
+	std::vector<std::string> SplitSlotLabel(const std::string& name);
 }

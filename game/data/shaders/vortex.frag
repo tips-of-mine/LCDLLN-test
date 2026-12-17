@@ -5,6 +5,9 @@
 //     centre, turbulence, cœur lumineux, anneau de bord vacillant, étincelles en orbite ;
 //     la scène derrière est vue à travers, aspirée (déformation en tourbillon).
 //   mode 1 (sol) : lueur circulaire et anneau de runes qui tourne lentement.
+//   mode 2 (fumée, playtest du 17/12/2026) : colonne de fumée animée qui monte du puits de
+//     l'Oracle (bruit fractal qui défile vers le haut et se tord, s'élargit en montant, se défait
+//     en haut) ; rgb = couleur × densité (couleur rgb, densité maximale color.w), a = densité.
 // Éclat (color.w) : 1 = vif (conditions remplies), 0 = terne (gris bleuté, rotation lente).
 // Sortie prémultipliée (mélange ONE, ONE_MINUS_SRC_ALPHA) : rgb = scène déformée × alpha +
 // émission, a = couverture du disque (0 pour la lueur au sol : addition pure).
@@ -74,6 +77,35 @@ void main()
     vec3 tint = mix(mix(vec3(luma) * vec3(0.8, 0.88, 1.0), pc.color.rgb, 0.3), pc.color.rgb, glow);
     float intensity = mix(0.35, 4.0, glow);
     float t = pc.right.w * mix(0.18, 1.0, glow); // rotation lente quand il est terne
+
+    if (pc.params.z > 1.5)
+    {
+        // --- Colonne de fumée. v : hauteur relative (0 pied, 1 sommet) ; u : écart à l'axe.
+        float v = vLocal.y;
+        float u = vLocal.x;
+        float time = pc.right.w;
+        // Largeur relative de la colonne : étroite au pied (sortie du puits), large en haut.
+        float halfW = mix(0.32, 0.95, pow(v, 0.75));
+        // L'axe ondule lentement : la fumée n'est jamais un cylindre droit.
+        float sway = 0.12 * sin(v * 5.0 - time * 0.45) + 0.06 * sin(v * 11.0 + time * 0.8);
+        float du = (u - sway * v) / halfW;
+        if (abs(du) > 1.3) discard;
+        // Volutes : bruit fractal qui monte (défilement vertical) et se tord avec la hauteur.
+        vec2 q = vec2(du * 1.6 + 0.35 * sin(v * 6.0 + time * 0.3), v * 3.2 - time * 0.22);
+        float n1 = Fbm(q * 2.0);
+        float n2 = Fbm(q * 4.3 + vec2(n1 * 1.7, -time * 0.35));
+        float wisps = clamp(n1 * 0.65 + n2 * 0.55 - 0.18, 0.0, 1.0);
+        // Profil latéral doux (bords effilochés par le bruit), fondu en bas et en haut.
+        float lateral = smoothstep(1.0, 0.15, abs(du) + (n2 - 0.5) * 0.45);
+        float fadeIn = smoothstep(0.0, 0.12, v);
+        float fadeOut = 1.0 - smoothstep(0.55, 1.0, v + (n1 - 0.5) * 0.25);
+        float density = wisps * lateral * fadeIn * fadeOut;
+        float alpha = clamp(density * pc.color.w, 0.0, 0.9);
+        // Éclairage : la lueur bleutée du puits éclaire le pied ; le haut est plus gris et sombre.
+        vec3 lit = pc.color.rgb * mix(1.35, 0.55, v) * (0.75 + 0.5 * n2);
+        outColor = vec4(SanitizeHdr(lit * alpha), alpha);
+        return;
+    }
 
     float r = length(vLocal);
     float a = atan(vLocal.y, vLocal.x);

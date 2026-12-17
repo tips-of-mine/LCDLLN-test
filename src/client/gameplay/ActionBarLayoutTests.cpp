@@ -77,8 +77,28 @@ namespace
 	}
 }
 
+namespace
+{
+	// Découpe des noms pour les cases de la barre d'action.
+	void TestSplitSlotLabel()
+	{
+		using engine::client::SplitSlotLabel;
+		const std::vector<std::string> two = SplitSlotLabel("Frappe brutale");
+		assert(two.size() == 2u && two[0] == "Frappe" && two[1] == "brutale");
+		const std::vector<std::string> three = SplitSlotLabel("Cri de guerre");
+		assert(three.size() == 2u && three[0] == "Cri de" && three[1] == "guerre");
+		const std::vector<std::string> one = SplitSlotLabel("Entaille");
+		assert(one.size() == 1u && one[0] == "Entaille");
+		const std::vector<std::string> spaced = SplitSlotLabel("Frappe  Tellurique  Renforc\xC3\xA9");
+		assert(spaced.size() == 2u && spaced[1] == "Renforc\xC3\xA9");
+		assert(SplitSlotLabel("").size() == 1u);
+		std::puts("[OK] TestSplitSlotLabel");
+	}
+}
+
 int main()
 {
+	TestSplitSlotLabel();
 	TestEmptyLayoutUsesKitOrder();
 	TestCustomLayoutPreserved();
 	TestObsoleteSpellDropped();

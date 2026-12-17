@@ -29,7 +29,13 @@ namespace engine::render
 		float right[3]  = { 1.0f, 0.0f, 0.0f }; ///< axe horizontal du disque (unitaire)
 		float groundY   = 0.0f;                 ///< altitude du sol sous le vortex (m)
 		float color[3]  = { 0.35f, 0.65f, 1.0f }; ///< couleur du type (quête, raid)
-		float glow      = 1.0f;                 ///< éclat [0 terne, 1 vif]
+		float glow      = 1.0f;                 ///< éclat [0 terne, 1 vif] ; fumée : densité maximale
+		/// Playtest du 17/12/2026 — 0 = vortex (disque), 2 = colonne de fumée (vortex.frag) :
+		/// center = pied de la colonne, radius = demi-largeur (m), right = axe droit de la caméra
+		/// (horizontal), height = hauteur de la colonne (m), color = teinte de la fumée.
+		uint8_t mode    = 0;
+		float height    = 0.0f;                 ///< fumée : hauteur de la colonne (m)
+		float timeOffset = 0.0f;                ///< décalage de l'animation (s) : couches distinctes
 	};
 
 	/// Push constants de vortex.vert / .frag (128 o, std430 des push_constant).

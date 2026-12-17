@@ -147,6 +147,18 @@ int main()
 		Check(!ShouldPauseForPlayer(st, 0, 402, maxTicks) && ShouldPauseForPlayer(st, 9, 403, maxTicks),
 			"pause : joueur reparti puis revenu -> nouvel arret");
 	}
+	// Playtest du 17/12/2026 (soir) — PNJ bloqué : sans gain de 0,5 m pendant la fenêtre, bloqué.
+	{
+		RoutineState st;
+		const uint32_t window = 80; // 4 s à 20 Hz
+		Check(!IsStuckOnTheWay(st, 10.0f, 100, window), "blocage : premiere mesure");
+		Check(!IsStuckOnTheWay(st, 9.7f, 150, window), "blocage : gain < 0,5 m mais fenetre non ecoulee");
+		Check(!IsStuckOnTheWay(st, 9.3f, 170, window), "blocage : gain de 0,7 m -> nouvelle reference");
+		Check(!IsStuckOnTheWay(st, 9.2f, 249, window), "blocage : 79 ticks sans progres");
+		Check(IsStuckOnTheWay(st, 9.2f, 250, window), "blocage : 80 ticks sans progres -> bloque");
+		ResetProgressWatch(st);
+		Check(!IsStuckOnTheWay(st, 9.2f, 251, window) && st.progressSinceTick == 251u, "blocage : remis a zero");
+	}
 	if (g_fail == 0) std::printf("AmbientRoutineTests: OK\n");
 	return g_fail == 0 ? 0 : 1;
 }

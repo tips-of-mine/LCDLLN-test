@@ -211,6 +211,13 @@ void coastSand(vec3 worldPos, vec3 macroN, float dirtW, out float dryK, out floa
     dryK = (1.0 - smoothstep(1.5, 3.0, h + (n - 0.5) * 0.8)) * dirtW * gentle;
     float wetTop = ubo.coastParams.z + 0.15 + (n - 0.5) * 0.12;
     wetK = 1.0 - smoothstep(wetTop - 0.10, wetTop + 0.10, h);
+    // Playtest du 17/12/2026 (soir, « dents de scie sombres au pied des falaises, bande brun-noir
+    // sur le sable ») : le sol mouillé assombrissait aussi les faces raides au ras de l'eau ; au
+    // pied d'une falaise, les triangles de la heightmap y alternent raides et doux, d'où une
+    // rangée de dents noires. Mouillé seulement là où les vagues montent (pentes douces), avec
+    // une transition large et bruitée qui ne suit plus les arêtes des triangles.
+    float beachSlope = smoothstep(0.55 + (n - 0.5) * 0.15, 0.85, macroN.y);
+    wetK *= beachSlope;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -284,7 +291,7 @@ void main()
         float lum = dot(albedo, vec3(0.299, 0.587, 0.114));
         vec3 sandCol = vec3(0.76, 0.69, 0.53) * (0.55 + 0.9 * lum);   // garde le grain de la texture
         albedo = mix(albedo, sandCol, coastDry * 0.65);
-        albedo *= mix(1.0, 0.62, coastWet);                             // sol mouillé : plus sombre
+        albedo *= mix(1.0, 0.74, coastWet);                             // sol mouillé : plus sombre (17/12 : 0,62 → 0,74, bande moins noire)
     }
     // Fallback World Editor : orange vif quand aucune couche splat n'a de texture utilisateur.
     // Les sorties normal / ORM / velocity restent inchangees -> shading lambert

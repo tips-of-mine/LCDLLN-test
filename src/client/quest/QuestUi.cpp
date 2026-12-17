@@ -639,6 +639,25 @@ namespace engine::client
 		m_state.playerMarker.label = "Player";
 		m_state.playerMarker.visible = true;
 
+		// Playtest du 17/12/2026 (soir) : la mini-carte n'affichait que la quête suivie ; elle
+		// montre aussi les entités vivantes proches (joueurs, créatures, PNJ), comme un radar.
+		m_state.entityDots.clear();
+		for (const UIRemoteEntity& entity : model.remoteEntities)
+		{
+			const bool isPlayer = entity.playerClientId != 0u;
+			if (!isPlayer && entity.archetypeId == 0u)
+				continue; // sacs de butin, nœuds de récolte
+			if ((entity.stateFlags & 1u) != 0u)
+				continue; // mort
+			MinimapEntityDot dot{};
+			bool offRadar = false;
+			WorldToRadarUv(entity.positionX, entity.positionZ, playerX, playerZ, m_minimapRadiusM, dot.u, dot.v, offRadar);
+			if (offRadar)
+				continue;
+			dot.kind = isPlayer ? 1u : 2u;
+			m_state.entityDots.push_back(dot);
+		}
+
 		if (model.targetStats.hasTarget && model.targetStats.hasPosition)
 		{
 			float u = 0.0f;

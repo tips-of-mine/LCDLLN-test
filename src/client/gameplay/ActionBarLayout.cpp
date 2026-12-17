@@ -73,4 +73,55 @@ namespace engine::client
 		}
 		return resolved;
 	}
+
+	std::vector<std::string> SplitSlotLabel(const std::string& name)
+	{
+		// Mots séparés par des espaces (les doubles espaces des noms de techniques sont ignorés).
+		std::vector<std::string> words;
+		std::string current;
+		for (char c : name)
+		{
+			if (c == ' ')
+			{
+				if (!current.empty())
+					words.push_back(std::move(current));
+				current.clear();
+			}
+			else
+				current.push_back(c);
+		}
+		if (!current.empty())
+			words.push_back(std::move(current));
+		if (words.size() <= 1u)
+			return words.empty() ? std::vector<std::string>{ std::string() } : words;
+
+		// Coupure qui équilibre le mieux la longueur (en octets) des deux lignes.
+		size_t total = 0u;
+		for (const std::string& w : words)
+			total += w.size();
+		total += words.size() - 1u;
+		size_t bestCut = 1u;
+		size_t bestDiff = static_cast<size_t>(-1);
+		size_t left = 0u;
+		for (size_t cut = 1u; cut < words.size(); ++cut)
+		{
+			left += words[cut - 1u].size() + (cut > 1u ? 1u : 0u);
+			const size_t right = total - left - 1u;
+			const size_t diff = left > right ? left - right : right - left;
+			if (diff < bestDiff)
+			{
+				bestDiff = diff;
+				bestCut = cut;
+			}
+		}
+		std::vector<std::string> lines(2);
+		for (size_t i = 0; i < words.size(); ++i)
+		{
+			std::string& line = lines[i < bestCut ? 0u : 1u];
+			if (!line.empty())
+				line.push_back(' ');
+			line += words[i];
+		}
+		return lines;
+	}
 }

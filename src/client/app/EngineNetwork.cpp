@@ -1472,11 +1472,10 @@ namespace engine
 			    || text.starts_with("/skills ") || text.starts_with("/skills\t")
 			    || text.starts_with("/skill ") || text.starts_with("/skill\t")))
 		{
-			// Chantier 1 — route vers la fenêtre Personnage unifiée (onglet Compétences).
+			// Route vers la fenêtre Personnage unifiée (onglet Métiers depuis le 17/12/2026).
 			if (m_characterWindowImGui)
-				m_characterWindowImGui->OpenAtTab(engine::render::CharacterWindowImGuiRenderer::Tab::Competences);
-			m_skillBookUi.RequestList();
-			LOG_INFO(Core, "[Engine] /skills -> fenetre Personnage (onglet Competences)");
+				m_characterWindowImGui->OpenAtTab(engine::render::CharacterWindowImGuiRenderer::Tab::Metiers);
+			LOG_INFO(Core, "[Engine] /skills -> fenetre Personnage (onglet Metiers)");
 			sendAdminAudit("/skills");
 			return true;
 		}

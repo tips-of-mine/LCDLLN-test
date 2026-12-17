@@ -199,7 +199,7 @@ namespace engine::render
 		PushParchmentWindowStyle(0.96f);
 
 		const ImGuiWindowFlags flags = ImGuiWindowFlags_NoFocusOnAppearing;
-		// FIX.24 — croix de fermeture (p_open) : le journal se masque ; touche L ou menu
+		// FIX.24 — croix de fermeture (p_open) : le journal se masque ; touche F2 ou menu
 		// « Panneaux » pour le rouvrir. Le repli par la flèche reste possible.
 		if (ImGui::Begin("Journal de quêtes###ln_quest_journal_v2", &m_journalVisible, flags))
 		{

@@ -13,7 +13,9 @@
 #include "src/client/ui_common/UIModel.h"
 
 #include <cstdint>
+#include <string>
 
+namespace engine::crafting { class ProfessionCatalog; }
 namespace engine::items { class ItemCatalog; }
 namespace engine::client { class SkillIconCache; }
 
@@ -26,6 +28,8 @@ namespace engine::render
 		int buyOfferIndex = -1;
 		/// Objet glissé depuis l'inventaire et lâché sur la zone de vente (0 = aucun).
 		uint32_t sellItemId = 0;
+		/// Métier que le joueur demande à apprendre (jeton, ex. "alchemy") ; vide = aucun.
+		std::string learnProfession;
 		/// Fermeture demandée (bouton « × » ou « Fermer »).
 		bool close = false;
 	};
@@ -41,16 +45,22 @@ namespace engine::render
 		/// pointeur non possédé, nullptr = lignes sans icône.
 		void SetIconCache(engine::client::SkillIconCache* icons) { m_icons = icons; }
 
+		/// Métiers (17/12/2026) — catalogue des métiers : les leçons proposées dépendent de la
+		/// boutique (vendor_ids de crafting/professions.json). Pointeur non possédé, optionnel.
+		void SetProfessionCatalog(const engine::crafting::ProfessionCatalog* professions) { m_professions = professions; }
+
 		/// Dessine la fenêtre si \p shop.isOpen et renvoie l'intention du joueur.
 		/// \param shop        boutique courante (UIModel)
 		/// \param walletGold  or du joueur (UIModel::wallet.gold), pour griser les articles trop chers
+		/// \param crafting    métiers connus du joueur (UIModel::crafting), pour les leçons
 		/// \param viewportW, viewportH taille de la vue en pixels (placement : centre gauche)
 		/// À appeler entre ImGui::NewFrame() et ImGui::Render(), thread principal.
 		ShopImGuiAction Render(const engine::client::UIShopPanel& shop, uint32_t walletGold,
-			uint32_t viewportW, uint32_t viewportH);
+			const engine::client::UICraftingState& crafting, uint32_t viewportW, uint32_t viewportH);
 
 	private:
 		const engine::items::ItemCatalog* m_itemCatalog = nullptr;
 		engine::client::SkillIconCache* m_icons = nullptr;
+		const engine::crafting::ProfessionCatalog* m_professions = nullptr;
 	};
 }

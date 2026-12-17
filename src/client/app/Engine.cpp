@@ -25,7 +25,7 @@
 #include "src/client/render/LootRollImGuiRenderer.h"
 #include "src/client/render/LfgImGuiRenderer.h"
 #include "src/client/render/CinematicImGuiRenderer.h"
-#include "src/client/render/SkillBookImGuiRenderer.h"
+#include "src/client/render/ProfessionsImGuiRenderer.h"
 #include "src/client/render/GrimoireImGuiRenderer.h"
 #include "src/client/render/ClassSkillTreeImGuiRenderer.h"
 #include "src/client/render/CharacterWindowImGuiRenderer.h"
@@ -1231,14 +1231,9 @@ namespace engine
 		if (m_input.WasPressed(engine::platform::Key::F_11))
     		m_window.ToggleFullscreen();
 
-		// Chantier 1 — touche F2 (Skill Book) LIBÉRÉE : le livre de compétences est
-		// désormais l'onglet Compétences de la fenêtre Personnage unifiée (F1). Le
-		// RequestList() est déclenché à l'ouverture de la fenêtre côté conteneur au
-		// besoin ; l'ancien toggle F2 autonome est retiré.
-
-		// Chantier 1 — touches F3 (Grimoire) et F4 (arbre) LIBÉRÉES : ces panneaux
-		// sont désormais des onglets de la fenêtre Personnage unifiée ouverte par F1
-		// (cf. bloc F1 plus bas). Leurs anciens toggles autonomes sont retirés.
+		// Touches F2 et F3 (17/12/2026) : journal de quêtes, atelier ; F4 est libre.
+		// Lues dans EngineUpdateUi.cpp avec les autres touches de jeu (keysAllowed) ; le
+		// grimoire et l'arbre restent des onglets de la fenêtre Personnage (F1).
 
 		// Bascule HUD carte — Touche U remappable post-auth masque/affiche le
 		// « cluster carte » : boussole + radar minimap + tracker de quêtes (retour
@@ -1375,7 +1370,8 @@ namespace engine
 			// Chantier 1 — Touche F1 : ouvre/ferme la fenêtre Personnage unifiée à
 			// onglets (perso 3D + inventaire + caractéristiques + argent, plus les
 			// onglets Compétences/Techniques/Arbre). Remplace l'ancien toggle de la
-			// fiche autonome ; F2/F3/F4/I sont désormais libres. Clé de config
+			// fiche autonome. Depuis le 17/12/2026 : F2 = journal de quêtes, F3 = atelier
+			// (EngineUpdateUi.cpp, bloc des touches de jeu). Clé de config
 			// conservée (controls.keybind.charactersheet, défaut F1). Mêmes guards.
 			// TRV-07 (playtest 13/12/2026) — I (controls.keybind.inventory) ouvre la même
 			// fenêtre directement sur l'onglet Équipement/inventaire, ou la referme si elle
@@ -1392,27 +1388,7 @@ namespace engine
 						m_characterWindowImGui->OpenAtTab(engine::render::CharacterWindowImGuiRenderer::Tab::Personnage);
 					else
 						m_characterWindowImGui->ToggleVisible();
-					if (m_characterWindowImGui->IsVisible())
-					{
-						// Peupler l'onglet Compétences (l'ancien toggle F2 le faisait ;
-						// le Skill Book se remplit via RequestList côté serveur).
-						m_skillBookUi.RequestList();
-						// SP2 anniversaires (2026-07-18) — peupler l'onglet Exploits
-						// (opcode 206 fire-and-forget, réponse 207 au push handler).
-						m_exploitsUi.RequestExploitList();
-						// Task 4 — pose l'avatar du joueur dans le viewport 3D À
-						// L'OUVERTURE seulement : SetMesh réinitialise l'animation, il ne
-						// doit PAS être rappelé chaque frame (sinon l'anim reste figée à
-						// t=0). Le Tick/RenderOffscreen se font ensuite tant que ouvert.
-						m_racePreviewViewport.SetGender(m_avatarGender);
-						m_racePreviewViewport.SetSkinTone(m_avatarSkinTone);
-						m_racePreviewViewport.SetMesh(m_currentSkinnedMesh);
-						// Vue de face + rotation manuelle (pas d'auto-orbit) : retour
-						// joueur 2026-07-09. Le drag dans la fenêtre pilote ensuite l'angle.
-						m_racePreviewViewport.SetAutoOrbit(false);
-						m_racePreviewViewport.SetOrbitYaw(0.0f);
-						m_characterWindowImGui->ResetPreviewOrientation();
-					}
+					// Exploits et aperçu 3D : OnCharacterWindowOpened(), appelée à toute ouverture.
 				}
 				LOG_INFO(Core, "[Engine] {} toggle fenetre Personnage", invPressed ? "I" : "F1");
 			}
@@ -4458,6 +4434,12 @@ namespace engine
 			m_characterWindowImGui->SetVisible(false);
 			return true;
 		}
+		// Atelier (F3) : il restait ouvert quand on appuyait sur Echap.
+		if (m_craftingVisible)
+		{
+			m_craftingVisible = false;
+			return true;
+		}
 		if (m_questImGui && m_questImGui->IsJournalVisible())
 		{
 			m_questImGui->SetJournalVisible(false);
@@ -4761,6 +4743,8 @@ namespace engine
 		// Combat SP2/SP3/SP4 + Groupes/Métiers SP1 — symétrie d'Init.
 		m_craftingUi.Shutdown();
 		m_harvestBar.Shutdown();
+		if (m_questImGui)
+			m_questImGui->SetJournalVisible(false); // ouvert seulement a la demande (F2)
 		m_craftingVisible = false;
 		m_partyHud.Shutdown();
 		m_selectedAllyEntityId = 0;

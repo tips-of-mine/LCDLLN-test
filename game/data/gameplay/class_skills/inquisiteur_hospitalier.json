@@ -33,7 +33,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  8,
-                       "description":  "Bouclier : erige une protection.",
+                       "description":  "Bouclier : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv01_Bouclier.png"
                    },
                    {
@@ -50,7 +50,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  6,
-                       "description":  "Mains Ardentes : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Mains Ardentes : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv01_Mains-Ardentes.png"
                    },
                    {
@@ -67,7 +67,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  10,
-                       "description":  "Cercle Ardent  Aiguise : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Cercle Ardent Aiguisé : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv02_Cercle-Ardent-Aiguise.png"
                    },
                    {
@@ -84,7 +84,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  8,
-                       "description":  "Barriere  Aiguise : erige une protection.",
+                       "description":  "Barrière Aiguisé : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv02_Barriere-Aiguise.png"
                    },
                    {
@@ -101,7 +101,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  6,
-                       "description":  "Onction  Aiguise : frappe une cible unique.",
+                       "description":  "Onction Aiguisé : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv02_Onction-Aiguise.png"
                    },
                    {
@@ -118,7 +118,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  10,
-                       "description":  "Pyre  Renforce : frappe les ennemis d'une zone.",
+                       "description":  "Pyre Renforcé : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv03_Pyre-Renforce.png"
                    },
                    {
@@ -135,7 +135,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  8,
-                       "description":  "Garde  Renforce : erige une protection.",
+                       "description":  "Garde Renforcé : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv03_Garde-Renforce.png"
                    },
                    {
@@ -152,7 +152,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  6,
-                       "description":  "Cauterisation Sacree  Renforce : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Cautérisation Sacrée Renforcé : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv03_Cauterisation-Sacree-Renforce.png"
                    },
                    {
@@ -169,7 +169,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  11,
-                       "description":  "Aura de Redemption  Affute : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Aura de Rédemption Affûté : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv04_Aura-de-Redemption-Affute.png"
                    },
                    {
@@ -186,7 +186,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  9,
-                       "description":  "Voile  Affute : erige une protection.",
+                       "description":  "Voile Affûté : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv04_Voile-Affute.png"
                    },
                    {
@@ -203,7 +203,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  7,
-                       "description":  "Ferveur de Vie  Affute : frappe une cible unique.",
+                       "description":  "Ferveur de Vie Affûté : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv04_Ferveur-de-Vie-Affute.png"
                    },
                    {
@@ -220,7 +220,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  11,
-                       "description":  "Auto-da-fe  Brutal : frappe les ennemis d'une zone.",
+                       "description":  "Auto-da-fé Brutal : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv05_Auto-da-fe-Brutal.png"
                    },
                    {
@@ -237,7 +237,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  9,
-                       "description":  "Egide  Brutal : erige une protection.",
+                       "description":  "Égide Brutal : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv05_Egide-Brutal.png"
                    },
                    {
@@ -254,7 +254,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  7,
-                       "description":  "Redemption  Brutal : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Rédemption Brutal : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv05_Redemption-Brutal.png"
                    },
                    {
@@ -271,7 +271,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  11,
-                       "description":  "Salut Collectif  Vorace : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Salut Collectif Vorace : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv06_Salut-Collectif-Vorace.png"
                    },
                    {
@@ -288,7 +288,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  9,
-                       "description":  "Sanctuaire  Vorace : erige une protection.",
+                       "description":  "Sanctuaire Vorace : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv06_Sanctuaire-Vorace.png"
                    },
                    {
@@ -305,7 +305,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  7,
-                       "description":  "Salut Supreme  Vorace : frappe une cible unique.",
+                       "description":  "Salut Suprême Vorace : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv06_Salut-Supreme-Vorace.png"
                    },
                    {
@@ -322,7 +322,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  11,
-                       "description":  "Flamme du Jugement  Implacable : frappe les ennemis d'une zone.",
+                       "description":  "Flamme du Jugement Implacable : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv07_Flamme-du-Jugement-Implacable.png"
                    },
                    {
@@ -339,7 +339,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  9,
-                       "description":  "Bouclier  Implacable : erige une protection.",
+                       "description":  "Bouclier Implacable : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv07_Bouclier-Implacable.png"
                    },
                    {
@@ -356,7 +356,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  7,
-                       "description":  "Mains Ardentes  Implacable : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Mains Ardentes Implacable : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv07_Mains-Ardentes-Implacable.png"
                    },
                    {
@@ -373,7 +373,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  12,
-                       "description":  "Cercle Ardent  Funeste : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Cercle Ardent Funeste : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv08_Cercle-Ardent-Funeste.png"
                    },
                    {
@@ -390,7 +390,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  10,
-                       "description":  "Barriere  Funeste : erige une protection.",
+                       "description":  "Barrière Funeste : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv08_Barriere-Funeste.png"
                    },
                    {
@@ -407,7 +407,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  8,
-                       "description":  "Onction  Funeste : frappe une cible unique.",
+                       "description":  "Onction Funeste : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv08_Onction-Funeste.png"
                    },
                    {
@@ -424,7 +424,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  12,
-                       "description":  "Pyre  Cruel : frappe les ennemis d'une zone.",
+                       "description":  "Pyre Cruel : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv09_Pyre-Cruel.png"
                    },
                    {
@@ -441,7 +441,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  10,
-                       "description":  "Garde  Cruel : erige une protection.",
+                       "description":  "Garde Cruel : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv09_Garde-Cruel.png"
                    },
                    {
@@ -458,7 +458,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  8,
-                       "description":  "Cauterisation Sacree  Cruel : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Cautérisation Sacrée Cruel : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv09_Cauterisation-Sacree-Cruel.png"
                    },
                    {
@@ -475,7 +475,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  12,
-                       "description":  "Aura de Redemption  Sanglant : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Aura de Rédemption Sanglant : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv10_Aura-de-Redemption-Sanglant.png"
                    },
                    {
@@ -492,7 +492,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  10,
-                       "description":  "Voile  Sanglant : erige une protection.",
+                       "description":  "Voile Sanglant : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv10_Voile-Sanglant.png"
                    },
                    {
@@ -509,7 +509,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  8,
-                       "description":  "Ferveur de Vie  Sanglant : frappe une cible unique.",
+                       "description":  "Ferveur de Vie Sanglant : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv10_Ferveur-de-Vie-Sanglant.png"
                    },
                    {
@@ -526,7 +526,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  12,
-                       "description":  "Auto-da-fe  Devastateur : frappe les ennemis d'une zone.",
+                       "description":  "Auto-da-fé Dévastateur : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv11_Auto-da-fe-Devastateur.png"
                    },
                    {
@@ -543,7 +543,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  10,
-                       "description":  "Egide  Devastateur : erige une protection.",
+                       "description":  "Égide Dévastateur : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv11_Egide-Devastateur.png"
                    },
                    {
@@ -560,7 +560,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  8,
-                       "description":  "Redemption  Devastateur : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Rédemption Dévastateur : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv11_Redemption-Devastateur.png"
                    },
                    {
@@ -577,7 +577,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  13,
-                       "description":  "Salut Collectif  Foudroyant : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Salut Collectif Foudroyant : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv12_Salut-Collectif-Foudroyant.png"
                    },
                    {
@@ -594,7 +594,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  11,
-                       "description":  "Sanctuaire  Foudroyant : erige une protection.",
+                       "description":  "Sanctuaire Foudroyant : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv12_Sanctuaire-Foudroyant.png"
                    },
                    {
@@ -611,7 +611,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  9,
-                       "description":  "Salut Supreme  Foudroyant : frappe une cible unique.",
+                       "description":  "Salut Suprême Foudroyant : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv12_Salut-Supreme-Foudroyant.png"
                    },
                    {
@@ -628,7 +628,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  13,
-                       "description":  "Flamme du Jugement  Mortel : frappe les ennemis d'une zone.",
+                       "description":  "Flamme du Jugement Mortel : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv13_Flamme-du-Jugement-Mortel.png"
                    },
                    {
@@ -645,7 +645,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  11,
-                       "description":  "Bouclier  Mortel : erige une protection.",
+                       "description":  "Bouclier Mortel : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv13_Bouclier-Mortel.png"
                    },
                    {
@@ -662,7 +662,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  9,
-                       "description":  "Mains Ardentes  Mortel : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Mains Ardentes Mortel : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv13_Mains-Ardentes-Mortel.png"
                    },
                    {
@@ -679,7 +679,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  13,
-                       "description":  "Cercle Ardent  Inexorable : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Cercle Ardent Inexorable : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv14_Cercle-Ardent-Inexorable.png"
                    },
                    {
@@ -696,7 +696,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  11,
-                       "description":  "Barriere  Inexorable : erige une protection.",
+                       "description":  "Barrière Inexorable : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv14_Barriere-Inexorable.png"
                    },
                    {
@@ -713,7 +713,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  9,
-                       "description":  "Onction  Inexorable : frappe une cible unique.",
+                       "description":  "Onction Inexorable : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv14_Onction-Inexorable.png"
                    },
                    {
@@ -730,7 +730,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  13,
-                       "description":  "Pyre  Terrible : frappe les ennemis d'une zone.",
+                       "description":  "Pyre Terrible : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv15_Pyre-Terrible.png"
                    },
                    {
@@ -747,7 +747,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  11,
-                       "description":  "Garde  Terrible : erige une protection.",
+                       "description":  "Garde Terrible : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv15_Garde-Terrible.png"
                    },
                    {
@@ -764,7 +764,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  9,
-                       "description":  "Cauterisation Sacree  Terrible : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Cautérisation Sacrée Terrible : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv15_Cauterisation-Sacree-Terrible.png"
                    },
                    {
@@ -781,7 +781,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  14,
-                       "description":  "Aura de Redemption  Souverain : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Aura de Rédemption Souverain : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv16_Aura-de-Redemption-Souverain.png"
                    },
                    {
@@ -798,7 +798,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  12,
-                       "description":  "Voile  Souverain : erige une protection.",
+                       "description":  "Voile Souverain : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv16_Voile-Souverain.png"
                    },
                    {
@@ -815,7 +815,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  10,
-                       "description":  "Ferveur de Vie  Souverain : frappe une cible unique.",
+                       "description":  "Ferveur de Vie Souverain : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv16_Ferveur-de-Vie-Souverain.png"
                    },
                    {
@@ -832,7 +832,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  14,
-                       "description":  "Auto-da-fe  Legendaire : frappe les ennemis d'une zone.",
+                       "description":  "Auto-da-fé Légendaire : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv17_Auto-da-fe-Legendaire.png"
                    },
                    {
@@ -849,7 +849,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  12,
-                       "description":  "Egide  Legendaire : erige une protection.",
+                       "description":  "Égide Légendaire : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv17_Egide-Legendaire.png"
                    },
                    {
@@ -866,7 +866,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  10,
-                       "description":  "Redemption  Legendaire : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Rédemption Légendaire : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv17_Redemption-Legendaire.png"
                    },
                    {
@@ -883,7 +883,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  14,
-                       "description":  "Salut Collectif  Cataclysmique : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Salut Collectif Cataclysmique : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv18_Salut-Collectif-Cataclysmique.png"
                    },
                    {
@@ -900,7 +900,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  12,
-                       "description":  "Sanctuaire  Cataclysmique : erige une protection.",
+                       "description":  "Sanctuaire Cataclysmique : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv18_Sanctuaire-Cataclysmique.png"
                    },
                    {
@@ -917,7 +917,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  10,
-                       "description":  "Salut Supreme  Cataclysmique : frappe une cible unique.",
+                       "description":  "Salut Suprême Cataclysmique : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv18_Salut-Supreme-Cataclysmique.png"
                    },
                    {
@@ -934,7 +934,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  14,
-                       "description":  "Flamme du Jugement  Apocalyptique : frappe les ennemis d'une zone.",
+                       "description":  "Flamme du Jugement Apocalyptique : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv19_Flamme-du-Jugement-Apocalyptique.png"
                    },
                    {
@@ -951,7 +951,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  12,
-                       "description":  "Bouclier  Apocalyptique : erige une protection.",
+                       "description":  "Bouclier Apocalyptique : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv19_Bouclier-Apocalyptique.png"
                    },
                    {
@@ -968,7 +968,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  10,
-                       "description":  "Mains Ardentes  Apocalyptique : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Mains Ardentes Apocalyptique : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv19_Mains-Ardentes-Apocalyptique.png"
                    },
                    {
@@ -985,7 +985,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  15,
-                       "description":  "Cercle Ardent  Ultime : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Cercle Ardent Ultime : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv20_Cercle-Ardent-Ultime.png"
                    },
                    {
@@ -1002,7 +1002,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  13,
-                       "description":  "Barriere  Ultime : erige une protection.",
+                       "description":  "Barrière Ultime : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv20_Barriere-Ultime.png"
                    },
                    {
@@ -1019,7 +1019,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  11,
-                       "description":  "Onction  Ultime : frappe une cible unique.",
+                       "description":  "Onction Ultime : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv20_Onction-Ultime.png"
                    },
                    {
@@ -1036,7 +1036,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  15,
-                       "description":  "Pyre  Maitrise 21 : frappe les ennemis d'une zone.",
+                       "description":  "Pyre Maîtrise 21 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv21_Pyre-Maitrise-21.png"
                    },
                    {
@@ -1053,7 +1053,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  13,
-                       "description":  "Garde  Maitrise 21 : erige une protection.",
+                       "description":  "Garde Maîtrise 21 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv21_Garde-Maitrise-21.png"
                    },
                    {
@@ -1070,7 +1070,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  11,
-                       "description":  "Cauterisation Sacree  Maitrise 21 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Cautérisation Sacrée Maîtrise 21 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv21_Cauterisation-Sacree-Maitrise-21.png"
                    },
                    {
@@ -1087,7 +1087,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  15,
-                       "description":  "Aura de Redemption  Maitrise 22 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Aura de Rédemption Maîtrise 22 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv22_Aura-de-Redemption-Maitrise-22.png"
                    },
                    {
@@ -1104,7 +1104,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  13,
-                       "description":  "Voile  Maitrise 22 : erige une protection.",
+                       "description":  "Voile Maîtrise 22 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv22_Voile-Maitrise-22.png"
                    },
                    {
@@ -1121,7 +1121,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  11,
-                       "description":  "Ferveur de Vie  Maitrise 22 : frappe une cible unique.",
+                       "description":  "Ferveur de Vie Maîtrise 22 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv22_Ferveur-de-Vie-Maitrise-22.png"
                    },
                    {
@@ -1138,7 +1138,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  15,
-                       "description":  "Auto-da-fe  Maitrise 23 : frappe les ennemis d'une zone.",
+                       "description":  "Auto-da-fé Maîtrise 23 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv23_Auto-da-fe-Maitrise-23.png"
                    },
                    {
@@ -1155,7 +1155,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  13,
-                       "description":  "Egide  Maitrise 23 : erige une protection.",
+                       "description":  "Égide Maîtrise 23 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv23_Egide-Maitrise-23.png"
                    },
                    {
@@ -1172,7 +1172,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  11,
-                       "description":  "Redemption  Maitrise 23 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Rédemption Maîtrise 23 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv23_Redemption-Maitrise-23.png"
                    },
                    {
@@ -1189,7 +1189,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  15,
-                       "description":  "Salut Collectif  Maitrise 24 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Salut Collectif Maîtrise 24 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv24_Salut-Collectif-Maitrise-24.png"
                    },
                    {
@@ -1206,7 +1206,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  13,
-                       "description":  "Sanctuaire  Maitrise 24 : erige une protection.",
+                       "description":  "Sanctuaire Maîtrise 24 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv24_Sanctuaire-Maitrise-24.png"
                    },
                    {
@@ -1223,7 +1223,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  11,
-                       "description":  "Salut Supreme  Maitrise 24 : frappe une cible unique.",
+                       "description":  "Salut Suprême Maîtrise 24 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv24_Salut-Supreme-Maitrise-24.png"
                    },
                    {
@@ -1240,7 +1240,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  16,
-                       "description":  "Flamme du Jugement  Maitrise 25 : frappe les ennemis d'une zone.",
+                       "description":  "Flamme du Jugement Maîtrise 25 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv25_Flamme-du-Jugement-Maitrise-25.png"
                    },
                    {
@@ -1257,7 +1257,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  14,
-                       "description":  "Bouclier  Maitrise 25 : erige une protection.",
+                       "description":  "Bouclier Maîtrise 25 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv25_Bouclier-Maitrise-25.png"
                    },
                    {
@@ -1274,7 +1274,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  12,
-                       "description":  "Mains Ardentes  Maitrise 25 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Mains Ardentes Maîtrise 25 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv25_Mains-Ardentes-Maitrise-25.png"
                    },
                    {
@@ -1291,7 +1291,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  16,
-                       "description":  "Cercle Ardent  Maitrise 26 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Cercle Ardent Maîtrise 26 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv26_Cercle-Ardent-Maitrise-26.png"
                    },
                    {
@@ -1308,7 +1308,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  14,
-                       "description":  "Barriere  Maitrise 26 : erige une protection.",
+                       "description":  "Barrière Maîtrise 26 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv26_Barriere-Maitrise-26.png"
                    },
                    {
@@ -1325,7 +1325,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  12,
-                       "description":  "Onction  Maitrise 26 : frappe une cible unique.",
+                       "description":  "Onction Maîtrise 26 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv26_Onction-Maitrise-26.png"
                    },
                    {
@@ -1342,7 +1342,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  16,
-                       "description":  "Pyre  Maitrise 27 : frappe les ennemis d'une zone.",
+                       "description":  "Pyre Maîtrise 27 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv27_Pyre-Maitrise-27.png"
                    },
                    {
@@ -1359,7 +1359,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  14,
-                       "description":  "Garde  Maitrise 27 : erige une protection.",
+                       "description":  "Garde Maîtrise 27 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv27_Garde-Maitrise-27.png"
                    },
                    {
@@ -1376,7 +1376,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  12,
-                       "description":  "Cauterisation Sacree  Maitrise 27 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Cautérisation Sacrée Maîtrise 27 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv27_Cauterisation-Sacree-Maitrise-27.png"
                    },
                    {
@@ -1393,7 +1393,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  16,
-                       "description":  "Aura de Redemption  Maitrise 28 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Aura de Rédemption Maîtrise 28 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv28_Aura-de-Redemption-Maitrise-28.png"
                    },
                    {
@@ -1410,7 +1410,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  14,
-                       "description":  "Voile  Maitrise 28 : erige une protection.",
+                       "description":  "Voile Maîtrise 28 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv28_Voile-Maitrise-28.png"
                    },
                    {
@@ -1427,7 +1427,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  12,
-                       "description":  "Ferveur de Vie  Maitrise 28 : frappe une cible unique.",
+                       "description":  "Ferveur de Vie Maîtrise 28 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv28_Ferveur-de-Vie-Maitrise-28.png"
                    },
                    {
@@ -1444,7 +1444,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  17,
-                       "description":  "Auto-da-fe  Maitrise 29 : frappe les ennemis d'une zone.",
+                       "description":  "Auto-da-fé Maîtrise 29 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv29_Auto-da-fe-Maitrise-29.png"
                    },
                    {
@@ -1461,7 +1461,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  15,
-                       "description":  "Egide  Maitrise 29 : erige une protection.",
+                       "description":  "Égide Maîtrise 29 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv29_Egide-Maitrise-29.png"
                    },
                    {
@@ -1478,7 +1478,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  13,
-                       "description":  "Redemption  Maitrise 29 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Rédemption Maîtrise 29 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv29_Redemption-Maitrise-29.png"
                    },
                    {
@@ -1495,7 +1495,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  17,
-                       "description":  "Salut Collectif  Maitrise 30 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Salut Collectif Maîtrise 30 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv30_Salut-Collectif-Maitrise-30.png"
                    },
                    {
@@ -1512,7 +1512,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  15,
-                       "description":  "Sanctuaire  Maitrise 30 : erige une protection.",
+                       "description":  "Sanctuaire Maîtrise 30 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv30_Sanctuaire-Maitrise-30.png"
                    },
                    {
@@ -1529,7 +1529,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  13,
-                       "description":  "Salut Supreme  Maitrise 30 : frappe une cible unique.",
+                       "description":  "Salut Suprême Maîtrise 30 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv30_Salut-Supreme-Maitrise-30.png"
                    },
                    {
@@ -1546,7 +1546,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  17,
-                       "description":  "Flamme du Jugement  Maitrise 31 : frappe les ennemis d'une zone.",
+                       "description":  "Flamme du Jugement Maîtrise 31 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv31_Flamme-du-Jugement-Maitrise-31.png"
                    },
                    {
@@ -1563,7 +1563,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  15,
-                       "description":  "Bouclier  Maitrise 31 : erige une protection.",
+                       "description":  "Bouclier Maîtrise 31 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv31_Bouclier-Maitrise-31.png"
                    },
                    {
@@ -1580,7 +1580,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  13,
-                       "description":  "Mains Ardentes  Maitrise 31 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Mains Ardentes Maîtrise 31 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv31_Mains-Ardentes-Maitrise-31.png"
                    },
                    {
@@ -1597,7 +1597,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  17,
-                       "description":  "Cercle Ardent  Maitrise 32 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Cercle Ardent Maîtrise 32 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv32_Cercle-Ardent-Maitrise-32.png"
                    },
                    {
@@ -1614,7 +1614,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  15,
-                       "description":  "Barriere  Maitrise 32 : erige une protection.",
+                       "description":  "Barrière Maîtrise 32 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv32_Barriere-Maitrise-32.png"
                    },
                    {
@@ -1631,7 +1631,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  13,
-                       "description":  "Onction  Maitrise 32 : frappe une cible unique.",
+                       "description":  "Onction Maîtrise 32 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv32_Onction-Maitrise-32.png"
                    },
                    {
@@ -1648,7 +1648,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  18,
-                       "description":  "Pyre  Maitrise 33 : frappe les ennemis d'une zone.",
+                       "description":  "Pyre Maîtrise 33 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv33_Pyre-Maitrise-33.png"
                    },
                    {
@@ -1665,7 +1665,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  16,
-                       "description":  "Garde  Maitrise 33 : erige une protection.",
+                       "description":  "Garde Maîtrise 33 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv33_Garde-Maitrise-33.png"
                    },
                    {
@@ -1682,7 +1682,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  14,
-                       "description":  "Cauterisation Sacree  Maitrise 33 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Cautérisation Sacrée Maîtrise 33 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv33_Cauterisation-Sacree-Maitrise-33.png"
                    },
                    {
@@ -1699,7 +1699,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  18,
-                       "description":  "Aura de Redemption  Maitrise 34 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Aura de Rédemption Maîtrise 34 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv34_Aura-de-Redemption-Maitrise-34.png"
                    },
                    {
@@ -1716,7 +1716,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  16,
-                       "description":  "Voile  Maitrise 34 : erige une protection.",
+                       "description":  "Voile Maîtrise 34 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv34_Voile-Maitrise-34.png"
                    },
                    {
@@ -1733,7 +1733,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  14,
-                       "description":  "Ferveur de Vie  Maitrise 34 : frappe une cible unique.",
+                       "description":  "Ferveur de Vie Maîtrise 34 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv34_Ferveur-de-Vie-Maitrise-34.png"
                    },
                    {
@@ -1750,7 +1750,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  18,
-                       "description":  "Auto-da-fe  Maitrise 35 : frappe les ennemis d'une zone.",
+                       "description":  "Auto-da-fé Maîtrise 35 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv35_Auto-da-fe-Maitrise-35.png"
                    },
                    {
@@ -1767,7 +1767,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  16,
-                       "description":  "Egide  Maitrise 35 : erige une protection.",
+                       "description":  "Égide Maîtrise 35 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv35_Egide-Maitrise-35.png"
                    },
                    {
@@ -1784,7 +1784,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  14,
-                       "description":  "Redemption  Maitrise 35 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Rédemption Maîtrise 35 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv35_Redemption-Maitrise-35.png"
                    },
                    {
@@ -1801,7 +1801,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  18,
-                       "description":  "Salut Collectif  Maitrise 36 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Salut Collectif Maîtrise 36 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv36_Salut-Collectif-Maitrise-36.png"
                    },
                    {
@@ -1818,7 +1818,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  16,
-                       "description":  "Sanctuaire  Maitrise 36 : erige une protection.",
+                       "description":  "Sanctuaire Maîtrise 36 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv36_Sanctuaire-Maitrise-36.png"
                    },
                    {
@@ -1835,7 +1835,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  14,
-                       "description":  "Salut Supreme  Maitrise 36 : frappe une cible unique.",
+                       "description":  "Salut Suprême Maîtrise 36 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv36_Salut-Supreme-Maitrise-36.png"
                    },
                    {
@@ -1852,7 +1852,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  19,
-                       "description":  "Flamme du Jugement  Maitrise 37 : frappe les ennemis d'une zone.",
+                       "description":  "Flamme du Jugement Maîtrise 37 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv37_Flamme-du-Jugement-Maitrise-37.png"
                    },
                    {
@@ -1869,7 +1869,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  17,
-                       "description":  "Bouclier  Maitrise 37 : erige une protection.",
+                       "description":  "Bouclier Maîtrise 37 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv37_Bouclier-Maitrise-37.png"
                    },
                    {
@@ -1886,7 +1886,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  15,
-                       "description":  "Mains Ardentes  Maitrise 37 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Mains Ardentes Maîtrise 37 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv37_Mains-Ardentes-Maitrise-37.png"
                    },
                    {
@@ -1903,7 +1903,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  19,
-                       "description":  "Cercle Ardent  Maitrise 38 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Cercle Ardent Maîtrise 38 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv38_Cercle-Ardent-Maitrise-38.png"
                    },
                    {
@@ -1920,7 +1920,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  17,
-                       "description":  "Barriere  Maitrise 38 : erige une protection.",
+                       "description":  "Barrière Maîtrise 38 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv38_Barriere-Maitrise-38.png"
                    },
                    {
@@ -1937,7 +1937,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  15,
-                       "description":  "Onction  Maitrise 38 : frappe une cible unique.",
+                       "description":  "Onction Maîtrise 38 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv38_Onction-Maitrise-38.png"
                    },
                    {
@@ -1954,7 +1954,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  19,
-                       "description":  "Pyre  Maitrise 39 : frappe les ennemis d'une zone.",
+                       "description":  "Pyre Maîtrise 39 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv39_Pyre-Maitrise-39.png"
                    },
                    {
@@ -1971,7 +1971,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  17,
-                       "description":  "Garde  Maitrise 39 : erige une protection.",
+                       "description":  "Garde Maîtrise 39 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv39_Garde-Maitrise-39.png"
                    },
                    {
@@ -1988,7 +1988,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  15,
-                       "description":  "Cauterisation Sacree  Maitrise 39 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Cautérisation Sacrée Maîtrise 39 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv39_Cauterisation-Sacree-Maitrise-39.png"
                    },
                    {
@@ -2005,7 +2005,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  19,
-                       "description":  "Aura de Redemption  Maitrise 40 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Aura de Rédemption Maîtrise 40 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv40_Aura-de-Redemption-Maitrise-40.png"
                    },
                    {
@@ -2022,7 +2022,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  17,
-                       "description":  "Voile  Maitrise 40 : erige une protection.",
+                       "description":  "Voile Maîtrise 40 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv40_Voile-Maitrise-40.png"
                    },
                    {
@@ -2039,7 +2039,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  15,
-                       "description":  "Ferveur de Vie  Maitrise 40 : frappe une cible unique.",
+                       "description":  "Ferveur de Vie Maîtrise 40 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv40_Ferveur-de-Vie-Maitrise-40.png"
                    },
                    {
@@ -2056,7 +2056,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  19,
-                       "description":  "Auto-da-fe  Maitrise 41 : frappe les ennemis d'une zone.",
+                       "description":  "Auto-da-fé Maîtrise 41 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv41_Auto-da-fe-Maitrise-41.png"
                    },
                    {
@@ -2073,7 +2073,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  17,
-                       "description":  "Egide  Maitrise 41 : erige une protection.",
+                       "description":  "Égide Maîtrise 41 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv41_Egide-Maitrise-41.png"
                    },
                    {
@@ -2090,7 +2090,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  15,
-                       "description":  "Redemption  Maitrise 41 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Rédemption Maîtrise 41 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv41_Redemption-Maitrise-41.png"
                    },
                    {
@@ -2107,7 +2107,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  20,
-                       "description":  "Salut Collectif  Maitrise 42 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Salut Collectif Maîtrise 42 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv42_Salut-Collectif-Maitrise-42.png"
                    },
                    {
@@ -2124,7 +2124,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  18,
-                       "description":  "Sanctuaire  Maitrise 42 : erige une protection.",
+                       "description":  "Sanctuaire Maîtrise 42 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv42_Sanctuaire-Maitrise-42.png"
                    },
                    {
@@ -2141,7 +2141,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  16,
-                       "description":  "Salut Supreme  Maitrise 42 : frappe une cible unique.",
+                       "description":  "Salut Suprême Maîtrise 42 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv42_Salut-Supreme-Maitrise-42.png"
                    },
                    {
@@ -2158,7 +2158,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  20,
-                       "description":  "Flamme du Jugement  Maitrise 43 : frappe les ennemis d'une zone.",
+                       "description":  "Flamme du Jugement Maîtrise 43 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv43_Flamme-du-Jugement-Maitrise-43.png"
                    },
                    {
@@ -2175,7 +2175,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  18,
-                       "description":  "Bouclier  Maitrise 43 : erige une protection.",
+                       "description":  "Bouclier Maîtrise 43 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv43_Bouclier-Maitrise-43.png"
                    },
                    {
@@ -2192,7 +2192,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  16,
-                       "description":  "Mains Ardentes  Maitrise 43 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Mains Ardentes Maîtrise 43 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv43_Mains-Ardentes-Maitrise-43.png"
                    },
                    {
@@ -2209,7 +2209,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  20,
-                       "description":  "Cercle Ardent  Maitrise 44 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Cercle Ardent Maîtrise 44 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv44_Cercle-Ardent-Maitrise-44.png"
                    },
                    {
@@ -2226,7 +2226,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  18,
-                       "description":  "Barriere  Maitrise 44 : erige une protection.",
+                       "description":  "Barrière Maîtrise 44 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv44_Barriere-Maitrise-44.png"
                    },
                    {
@@ -2243,7 +2243,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  16,
-                       "description":  "Onction  Maitrise 44 : frappe une cible unique.",
+                       "description":  "Onction Maîtrise 44 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv44_Onction-Maitrise-44.png"
                    },
                    {
@@ -2260,7 +2260,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  20,
-                       "description":  "Pyre  Maitrise 45 : frappe les ennemis d'une zone.",
+                       "description":  "Pyre Maîtrise 45 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv45_Pyre-Maitrise-45.png"
                    },
                    {
@@ -2277,7 +2277,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  18,
-                       "description":  "Garde  Maitrise 45 : erige une protection.",
+                       "description":  "Garde Maîtrise 45 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv45_Garde-Maitrise-45.png"
                    },
                    {
@@ -2294,7 +2294,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  16,
-                       "description":  "Cauterisation Sacree  Maitrise 45 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Cautérisation Sacrée Maîtrise 45 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv45_Cauterisation-Sacree-Maitrise-45.png"
                    },
                    {
@@ -2311,7 +2311,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  21,
-                       "description":  "Aura de Redemption  Maitrise 46 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Aura de Rédemption Maîtrise 46 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv46_Aura-de-Redemption-Maitrise-46.png"
                    },
                    {
@@ -2328,7 +2328,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  19,
-                       "description":  "Voile  Maitrise 46 : erige une protection.",
+                       "description":  "Voile Maîtrise 46 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv46_Voile-Maitrise-46.png"
                    },
                    {
@@ -2345,7 +2345,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  17,
-                       "description":  "Ferveur de Vie  Maitrise 46 : frappe une cible unique.",
+                       "description":  "Ferveur de Vie Maîtrise 46 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv46_Ferveur-de-Vie-Maitrise-46.png"
                    },
                    {
@@ -2362,7 +2362,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  21,
-                       "description":  "Auto-da-fe  Maitrise 47 : frappe les ennemis d'une zone.",
+                       "description":  "Auto-da-fé Maîtrise 47 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv47_Auto-da-fe-Maitrise-47.png"
                    },
                    {
@@ -2379,7 +2379,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  19,
-                       "description":  "Egide  Maitrise 47 : erige une protection.",
+                       "description":  "Égide Maîtrise 47 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv47_Egide-Maitrise-47.png"
                    },
                    {
@@ -2396,7 +2396,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  17,
-                       "description":  "Redemption  Maitrise 47 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Rédemption Maîtrise 47 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv47_Redemption-Maitrise-47.png"
                    },
                    {
@@ -2413,7 +2413,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  21,
-                       "description":  "Salut Collectif  Maitrise 48 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Salut Collectif Maîtrise 48 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv48_Salut-Collectif-Maitrise-48.png"
                    },
                    {
@@ -2430,7 +2430,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  19,
-                       "description":  "Sanctuaire  Maitrise 48 : erige une protection.",
+                       "description":  "Sanctuaire Maîtrise 48 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv48_Sanctuaire-Maitrise-48.png"
                    },
                    {
@@ -2447,7 +2447,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  17,
-                       "description":  "Salut Supreme  Maitrise 48 : frappe une cible unique.",
+                       "description":  "Salut Suprême Maîtrise 48 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv48_Salut-Supreme-Maitrise-48.png"
                    },
                    {
@@ -2464,7 +2464,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  21,
-                       "description":  "Flamme du Jugement  Maitrise 49 : frappe les ennemis d'une zone.",
+                       "description":  "Flamme du Jugement Maîtrise 49 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv49_Flamme-du-Jugement-Maitrise-49.png"
                    },
                    {
@@ -2481,7 +2481,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  19,
-                       "description":  "Bouclier  Maitrise 49 : erige une protection.",
+                       "description":  "Bouclier Maîtrise 49 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv49_Bouclier-Maitrise-49.png"
                    },
                    {
@@ -2498,7 +2498,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  17,
-                       "description":  "Mains Ardentes  Maitrise 49 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Mains Ardentes Maîtrise 49 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv49_Mains-Ardentes-Maitrise-49.png"
                    },
                    {
@@ -2515,7 +2515,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  22,
-                       "description":  "Cercle Ardent  Maitrise 50 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Cercle Ardent Maîtrise 50 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv50_Cercle-Ardent-Maitrise-50.png"
                    },
                    {
@@ -2532,7 +2532,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  20,
-                       "description":  "Barriere  Maitrise 50 : erige une protection.",
+                       "description":  "Barrière Maîtrise 50 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv50_Barriere-Maitrise-50.png"
                    },
                    {
@@ -2549,7 +2549,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  18,
-                       "description":  "Onction  Maitrise 50 : frappe une cible unique.",
+                       "description":  "Onction Maîtrise 50 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv50_Onction-Maitrise-50.png"
                    },
                    {
@@ -2566,7 +2566,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  22,
-                       "description":  "Pyre  Maitrise 51 : frappe les ennemis d'une zone.",
+                       "description":  "Pyre Maîtrise 51 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv51_Pyre-Maitrise-51.png"
                    },
                    {
@@ -2583,7 +2583,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  20,
-                       "description":  "Garde  Maitrise 51 : erige une protection.",
+                       "description":  "Garde Maîtrise 51 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv51_Garde-Maitrise-51.png"
                    },
                    {
@@ -2600,7 +2600,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  18,
-                       "description":  "Cauterisation Sacree  Maitrise 51 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Cautérisation Sacrée Maîtrise 51 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv51_Cauterisation-Sacree-Maitrise-51.png"
                    },
                    {
@@ -2617,7 +2617,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  22,
-                       "description":  "Aura de Redemption  Maitrise 52 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Aura de Rédemption Maîtrise 52 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv52_Aura-de-Redemption-Maitrise-52.png"
                    },
                    {
@@ -2634,7 +2634,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  20,
-                       "description":  "Voile  Maitrise 52 : erige une protection.",
+                       "description":  "Voile Maîtrise 52 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv52_Voile-Maitrise-52.png"
                    },
                    {
@@ -2651,7 +2651,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  18,
-                       "description":  "Ferveur de Vie  Maitrise 52 : frappe une cible unique.",
+                       "description":  "Ferveur de Vie Maîtrise 52 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv52_Ferveur-de-Vie-Maitrise-52.png"
                    },
                    {
@@ -2668,7 +2668,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  22,
-                       "description":  "Auto-da-fe  Maitrise 53 : frappe les ennemis d'une zone.",
+                       "description":  "Auto-da-fé Maîtrise 53 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv53_Auto-da-fe-Maitrise-53.png"
                    },
                    {
@@ -2685,7 +2685,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  20,
-                       "description":  "Egide  Maitrise 53 : erige une protection.",
+                       "description":  "Égide Maîtrise 53 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv53_Egide-Maitrise-53.png"
                    },
                    {
@@ -2702,7 +2702,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  18,
-                       "description":  "Redemption  Maitrise 53 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Rédemption Maîtrise 53 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv53_Redemption-Maitrise-53.png"
                    },
                    {
@@ -2719,7 +2719,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  23,
-                       "description":  "Salut Collectif  Maitrise 54 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Salut Collectif Maîtrise 54 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv54_Salut-Collectif-Maitrise-54.png"
                    },
                    {
@@ -2736,7 +2736,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  21,
-                       "description":  "Sanctuaire  Maitrise 54 : erige une protection.",
+                       "description":  "Sanctuaire Maîtrise 54 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv54_Sanctuaire-Maitrise-54.png"
                    },
                    {
@@ -2753,7 +2753,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  19,
-                       "description":  "Salut Supreme  Maitrise 54 : frappe une cible unique.",
+                       "description":  "Salut Suprême Maîtrise 54 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv54_Salut-Supreme-Maitrise-54.png"
                    },
                    {
@@ -2770,7 +2770,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  23,
-                       "description":  "Flamme du Jugement  Maitrise 55 : frappe les ennemis d'une zone.",
+                       "description":  "Flamme du Jugement Maîtrise 55 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv55_Flamme-du-Jugement-Maitrise-55.png"
                    },
                    {
@@ -2787,7 +2787,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  21,
-                       "description":  "Bouclier  Maitrise 55 : erige une protection.",
+                       "description":  "Bouclier Maîtrise 55 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv55_Bouclier-Maitrise-55.png"
                    },
                    {
@@ -2804,7 +2804,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  19,
-                       "description":  "Mains Ardentes  Maitrise 55 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Mains Ardentes Maîtrise 55 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv55_Mains-Ardentes-Maitrise-55.png"
                    },
                    {
@@ -2821,7 +2821,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  23,
-                       "description":  "Cercle Ardent  Maitrise 56 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Cercle Ardent Maîtrise 56 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv56_Cercle-Ardent-Maitrise-56.png"
                    },
                    {
@@ -2838,7 +2838,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  21,
-                       "description":  "Barriere  Maitrise 56 : erige une protection.",
+                       "description":  "Barrière Maîtrise 56 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv56_Barriere-Maitrise-56.png"
                    },
                    {
@@ -2855,7 +2855,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  19,
-                       "description":  "Onction  Maitrise 56 : frappe une cible unique.",
+                       "description":  "Onction Maîtrise 56 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv56_Onction-Maitrise-56.png"
                    },
                    {
@@ -2872,7 +2872,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  23,
-                       "description":  "Pyre  Maitrise 57 : frappe les ennemis d'une zone.",
+                       "description":  "Pyre Maîtrise 57 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv57_Pyre-Maitrise-57.png"
                    },
                    {
@@ -2889,7 +2889,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  21,
-                       "description":  "Garde  Maitrise 57 : erige une protection.",
+                       "description":  "Garde Maîtrise 57 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv57_Garde-Maitrise-57.png"
                    },
                    {
@@ -2906,7 +2906,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  19,
-                       "description":  "Cauterisation Sacree  Maitrise 57 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Cautérisation Sacrée Maîtrise 57 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv57_Cauterisation-Sacree-Maitrise-57.png"
                    },
                    {
@@ -2923,7 +2923,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  24,
-                       "description":  "Aura de Redemption  Maitrise 58 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Aura de Rédemption Maîtrise 58 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv58_Aura-de-Redemption-Maitrise-58.png"
                    },
                    {
@@ -2940,7 +2940,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  22,
-                       "description":  "Voile  Maitrise 58 : erige une protection.",
+                       "description":  "Voile Maîtrise 58 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv58_Voile-Maitrise-58.png"
                    },
                    {
@@ -2957,7 +2957,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  20,
-                       "description":  "Ferveur de Vie  Maitrise 58 : frappe une cible unique.",
+                       "description":  "Ferveur de Vie Maîtrise 58 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv58_Ferveur-de-Vie-Maitrise-58.png"
                    },
                    {
@@ -2974,7 +2974,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  24,
-                       "description":  "Auto-da-fe  Maitrise 59 : frappe les ennemis d'une zone.",
+                       "description":  "Auto-da-fé Maîtrise 59 : frappe les ennemis d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv59_Auto-da-fe-Maitrise-59.png"
                    },
                    {
@@ -2991,7 +2991,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  22,
-                       "description":  "Egide  Maitrise 59 : erige une protection.",
+                       "description":  "Égide Maîtrise 59 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv59_Egide-Maitrise-59.png"
                    },
                    {
@@ -3008,7 +3008,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  20,
-                       "description":  "Redemption  Maitrise 59 : soigne un allie par la ferveur purificatrice.",
+                       "description":  "Rédemption Maîtrise 59 : soigne un allié par la ferveur purificatrice.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv59_Redemption-Maitrise-59.png"
                    },
                    {
@@ -3025,7 +3025,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  24,
-                       "description":  "Salut Collectif  Maitrise 60 : repand une ferveur guerisseuse sur les allies d'une zone.",
+                       "description":  "Salut Collectif Maîtrise 60 : répand une ferveur guérisseuse sur les alliés d'une zone.",
                        "iconFile":  "Inquisiteur_Zone_Niv60_Salut-Collectif-Maitrise-60.png"
                    },
                    {
@@ -3042,7 +3042,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  22,
-                       "description":  "Sanctuaire  Maitrise 60 : erige une protection.",
+                       "description":  "Sanctuaire Maîtrise 60 : érige une protection.",
                        "iconFile":  "Inquisiteur_Defense_Niv60_Sanctuaire-Maitrise-60.png"
                    },
                    {
@@ -3059,7 +3059,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  20,
-                       "description":  "Salut Supreme  Maitrise 60 : frappe une cible unique.",
+                       "description":  "Salut Suprême Maîtrise 60 : frappe une cible unique.",
                        "iconFile":  "Inquisiteur_Unitaire_Niv60_Salut-Supreme-Maitrise-60.png"
                    }
                ]

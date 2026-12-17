@@ -646,7 +646,7 @@
       },
       "xpReward": 0,
       "model": {"mesh": "humains", "scale": 1.0, "gender": "male"},
-      "behavior": {"kind": "ambient", "attackable": false, "moveSpeed": 1.2, "role": "Marchand", "talkTarget": "vendor:1"}
+      "behavior": {"kind": "ambient", "attackable": false, "moveSpeed": 1.2, "role": "Marchand", "talkTarget": "vendor:5"}
     },
     {
       "id": 204,
@@ -718,7 +718,7 @@
       }
     },
     {
-      "_comment": "Playtest du 13/12/2026 (TRV-03) : PNJ de service des villes humaines et neutres, poste devant le batiment de son enseigne (tools/world_gen Population, ServiceNpcArchetype). Boutique generale (vendor:1) en attendant les boutiques par metier.",
+      "_comment": "Playtest du 13/12/2026 (TRV-03) : PNJ de service des villes humaines et neutres, poste devant le batiment de son enseigne (tools/world_gen Population, ServiceNpcArchetype). Boutique par metier depuis le 17/12/2026 : forge = vendor:2, apothicaire = vendor:3, armurier = vendor:4, marchands = vendor:5 (config/vendors.json) ; ces PNJ enseignent aussi leur metier (crafting/professions.json).",
       "id": 270,
       "name": "Forgeron",
       "level": 1,
@@ -738,7 +738,7 @@
         "attackable": false,
         "moveSpeed": 1.2,
         "role": "Forgeron",
-        "talkTarget": "vendor:1"
+        "talkTarget": "vendor:2"
       }
     },
     {
@@ -761,7 +761,7 @@
         "attackable": false,
         "moveSpeed": 1.2,
         "role": "Armurier",
-        "talkTarget": "vendor:1"
+        "talkTarget": "vendor:4"
       }
     },
     {
@@ -807,7 +807,7 @@
         "attackable": false,
         "moveSpeed": 1.2,
         "role": "Apothicaire",
-        "talkTarget": "vendor:1"
+        "talkTarget": "vendor:3"
       }
     },
     {
@@ -940,7 +940,7 @@
       },
       "xpReward": 0,
       "model": {"mesh": "humains", "scale": 1.02, "gender": "male"},
-      "behavior": {"kind": "ambient", "attackable": false, "moveSpeed": 1.2, "role": "Marchand", "talkTarget": "vendor:1"}
+      "behavior": {"kind": "ambient", "attackable": false, "moveSpeed": 1.2, "role": "Marchand", "talkTarget": "vendor:5"}
     },
     {
       "id": 220,
@@ -1003,7 +1003,7 @@
       },
       "xpReward": 0,
       "model": {"mesh": "orcs", "scale": 1.0, "gender": "male"},
-      "behavior": {"kind": "ambient", "attackable": false, "moveSpeed": 1.2, "role": "Marchand", "talkTarget": "vendor:1"}
+      "behavior": {"kind": "ambient", "attackable": false, "moveSpeed": 1.2, "role": "Marchand", "talkTarget": "vendor:5"}
     },
     {
       "id": 230,
@@ -1066,7 +1066,7 @@
       },
       "xpReward": 0,
       "model": {"mesh": "nains", "scale": 1.0, "gender": "male"},
-      "behavior": {"kind": "ambient", "attackable": false, "moveSpeed": 1.1, "role": "Marchand", "talkTarget": "vendor:1"}
+      "behavior": {"kind": "ambient", "attackable": false, "moveSpeed": 1.1, "role": "Marchand", "talkTarget": "vendor:5"}
     },
     {
       "id": 240,
@@ -1133,7 +1133,7 @@
       },
       "xpReward": 0,
       "model": {"mesh": "humains", "scale": 1.02, "gender": "female"},
-      "behavior": {"kind": "ambient", "attackable": false, "moveSpeed": 1.2, "role": "Marchand", "talkTarget": "vendor:1", "hostileToRaces": ["humains"], "aggroRadius": 8.0}
+      "behavior": {"kind": "ambient", "attackable": false, "moveSpeed": 1.2, "role": "Marchand", "talkTarget": "vendor:5", "hostileToRaces": ["humains"], "aggroRadius": 8.0}
     },
     {
       "id": 250,
@@ -1252,7 +1252,7 @@
         "attackable": false,
         "moveSpeed": 1.2,
         "role": "Marchand",
-        "talkTarget": "vendor:1"
+        "talkTarget": "vendor:5"
       }
     },
     {

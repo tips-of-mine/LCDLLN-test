@@ -68,7 +68,7 @@ namespace engine::render
 		// Geometrie configurable, ancree en bas-gauche, marge 24 px. Largeur par defaut 960 px
 		// (2026-12-01, 640 auparavant) : une ligne d'aide serveur complete, heure comprise
 		// ("21:24 [SRV] SYSTEM: /forward — Avancer tout droit d'une distance donnee.", ~850 px
-		// en Windlass 13 px) tient sur une seule ligne. Bornee a la largeur de la vue.
+		// en Cinzel 21 px) tient sur une seule ligne. Bornee a la largeur de la vue.
 		const float margin = m_cfg ? static_cast<float>(m_cfg->GetInt("render.chat_imgui.anchor_margin_px", 24)) : 24.f;
 		const float panelWCfg = m_cfg ? static_cast<float>(m_cfg->GetInt("render.chat_imgui.width_px", 960)) : 960.f;
 		const float panelW = (viewportW > 2.f * margin) ? std::min(panelWCfg, viewportW - 2.f * margin) : panelWCfg;
@@ -138,8 +138,7 @@ namespace engine::render
 					: ToImVec4(LnTheme::kMuted);
 				ImGui::PushStyleColor(ImGuiCol_Text, color);
 				char buttonId[32];
-				// Pas de crochets [ ] autour du tag : Windlass.ttf n'a pas ces glyphes et
-				// ImGui les rendait comme "?" (cf. fix global glyph range PR #419).
+				// Pas de crochets [ ] autour du tag (choix d'affichage).
 				std::snprintf(buttonId, sizeof(buttonId), "%s##ch%u",
 					ChannelTag(static_cast<engine::net::ChatChannel>(i)), static_cast<unsigned>(i));
 				if (ImGui::SmallButton(buttonId))

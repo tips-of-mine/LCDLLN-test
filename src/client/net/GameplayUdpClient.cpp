@@ -768,6 +768,24 @@ namespace engine::client
 		return ok;
 	}
 
+	bool GameplayUdpClient::SendLearnProfessionRequest(uint32_t clientId, std::string_view professionKey)
+	{
+		engine::server::LearnProfessionRequestMessage msg{};
+		msg.clientId = clientId;
+		msg.professionKey = std::string(professionKey);
+		const bool ok = SendBytes(engine::server::EncodeLearnProfessionRequest(msg));
+		if (ok)
+		{
+			LOG_INFO(Net, "[GameplayUdpClient] LearnProfessionRequest sent (client_id={}, profession={})",
+				clientId, msg.professionKey);
+		}
+		else
+		{
+			LOG_WARN(Net, "[GameplayUdpClient] LearnProfessionRequest FAILED (client_id={})", clientId);
+		}
+		return ok;
+	}
+
 	bool GameplayUdpClient::SendCraftRecipeListRequest(uint32_t clientId, std::string_view professionKey)
 	{
 		engine::server::CraftRecipeListRequestMessage msg{};

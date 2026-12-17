@@ -86,9 +86,8 @@ namespace engine::render
 		auto data = std::make_unique<FontAtlasTtfData>();
 		data->ttfCopy.assign(ttfBytes, ttfBytes + ttfSize);
 
-		// Correction des metriques verticales (FontVMetrics) : Windlass declare une boite hhea
-		// plus petite que ses glyphes, d'ou des lignes qui se chevauchent. La copie memoire est
-		// corrigee ; bakeHeight garde la taille visuelle demandee et vaut l'interligne corrige.
+		// Correction des metriques verticales (FontVMetrics) si la police declare une boite plus
+		// petite que ses glyphes ; sans effet sur une police correcte (Cinzel, Morpheus).
 		const font_vmetrics::FixResult vfix = font_vmetrics::FixLineMetrics(data->ttfCopy, pixelHeight);
 		const float bakeHeight = vfix.pixelHeight;
 		if (vfix.patched)

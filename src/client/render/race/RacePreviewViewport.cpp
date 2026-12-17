@@ -1078,11 +1078,11 @@ namespace engine::render::race
 		}
 
 		// 2) Caméra orbit : eye tourne autour de la cible (hauteur torse).
-		const engine::math::Vec3 target(0.0f, kTargetHeightM, 0.0f);
+		const engine::math::Vec3 target(0.0f, m_targetHeightM, 0.0f);
 		const engine::math::Vec3 eye(
-			std::sin(m_orbitYawRad) * kOrbitRadiusM,
-			kTargetHeightM,
-			std::cos(m_orbitYawRad) * kOrbitRadiusM);
+			std::sin(m_orbitYawRad) * m_orbitRadiusM,
+			m_targetHeightM,
+			std::cos(m_orbitYawRad) * m_orbitRadiusM);
 		const engine::math::Mat4 view = LookAtLH(eye, target);
 		// Aspect = ratio d'AFFICHAGE (256x384 dans AuthImGuiCharacterCreate), pas
 		// celui de l'image carrée : compense l'étirement d'ImGui::Image pour un
@@ -1113,7 +1113,7 @@ namespace engine::render::race
 			[&](VkCommandBuffer cmd)
 			{
 				VkClearValue clears[2] = {};
-				clears[0].color = { { 0.10f, 0.12f, 0.18f, 1.0f } };
+				clears[0].color = { { m_clearColor[0], m_clearColor[1], m_clearColor[2], 1.0f } };
 				clears[1].depthStencil = { 1.0f, 0u };
 				VkRenderPassBeginInfo rpbi = {};
 				rpbi.sType             = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;

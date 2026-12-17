@@ -28,6 +28,8 @@ namespace engine::server
 		uint32_t auraDurationMs = 0;
 		/// Notice chat FR envoyée au buveur.
 		const char* noticeFr = "";
+		/// Métiers (17/12/2026) — ressource rendue en % du maximum (0 = aucune).
+		float resourcePercentMax = 0.0f;
 	};
 
 	/// Retourne l'effet du consommable \p itemId, ou nullptr si cet objet

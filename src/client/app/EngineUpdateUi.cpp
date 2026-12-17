@@ -32,7 +32,8 @@
 #include "src/client/render/LootRollImGuiRenderer.h"
 #include "src/client/render/LfgImGuiRenderer.h"
 #include "src/client/render/CinematicImGuiRenderer.h"
-#include "src/client/render/SkillBookImGuiRenderer.h"
+#include "src/client/render/ProfessionsImGuiRenderer.h"
+#include "src/client/ui_common/CharacterWindowLogic.h"
 #include "src/client/render/GrimoireImGuiRenderer.h"
 #include "src/client/render/ClassSkillTreeImGuiRenderer.h"
 #include "src/client/render/CharacterWindowImGuiRenderer.h"
@@ -227,12 +228,10 @@ namespace engine
 			// le declenchement est server-pushed.
 			m_cinematicImGui = std::make_unique<engine::render::CinematicImGuiRenderer>();
 			m_cinematicImGui->SetPresenter(&m_cinematicUi);
-			// CMANGOS.39 (Phase 4.39 step 3+4) — Renderer ImGui du panneau
-			// Skill Book. Partage le contexte ImGui avec auth/chat/mail/gmtickets/
-			// reputation/lfg. Visible uniquement quand m_skillBookVisible
-			// (toggle via /skills ou touche B).
-			m_skillBookImGui = std::make_unique<engine::render::SkillBookImGuiRenderer>();
-			m_skillBookImGui->SetPresenter(&m_skillBookUi);
+			// Métiers (17/12/2026) — onglet « Métiers » et fenêtre « Atelier » (F3). Remplace le
+			// livre de compétences, dont la fonction serveur a été retirée. Données branchées
+			// plus bas, avec le catalogue d'objets.
+			m_professionsImGui = std::make_unique<engine::render::ProfessionsImGuiRenderer>();
 			// Grimoire (Task 13) — Renderer ImGui du panneau Grimoire / Carnet de
 			// techniques. Visible quand m_grimoireVisible (touche V ou /grimoire /
 			// /sorts). Partage le contexte ImGui post-auth.
@@ -250,14 +249,15 @@ namespace engine
 				(void)m_skillIconCache.Init(m_vkDeviceContext.GetDevice(), &m_assetRegistry);
 			}
 			m_classSkillTreeImGui->SetIconCache(&m_skillIconCache);
-			if (m_grimoireImGui) { m_grimoireImGui->SetIconCache(&m_skillIconCache); }
+			m_grimoireImGui->SetIconCache(&m_skillIconCache);
+			m_grimoireImGui->SetClassSkillCatalog(&m_classSkillCatalog);
 			// Chantier 1 — fenêtre Personnage unifiée à onglets (F1). Regroupe les 3
 			// panneaux (pilotés en mode embarqué) + inventaire + argent + perso 3D
 			// (viewport branché en Task 4). Bind après création des sous-renderers et
 			// init du cache d'icônes.
 			m_characterWindowImGui = std::make_unique<engine::render::CharacterWindowImGuiRenderer>();
-			m_characterWindowImGui->Bind(&m_cfg, &m_uiModelBinding, &m_invUi, &m_skillIconCache,
-				m_skillBookImGui.get(), m_grimoireImGui.get(), m_classSkillTreeImGui.get());
+			m_characterWindowImGui->Bind(&m_invUi, &m_skillIconCache, m_professionsImGui.get(),
+				m_grimoireImGui.get(), m_classSkillTreeImGui.get(), &m_classSkillTreeUi);
 			// SP2 anniversaires (2026-07-18) — onglet Exploits (renderer lié
 			// au presenter m_exploitsUi ; la requête part au toggle F1).
 			m_exploitsImGui = std::make_unique<engine::render::ExploitsImGuiRenderer>();
@@ -281,6 +281,21 @@ namespace engine
 					m_shopImGui->SetItemCatalog(&m_itemCatalog);
 					m_shopImGui->SetIconCache(&m_skillIconCache);
 				}
+				// Métiers (17/12/2026) — noms, recettes et maîtres. Non fatal : fichiers absents ->
+				// l'onglet et l'atelier l'indiquent ; le serveur reste autoritaire.
+				const std::string professionsText =
+					engine::platform::FileSystem::ReadAllTextContent(m_cfg, "crafting/professions.json");
+				const std::string recipesText =
+					engine::platform::FileSystem::ReadAllTextContent(m_cfg, "crafting/recipes.json");
+				if (professionsText.empty() || !m_professionCatalog.LoadProfessionsFromJson(professionsText)
+					|| recipesText.empty() || !m_professionCatalog.LoadRecipesFromJson(recipesText))
+					LOG_WARN(Core, "[Engine] catalogue des metiers incomplet (crafting/professions.json, recipes.json)");
+				else
+					LOG_INFO(Core, "[Engine] metiers charges : {} metier(s), {} recette(s)",
+						m_professionCatalog.Professions().size(), m_professionCatalog.Recipes().size());
+				m_professionsImGui->Bind(&m_professionCatalog, &m_itemCatalog, &m_skillIconCache);
+				if (m_shopImGui)
+					m_shopImGui->SetProfessionCatalog(&m_professionCatalog);
 			}
 			// Task 4 — aperçu 3D : le conteneur affiche la texture offscreen du
 			// viewport perso (alimenté quand la fenêtre est ouverte, cf. Update).
@@ -377,6 +392,7 @@ namespace engine
 			// L'écran de création garde la rotation auto (la fenêtre Personnage la
 			// coupe ; on la réactive ici au cas où elle a servi avant).
 			m_racePreviewViewport.SetAutoOrbit(true);
+			m_racePreviewViewport.ResetFraming(); // la fenêtre Personnage change cadrage et fond
 			m_racePreviewViewport.Tick(previewDt);
 			m_racePreviewViewport.RenderOffscreen();
 		}
@@ -438,21 +454,26 @@ namespace engine
 		{
 			const engine::client::UIModel& shopModel = m_uiModelBinding.GetModel();
 			const engine::render::ShopImGuiAction act =
-				m_shopImGui->Render(shopModel.shop, shopModel.wallet.gold,
+				m_shopImGui->Render(shopModel.shop, shopModel.wallet.gold, shopModel.crafting,
 					static_cast<uint32_t>(dw), static_cast<uint32_t>(dh));
 			const uint32_t shopClientId = m_gameplayUdp.ServerClientId();
 			if (act.buyOfferIndex >= 0 && shopClientId != 0u
 				&& static_cast<size_t>(act.buyOfferIndex) < shopModel.shop.offers.size())
 			{
 				const uint32_t itemId = shopModel.shop.offers[static_cast<size_t>(act.buyOfferIndex)].itemId;
-				(void)m_gameplayUdp.SendShopBuyRequest(shopClientId, shopModel.shop.vendorId, itemId, 1u);
-				LOG_INFO(Core, "[Shop] achat demandé (vendor_id={}, item_id={})", shopModel.shop.vendorId, itemId);
+				// Maj + clic : lot de 5 (les recettes demandent plusieurs unités).
+				const uint32_t quantity = ImGui::GetIO().KeyShift ? 5u : 1u;
+				(void)m_gameplayUdp.SendShopBuyRequest(shopClientId, shopModel.shop.vendorId, itemId, quantity);
+				LOG_INFO(Core, "[Shop] achat demandé (vendor_id={}, item_id={}, qty={})", shopModel.shop.vendorId, itemId, quantity);
 			}
 			if (act.sellItemId != 0u && shopClientId != 0u)
 			{
 				(void)m_gameplayUdp.SendShopSellRequest(shopClientId, shopModel.shop.vendorId, act.sellItemId, 1u);
 				LOG_INFO(Core, "[Shop] vente demandée (vendor_id={}, item_id={})", shopModel.shop.vendorId, act.sellItemId);
 			}
+			// Métiers (17/12/2026) — leçon demandée au maître ; le shard vérifie métier et distance.
+			if (!act.learnProfession.empty() && shopClientId != 0u)
+				(void)m_gameplayUdp.SendLearnProfessionRequest(shopClientId, act.learnProfession);
 			if (act.close)
 			{
 				(void)m_uiModelBinding.CloseShop();
@@ -575,8 +596,7 @@ namespace engine
 			// Combat SP2 — ciblage (clic / Tab), attaque (T), cadre cible,
 			// log combat HUD, panneau avance (J) et ecran de mort. Touches
 			// declarees dans le registre de binds combat (cf. Engine.h).
-			// Libelles ASCII : la police in-game (Windlass) n'a pas tous
-			// les glyphes accentues (convention du menu pause).
+			// Libelles ASCII : convention du menu pause.
 			// =============================================================
 			if (m_gameplayNetInitialized && m_authUi.IsInWorldShard())
 			{
@@ -829,10 +849,10 @@ namespace engine
 					}
 				}
 
-				// --- L : journal de quêtes (FIX.24, 12/12/2026). Hors hôtel des ventes, où L
-				// met en vente l'objet survolé de l'inventaire.
-				if (keysAllowed && !uiModel.auction.isOpen && m_questImGui
-					&& m_input.WasPressed(engine::platform::Key::L))
+				// --- F2 : journal de quêtes (17/12/2026 ; avant : L, qui sert aussi à mettre en
+				// vente à l'hôtel des ventes). Remappable : controls.keybind.journal.
+				if (keysAllowed && m_questImGui && m_input.WasPressed(
+					KeyFromName(m_cfg.GetString("controls.keybind.journal", "F2"), engine::platform::Key::F_2)))
 				{
 					m_questImGui->ToggleJournal();
 				}
@@ -843,9 +863,10 @@ namespace engine
 					m_advancedCombatVisible = !m_advancedCombatVisible;
 				}
 
-				// --- M : carte du monde (hors hôtel des ventes, où M filtre les objets)
-				// + bannière « Vous entrez à … » au changement de ville / région.
-				if (keysAllowed && !uiModel.auction.isOpen && m_input.WasPressed(engine::platform::Key::M))
+				// --- M : carte du monde (hors hôtel des ventes, où M filtre les objets ; remappable :
+				// controls.keybind.worldmap) + bannière « Vous entrez à … » au changement de ville / région.
+				if (keysAllowed && !uiModel.auction.isOpen && m_input.WasPressed(
+					KeyFromName(m_cfg.GetString("controls.keybind.worldmap", "M"), engine::platform::Key::M)))
 				{
 					m_worldMapVisible = !m_worldMapVisible;
 					// FIX.11 — chaque ouverture repart de la vue par défaut :
@@ -898,52 +919,11 @@ namespace engine
 				// --- Combat SP3 : barre d'action (touches 1-4, sorts du profil).
 				// Cooldowns affichés localement (cosmétique) ; le serveur revalide
 				// kit/cooldown/coût/cible/portée à chaque CastRequest.
-				// SP-C — kit effectif : compétences de classe connues (fallback kit profil).
-				// BuildEffectiveKit retourne un vecteur valide pour toute la durée du bloc.
-				auto BuildEffectiveKit = [&]() -> std::vector<engine::client::SpellDisplay>
-				{
-					const std::string& classId    = uiModel.classId;
-					const std::string& profileId  = uiModel.playerStats.profileId;
-					const std::vector<std::string>& knownIds = uiModel.knownSkillIds;
-					// Chemin compétences de classe : classId connu + skills connus + catalogue disponible.
-					if (!classId.empty() && !knownIds.empty())
-					{
-						const std::vector<engine::client::ClassSkillDisplay>* classSkills =
-							m_classSkillCatalog.GetClassSkills(classId);
-						if (classSkills != nullptr)
-						{
-							std::vector<engine::client::SpellDisplay> kit;
-							kit.reserve(knownIds.size());
-							for (const std::string& skillId : knownIds)
-							{
-								for (const engine::client::ClassSkillDisplay& cs : *classSkills)
-								{
-									if (cs.skillId == skillId)
-									{
-										kit.push_back(engine::client::ToSpellDisplay(cs, classId));
-										break;
-									}
-								}
-							}
-							if (!kit.empty())
-							{
-								return kit;
-							}
-						}
-					}
-					// Fallback : kit profil depuis le catalogue de sorts (comportement original).
-					if (!profileId.empty())
-					{
-						const std::vector<engine::client::SpellDisplay>* profileKit =
-							m_spellCatalog.FindKit(profileId);
-						if (profileKit != nullptr)
-						{
-							return *profileKit;
-						}
-					}
-					return {};
-				};
-				const std::vector<engine::client::SpellDisplay> effectiveKit = BuildEffectiveKit();
+				// Kit effectif : techniques de départ du profil puis techniques de classe apprises
+				// (17/12/2026 : la première technique apprise remplaçait celles de départ).
+				const std::vector<engine::client::SpellDisplay> effectiveKit = engine::client::BuildEffectiveSpellKit(
+					uiModel.classId, uiModel.knownSkillIds, m_classSkillCatalog.GetClassSkills(uiModel.classId),
+					m_spellCatalog.FindKit(uiModel.playerStats.profileId));
 				// FIX.1 — la barre est TOUJOURS dessinée : sans kit (classe et
 				// compétences pas encore reçues du shard, ex. pas de Welcome UDP),
 				// ses 10 cases apparaissent vides avec leurs touches au lieu de
@@ -1146,20 +1126,11 @@ namespace engine
 					}
 				}
 
-				// --- Métiers SP1 : panneau d'artisanat (touche K, M36.2/M36.3).
-				if (keysAllowed && m_input.WasPressed(engine::platform::Key::K))
-				{
+				// --- Métiers : atelier (M36.2/M36.3, refondu le 17/12/2026).
+				// F3 ou K : atelier (métiers et recettes). F3 remappable : controls.keybind.workshop.
+				if (keysAllowed && (m_input.WasPressed(engine::platform::Key::K) || m_input.WasPressed(
+					KeyFromName(m_cfg.GetString("controls.keybind.workshop", "F3"), engine::platform::Key::F_3))))
 					m_craftingVisible = !m_craftingVisible;
-					// Première ouverture : charge la liste du premier métier connu.
-					if (m_craftingVisible && !uiModel.crafting.professions.empty()
-						&& uiModel.crafting.recipes.empty())
-					{
-						const uint32_t craftClientId = m_gameplayUdp.ServerClientId();
-						if (craftClientId != 0u)
-							(void)m_gameplayUdp.SendCraftRecipeListRequest(craftClientId,
-								uiModel.crafting.professions.front().professionKey);
-					}
-				}
 				RenderCraftingWindowImGui(dw, uiModel);
 
 				// --- FIX.1 : bandeau d'état de la session de jeu. Sans Welcome du
@@ -1337,31 +1308,13 @@ namespace engine
 		// SP-C — kit effectif : compétences de classe connues (fallback kit profil).
 		const engine::client::UIModel& grimoireModel = m_uiModelBinding.GetModel();
 		{
-			std::vector<engine::client::SpellDisplay> grimoireEffectiveKit;
-			const std::string& gClassId   = grimoireModel.classId;
+			// Même kit que la barre d'action : départ du profil + techniques apprises.
 			const std::string& gProfileId = grimoireModel.playerStats.profileId;
-			const std::vector<std::string>& gKnownIds = grimoireModel.knownSkillIds;
-			if (!gClassId.empty() && !gKnownIds.empty())
-			{
-				const std::vector<engine::client::ClassSkillDisplay>* gClassSkills =
-					m_classSkillCatalog.GetClassSkills(gClassId);
-				if (gClassSkills != nullptr)
-				{
-					grimoireEffectiveKit.reserve(gKnownIds.size());
-					for (const std::string& skillId : gKnownIds)
-					{
-						for (const engine::client::ClassSkillDisplay& cs : *gClassSkills)
-						{
-							if (cs.skillId == skillId)
-							{
-								grimoireEffectiveKit.push_back(engine::client::ToSpellDisplay(cs, gClassId));
-								break;
-							}
-						}
-					}
-				}
-			}
-			m_grimoireUi.Sync(gProfileId, grimoireModel.playerStats.actionBarLayout, grimoireEffectiveKit);
+			m_grimoireUi.Sync(gProfileId, grimoireModel.playerStats.actionBarLayout,
+				engine::client::BuildEffectiveSpellKit(grimoireModel.classId, grimoireModel.knownSkillIds,
+					m_classSkillCatalog.GetClassSkills(grimoireModel.classId), m_spellCatalog.FindKit(gProfileId)));
+			if (m_grimoireImGui)
+				m_grimoireImGui->SetClassId(grimoireModel.classId);
 		}
 		// Chantier 1 — le Grimoire est désormais l'onglet Techniques de la fenêtre
 		// unifiée (rendu embarqué plus bas). Le Sync ci-dessus reste nécessaire.
@@ -1390,7 +1343,11 @@ namespace engine
 		// (submit + wait idle) : coûteux (stall GPU) -> uniquement fenêtre ouverte.
 		// Le mesh/genre/teinte sont posés à l'ouverture (toggle F1) ; ici on ne fait
 		// qu'avancer l'anim/orbit et rendre.
-		if (m_characterWindowImGui && m_characterWindowImGui->IsVisible())
+		const bool characterWindowVisible = m_characterWindowImGui && m_characterWindowImGui->IsVisible();
+		if (characterWindowVisible && !m_characterWindowWasVisible)
+			OnCharacterWindowOpened();
+		m_characterWindowWasVisible = characterWindowVisible;
+		if (characterWindowVisible)
 		{
 			const float pNow = EngineNowSec();
 			float pDt = (m_racePreviewLastNowSec > 0.0f) ? (pNow - m_racePreviewLastNowSec) : 0.0f;
@@ -1873,16 +1830,27 @@ namespace engine
 		{
 			if (ImGui::BeginMenu("Panneaux"))
 			{
-				// FIX.24 — journal de quêtes (masquable par sa croix ou la touche L).
-				if (m_questImGui && ImGui::MenuItem("Journal de quêtes (L)", nullptr, m_questImGui->IsJournalVisible()))
+				// Libellés avec la touche réellement affectée (remappable dans les options).
+				const auto withKey = [this](const char* label, const char* cfgKey, const char* def)
+				{
+					return std::string(label) + " (" + m_cfg.GetString(cfgKey, def) + ")";
+				};
+				if (m_questImGui && ImGui::MenuItem(withKey("Journal de quêtes", "controls.keybind.journal", "F2").c_str(),
+					nullptr, m_questImGui->IsJournalVisible()))
 					m_questImGui->ToggleJournal();
-				if (ImGui::MenuItem("Personnage (F1)", nullptr,
+				if (ImGui::MenuItem(withKey("Atelier", "controls.keybind.workshop", "F3").c_str(), nullptr, m_craftingVisible))
+					m_craftingVisible = !m_craftingVisible;
+				if (ImGui::MenuItem(withKey("Carte du monde", "controls.keybind.worldmap", "M").c_str(), nullptr, m_worldMapVisible))
+				{
+					m_worldMapVisible = !m_worldMapVisible;
+					if (m_worldMapVisible)
+						m_worldMapView = engine::render::WorldMapViewState{};
+				}
+				if (ImGui::MenuItem(withKey("Personnage", "controls.keybind.charactersheet", "F1").c_str(), nullptr,
 					m_characterWindowImGui && m_characterWindowImGui->IsVisible()))
 				{
-					// Ouvre la fenêtre Personnage unifiée (onglet Compétences).
 					if (m_characterWindowImGui)
-						m_characterWindowImGui->OpenAtTab(engine::render::CharacterWindowImGuiRenderer::Tab::Competences);
-					m_skillBookUi.RequestList();
+						m_characterWindowImGui->ToggleVisible();
 				}
 				if (ImGui::MenuItem("Arenes", nullptr, m_arenaVisible))
 				{
@@ -3262,97 +3230,37 @@ namespace engine
 		}
 	}
 
-	// Sous-étape extraite de RenderInGameImGuiFrame — voir la documentation dans Engine.h.
+	// Voir la documentation dans Engine.h.
 	void Engine::RenderCraftingWindowImGui(float& dw, const engine::client::UIModel& uiModel)
 	{
-		if (m_craftingVisible)
-		{
-			ImGui::SetNextWindowPos(ImVec2(dw * 0.5f - 230.0f, 120.0f), ImGuiCond_FirstUseEver);
-			ImGui::SetNextWindowSize(ImVec2(460.0f, 430.0f), ImGuiCond_FirstUseEver);
-			if (ImGui::Begin("Artisanat", &m_craftingVisible))
-			{
-				const uint32_t craftClientId = m_gameplayUdp.ServerClientId();
-				if (uiModel.crafting.professions.empty())
-				{
-					ImGui::TextUnformatted("Aucun metier connu.");
-				}
-				// Onglets métiers → demande de liste de recettes.
-				for (size_t professionIndex = 0;
-					professionIndex < uiModel.crafting.professions.size(); ++professionIndex)
-				{
-					const engine::client::UIProfessionEntry& prof =
-						uiModel.crafting.professions[professionIndex];
-					if (professionIndex > 0)
-						ImGui::SameLine();
-					const std::string tabLabel = prof.professionKey
-						+ " (" + std::to_string(prof.skillLevel) + ")";
-					if (ImGui::SmallButton(tabLabel.c_str())
-						&& prof.professionKey != uiModel.crafting.activeProfessionKey
-						&& craftClientId != 0u)
-					{
-						(void)m_gameplayUdp.SendCraftRecipeListRequest(
-							craftClientId, prof.professionKey);
-					}
-				}
-				ImGui::Separator();
-				// Liste des recettes (clic = sélection).
-				ImGui::BeginChild("##ln_craft_recipes", ImVec2(0.0f, 220.0f), true);
-				for (size_t recipeIndex = 0;
-					recipeIndex < uiModel.crafting.recipes.size(); ++recipeIndex)
-				{
-					const engine::client::UICraftRecipeRow& recipe =
-						uiModel.crafting.recipes[recipeIndex];
-					const bool selected = (uiModel.crafting.selectedRecipeIndex
-						== static_cast<uint32_t>(recipeIndex));
-					const std::string rowLabel = recipe.recipeId
-						+ "  (comp. " + std::to_string(recipe.skillRequired)
-						+ ", x" + std::to_string(recipe.outputQuantity) + ")";
-					if (ImGui::Selectable(rowLabel.c_str(), selected))
-					{
-						(void)m_uiModelBinding.SelectCraftRecipe(
-							static_cast<uint32_t>(recipeIndex));
-					}
-				}
-				ImGui::EndChild();
-				// Fabrication : bouton + annulation + cast bar + qualité.
-				const bool craftInProgress = uiModel.crafting.craftFillFraction > 0.0f;
-				const bool canCraft = !craftInProgress
-					&& uiModel.crafting.selectedRecipeIndex < uiModel.crafting.recipes.size();
-				if (ImGui::Button("Fabriquer", ImVec2(150.0f, 32.0f))
-					&& canCraft && craftClientId != 0u)
-				{
-					(void)m_gameplayUdp.SendCraftRequest(craftClientId,
-						uiModel.crafting.recipes[uiModel.crafting.selectedRecipeIndex].recipeId);
-				}
-				if (craftInProgress)
-				{
-					ImGui::SameLine();
-					if (ImGui::Button("Annuler", ImVec2(110.0f, 32.0f)) && craftClientId != 0u)
-					{
-						(void)m_gameplayUdp.SendCraftCancelRequest(craftClientId);
-					}
-					ImGui::ProgressBar(uiModel.crafting.craftFillFraction, ImVec2(-1.0f, 10.0f), "");
-				}
-				else if (!canCraft)
-				{
-					ImGui::TextUnformatted("Selectionnez une recette.");
-				}
-				// Qualité du dernier craft (M36.3) via le présentateur câblé.
-				const engine::client::CraftingPanelState& craftState = m_craftingUi.GetState();
-				if (!craftState.lastQualityLabel.empty())
-				{
-					ImGui::TextColored(
-						ImVec4(craftState.lastQualityColor.r, craftState.lastQualityColor.g,
-							craftState.lastQualityColor.b, 1.0f),
-						"Derniere fabrication : %s", craftState.lastQualityLabel.c_str());
-				}
-				if (!craftState.statusText.empty())
-				{
-					ImGui::TextUnformatted(craftState.statusText.c_str());
-				}
-			}
-			ImGui::End();
-		}
+		if (!m_professionsImGui)
+			return;
+		m_professionsImGui->SetViewportSize(static_cast<uint32_t>(dw), static_cast<uint32_t>(ImGui::GetIO().DisplaySize.y));
+		m_professionsImGui->RenderWindow(uiModel, m_craftingVisible);
+		// Demande faite dans l'atelier ou dans l'onglet Métiers (même renderer).
+		engine::render::ProfessionsImGuiRenderer::Action action;
+		const uint32_t craftClientId = m_gameplayUdp.ServerClientId();
+		if (!m_professionsImGui->ConsumeAction(action) || craftClientId == 0u)
+			return;
+		if (action.kind == engine::render::ProfessionsImGuiRenderer::Action::Kind::Craft)
+			(void)m_gameplayUdp.SendCraftRequest(craftClientId, action.recipeId);
+		else if (action.kind == engine::render::ProfessionsImGuiRenderer::Action::Kind::Cancel)
+			(void)m_gameplayUdp.SendCraftCancelRequest(craftClientId);
+	}
+
+	// Voir la documentation dans Engine.h.
+	void Engine::OnCharacterWindowOpened()
+	{
+		// SP2 anniversaires — onglet Exploits (opcode 206, réponse 207 au push handler).
+		m_exploitsUi.RequestExploitList();
+		m_racePreviewViewport.SetGender(m_avatarGender);
+		m_racePreviewViewport.SetSkinTone(m_avatarSkinTone);
+		m_racePreviewViewport.SetMesh(m_currentSkinnedMesh);
+		// Vue de face, rotation à la souris ; recul de 3 m pour voir les pieds, fond parchemin.
+		m_racePreviewViewport.SetAutoOrbit(false);
+		m_racePreviewViewport.SetOrbitYaw(0.0f);
+		m_racePreviewViewport.SetFraming(3.0f, 0.92f, 0.88f, 0.80f, 0.64f);
+		m_characterWindowImGui->ResetPreviewOrientation();
 	}
 
 	// Sous-étape extraite de RenderInGameImGuiFrame — voir la documentation dans Engine.h.

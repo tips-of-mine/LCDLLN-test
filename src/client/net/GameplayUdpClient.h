@@ -183,6 +183,11 @@ namespace engine::client
 		/// Métiers SP1 — annule la récolte en cours (M36.1).
 		bool SendHarvestCancelRequest(uint32_t clientId);
 
+		/// Métiers (17/12/2026) — demande à apprendre un métier (jeton, ex. "alchemy") auprès du
+		/// maître à portée. Le shard vérifie métier, distance et places ; il répond par
+		/// ProfessionUpdate et un message dans le chat.
+		bool SendLearnProfessionRequest(uint32_t clientId, std::string_view professionKey);
+
 		/// Métiers SP1 — demande la liste des recettes d'un métier (M36.2).
 		bool SendCraftRecipeListRequest(uint32_t clientId, std::string_view professionKey);
 

@@ -8,6 +8,7 @@
 #include "src/shardd/gameplay/character/CharacterStatsTables.h"
 #include "src/shardd/gameplay/character/SpawnStatsResolver.h"
 #include "src/shardd/gameplay/crafting/CraftingSystem.h"
+#include "src/shared/crafting/ProfessionCatalog.h"
 #include "src/shardd/gameplay/economy/CurrencyConfig.h"
 #include "src/shardd/gameplay/gathering/GatheringSystem.h"
 #include "src/shardd/gameplay/economy/PlayerWalletService.h"
@@ -2829,5 +2830,8 @@ namespace engine::server
 
 		/// M36.2: crafting recipes + profession skill manager.
 		CraftingSystem m_craftingSystem;
+		/// Métiers (17/12/2026) — crafting/professions.json : métiers existants et PNJ maîtres
+		/// (validation de l'apprentissage). Vide si le fichier manque : tout apprentissage est refusé.
+		engine::crafting::ProfessionCatalog m_professionCatalog;
 	};
 }

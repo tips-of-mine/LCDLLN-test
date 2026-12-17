@@ -3,7 +3,7 @@
 /// \file FontVMetrics.h
 /// Correction des métriques verticales des polices TrueType décoratives de l'UI.
 ///
-/// Problème traité : certaines polices (notamment game/data/fonts/Windlass.ttf) déclarent dans
+/// Problème traité : certaines polices décoratives (l'ancienne police Windlass, retirée le 17/12/2026) déclarent dans
 /// leur table `hhea` une boîte verticale (ascent − descent) plus petite que leurs glyphes réels
 /// — Windlass déclare même un descent POSITIF (+75). stb_truetype (et donc ImGui, qui l'embarque)
 /// dimensionne la police avec `ScaleForPixelHeight(px) = px / (ascent − descent)` et avance d'une
@@ -81,4 +81,15 @@ namespace engine::render::font_vmetrics
 	/// \param lineToCapRatio       Interligne voulu en multiple de la hauteur de capitale.
 	/// \return pixelHeight entier (ImGui tronque SizePixels) : l'interligne effectif en pixels.
 	FixResult FixLineMetrics(std::vector<uint8_t>& ttf, float requestedPixelHeight, float lineToCapRatio = kUiLineToCapRatio);
+
+	/// Interligne / hauteur de capitale de la police UI (Cinzel, 17/12/2026). 1,5 laisse la place
+	/// des accents (É monte à 1,29 fois la capitale) et garde la largeur de texte de
+	/// l'ancienne police : aucun gabarit d'écran n'a changé.
+	inline constexpr float kUiCompactLineToCapRatio = 1.5f;
+
+	/// Resserre en place la boîte déclarée d'une police qui réserve beaucoup d'espace vertical
+	/// (Cinzel déclare 1,93 fois la capitale). Contrairement à FixLineMetrics, c'est
+	/// l'INTERLIGNE \p linePixelHeight qui est conservé ; les glyphes grandissent.
+	/// \return pixelHeight = linePixelHeight arrondi ; patched = false si la police est illisible.
+	FixResult CompactLineMetrics(std::vector<uint8_t>& ttf, float linePixelHeight, float lineToCapRatio = kUiCompactLineToCapRatio);
 }

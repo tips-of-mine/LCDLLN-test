@@ -63,7 +63,7 @@
       "defaultSkinColors": ["#C68642", "#A0522D", "#8B4513", "#D2691E"],
       "defaultHairColors": ["#8B0000", "#A52A2A", "#D2691E", "#CD853F", "#F4A460", "#808080"],
       "defaultEyeColors": ["#4169E1", "#2E8B57", "#B8860B", "#696969"],
-      "meshPath": "models/avatars/nains/nains.glb"
+      "meshPath": ""
     },
     {
       "id": "morts_vivants",

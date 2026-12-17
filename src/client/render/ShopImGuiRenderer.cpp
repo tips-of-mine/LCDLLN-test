@@ -26,6 +26,31 @@ namespace engine::render
 
 		ImU32 Col(const ImVec4& c) { return ImGui::ColorConvertFloat4ToU32(c); }
 
+		/// Renvoie \p text tel quel s'il tient dans \p maxW pixels (police courante), sinon le plus
+		/// long préfixe suivi de « ... » qui tient. Coupe sur une frontière de caractère UTF-8.
+		/// Doit être appelée entre ImGui::NewFrame et ImGui::Render (utilise CalcTextSize).
+		std::string FitText(const std::string& text, float maxW)
+		{
+			if (ImGui::CalcTextSize(text.c_str()).x <= maxW)
+				return text;
+			const std::string ellipsis = "..."; // ASCII : la police du jeu n'a pas forcément le glyphe « … »
+			std::string cut = text;
+			while (!cut.empty())
+			{
+				// Retire un caractère UTF-8 complet (octets de continuation 10xxxxxx compris).
+				while (!cut.empty() && (static_cast<unsigned char>(cut.back()) & 0xC0u) == 0x80u)
+					cut.pop_back();
+				if (!cut.empty())
+					cut.pop_back();
+				while (!cut.empty() && cut.back() == ' ')
+					cut.pop_back();
+				const std::string candidate = cut + ellipsis;
+				if (ImGui::CalcTextSize(candidate.c_str()).x <= maxW)
+					return candidate;
+			}
+			return ellipsis;
+		}
+
 		/// Montant en bronze écrit « 1 po 25 pa 3 pb » (unités nulles omises, « 0 pb » si tout est nul).
 		std::string FormatPrice(uint32_t bronze)
 		{
@@ -55,7 +80,8 @@ namespace engine::render
 
 		const float vw = static_cast<float>(viewportW);
 		const float vh = static_cast<float>(viewportH);
-		const float winW = std::clamp(vh * 0.55f, 480.0f, 680.0f);
+		// Playtest 17/12/2026 : un peu plus large pour que nom, stock et prix tiennent sur la ligne.
+		const float winW = std::clamp(vh * 0.62f, 520.0f, 760.0f);
 		// Centre gauche de l'écran : la fenêtre Personnage (inventaire) reste visible à droite
 		// pour y prendre l'objet à vendre.
 		// Playtest ECO-05 (16/12/2026) : la fenêtre Personnage (1120 px de large, centrée)
@@ -128,7 +154,7 @@ namespace engine::render
 				ImGui::InvisibleButton("##ligne", ImVec2(contentW - 110.0f, rowH));
 				const bool hovered = ImGui::IsItemHovered();
 				if (hovered && def != nullptr && !def->description.empty())
-					ImGui::SetTooltip("%s", def->description.c_str());
+					ImGui::SetTooltip("%s\n%s", name.c_str(), def->description.c_str());
 				dl->AddRectFilled(p0, p1, Col(hovered ? kRowHover : kRow), 5.0f);
 				dl->AddRect(p0, p1, Col(ImVec4(kGold.x, kGold.y, kGold.z, hovered ? 1.0f : 0.55f)), 5.0f);
 				const float textY = p0.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f;
@@ -142,11 +168,18 @@ namespace engine::render
 							ImVec2(p0.x + 6.0f + isz, p0.y + 4.0f + isz));
 						nameX = p0.x + 12.0f + isz;
 					}
-				dl->AddText(ImVec2(nameX, textY), Col(canBuy ? kInk : kInkSoft), name.c_str());
 				// Prix (et stock) alignés à droite, avant le bouton.
 				const std::string right = stock.empty() ? price : (stock + "  ·  " + price);
 				const ImVec2 rs = ImGui::CalcTextSize(right.c_str());
-				dl->AddText(ImVec2(p1.x - 110.0f - rs.x - 8.0f, textY), Col(affordable ? kInk : kInkSoft), right.c_str());
+				const float rightX = p1.x - 110.0f - rs.x - 8.0f;
+				// Playtest 17/12/2026 : « Petite potion de soin » chevauchait « reste 50 ».
+				// Le nom est tronqué avec « ... » avant la colonne prix/stock (nom complet au survol).
+				const float nameMaxW = std::max(0.0f, rightX - 12.0f - nameX);
+				const std::string shown = FitText(name, nameMaxW);
+				dl->AddText(ImVec2(nameX, textY), Col(canBuy ? kInk : kInkSoft), shown.c_str());
+				if (hovered && shown != name && (def == nullptr || def->description.empty()))
+					ImGui::SetTooltip("%s", name.c_str());
+				dl->AddText(ImVec2(rightX, textY), Col(affordable ? kInk : kInkSoft), right.c_str());
 				ImGui::SameLine(0.0f, 0.0f);
 				ImGui::SetCursorScreenPos(ImVec2(p1.x - 104.0f, p0.y + 5.0f));
 				ImGui::BeginDisabled(!canBuy);

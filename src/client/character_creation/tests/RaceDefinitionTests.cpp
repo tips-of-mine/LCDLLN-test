@@ -1,7 +1,8 @@
 // src/client/character_creation/tests/RaceDefinitionTests.cpp
 //
 // Sous-projet C MVP : tests parsing de RaceDefinition.meshPath depuis
-// races.json. Verifie que les 3 races MVP exposent un meshPath non vide
+// races.json. Verifie que les races MVP livrees (humains, orcs) exposent un meshPath non vide
+// (nains : vide tant que leur modele n'est pas livre)
 // et que les races hors-MVP exposent une string vide (fallback handle
 // par Engine::GetRaceMesh a EnterWorld).
 
@@ -42,8 +43,8 @@ namespace
         return nullptr;
     }
 
-    /// Verifie que les 3 races MVP (humains, nains, orcs) ont un meshPath
-    /// non vide pointant vers le chemin .glb attendu.
+    /// Verifie que les races MVP livrees (humains, orcs) ont un meshPath non vide
+    /// pointant vers le chemin .glb attendu, et que celui des nains est vide.
     void Test_MvpRaces_HaveMeshPath()
     {
         CharacterCreationPresenter p;
@@ -60,7 +61,9 @@ namespace
 
         const RaceDefinition* nains = FindRace(races, "nains");
         REQUIRE(nains != nullptr);
-        REQUIRE(nains->meshPath == "models/avatars/nains/nains.glb");
+        // Playtest 17/12/2026 : modele nain pas encore livre (le client prend l'humain a 80 %) ;
+        // un chemin vers un fichier absent faisait echouer le chargement a chaque lancement.
+        REQUIRE(nains->meshPath.empty());
 
         const RaceDefinition* orcs = FindRace(races, "orcs");
         REQUIRE(orcs != nullptr);

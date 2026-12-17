@@ -1396,6 +1396,23 @@ namespace engine
 											// 0 si la texture _Dark est absente -> le draw retombe sur la teinte claire.
 											m_avatarBodyMaterialIdMaleDark   = makeBodyMaterial(bodyBcDark,  bodyNrm,  bodyOrm);
 											m_avatarBodyMaterialIdFemaleDark = makeBodyMaterial(bodyBcDarkF, bodyNrmF, bodyOrmF);
+											// Playtest 17/12/2026 — habits des PNJ par famille de rôle : BaseColor
+											// recolorée, normale et ORM de l'habit d'origine. Texture absente -> 0
+											// (le draw garde l'habit du joueur).
+											for (size_t k = 0; k < m_npcOutfitMaterialIds.size(); ++k)
+											{
+												const auto kind = static_cast<engine::render::skinned::NpcOutfitKind>(k + 1u);
+												const engine::render::TextureHandle npcBc =
+													m_assetRegistry.LoadTexture(engine::render::skinned::NpcOutfitBaseColorPath(kind), /*useSrgb*/ true);
+												if (!npcBc.IsValid())
+													continue;
+												engine::render::Material npcMat = outfitMat;
+												npcMat.baseColor = npcBc;
+												m_npcOutfitMaterialIds[k] = materialCache.CreateMaterial(m_vkDeviceContext.GetDevice(), npcMat);
+											}
+											LOG_INFO(Render, "[Avatar] Habits PNJ : garde={} marchand={} artisan={} clerge={} noble={} villageois={}",
+												m_npcOutfitMaterialIds[0], m_npcOutfitMaterialIds[1], m_npcOutfitMaterialIds[2],
+												m_npcOutfitMaterialIds[3], m_npcOutfitMaterialIds[4], m_npcOutfitMaterialIds[5]);
 											LOG_INFO(Render, "[Avatar] Materiaux PBR habit(id={}) peau male(id={}) femelle(id={}) male_dark(id={}) femelle_dark(id={})",
 												m_avatarMaterialId, m_avatarBodyMaterialIdMale, m_avatarBodyMaterialIdFemale,
 												m_avatarBodyMaterialIdMaleDark, m_avatarBodyMaterialIdFemaleDark);
@@ -2748,8 +2765,14 @@ namespace engine
 						const auto& races = racesPresenter.GetRaces();
 						const engine::client::RaceDefinition* def = nullptr;
 						for (const auto& r : races) if (r.id == raceId) { def = &r; break; }
-						if (!def || def->meshPath.empty()) {
-							LOG_WARN(Render, "[Engine] Race '{}' : RaceDefinition introuvable ou meshPath vide", raceId);
+						if (!def) {
+							LOG_WARN(Render, "[Engine] Race '{}' : RaceDefinition introuvable", raceId);
+							continue;
+						}
+						if (def->meshPath.empty()) {
+							// Playtest 17/12/2026 : modele pas encore livre (nains) ; repli prevu
+							// au rendu (humain a 80 %), ce n'est pas une anomalie.
+							LOG_INFO(Render, "[Engine] Race '{}' : pas de modele dedie (repli humain)", raceId);
 							continue;
 						}
 						const std::string maleMesh = def->meshPath;

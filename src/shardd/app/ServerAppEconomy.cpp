@@ -146,6 +146,11 @@ namespace engine::server
 		(void)SendInventoryDelta(
 			*client,
 			std::span<const ItemStack>(client->inventory.data(), client->inventory.size()));
+		// Playtest 17/12/2026 : le stock affiché (« reste 50 ») ne baissait pas après l'achat.
+		// On renvoie la liste du marchand pour rafraîchir les stocks finis (message existant,
+		// le client ne fait que remplacer les offres de la boutique ouverte).
+		if (row->stock >= 0)
+			(void)SendShopOpen(*client, message.vendorId);
 		LOG_INFO(Net,
 			"[ServerApp] ShopBuy OK (client_id={}, vendor_id={}, item_id={}, qty={})",
 			client->clientId,

@@ -899,6 +899,11 @@ elseif(UNIX)
   lcdlln_add_simple_test(nameplate_visibility_tests
     ${CMAKE_SOURCE_DIR}/src/client/gameplay/NameplateVisibilityTests.cpp)
 
+  # Playtest 17/12/2026 — habit des PNJ selon leur rôle (client, pur) + textures livrées.
+  # NpcOutfit.cpp est déjà dans engine_core (CMakeLists racine).
+  lcdlln_add_simple_test(npc_outfit_tests
+    ${CMAKE_SOURCE_DIR}/src/client/render/skinned/NpcOutfitTests.cpp)
+
   # FIX.11 — zoom de la carte du monde en mètres visibles (en-tête pur).
   lcdlln_add_simple_test(world_map_zoom_tests
     ${CMAKE_SOURCE_DIR}/src/client/world/places/WorldMapZoomTests.cpp)

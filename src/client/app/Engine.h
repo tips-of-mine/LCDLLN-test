@@ -129,6 +129,7 @@
 #include "src/client/render/skinned/ModularAvatar.h"
 #include "src/client/render/skinned/SkinnedMeshLoader.h"
 #include "src/client/render/skinned/AvatarMaterialRouting.h"
+#include "src/client/render/skinned/NpcOutfit.h"
 #include "src/client/render/skinned/AnimationSampler.h"
 // Sous-projet B.1 (Task 11) : crossfade entre clips de locomotion (7 etats).
 #include "src/client/render/skinned/AnimationCrossfade.h"
@@ -194,6 +195,7 @@ namespace engine::render
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -805,6 +807,13 @@ namespace engine
 		/// texture _Dark est absente -> le draw retombe sur la teinte claire.
 		uint32_t m_avatarBodyMaterialIdMaleDark = 0u;
 		uint32_t m_avatarBodyMaterialIdFemaleDark = 0u;
+		/// Playtest 17/12/2026 — habits des PNJ par famille de rôle (garde, marchand…),
+		/// indexés par NpcOutfitKind - 1. 0 = texture absente -> habit du joueur
+		/// (m_avatarMaterialId). Créés au boot avec le matériau habit.
+		std::array<uint32_t, engine::render::skinned::kNpcOutfitVariantCount> m_npcOutfitMaterialIds{};
+		/// Index matériau d'habit d'un PNJ d'après son nom et son rôle affichés ;
+		/// m_avatarMaterialId si aucune famille ne correspond ou si la variante manque.
+		uint32_t NpcOutfitMaterialFor(std::string_view name, std::string_view role) const;
 		/// Genre actif de l'avatar ("male" / "female"). Pilote le mesh in-world
 		/// (GetRaceMesh) ET le materiau de peau au draw. Modifie en live par le
 		/// selecteur de creation (SetAvatarGender) ; defaut depuis config au boot.

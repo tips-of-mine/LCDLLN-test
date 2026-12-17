@@ -488,7 +488,12 @@ namespace engine::client
 			}
 
 			disp.skillId = idV->stringValue;
-			disp.name = nameV->stringValue;
+			// Certains noms portent un double espace (repère de composition des icônes) : une
+			// seule espace à l'affichage. Le fichier de données reste inchangé.
+			disp.name.reserve(nameV->stringValue.size());
+			for (const char c : nameV->stringValue)
+				if (c != ' ' || disp.name.empty() || disp.name.back() != ' ')
+					disp.name.push_back(c);
 			disp.branch = branchV->stringValue;
 			// effectKind et target restent des strings brutes (client tolérant, pas d'enum).
 			disp.effectKind = effV->stringValue;

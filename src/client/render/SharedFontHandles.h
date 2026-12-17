@@ -20,4 +20,13 @@ namespace engine::render::SharedFontHandles
 	/// Type erase a void* car ImFont est defini dans imgui.h qui est include
 	/// uniquement sous _WIN32. Le consumer cast en ImFont* avant usage.
 	inline void* g_largePasswordFont = nullptr;
+
+	/// Fenêtre Personnage et atelier (17/12/2026) — polices lisibles chargées à part de la
+	/// police du jeu (Cinzel pour les titres, EB Garamond pour les textes ; licence OFL).
+	/// Mêmes règles que ci-dessus : void* (ImFont*), nul si le fichier manque — les widgets
+	/// LnParchment retombent alors sur la police courante.
+	inline void* g_parchTitleLarge = nullptr; ///< Titre de fenêtre (Cinzel 28 px).
+	inline void* g_parchTitle = nullptr;      ///< Titres de section et onglets (Cinzel 20 px).
+	inline void* g_parchBody = nullptr;       ///< Texte courant (EB Garamond 21 px).
+	inline void* g_parchSmall = nullptr;      ///< Libellés secondaires (EB Garamond 18 px).
 }

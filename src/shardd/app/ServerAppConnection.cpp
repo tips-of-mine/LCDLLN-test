@@ -1379,6 +1379,9 @@ namespace engine::server
 		(void)SendActionBarLayout(acceptedClient); // Grimoire — layout persisté (ou vide)
 		(void)SendBeltLayout(acceptedClient); // Roadmap-3 — ceinture persistée (ou vide)
 		(void)SendClassProgression(acceptedClient); // SP-B — progression par-classe persistée (ou vide)
+		// Métiers (17/12/2026) — les métiers connus n'étaient renvoyés qu'après une fabrication :
+		// au relog, le joueur paraissait n'en connaître aucun.
+		(void)SendProfessionUpdate(acceptedClient);
 		SendDynamicEventBootstrap(acceptedClient);
 		SendQuestStateBootstrap(acceptedClient);
 		(void)SendWalletUpdate(acceptedClient);

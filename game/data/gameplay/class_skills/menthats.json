@@ -33,7 +33,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  8,
-                       "description":  "Bouclier : erige une protection.",
+                       "description":  "Bouclier : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv01_Bouclier.png"
                    },
                    {
@@ -50,7 +50,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  6,
-                       "description":  "Don de la Gemme : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Don de la Gemme : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv01_Don-de-la-Gemme.png"
                    },
                    {
@@ -67,7 +67,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  10,
-                       "description":  "Cercle de la Gemme  Aiguise : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Cercle de la Gemme Aiguisé : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv02_Cercle-de-la-Gemme-Aiguise.png"
                    },
                    {
@@ -84,7 +84,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  8,
-                       "description":  "Barriere  Aiguise : erige une protection.",
+                       "description":  "Barrière Aiguisé : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv02_Barriere-Aiguise.png"
                    },
                    {
@@ -101,7 +101,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  6,
-                       "description":  "Chatiment Mental  Aiguise : frappe une cible unique.",
+                       "description":  "Châtiment Mental Aiguisé : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv02_Chatiment-Mental-Aiguise.png"
                    },
                    {
@@ -118,7 +118,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  10,
-                       "description":  "Cercle d'Anatheme  Renforce : frappe les ennemis d'une zone.",
+                       "description":  "Cercle d'Anathème Renforcé : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv03_Cercle-d-Anatheme-Renforce.png"
                    },
                    {
@@ -135,7 +135,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  8,
-                       "description":  "Garde  Renforce : erige une protection.",
+                       "description":  "Garde Renforcé : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv03_Garde-Renforce.png"
                    },
                    {
@@ -152,7 +152,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  6,
-                       "description":  "Souffle Mental  Renforce : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Souffle Mental Renforcé : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv03_Souffle-Mental-Renforce.png"
                    },
                    {
@@ -169,7 +169,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  11,
-                       "description":  "Halo Interdit  Affute : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Halo Interdit Affûté : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv04_Halo-Interdit-Affute.png"
                    },
                    {
@@ -186,7 +186,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  9,
-                       "description":  "Voile  Affute : erige une protection.",
+                       "description":  "Voile Affûté : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv04_Voile-Affute.png"
                    },
                    {
@@ -203,7 +203,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  7,
-                       "description":  "Anatheme Supreme  Affute : frappe une cible unique.",
+                       "description":  "Anathème Suprême Affûté : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv04_Anatheme-Supreme-Affute.png"
                    },
                    {
@@ -220,7 +220,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  11,
-                       "description":  "Chur de Ruine  Brutal : frappe les ennemis d'une zone.",
+                       "description":  "Chœur de Ruine Brutal : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv05_Chur-de-Ruine-Brutal.png"
                    },
                    {
@@ -237,7 +237,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  9,
-                       "description":  "Egide  Brutal : erige une protection.",
+                       "description":  "Égide Brutal : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv05_Egide-Brutal.png"
                    },
                    {
@@ -254,7 +254,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  7,
-                       "description":  "Etreinte de Haazheel  Brutal : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Étreinte de Haazheel Brutal : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv05_Etreinte-de-Haazheel-Brutal.png"
                    },
                    {
@@ -271,7 +271,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  11,
-                       "description":  "Resurgence Voilee  Vorace : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Résurgence Voilée Vorace : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv06_Resurgence-Voilee-Vorace.png"
                    },
                    {
@@ -288,7 +288,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  9,
-                       "description":  "Sanctuaire  Vorace : erige une protection.",
+                       "description":  "Sanctuaire Vorace : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv06_Sanctuaire-Vorace.png"
                    },
                    {
@@ -305,7 +305,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  7,
-                       "description":  "Sentence Finale  Vorace : frappe une cible unique.",
+                       "description":  "Sentence Finale Vorace : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv06_Sentence-Finale-Vorace.png"
                    },
                    {
@@ -322,7 +322,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  11,
-                       "description":  "Hymne Noir  Implacable : frappe les ennemis d'une zone.",
+                       "description":  "Hymne Noir Implacable : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv07_Hymne-Noir-Implacable.png"
                    },
                    {
@@ -339,7 +339,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  9,
-                       "description":  "Bouclier  Implacable : erige une protection.",
+                       "description":  "Bouclier Implacable : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv07_Bouclier-Implacable.png"
                    },
                    {
@@ -356,7 +356,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  7,
-                       "description":  "Don de la Gemme  Implacable : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Don de la Gemme Implacable : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv07_Don-de-la-Gemme-Implacable.png"
                    },
                    {
@@ -373,7 +373,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  12,
-                       "description":  "Cercle de la Gemme  Funeste : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Cercle de la Gemme Funeste : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv08_Cercle-de-la-Gemme-Funeste.png"
                    },
                    {
@@ -390,7 +390,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  10,
-                       "description":  "Barriere  Funeste : erige une protection.",
+                       "description":  "Barrière Funeste : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv08_Barriere-Funeste.png"
                    },
                    {
@@ -407,7 +407,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  8,
-                       "description":  "Chatiment Mental  Funeste : frappe une cible unique.",
+                       "description":  "Châtiment Mental Funeste : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv08_Chatiment-Mental-Funeste.png"
                    },
                    {
@@ -424,7 +424,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  12,
-                       "description":  "Cercle d'Anatheme  Cruel : frappe les ennemis d'une zone.",
+                       "description":  "Cercle d'Anathème Cruel : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv09_Cercle-d-Anatheme-Cruel.png"
                    },
                    {
@@ -441,7 +441,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  10,
-                       "description":  "Garde  Cruel : erige une protection.",
+                       "description":  "Garde Cruel : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv09_Garde-Cruel.png"
                    },
                    {
@@ -458,7 +458,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  8,
-                       "description":  "Souffle Mental  Cruel : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Souffle Mental Cruel : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv09_Souffle-Mental-Cruel.png"
                    },
                    {
@@ -475,7 +475,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  12,
-                       "description":  "Halo Interdit  Sanglant : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Halo Interdit Sanglant : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv10_Halo-Interdit-Sanglant.png"
                    },
                    {
@@ -492,7 +492,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  10,
-                       "description":  "Voile  Sanglant : erige une protection.",
+                       "description":  "Voile Sanglant : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv10_Voile-Sanglant.png"
                    },
                    {
@@ -509,7 +509,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  8,
-                       "description":  "Anatheme Supreme  Sanglant : frappe une cible unique.",
+                       "description":  "Anathème Suprême Sanglant : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv10_Anatheme-Supreme-Sanglant.png"
                    },
                    {
@@ -526,7 +526,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  12,
-                       "description":  "Chur de Ruine  Devastateur : frappe les ennemis d'une zone.",
+                       "description":  "Chœur de Ruine Dévastateur : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv11_Chur-de-Ruine-Devastateur.png"
                    },
                    {
@@ -543,7 +543,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  10,
-                       "description":  "Egide  Devastateur : erige une protection.",
+                       "description":  "Égide Dévastateur : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv11_Egide-Devastateur.png"
                    },
                    {
@@ -560,7 +560,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  8,
-                       "description":  "Etreinte de Haazheel  Devastateur : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Étreinte de Haazheel Dévastateur : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv11_Etreinte-de-Haazheel-Devastateur.png"
                    },
                    {
@@ -577,7 +577,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  13,
-                       "description":  "Resurgence Voilee  Foudroyant : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Résurgence Voilée Foudroyant : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv12_Resurgence-Voilee-Foudroyant.png"
                    },
                    {
@@ -594,7 +594,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  11,
-                       "description":  "Sanctuaire  Foudroyant : erige une protection.",
+                       "description":  "Sanctuaire Foudroyant : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv12_Sanctuaire-Foudroyant.png"
                    },
                    {
@@ -611,7 +611,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  9,
-                       "description":  "Sentence Finale  Foudroyant : frappe une cible unique.",
+                       "description":  "Sentence Finale Foudroyant : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv12_Sentence-Finale-Foudroyant.png"
                    },
                    {
@@ -628,7 +628,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  13,
-                       "description":  "Hymne Noir  Mortel : frappe les ennemis d'une zone.",
+                       "description":  "Hymne Noir Mortel : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv13_Hymne-Noir-Mortel.png"
                    },
                    {
@@ -645,7 +645,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  11,
-                       "description":  "Bouclier  Mortel : erige une protection.",
+                       "description":  "Bouclier Mortel : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv13_Bouclier-Mortel.png"
                    },
                    {
@@ -662,7 +662,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  9,
-                       "description":  "Don de la Gemme  Mortel : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Don de la Gemme Mortel : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv13_Don-de-la-Gemme-Mortel.png"
                    },
                    {
@@ -679,7 +679,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  13,
-                       "description":  "Cercle de la Gemme  Inexorable : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Cercle de la Gemme Inexorable : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv14_Cercle-de-la-Gemme-Inexorable.png"
                    },
                    {
@@ -696,7 +696,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  11,
-                       "description":  "Barriere  Inexorable : erige une protection.",
+                       "description":  "Barrière Inexorable : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv14_Barriere-Inexorable.png"
                    },
                    {
@@ -713,7 +713,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  9,
-                       "description":  "Chatiment Mental  Inexorable : frappe une cible unique.",
+                       "description":  "Châtiment Mental Inexorable : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv14_Chatiment-Mental-Inexorable.png"
                    },
                    {
@@ -730,7 +730,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  13,
-                       "description":  "Cercle d'Anatheme  Terrible : frappe les ennemis d'une zone.",
+                       "description":  "Cercle d'Anathème Terrible : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv15_Cercle-d-Anatheme-Terrible.png"
                    },
                    {
@@ -747,7 +747,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  11,
-                       "description":  "Garde  Terrible : erige une protection.",
+                       "description":  "Garde Terrible : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv15_Garde-Terrible.png"
                    },
                    {
@@ -764,7 +764,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  9,
-                       "description":  "Souffle Mental  Terrible : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Souffle Mental Terrible : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv15_Souffle-Mental-Terrible.png"
                    },
                    {
@@ -781,7 +781,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  14,
-                       "description":  "Halo Interdit  Souverain : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Halo Interdit Souverain : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv16_Halo-Interdit-Souverain.png"
                    },
                    {
@@ -798,7 +798,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  12,
-                       "description":  "Voile  Souverain : erige une protection.",
+                       "description":  "Voile Souverain : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv16_Voile-Souverain.png"
                    },
                    {
@@ -815,7 +815,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  10,
-                       "description":  "Anatheme Supreme  Souverain : frappe une cible unique.",
+                       "description":  "Anathème Suprême Souverain : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv16_Anatheme-Supreme-Souverain.png"
                    },
                    {
@@ -832,7 +832,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  14,
-                       "description":  "Chur de Ruine  Legendaire : frappe les ennemis d'une zone.",
+                       "description":  "Chœur de Ruine Légendaire : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv17_Chur-de-Ruine-Legendaire.png"
                    },
                    {
@@ -849,7 +849,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  12,
-                       "description":  "Egide  Legendaire : erige une protection.",
+                       "description":  "Égide Légendaire : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv17_Egide-Legendaire.png"
                    },
                    {
@@ -866,7 +866,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  10,
-                       "description":  "Etreinte de Haazheel  Legendaire : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Étreinte de Haazheel Légendaire : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv17_Etreinte-de-Haazheel-Legendaire.png"
                    },
                    {
@@ -883,7 +883,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  14,
-                       "description":  "Resurgence Voilee  Cataclysmique : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Résurgence Voilée Cataclysmique : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv18_Resurgence-Voilee-Cataclysmique.png"
                    },
                    {
@@ -900,7 +900,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  12,
-                       "description":  "Sanctuaire  Cataclysmique : erige une protection.",
+                       "description":  "Sanctuaire Cataclysmique : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv18_Sanctuaire-Cataclysmique.png"
                    },
                    {
@@ -917,7 +917,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  10,
-                       "description":  "Sentence Finale  Cataclysmique : frappe une cible unique.",
+                       "description":  "Sentence Finale Cataclysmique : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv18_Sentence-Finale-Cataclysmique.png"
                    },
                    {
@@ -934,7 +934,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  14,
-                       "description":  "Hymne Noir  Apocalyptique : frappe les ennemis d'une zone.",
+                       "description":  "Hymne Noir Apocalyptique : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv19_Hymne-Noir-Apocalyptique.png"
                    },
                    {
@@ -951,7 +951,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  12,
-                       "description":  "Bouclier  Apocalyptique : erige une protection.",
+                       "description":  "Bouclier Apocalyptique : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv19_Bouclier-Apocalyptique.png"
                    },
                    {
@@ -968,7 +968,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  10,
-                       "description":  "Don de la Gemme  Apocalyptique : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Don de la Gemme Apocalyptique : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv19_Don-de-la-Gemme-Apocalyptique.png"
                    },
                    {
@@ -985,7 +985,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  15,
-                       "description":  "Cercle de la Gemme  Ultime : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Cercle de la Gemme Ultime : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv20_Cercle-de-la-Gemme-Ultime.png"
                    },
                    {
@@ -1002,7 +1002,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  13,
-                       "description":  "Barriere  Ultime : erige une protection.",
+                       "description":  "Barrière Ultime : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv20_Barriere-Ultime.png"
                    },
                    {
@@ -1019,7 +1019,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  11,
-                       "description":  "Chatiment Mental  Ultime : frappe une cible unique.",
+                       "description":  "Châtiment Mental Ultime : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv20_Chatiment-Mental-Ultime.png"
                    },
                    {
@@ -1036,7 +1036,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  15,
-                       "description":  "Cercle d'Anatheme  Maitrise 21 : frappe les ennemis d'une zone.",
+                       "description":  "Cercle d'Anathème Maîtrise 21 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv21_Cercle-d-Anatheme-Maitrise-21.png"
                    },
                    {
@@ -1053,7 +1053,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  13,
-                       "description":  "Garde  Maitrise 21 : erige une protection.",
+                       "description":  "Garde Maîtrise 21 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv21_Garde-Maitrise-21.png"
                    },
                    {
@@ -1070,7 +1070,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  11,
-                       "description":  "Souffle Mental  Maitrise 21 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Souffle Mental Maîtrise 21 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv21_Souffle-Mental-Maitrise-21.png"
                    },
                    {
@@ -1087,7 +1087,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  15,
-                       "description":  "Halo Interdit  Maitrise 22 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Halo Interdit Maîtrise 22 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv22_Halo-Interdit-Maitrise-22.png"
                    },
                    {
@@ -1104,7 +1104,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  13,
-                       "description":  "Voile  Maitrise 22 : erige une protection.",
+                       "description":  "Voile Maîtrise 22 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv22_Voile-Maitrise-22.png"
                    },
                    {
@@ -1121,7 +1121,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  11,
-                       "description":  "Anatheme Supreme  Maitrise 22 : frappe une cible unique.",
+                       "description":  "Anathème Suprême Maîtrise 22 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv22_Anatheme-Supreme-Maitrise-22.png"
                    },
                    {
@@ -1138,7 +1138,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  15,
-                       "description":  "Chur de Ruine  Maitrise 23 : frappe les ennemis d'une zone.",
+                       "description":  "Chœur de Ruine Maîtrise 23 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv23_Chur-de-Ruine-Maitrise-23.png"
                    },
                    {
@@ -1155,7 +1155,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  13,
-                       "description":  "Egide  Maitrise 23 : erige une protection.",
+                       "description":  "Égide Maîtrise 23 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv23_Egide-Maitrise-23.png"
                    },
                    {
@@ -1172,7 +1172,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  11,
-                       "description":  "Etreinte de Haazheel  Maitrise 23 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Étreinte de Haazheel Maîtrise 23 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv23_Etreinte-de-Haazheel-Maitrise-23.png"
                    },
                    {
@@ -1189,7 +1189,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  15,
-                       "description":  "Resurgence Voilee  Maitrise 24 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Résurgence Voilée Maîtrise 24 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv24_Resurgence-Voilee-Maitrise-24.png"
                    },
                    {
@@ -1206,7 +1206,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  13,
-                       "description":  "Sanctuaire  Maitrise 24 : erige une protection.",
+                       "description":  "Sanctuaire Maîtrise 24 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv24_Sanctuaire-Maitrise-24.png"
                    },
                    {
@@ -1223,7 +1223,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  11,
-                       "description":  "Sentence Finale  Maitrise 24 : frappe une cible unique.",
+                       "description":  "Sentence Finale Maîtrise 24 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv24_Sentence-Finale-Maitrise-24.png"
                    },
                    {
@@ -1240,7 +1240,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  16,
-                       "description":  "Hymne Noir  Maitrise 25 : frappe les ennemis d'une zone.",
+                       "description":  "Hymne Noir Maîtrise 25 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv25_Hymne-Noir-Maitrise-25.png"
                    },
                    {
@@ -1257,7 +1257,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  14,
-                       "description":  "Bouclier  Maitrise 25 : erige une protection.",
+                       "description":  "Bouclier Maîtrise 25 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv25_Bouclier-Maitrise-25.png"
                    },
                    {
@@ -1274,7 +1274,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  12,
-                       "description":  "Don de la Gemme  Maitrise 25 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Don de la Gemme Maîtrise 25 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv25_Don-de-la-Gemme-Maitrise-25.png"
                    },
                    {
@@ -1291,7 +1291,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  16,
-                       "description":  "Cercle de la Gemme  Maitrise 26 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Cercle de la Gemme Maîtrise 26 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv26_Cercle-de-la-Gemme-Maitrise-26.png"
                    },
                    {
@@ -1308,7 +1308,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  14,
-                       "description":  "Barriere  Maitrise 26 : erige une protection.",
+                       "description":  "Barrière Maîtrise 26 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv26_Barriere-Maitrise-26.png"
                    },
                    {
@@ -1325,7 +1325,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  12,
-                       "description":  "Chatiment Mental  Maitrise 26 : frappe une cible unique.",
+                       "description":  "Châtiment Mental Maîtrise 26 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv26_Chatiment-Mental-Maitrise-26.png"
                    },
                    {
@@ -1342,7 +1342,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  16,
-                       "description":  "Cercle d'Anatheme  Maitrise 27 : frappe les ennemis d'une zone.",
+                       "description":  "Cercle d'Anathème Maîtrise 27 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv27_Cercle-d-Anatheme-Maitrise-27.png"
                    },
                    {
@@ -1359,7 +1359,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  14,
-                       "description":  "Garde  Maitrise 27 : erige une protection.",
+                       "description":  "Garde Maîtrise 27 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv27_Garde-Maitrise-27.png"
                    },
                    {
@@ -1376,7 +1376,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  12,
-                       "description":  "Souffle Mental  Maitrise 27 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Souffle Mental Maîtrise 27 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv27_Souffle-Mental-Maitrise-27.png"
                    },
                    {
@@ -1393,7 +1393,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  16,
-                       "description":  "Halo Interdit  Maitrise 28 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Halo Interdit Maîtrise 28 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv28_Halo-Interdit-Maitrise-28.png"
                    },
                    {
@@ -1410,7 +1410,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  14,
-                       "description":  "Voile  Maitrise 28 : erige une protection.",
+                       "description":  "Voile Maîtrise 28 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv28_Voile-Maitrise-28.png"
                    },
                    {
@@ -1427,7 +1427,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  12,
-                       "description":  "Anatheme Supreme  Maitrise 28 : frappe une cible unique.",
+                       "description":  "Anathème Suprême Maîtrise 28 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv28_Anatheme-Supreme-Maitrise-28.png"
                    },
                    {
@@ -1444,7 +1444,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  17,
-                       "description":  "Chur de Ruine  Maitrise 29 : frappe les ennemis d'une zone.",
+                       "description":  "Chœur de Ruine Maîtrise 29 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv29_Chur-de-Ruine-Maitrise-29.png"
                    },
                    {
@@ -1461,7 +1461,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  15,
-                       "description":  "Egide  Maitrise 29 : erige une protection.",
+                       "description":  "Égide Maîtrise 29 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv29_Egide-Maitrise-29.png"
                    },
                    {
@@ -1478,7 +1478,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  13,
-                       "description":  "Etreinte de Haazheel  Maitrise 29 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Étreinte de Haazheel Maîtrise 29 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv29_Etreinte-de-Haazheel-Maitrise-29.png"
                    },
                    {
@@ -1495,7 +1495,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  17,
-                       "description":  "Resurgence Voilee  Maitrise 30 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Résurgence Voilée Maîtrise 30 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv30_Resurgence-Voilee-Maitrise-30.png"
                    },
                    {
@@ -1512,7 +1512,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  15,
-                       "description":  "Sanctuaire  Maitrise 30 : erige une protection.",
+                       "description":  "Sanctuaire Maîtrise 30 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv30_Sanctuaire-Maitrise-30.png"
                    },
                    {
@@ -1529,7 +1529,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  13,
-                       "description":  "Sentence Finale  Maitrise 30 : frappe une cible unique.",
+                       "description":  "Sentence Finale Maîtrise 30 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv30_Sentence-Finale-Maitrise-30.png"
                    },
                    {
@@ -1546,7 +1546,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  17,
-                       "description":  "Hymne Noir  Maitrise 31 : frappe les ennemis d'une zone.",
+                       "description":  "Hymne Noir Maîtrise 31 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv31_Hymne-Noir-Maitrise-31.png"
                    },
                    {
@@ -1563,7 +1563,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  15,
-                       "description":  "Bouclier  Maitrise 31 : erige une protection.",
+                       "description":  "Bouclier Maîtrise 31 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv31_Bouclier-Maitrise-31.png"
                    },
                    {
@@ -1580,7 +1580,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  13,
-                       "description":  "Don de la Gemme  Maitrise 31 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Don de la Gemme Maîtrise 31 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv31_Don-de-la-Gemme-Maitrise-31.png"
                    },
                    {
@@ -1597,7 +1597,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  17,
-                       "description":  "Cercle de la Gemme  Maitrise 32 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Cercle de la Gemme Maîtrise 32 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv32_Cercle-de-la-Gemme-Maitrise-32.png"
                    },
                    {
@@ -1614,7 +1614,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  15,
-                       "description":  "Barriere  Maitrise 32 : erige une protection.",
+                       "description":  "Barrière Maîtrise 32 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv32_Barriere-Maitrise-32.png"
                    },
                    {
@@ -1631,7 +1631,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  13,
-                       "description":  "Chatiment Mental  Maitrise 32 : frappe une cible unique.",
+                       "description":  "Châtiment Mental Maîtrise 32 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv32_Chatiment-Mental-Maitrise-32.png"
                    },
                    {
@@ -1648,7 +1648,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  18,
-                       "description":  "Cercle d'Anatheme  Maitrise 33 : frappe les ennemis d'une zone.",
+                       "description":  "Cercle d'Anathème Maîtrise 33 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv33_Cercle-d-Anatheme-Maitrise-33.png"
                    },
                    {
@@ -1665,7 +1665,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  16,
-                       "description":  "Garde  Maitrise 33 : erige une protection.",
+                       "description":  "Garde Maîtrise 33 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv33_Garde-Maitrise-33.png"
                    },
                    {
@@ -1682,7 +1682,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  14,
-                       "description":  "Souffle Mental  Maitrise 33 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Souffle Mental Maîtrise 33 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv33_Souffle-Mental-Maitrise-33.png"
                    },
                    {
@@ -1699,7 +1699,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  18,
-                       "description":  "Halo Interdit  Maitrise 34 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Halo Interdit Maîtrise 34 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv34_Halo-Interdit-Maitrise-34.png"
                    },
                    {
@@ -1716,7 +1716,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  16,
-                       "description":  "Voile  Maitrise 34 : erige une protection.",
+                       "description":  "Voile Maîtrise 34 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv34_Voile-Maitrise-34.png"
                    },
                    {
@@ -1733,7 +1733,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  14,
-                       "description":  "Anatheme Supreme  Maitrise 34 : frappe une cible unique.",
+                       "description":  "Anathème Suprême Maîtrise 34 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv34_Anatheme-Supreme-Maitrise-34.png"
                    },
                    {
@@ -1750,7 +1750,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  18,
-                       "description":  "Chur de Ruine  Maitrise 35 : frappe les ennemis d'une zone.",
+                       "description":  "Chœur de Ruine Maîtrise 35 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv35_Chur-de-Ruine-Maitrise-35.png"
                    },
                    {
@@ -1767,7 +1767,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  16,
-                       "description":  "Egide  Maitrise 35 : erige une protection.",
+                       "description":  "Égide Maîtrise 35 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv35_Egide-Maitrise-35.png"
                    },
                    {
@@ -1784,7 +1784,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  14,
-                       "description":  "Etreinte de Haazheel  Maitrise 35 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Étreinte de Haazheel Maîtrise 35 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv35_Etreinte-de-Haazheel-Maitrise-35.png"
                    },
                    {
@@ -1801,7 +1801,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  18,
-                       "description":  "Resurgence Voilee  Maitrise 36 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Résurgence Voilée Maîtrise 36 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv36_Resurgence-Voilee-Maitrise-36.png"
                    },
                    {
@@ -1818,7 +1818,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  16,
-                       "description":  "Sanctuaire  Maitrise 36 : erige une protection.",
+                       "description":  "Sanctuaire Maîtrise 36 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv36_Sanctuaire-Maitrise-36.png"
                    },
                    {
@@ -1835,7 +1835,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  14,
-                       "description":  "Sentence Finale  Maitrise 36 : frappe une cible unique.",
+                       "description":  "Sentence Finale Maîtrise 36 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv36_Sentence-Finale-Maitrise-36.png"
                    },
                    {
@@ -1852,7 +1852,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  19,
-                       "description":  "Hymne Noir  Maitrise 37 : frappe les ennemis d'une zone.",
+                       "description":  "Hymne Noir Maîtrise 37 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv37_Hymne-Noir-Maitrise-37.png"
                    },
                    {
@@ -1869,7 +1869,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  17,
-                       "description":  "Bouclier  Maitrise 37 : erige une protection.",
+                       "description":  "Bouclier Maîtrise 37 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv37_Bouclier-Maitrise-37.png"
                    },
                    {
@@ -1886,7 +1886,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  15,
-                       "description":  "Don de la Gemme  Maitrise 37 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Don de la Gemme Maîtrise 37 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv37_Don-de-la-Gemme-Maitrise-37.png"
                    },
                    {
@@ -1903,7 +1903,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  19,
-                       "description":  "Cercle de la Gemme  Maitrise 38 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Cercle de la Gemme Maîtrise 38 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv38_Cercle-de-la-Gemme-Maitrise-38.png"
                    },
                    {
@@ -1920,7 +1920,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  17,
-                       "description":  "Barriere  Maitrise 38 : erige une protection.",
+                       "description":  "Barrière Maîtrise 38 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv38_Barriere-Maitrise-38.png"
                    },
                    {
@@ -1937,7 +1937,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  15,
-                       "description":  "Chatiment Mental  Maitrise 38 : frappe une cible unique.",
+                       "description":  "Châtiment Mental Maîtrise 38 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv38_Chatiment-Mental-Maitrise-38.png"
                    },
                    {
@@ -1954,7 +1954,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  19,
-                       "description":  "Cercle d'Anatheme  Maitrise 39 : frappe les ennemis d'une zone.",
+                       "description":  "Cercle d'Anathème Maîtrise 39 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv39_Cercle-d-Anatheme-Maitrise-39.png"
                    },
                    {
@@ -1971,7 +1971,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  17,
-                       "description":  "Garde  Maitrise 39 : erige une protection.",
+                       "description":  "Garde Maîtrise 39 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv39_Garde-Maitrise-39.png"
                    },
                    {
@@ -1988,7 +1988,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  15,
-                       "description":  "Souffle Mental  Maitrise 39 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Souffle Mental Maîtrise 39 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv39_Souffle-Mental-Maitrise-39.png"
                    },
                    {
@@ -2005,7 +2005,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  19,
-                       "description":  "Halo Interdit  Maitrise 40 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Halo Interdit Maîtrise 40 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv40_Halo-Interdit-Maitrise-40.png"
                    },
                    {
@@ -2022,7 +2022,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  17,
-                       "description":  "Voile  Maitrise 40 : erige une protection.",
+                       "description":  "Voile Maîtrise 40 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv40_Voile-Maitrise-40.png"
                    },
                    {
@@ -2039,7 +2039,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  15,
-                       "description":  "Anatheme Supreme  Maitrise 40 : frappe une cible unique.",
+                       "description":  "Anathème Suprême Maîtrise 40 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv40_Anatheme-Supreme-Maitrise-40.png"
                    },
                    {
@@ -2056,7 +2056,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  19,
-                       "description":  "Chur de Ruine  Maitrise 41 : frappe les ennemis d'une zone.",
+                       "description":  "Chœur de Ruine Maîtrise 41 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv41_Chur-de-Ruine-Maitrise-41.png"
                    },
                    {
@@ -2073,7 +2073,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  17,
-                       "description":  "Egide  Maitrise 41 : erige une protection.",
+                       "description":  "Égide Maîtrise 41 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv41_Egide-Maitrise-41.png"
                    },
                    {
@@ -2090,7 +2090,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  15,
-                       "description":  "Etreinte de Haazheel  Maitrise 41 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Étreinte de Haazheel Maîtrise 41 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv41_Etreinte-de-Haazheel-Maitrise-41.png"
                    },
                    {
@@ -2107,7 +2107,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  20,
-                       "description":  "Resurgence Voilee  Maitrise 42 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Résurgence Voilée Maîtrise 42 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv42_Resurgence-Voilee-Maitrise-42.png"
                    },
                    {
@@ -2124,7 +2124,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  18,
-                       "description":  "Sanctuaire  Maitrise 42 : erige une protection.",
+                       "description":  "Sanctuaire Maîtrise 42 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv42_Sanctuaire-Maitrise-42.png"
                    },
                    {
@@ -2141,7 +2141,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  16,
-                       "description":  "Sentence Finale  Maitrise 42 : frappe une cible unique.",
+                       "description":  "Sentence Finale Maîtrise 42 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv42_Sentence-Finale-Maitrise-42.png"
                    },
                    {
@@ -2158,7 +2158,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  20,
-                       "description":  "Hymne Noir  Maitrise 43 : frappe les ennemis d'une zone.",
+                       "description":  "Hymne Noir Maîtrise 43 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv43_Hymne-Noir-Maitrise-43.png"
                    },
                    {
@@ -2175,7 +2175,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  18,
-                       "description":  "Bouclier  Maitrise 43 : erige une protection.",
+                       "description":  "Bouclier Maîtrise 43 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv43_Bouclier-Maitrise-43.png"
                    },
                    {
@@ -2192,7 +2192,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  16,
-                       "description":  "Don de la Gemme  Maitrise 43 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Don de la Gemme Maîtrise 43 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv43_Don-de-la-Gemme-Maitrise-43.png"
                    },
                    {
@@ -2209,7 +2209,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  20,
-                       "description":  "Cercle de la Gemme  Maitrise 44 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Cercle de la Gemme Maîtrise 44 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv44_Cercle-de-la-Gemme-Maitrise-44.png"
                    },
                    {
@@ -2226,7 +2226,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  18,
-                       "description":  "Barriere  Maitrise 44 : erige une protection.",
+                       "description":  "Barrière Maîtrise 44 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv44_Barriere-Maitrise-44.png"
                    },
                    {
@@ -2243,7 +2243,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  16,
-                       "description":  "Chatiment Mental  Maitrise 44 : frappe une cible unique.",
+                       "description":  "Châtiment Mental Maîtrise 44 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv44_Chatiment-Mental-Maitrise-44.png"
                    },
                    {
@@ -2260,7 +2260,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  20,
-                       "description":  "Cercle d'Anatheme  Maitrise 45 : frappe les ennemis d'une zone.",
+                       "description":  "Cercle d'Anathème Maîtrise 45 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv45_Cercle-d-Anatheme-Maitrise-45.png"
                    },
                    {
@@ -2277,7 +2277,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  18,
-                       "description":  "Garde  Maitrise 45 : erige une protection.",
+                       "description":  "Garde Maîtrise 45 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv45_Garde-Maitrise-45.png"
                    },
                    {
@@ -2294,7 +2294,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  16,
-                       "description":  "Souffle Mental  Maitrise 45 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Souffle Mental Maîtrise 45 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv45_Souffle-Mental-Maitrise-45.png"
                    },
                    {
@@ -2311,7 +2311,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  21,
-                       "description":  "Halo Interdit  Maitrise 46 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Halo Interdit Maîtrise 46 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv46_Halo-Interdit-Maitrise-46.png"
                    },
                    {
@@ -2328,7 +2328,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  19,
-                       "description":  "Voile  Maitrise 46 : erige une protection.",
+                       "description":  "Voile Maîtrise 46 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv46_Voile-Maitrise-46.png"
                    },
                    {
@@ -2345,7 +2345,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  17,
-                       "description":  "Anatheme Supreme  Maitrise 46 : frappe une cible unique.",
+                       "description":  "Anathème Suprême Maîtrise 46 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv46_Anatheme-Supreme-Maitrise-46.png"
                    },
                    {
@@ -2362,7 +2362,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  21,
-                       "description":  "Chur de Ruine  Maitrise 47 : frappe les ennemis d'une zone.",
+                       "description":  "Chœur de Ruine Maîtrise 47 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv47_Chur-de-Ruine-Maitrise-47.png"
                    },
                    {
@@ -2379,7 +2379,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  19,
-                       "description":  "Egide  Maitrise 47 : erige une protection.",
+                       "description":  "Égide Maîtrise 47 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv47_Egide-Maitrise-47.png"
                    },
                    {
@@ -2396,7 +2396,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  17,
-                       "description":  "Etreinte de Haazheel  Maitrise 47 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Étreinte de Haazheel Maîtrise 47 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv47_Etreinte-de-Haazheel-Maitrise-47.png"
                    },
                    {
@@ -2413,7 +2413,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  21,
-                       "description":  "Resurgence Voilee  Maitrise 48 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Résurgence Voilée Maîtrise 48 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv48_Resurgence-Voilee-Maitrise-48.png"
                    },
                    {
@@ -2430,7 +2430,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  19,
-                       "description":  "Sanctuaire  Maitrise 48 : erige une protection.",
+                       "description":  "Sanctuaire Maîtrise 48 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv48_Sanctuaire-Maitrise-48.png"
                    },
                    {
@@ -2447,7 +2447,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  17,
-                       "description":  "Sentence Finale  Maitrise 48 : frappe une cible unique.",
+                       "description":  "Sentence Finale Maîtrise 48 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv48_Sentence-Finale-Maitrise-48.png"
                    },
                    {
@@ -2464,7 +2464,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  21,
-                       "description":  "Hymne Noir  Maitrise 49 : frappe les ennemis d'une zone.",
+                       "description":  "Hymne Noir Maîtrise 49 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv49_Hymne-Noir-Maitrise-49.png"
                    },
                    {
@@ -2481,7 +2481,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  19,
-                       "description":  "Bouclier  Maitrise 49 : erige une protection.",
+                       "description":  "Bouclier Maîtrise 49 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv49_Bouclier-Maitrise-49.png"
                    },
                    {
@@ -2498,7 +2498,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  17,
-                       "description":  "Don de la Gemme  Maitrise 49 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Don de la Gemme Maîtrise 49 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv49_Don-de-la-Gemme-Maitrise-49.png"
                    },
                    {
@@ -2515,7 +2515,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  22,
-                       "description":  "Cercle de la Gemme  Maitrise 50 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Cercle de la Gemme Maîtrise 50 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv50_Cercle-de-la-Gemme-Maitrise-50.png"
                    },
                    {
@@ -2532,7 +2532,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  20,
-                       "description":  "Barriere  Maitrise 50 : erige une protection.",
+                       "description":  "Barrière Maîtrise 50 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv50_Barriere-Maitrise-50.png"
                    },
                    {
@@ -2549,7 +2549,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  18,
-                       "description":  "Chatiment Mental  Maitrise 50 : frappe une cible unique.",
+                       "description":  "Châtiment Mental Maîtrise 50 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv50_Chatiment-Mental-Maitrise-50.png"
                    },
                    {
@@ -2566,7 +2566,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  22,
-                       "description":  "Cercle d'Anatheme  Maitrise 51 : frappe les ennemis d'une zone.",
+                       "description":  "Cercle d'Anathème Maîtrise 51 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv51_Cercle-d-Anatheme-Maitrise-51.png"
                    },
                    {
@@ -2583,7 +2583,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  20,
-                       "description":  "Garde  Maitrise 51 : erige une protection.",
+                       "description":  "Garde Maîtrise 51 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv51_Garde-Maitrise-51.png"
                    },
                    {
@@ -2600,7 +2600,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  18,
-                       "description":  "Souffle Mental  Maitrise 51 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Souffle Mental Maîtrise 51 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv51_Souffle-Mental-Maitrise-51.png"
                    },
                    {
@@ -2617,7 +2617,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  22,
-                       "description":  "Halo Interdit  Maitrise 52 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Halo Interdit Maîtrise 52 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv52_Halo-Interdit-Maitrise-52.png"
                    },
                    {
@@ -2634,7 +2634,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  20,
-                       "description":  "Voile  Maitrise 52 : erige une protection.",
+                       "description":  "Voile Maîtrise 52 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv52_Voile-Maitrise-52.png"
                    },
                    {
@@ -2651,7 +2651,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  18,
-                       "description":  "Anatheme Supreme  Maitrise 52 : frappe une cible unique.",
+                       "description":  "Anathème Suprême Maîtrise 52 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv52_Anatheme-Supreme-Maitrise-52.png"
                    },
                    {
@@ -2668,7 +2668,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  22,
-                       "description":  "Chur de Ruine  Maitrise 53 : frappe les ennemis d'une zone.",
+                       "description":  "Chœur de Ruine Maîtrise 53 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv53_Chur-de-Ruine-Maitrise-53.png"
                    },
                    {
@@ -2685,7 +2685,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  20,
-                       "description":  "Egide  Maitrise 53 : erige une protection.",
+                       "description":  "Égide Maîtrise 53 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv53_Egide-Maitrise-53.png"
                    },
                    {
@@ -2702,7 +2702,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  18,
-                       "description":  "Etreinte de Haazheel  Maitrise 53 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Étreinte de Haazheel Maîtrise 53 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv53_Etreinte-de-Haazheel-Maitrise-53.png"
                    },
                    {
@@ -2719,7 +2719,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  23,
-                       "description":  "Resurgence Voilee  Maitrise 54 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Résurgence Voilée Maîtrise 54 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv54_Resurgence-Voilee-Maitrise-54.png"
                    },
                    {
@@ -2736,7 +2736,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  21,
-                       "description":  "Sanctuaire  Maitrise 54 : erige une protection.",
+                       "description":  "Sanctuaire Maîtrise 54 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv54_Sanctuaire-Maitrise-54.png"
                    },
                    {
@@ -2753,7 +2753,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  19,
-                       "description":  "Sentence Finale  Maitrise 54 : frappe une cible unique.",
+                       "description":  "Sentence Finale Maîtrise 54 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv54_Sentence-Finale-Maitrise-54.png"
                    },
                    {
@@ -2770,7 +2770,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  23,
-                       "description":  "Hymne Noir  Maitrise 55 : frappe les ennemis d'une zone.",
+                       "description":  "Hymne Noir Maîtrise 55 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv55_Hymne-Noir-Maitrise-55.png"
                    },
                    {
@@ -2787,7 +2787,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  21,
-                       "description":  "Bouclier  Maitrise 55 : erige une protection.",
+                       "description":  "Bouclier Maîtrise 55 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv55_Bouclier-Maitrise-55.png"
                    },
                    {
@@ -2804,7 +2804,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  19,
-                       "description":  "Don de la Gemme  Maitrise 55 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Don de la Gemme Maîtrise 55 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv55_Don-de-la-Gemme-Maitrise-55.png"
                    },
                    {
@@ -2821,7 +2821,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  23,
-                       "description":  "Cercle de la Gemme  Maitrise 56 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Cercle de la Gemme Maîtrise 56 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv56_Cercle-de-la-Gemme-Maitrise-56.png"
                    },
                    {
@@ -2838,7 +2838,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  21,
-                       "description":  "Barriere  Maitrise 56 : erige une protection.",
+                       "description":  "Barrière Maîtrise 56 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv56_Barriere-Maitrise-56.png"
                    },
                    {
@@ -2855,7 +2855,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  19,
-                       "description":  "Chatiment Mental  Maitrise 56 : frappe une cible unique.",
+                       "description":  "Châtiment Mental Maîtrise 56 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv56_Chatiment-Mental-Maitrise-56.png"
                    },
                    {
@@ -2872,7 +2872,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  23,
-                       "description":  "Cercle d'Anatheme  Maitrise 57 : frappe les ennemis d'une zone.",
+                       "description":  "Cercle d'Anathème Maîtrise 57 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv57_Cercle-d-Anatheme-Maitrise-57.png"
                    },
                    {
@@ -2889,7 +2889,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  21,
-                       "description":  "Garde  Maitrise 57 : erige une protection.",
+                       "description":  "Garde Maîtrise 57 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv57_Garde-Maitrise-57.png"
                    },
                    {
@@ -2906,7 +2906,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  19,
-                       "description":  "Souffle Mental  Maitrise 57 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Souffle Mental Maîtrise 57 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv57_Souffle-Mental-Maitrise-57.png"
                    },
                    {
@@ -2923,7 +2923,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  24,
-                       "description":  "Halo Interdit  Maitrise 58 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Halo Interdit Maîtrise 58 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv58_Halo-Interdit-Maitrise-58.png"
                    },
                    {
@@ -2940,7 +2940,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  22,
-                       "description":  "Voile  Maitrise 58 : erige une protection.",
+                       "description":  "Voile Maîtrise 58 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv58_Voile-Maitrise-58.png"
                    },
                    {
@@ -2957,7 +2957,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  20,
-                       "description":  "Anatheme Supreme  Maitrise 58 : frappe une cible unique.",
+                       "description":  "Anathème Suprême Maîtrise 58 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv58_Anatheme-Supreme-Maitrise-58.png"
                    },
                    {
@@ -2974,7 +2974,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  24,
-                       "description":  "Chur de Ruine  Maitrise 59 : frappe les ennemis d'une zone.",
+                       "description":  "Chœur de Ruine Maîtrise 59 : frappe les ennemis d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv59_Chur-de-Ruine-Maitrise-59.png"
                    },
                    {
@@ -2991,7 +2991,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  22,
-                       "description":  "Egide  Maitrise 59 : erige une protection.",
+                       "description":  "Égide Maîtrise 59 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv59_Egide-Maitrise-59.png"
                    },
                    {
@@ -3008,7 +3008,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  20,
-                       "description":  "Etreinte de Haazheel  Maitrise 59 : restaure la vie d'un allie par une litanie interdite.",
+                       "description":  "Étreinte de Haazheel Maîtrise 59 : restaure la vie d'un allié par une litanie interdite.",
                        "iconFile":  "Menthats_Unitaire_Niv59_Etreinte-de-Haazheel-Maitrise-59.png"
                    },
                    {
@@ -3025,7 +3025,7 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  24,
-                       "description":  "Resurgence Voilee  Maitrise 60 : psalmodie une litanie qui regenere les allies d'une zone.",
+                       "description":  "Résurgence Voilée Maîtrise 60 : psalmodie une litanie qui régénère les alliés d'une zone.",
                        "iconFile":  "Menthats_Zone_Niv60_Resurgence-Voilee-Maitrise-60.png"
                    },
                    {
@@ -3042,7 +3042,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  22,
-                       "description":  "Sanctuaire  Maitrise 60 : erige une protection.",
+                       "description":  "Sanctuaire Maîtrise 60 : érige une protection.",
                        "iconFile":  "Menthats_Defense_Niv60_Sanctuaire-Maitrise-60.png"
                    },
                    {
@@ -3059,7 +3059,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  20,
-                       "description":  "Sentence Finale  Maitrise 60 : frappe une cible unique.",
+                       "description":  "Sentence Finale Maîtrise 60 : frappe une cible unique.",
                        "iconFile":  "Menthats_Unitaire_Niv60_Sentence-Finale-Maitrise-60.png"
                    }
                ]

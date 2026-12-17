@@ -531,6 +531,47 @@ namespace engine::render
 					}
 				}
 			}
+
+			// Fenêtre Personnage et atelier (17/12/2026) : polices dédiées, plus lisibles que
+			// Windlass pour les listes et les nombres. Ajoutées à part : la police par défaut
+			// (première de l'atlas) et tous les autres écrans sont inchangés.
+			if (!arialLoaded)
+			{
+				// Plage statique : ImGui garde le pointeur jusqu'à la construction de l'atlas.
+				static const ImWchar kParchRanges[] = {
+					0x0020, 0x00FF, // Latin de base + Latin-1 (accents français)
+					0x0152, 0x0153, // OE / oe liés
+					0x2013, 0x2014, // tirets
+					0x2018, 0x201D, // apostrophe et guillemets typographiques
+					0x2026, 0x2026, // points de suspension
+					0x2212, 0x2212, // signe moins
+					0,
+				};
+				auto loadParch = [&io, cfg](const char* path, float px) -> void*
+				{
+					std::vector<uint8_t> bytes = engine::platform::FileSystem::ReadAllBytesContent(*cfg, path);
+					if (bytes.empty())
+					{
+						LOG_WARN(Render, "[ImGuiOverlay] Police parchemin introuvable : {}", path);
+						return nullptr;
+					}
+					// L'atlas prend la propriété du buffer (IM_FREE) : allouer via IM_ALLOC.
+					void* owned = IM_ALLOC(bytes.size());
+					std::memcpy(owned, bytes.data(), bytes.size());
+					ImFontConfig parchCfg{};
+					ImFont* font = io.Fonts->AddFontFromMemoryTTF(owned, static_cast<int>(bytes.size()), px, &parchCfg, kParchRanges);
+					if (font == nullptr)
+						IM_FREE(owned);
+					return static_cast<void*>(font);
+				};
+				namespace fh = engine::render::SharedFontHandles;
+				const std::string parchTitle = cfg->GetString("render.parchment_ui.title_font_path", "fonts/Cinzel-Regular.ttf");
+				const std::string parchBody = cfg->GetString("render.parchment_ui.body_font_path", "fonts/EBGaramond-Regular.ttf");
+				fh::g_parchTitleLarge = loadParch(parchTitle.c_str(), 28.0f);
+				fh::g_parchTitle = loadParch(parchTitle.c_str(), 20.0f);
+				fh::g_parchBody = loadParch(parchBody.c_str(), 21.0f);
+				fh::g_parchSmall = loadParch(parchBody.c_str(), 18.0f);
+			}
 		}
 
 		ImGui_ImplWin32_Init(hwnd);

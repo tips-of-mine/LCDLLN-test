@@ -1,88 +1,418 @@
 {
   "recipes": [
     {
+      "id": "iron_ingot",
+      "name": "Lingot de fer",
+      "profession": "blacksmithing",
+      "skill_required": 1,
+      "ingredients": [
+        {
+          "item_id": 7001,
+          "quantity": 2
+        },
+        {
+          "item_id": 7002,
+          "quantity": 1
+        }
+      ],
+      "output": {
+        "item_id": 7003,
+        "quantity": 1
+      },
+      "craft_time": 2.0,
+      "skill_up_chance": 1.0
+    },
+    {
+      "id": "iron_dagger",
+      "name": "Dague de fer",
+      "profession": "blacksmithing",
+      "skill_required": 10,
+      "ingredients": [
+        {
+          "item_id": 7003,
+          "quantity": 2
+        },
+        {
+          "item_id": 2020,
+          "quantity": 1
+        }
+      ],
+      "output": {
+        "item_id": 7101,
+        "quantity": 1
+      },
+      "craft_time": 2.5,
+      "skill_up_chance": 1.0
+    },
+    {
+      "id": "iron_gauntlets",
+      "name": "Gantelets de fer",
+      "profession": "blacksmithing",
+      "skill_required": 25,
+      "ingredients": [
+        {
+          "item_id": 7003,
+          "quantity": 3
+        },
+        {
+          "item_id": 2030,
+          "quantity": 1
+        }
+      ],
+      "output": {
+        "item_id": 7102,
+        "quantity": 1
+      },
+      "craft_time": 3.0,
+      "skill_up_chance": 1.0
+    },
+    {
       "id": "iron_sword",
+      "name": "Épée de fer",
       "profession": "blacksmithing",
       "skill_required": 50,
       "ingredients": [
-        { "item_id": 2001, "quantity": 8 },
-        { "item_id": 2030, "quantity": 2 }
+        {
+          "item_id": 7003,
+          "quantity": 5
+        },
+        {
+          "item_id": 2030,
+          "quantity": 2
+        }
       ],
-      "output": { "item_id": 3001, "quantity": 1 },
+      "output": {
+        "item_id": 7103,
+        "quantity": 1
+      },
       "craft_time": 3.0,
       "skill_up_chance": 1.0
     },
     {
       "id": "iron_shield",
+      "name": "Bouclier de fer",
       "profession": "blacksmithing",
       "skill_required": 60,
       "ingredients": [
-        { "item_id": 2001, "quantity": 10 },
-        { "item_id": 2021, "quantity": 3 }
+        {
+          "item_id": 7003,
+          "quantity": 6
+        },
+        {
+          "item_id": 2021,
+          "quantity": 3
+        }
       ],
-      "output": { "item_id": 3002, "quantity": 1 },
+      "output": {
+        "item_id": 7104,
+        "quantity": 1
+      },
       "craft_time": 4.0,
       "skill_up_chance": 1.0
     },
     {
       "id": "iron_helmet",
+      "name": "Heaume de fer",
       "profession": "blacksmithing",
       "skill_required": 75,
       "ingredients": [
-        { "item_id": 2001, "quantity": 12 },
-        { "item_id": 2030, "quantity": 4 }
+        {
+          "item_id": 7003,
+          "quantity": 7
+        },
+        {
+          "item_id": 2030,
+          "quantity": 2
+        }
       ],
-      "output": { "item_id": 3003, "quantity": 1 },
+      "output": {
+        "item_id": 5001,
+        "quantity": 1
+      },
+      "craft_time": 5.0,
+      "skill_up_chance": 0.8
+    },
+    {
+      "id": "iron_breastplate",
+      "name": "Cuirasse de fer",
+      "profession": "blacksmithing",
+      "skill_required": 100,
+      "ingredients": [
+        {
+          "item_id": 7003,
+          "quantity": 10
+        },
+        {
+          "item_id": 2030,
+          "quantity": 3
+        }
+      ],
+      "output": {
+        "item_id": 7105,
+        "quantity": 1
+      },
+      "craft_time": 5.0,
+      "skill_up_chance": 0.8
+    },
+    {
+      "id": "steel_sword",
+      "name": "Épée d'acier",
+      "profession": "blacksmithing",
+      "skill_required": 130,
+      "ingredients": [
+        {
+          "item_id": 7003,
+          "quantity": 10
+        },
+        {
+          "item_id": 7002,
+          "quantity": 5
+        },
+        {
+          "item_id": 2030,
+          "quantity": 2
+        }
+      ],
+      "output": {
+        "item_id": 7106,
+        "quantity": 1
+      },
       "craft_time": 5.0,
       "skill_up_chance": 0.8
     },
     {
       "id": "healing_potion",
+      "name": "Petite potion de soin",
       "profession": "alchemy",
       "skill_required": 1,
       "ingredients": [
-        { "item_id": 2010, "quantity": 2 },
-        { "item_id": 2011, "quantity": 1 }
+        {
+          "item_id": 2010,
+          "quantity": 2
+        },
+        {
+          "item_id": 2011,
+          "quantity": 1
+        }
       ],
-      "output": { "item_id": 4001, "quantity": 1 },
+      "output": {
+        "item_id": 2002,
+        "quantity": 1
+      },
+      "craft_time": 2.0,
+      "skill_up_chance": 1.0
+    },
+    {
+      "id": "mana_potion",
+      "name": "Potion de ressource",
+      "profession": "alchemy",
+      "skill_required": 30,
+      "ingredients": [
+        {
+          "item_id": 2010,
+          "quantity": 2
+        },
+        {
+          "item_id": 2021,
+          "quantity": 1
+        }
+      ],
+      "output": {
+        "item_id": 7201,
+        "quantity": 1
+      },
       "craft_time": 2.0,
       "skill_up_chance": 1.0
     },
     {
       "id": "greater_healing_potion",
+      "name": "Potion de soin moyenne",
       "profession": "alchemy",
       "skill_required": 50,
       "ingredients": [
-        { "item_id": 2010, "quantity": 4 },
-        { "item_id": 2011, "quantity": 2 }
+        {
+          "item_id": 2010,
+          "quantity": 4
+        },
+        {
+          "item_id": 2011,
+          "quantity": 2
+        }
       ],
-      "output": { "item_id": 4002, "quantity": 1 },
+      "output": {
+        "item_id": 2003,
+        "quantity": 1
+      },
       "craft_time": 2.5,
       "skill_up_chance": 1.0
     },
     {
-      "id": "mana_potion",
+      "id": "strength_elixir",
+      "name": "Élixir de force",
       "profession": "alchemy",
-      "skill_required": 30,
+      "skill_required": 80,
       "ingredients": [
-        { "item_id": 2010, "quantity": 2 },
-        { "item_id": 2020, "quantity": 1 }
+        {
+          "item_id": 2010,
+          "quantity": 4
+        },
+        {
+          "item_id": 2011,
+          "quantity": 4
+        },
+        {
+          "item_id": 2021,
+          "quantity": 1
+        }
       ],
-      "output": { "item_id": 4003, "quantity": 1 },
-      "craft_time": 2.0,
-      "skill_up_chance": 1.0
+      "output": {
+        "item_id": 7202,
+        "quantity": 1
+      },
+      "craft_time": 3.0,
+      "skill_up_chance": 0.8
     },
     {
       "id": "rough_bow",
+      "name": "Arc rustique",
       "profession": "leatherworking",
       "skill_required": 1,
       "ingredients": [
-        { "item_id": 2020, "quantity": 6 },
-        { "item_id": 2030, "quantity": 2 }
+        {
+          "item_id": 2020,
+          "quantity": 6
+        },
+        {
+          "item_id": 2030,
+          "quantity": 2
+        }
       ],
-      "output": { "item_id": 3010, "quantity": 1 },
+      "output": {
+        "item_id": 7110,
+        "quantity": 1
+      },
       "craft_time": 3.0,
       "skill_up_chance": 1.0
+    },
+    {
+      "id": "leather_gloves",
+      "name": "Gants de cuir",
+      "profession": "leatherworking",
+      "skill_required": 10,
+      "ingredients": [
+        {
+          "item_id": 2030,
+          "quantity": 3
+        }
+      ],
+      "output": {
+        "item_id": 5005,
+        "quantity": 1
+      },
+      "craft_time": 2.5,
+      "skill_up_chance": 1.0
+    },
+    {
+      "id": "leather_boots",
+      "name": "Bottes de marche",
+      "profession": "leatherworking",
+      "skill_required": 25,
+      "ingredients": [
+        {
+          "item_id": 2030,
+          "quantity": 4
+        }
+      ],
+      "output": {
+        "item_id": 5004,
+        "quantity": 1
+      },
+      "craft_time": 3.0,
+      "skill_up_chance": 1.0
+    },
+    {
+      "id": "leather_leggings",
+      "name": "Jambières de cuir",
+      "profession": "leatherworking",
+      "skill_required": 45,
+      "ingredients": [
+        {
+          "item_id": 2030,
+          "quantity": 5
+        }
+      ],
+      "output": {
+        "item_id": 5003,
+        "quantity": 1
+      },
+      "craft_time": 3.0,
+      "skill_up_chance": 1.0
+    },
+    {
+      "id": "leather_chest",
+      "name": "Plastron de cuir",
+      "profession": "leatherworking",
+      "skill_required": 60,
+      "ingredients": [
+        {
+          "item_id": 2030,
+          "quantity": 6
+        },
+        {
+          "item_id": 6001,
+          "quantity": 2
+        }
+      ],
+      "output": {
+        "item_id": 5002,
+        "quantity": 1
+      },
+      "craft_time": 4.0,
+      "skill_up_chance": 1.0
+    },
+    {
+      "id": "sturdy_belt",
+      "name": "Ceinture de cuir robuste",
+      "profession": "leatherworking",
+      "skill_required": 80,
+      "ingredients": [
+        {
+          "item_id": 2030,
+          "quantity": 6
+        },
+        {
+          "item_id": 6005,
+          "quantity": 2
+        }
+      ],
+      "output": {
+        "item_id": 5131,
+        "quantity": 1
+      },
+      "craft_time": 4.0,
+      "skill_up_chance": 0.8
+    },
+    {
+      "id": "campaign_belt",
+      "name": "Ceinture de campagne",
+      "profession": "leatherworking",
+      "skill_required": 110,
+      "ingredients": [
+        {
+          "item_id": 2030,
+          "quantity": 14
+        },
+        {
+          "item_id": 6001,
+          "quantity": 3
+        }
+      ],
+      "output": {
+        "item_id": 5132,
+        "quantity": 1
+      },
+      "craft_time": 5.0,
+      "skill_up_chance": 0.8
     }
   ]
 }

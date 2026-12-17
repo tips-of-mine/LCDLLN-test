@@ -4,7 +4,7 @@
 // reponses serveur (List/Learn/Use) ainsi qu'un indicateur transitoire
 // du dernier resultat de Use (Success/Fail/Crit).
 //
-// Pas de rendu ImGui : le panneau est drawe par SkillBookImGuiRenderer qui
+// Pas de rendu ImGui : le panneau est drawe par l'ancien SkillBookImGuiRenderer (retire le 17/12/2026 : onglet Metiers, ProfessionsImGuiRenderer) qui
 // lit l'etat via GetState() et propage les inputs UI via les methodes du
 // presenter.
 //

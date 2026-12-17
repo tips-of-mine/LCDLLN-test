@@ -11,6 +11,71 @@
         { "item_id": 5132, "buy_price": 2500, "stock": -1 },
         { "item_id": 2003, "buy_price": 150, "stock": -1 }
       ]
+    },
+    {
+      "vendor_id": 2,
+      "display_name": "Forge et fournitures",
+      "kind": "blacksmith",
+      "items": [
+        { "item_id": 7001, "buy_price": 20, "stock": -1 },
+        { "item_id": 7002, "buy_price": 10, "stock": -1 },
+        { "item_id": 2020, "buy_price": 15, "stock": -1 },
+        { "item_id": 2021, "buy_price": 20, "stock": -1 },
+        { "item_id": 2030, "buy_price": 45, "stock": -1 },
+        { "item_id": 2002, "buy_price": 100, "stock": 50 },
+        { "item_id": 2001, "buy_price": 500, "stock": -1 },
+        { "item_id": 5131, "buy_price": 800, "stock": -1 },
+        { "item_id": 5132, "buy_price": 2500, "stock": -1 },
+        { "item_id": 2003, "buy_price": 150, "stock": -1 }
+      ]
+    },
+    {
+      "vendor_id": 3,
+      "display_name": "Herboristerie",
+      "kind": "apothecary",
+      "items": [
+        { "item_id": 2010, "buy_price": 15, "stock": -1 },
+        { "item_id": 2011, "buy_price": 20, "stock": -1 },
+        { "item_id": 2021, "buy_price": 20, "stock": -1 },
+        { "item_id": 2002, "buy_price": 100, "stock": 50 },
+        { "item_id": 2001, "buy_price": 500, "stock": -1 },
+        { "item_id": 5131, "buy_price": 800, "stock": -1 },
+        { "item_id": 5132, "buy_price": 2500, "stock": -1 },
+        { "item_id": 2003, "buy_price": 150, "stock": -1 }
+      ]
+    },
+    {
+      "vendor_id": 4,
+      "display_name": "Armurerie et cuirs",
+      "kind": "armorer",
+      "items": [
+        { "item_id": 2030, "buy_price": 45, "stock": -1 },
+        { "item_id": 2020, "buy_price": 15, "stock": -1 },
+        { "item_id": 2002, "buy_price": 100, "stock": 50 },
+        { "item_id": 2001, "buy_price": 500, "stock": -1 },
+        { "item_id": 5131, "buy_price": 800, "stock": -1 },
+        { "item_id": 5132, "buy_price": 2500, "stock": -1 },
+        { "item_id": 2003, "buy_price": 150, "stock": -1 }
+      ]
+    },
+    {
+      "vendor_id": 5,
+      "display_name": "Comptoir des artisans",
+      "kind": "artisan",
+      "items": [
+        { "item_id": 7001, "buy_price": 20, "stock": -1 },
+        { "item_id": 7002, "buy_price": 10, "stock": -1 },
+        { "item_id": 2010, "buy_price": 15, "stock": -1 },
+        { "item_id": 2011, "buy_price": 20, "stock": -1 },
+        { "item_id": 2020, "buy_price": 15, "stock": -1 },
+        { "item_id": 2021, "buy_price": 20, "stock": -1 },
+        { "item_id": 2030, "buy_price": 45, "stock": -1 },
+        { "item_id": 2002, "buy_price": 100, "stock": 50 },
+        { "item_id": 2001, "buy_price": 500, "stock": -1 },
+        { "item_id": 5131, "buy_price": 800, "stock": -1 },
+        { "item_id": 5132, "buy_price": 2500, "stock": -1 },
+        { "item_id": 2003, "buy_price": 150, "stock": -1 }
+      ]
     }
   ]
 }

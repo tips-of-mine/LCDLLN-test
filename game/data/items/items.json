@@ -1,10 +1,10 @@
 {
-  "_comment": "Catalogue d'objets — Chantier 2 SP-A. Le serveur (shardd) est autoritaire : slot et bonus proviennent TOUJOURS de ce fichier, jamais du client. ATTENTION AUX COLLISIONS D'ID : 2001 (Rusty Sword) et 2002 (Minor Potion) sont des objets de BUTIN existants (loot_tables.txt, inventory_items.txt) ; on les definit ici avec leur VRAIE identite. Les ids 2010/2011/2020/2021/2030/3001-3010/4001-4003/9001 sont deja utilises ailleurs (vendeurs/quetes/events). L'equipement AJOUTE utilise la plage LIBRE 5000+.",
+  "_comment": "Catalogue d'objets — Chantier 2 SP-A. Le serveur (shardd) est autoritaire : slot et bonus proviennent TOUJOURS de ce fichier, jamais du client. ATTENTION AUX COLLISIONS D'ID : 2001 (Rusty Sword) et 2002 (Minor Potion) sont des objets de BUTIN existants (loot_tables.txt, inventory_items.txt) ; on les definit ici avec leur VRAIE identite. Les ids 2010/2011/2020/2021/2030 sont les ressources de recolte (definies plus bas) ; 3001 (relique de quete) et 4001 (evenement) sont reserves. Metiers (17/12/2026) : 7001+ materiaux, 7101+ equipement fabrique, 7201+ potions fabriquees. L'equipement AJOUTE utilise la plage LIBRE 5000+.",
   "items": [
     {
       "id": 2001,
       "name": "Épée rouillée",
-      "description": "Une lame de fer rouillee, lachee par les ennemis du debut.",
+      "description": "Une lame de fer rouillée, lâchée par les ennemis du début.",
       "icon": "ui/icons/item_2001.png",
       "type": "weapon",
       "slot": "mainhand",
@@ -13,7 +13,7 @@
     {
       "id": 2002,
       "name": "Petite potion de soin",
-      "description": "Une potion mineure. Consommable — ne s'equipe pas.",
+      "description": "Une potion mineure. Consommable — ne s'équipe pas.",
       "icon": "ui/icons/item_2002.png",
       "type": "consumable",
       "slot": "none"
@@ -30,7 +30,7 @@
     {
       "id": 5002,
       "name": "Plastron de cuir",
-      "description": "Un plastron de cuir bouilli, leger et souple.",
+      "description": "Un plastron de cuir bouilli, léger et souple.",
       "icon": "items/plastron_cuir.png",
       "type": "armor",
       "slot": "chest",
@@ -38,8 +38,8 @@
     },
     {
       "id": 5003,
-      "name": "Jambieres de cuir",
-      "description": "Des jambieres de cuir renforce.",
+      "name": "Jambières de cuir",
+      "description": "Des jambières de cuir renforcé.",
       "icon": "items/jambieres_cuir.png",
       "type": "armor",
       "slot": "legs",
@@ -66,7 +66,7 @@
     {
       "id": 5006,
       "name": "Bouclier rond",
-      "description": "Un bouclier de bois cercle de fer.",
+      "description": "Un bouclier de bois cerclé de fer.",
       "icon": "items/bouclier_rond.png",
       "type": "armor",
       "slot": "offhand",
@@ -75,7 +75,7 @@
     {
       "id": 5007,
       "name": "Amulette de vigueur",
-      "description": "Une amulette gravee de runes revigorantes.",
+      "description": "Une amulette gravée de runes revigorantes.",
       "icon": "items/amulette_vigueur.png",
       "type": "accessory",
       "slot": "amulet",
@@ -93,88 +93,88 @@
     {
       "_comment": "Anniversaires (spec 2026-07-18) — 10 gateaux (5101-5110, un buff distinct chacun, active en SP3 : partage groupe/guilde en rayon, valable le jour J seulement) + 10 souvenirs millesimes (5121-5130, An 1..10, slots tournants, bonus reels modestes). Plage 5101-5130 RESERVEE anniversaires.",
       "id": 5101,
-      "name": "Gateau des braves",
-      "description": "Un gateau d'anniversaire a partager : +6% degats infliges pour le groupe proche. Ne se conserve pas au-dela du jour J.",
+      "name": "Gâteau des braves",
+      "description": "Un gâteau d'anniversaire à partager : +6% dégâts infligés pour le groupe proche. Ne se conserve pas au-delà du jour J.",
       "icon": "items/gateau_braves.png",
       "type": "consumable",
       "slot": "none"
     },
     {
       "id": 5102,
-      "name": "Gateau du colosse",
-      "description": "Un gateau d'anniversaire a partager : -8% degats subis pour le groupe proche. Ne se conserve pas au-dela du jour J.",
+      "name": "Gâteau du colosse",
+      "description": "Un gâteau d'anniversaire à partager : -8% dégâts subis pour le groupe proche. Ne se conserve pas au-delà du jour J.",
       "icon": "items/gateau_colosse.png",
       "type": "consumable",
       "slot": "none"
     },
     {
       "id": 5103,
-      "name": "Gateau du zephyr",
-      "description": "Un gateau d'anniversaire a partager : +8% vitesse de deplacement pour le groupe proche. Ne se conserve pas au-dela du jour J.",
+      "name": "Gâteau du zéphyr",
+      "description": "Un gâteau d'anniversaire à partager : +8% vitesse de déplacement pour le groupe proche. Ne se conserve pas au-delà du jour J.",
       "icon": "items/gateau_zephyr.png",
       "type": "consumable",
       "slot": "none"
     },
     {
       "id": 5104,
-      "name": "Gateau du sage",
-      "description": "Un gateau d'anniversaire a partager : +8% PV maximum pour le groupe proche. Ne se conserve pas au-dela du jour J.",
+      "name": "Gâteau du sage",
+      "description": "Un gâteau d'anniversaire à partager : +8% PV maximum pour le groupe proche. Ne se conserve pas au-delà du jour J.",
       "icon": "items/gateau_sage.png",
       "type": "consumable",
       "slot": "none"
     },
     {
       "id": 5105,
-      "name": "Gateau du guetteur",
-      "description": "Un gateau d'anniversaire a partager : +4% degats infliges pour le groupe proche. Ne se conserve pas au-dela du jour J.",
+      "name": "Gâteau du guetteur",
+      "description": "Un gâteau d'anniversaire à partager : +4% dégâts infligés pour le groupe proche. Ne se conserve pas au-delà du jour J.",
       "icon": "items/gateau_guetteur.png",
       "type": "consumable",
       "slot": "none"
     },
     {
       "id": 5106,
-      "name": "Gateau du duelliste",
-      "description": "Un gateau d'anniversaire a partager : +8% degats infliges pour le groupe proche. Ne se conserve pas au-dela du jour J.",
+      "name": "Gâteau du duelliste",
+      "description": "Un gâteau d'anniversaire à partager : +8% dégâts infligés pour le groupe proche. Ne se conserve pas au-delà du jour J.",
       "icon": "items/gateau_duelliste.png",
       "type": "consumable",
       "slot": "none"
     },
     {
       "id": 5107,
-      "name": "Gateau du gardien",
-      "description": "Un gateau d'anniversaire a partager : -10% degats subis pour le groupe proche. Ne se conserve pas au-dela du jour J.",
+      "name": "Gâteau du gardien",
+      "description": "Un gâteau d'anniversaire à partager : -10% dégâts subis pour le groupe proche. Ne se conserve pas au-delà du jour J.",
       "icon": "items/gateau_gardien.png",
       "type": "consumable",
       "slot": "none"
     },
     {
       "id": 5108,
-      "name": "Gateau de l'erudit",
-      "description": "Un gateau d'anniversaire a partager : -6% degats subis pour le groupe proche. Ne se conserve pas au-dela du jour J.",
+      "name": "Gâteau de l'érudit",
+      "description": "Un gâteau d'anniversaire à partager : -6% dégâts subis pour le groupe proche. Ne se conserve pas au-delà du jour J.",
       "icon": "items/gateau_erudit.png",
       "type": "consumable",
       "slot": "none"
     },
     {
       "id": 5109,
-      "name": "Gateau du chasseur",
-      "description": "Un gateau d'anniversaire a partager : +7% degats infliges pour le groupe proche. Ne se conserve pas au-dela du jour J.",
+      "name": "Gâteau du chasseur",
+      "description": "Un gâteau d'anniversaire à partager : +7% dégâts infligés pour le groupe proche. Ne se conserve pas au-delà du jour J.",
       "icon": "items/gateau_chasseur.png",
       "type": "consumable",
       "slot": "none"
     },
     {
       "id": 5110,
-      "name": "Gateau du vagabond",
-      "description": "Un gateau d'anniversaire a partager : +5% degats infliges pour le groupe proche. Ne se conserve pas au-dela du jour J.",
+      "name": "Gâteau du vagabond",
+      "description": "Un gâteau d'anniversaire à partager : +5% dégâts infligés pour le groupe proche. Ne se conserve pas au-delà du jour J.",
       "icon": "items/gateau_vagabond.png",
       "type": "consumable",
       "slot": "none"
     },
     {
       "id": 5121,
-      "name": "Amulette des fideles - An 1",
-      "description": "Souvenir du premier anniversaire fete en jeu. Une vraie recompense, pas un gadget.",
+      "name": "Amulette des fidèles - An 1",
+      "description": "Souvenir du premier anniversaire fêté en jeu. Une vraie récompense, pas un gadget.",
       "icon": "items/souvenir_an1.png",
       "type": "accessory",
       "slot": "amulet",
@@ -182,8 +182,8 @@
     },
     {
       "id": 5122,
-      "name": "Anneau des fideles - An 2",
-      "description": "Souvenir du deuxieme anniversaire fete en jeu.",
+      "name": "Anneau des fidèles - An 2",
+      "description": "Souvenir du deuxième anniversaire fêté en jeu.",
       "icon": "items/souvenir_an2.png",
       "type": "accessory",
       "slot": "ring1",
@@ -191,8 +191,8 @@
     },
     {
       "id": 5123,
-      "name": "Couronne des fideles - An 3",
-      "description": "Souvenir du troisieme anniversaire fete en jeu.",
+      "name": "Couronne des fidèles - An 3",
+      "description": "Souvenir du troisième anniversaire fêté en jeu.",
       "icon": "items/souvenir_an3.png",
       "type": "armor",
       "slot": "head",
@@ -200,8 +200,8 @@
     },
     {
       "id": 5124,
-      "name": "Gantelets des fideles - An 4",
-      "description": "Souvenir du quatrieme anniversaire fete en jeu.",
+      "name": "Gantelets des fidèles - An 4",
+      "description": "Souvenir du quatrième anniversaire fêté en jeu.",
       "icon": "items/souvenir_an4.png",
       "type": "armor",
       "slot": "hands",
@@ -209,8 +209,8 @@
     },
     {
       "id": 5125,
-      "name": "Bottes des fideles - An 5",
-      "description": "Souvenir du cinquieme anniversaire fete en jeu.",
+      "name": "Bottes des fidèles - An 5",
+      "description": "Souvenir du cinquième anniversaire fêté en jeu.",
       "icon": "items/souvenir_an5.png",
       "type": "armor",
       "slot": "feet",
@@ -218,8 +218,8 @@
     },
     {
       "id": 5126,
-      "name": "Plastron des fideles - An 6",
-      "description": "Souvenir du sixieme anniversaire fete en jeu.",
+      "name": "Plastron des fidèles - An 6",
+      "description": "Souvenir du sixième anniversaire fêté en jeu.",
       "icon": "items/souvenir_an6.png",
       "type": "armor",
       "slot": "chest",
@@ -227,8 +227,8 @@
     },
     {
       "id": 5127,
-      "name": "Jambieres des fideles - An 7",
-      "description": "Souvenir du septieme anniversaire fete en jeu.",
+      "name": "Jambières des fidèles - An 7",
+      "description": "Souvenir du septième anniversaire fêté en jeu.",
       "icon": "items/souvenir_an7.png",
       "type": "armor",
       "slot": "legs",
@@ -236,8 +236,8 @@
     },
     {
       "id": 5128,
-      "name": "Egide des fideles - An 8",
-      "description": "Souvenir du huitieme anniversaire fete en jeu.",
+      "name": "Égide des fidèles - An 8",
+      "description": "Souvenir du huitième anniversaire fêté en jeu.",
       "icon": "items/souvenir_an8.png",
       "type": "armor",
       "slot": "offhand",
@@ -245,8 +245,8 @@
     },
     {
       "id": 5129,
-      "name": "Sceau des fideles - An 9",
-      "description": "Souvenir du neuvieme anniversaire fete en jeu.",
+      "name": "Sceau des fidèles - An 9",
+      "description": "Souvenir du neuvième anniversaire fêté en jeu.",
       "icon": "items/souvenir_an9.png",
       "type": "accessory",
       "slot": "ring2",
@@ -254,8 +254,8 @@
     },
     {
       "id": 5130,
-      "name": "Lame des fideles - An 10",
-      "description": "Souvenir du dixieme anniversaire fete en jeu. Dix ans, deja.",
+      "name": "Lame des fidèles - An 10",
+      "description": "Souvenir du dixième anniversaire fêté en jeu. Dix ans, déjà.",
       "icon": "items/souvenir_an10.png",
       "type": "weapon",
       "slot": "mainhand",
@@ -265,7 +265,7 @@
       "_comment": "Loot reel (2026-07-19) — materiaux de butin (plage 6001+). Ne s'equipent pas ; vendables aux marchands / futurs ingredients d'artisanat.",
       "id": 6001,
       "name": "Peau de loup",
-      "description": "Une peau epaisse et grise. Les tanneurs en font bon usage.",
+      "description": "Une peau épaisse et grise. Les tanneurs en font bon usage.",
       "icon": "items/peau_loup.png",
       "type": "misc",
       "slot": "none"
@@ -280,16 +280,16 @@
     },
     {
       "id": 6003,
-      "name": "Defense de sanglier",
-      "description": "Une defense robuste, prisee des artisans.",
+      "name": "Défense de sanglier",
+      "description": "Une défense robuste, prisée des artisans.",
       "icon": "items/defense_sanglier.png",
       "type": "misc",
       "slot": "none"
     },
     {
       "id": 6004,
-      "name": "Bourse volee",
-      "description": "Une bourse derobee par un bandit. Son proprietaire ne la reclamera plus.",
+      "name": "Bourse volée",
+      "description": "Une bourse dérobée par un bandit. Son propriétaire ne la réclamera plus.",
       "icon": "items/bourse_volee.png",
       "type": "misc",
       "slot": "none"
@@ -297,7 +297,7 @@
     {
       "id": 5131,
       "name": "Ceinture de cuir robuste",
-      "description": "Une ceinture de cuir epais a 6 poches. De quoi garder ses potions a portee de main.",
+      "description": "Une ceinture de cuir épais à 6 poches. De quoi garder ses potions à portée de main.",
       "icon": "items/ceinture_cuir.png",
       "type": "armor",
       "slot": "waist",
@@ -307,7 +307,7 @@
     {
       "id": 5132,
       "name": "Ceinture de campagne",
-      "description": "Huit poches renforcees, cousues pour les longues expeditions.",
+      "description": "Huit poches renforcées, cousues pour les longues expéditions.",
       "icon": "items/ceinture_campagne.png",
       "type": "armor",
       "slot": "waist",
@@ -328,7 +328,7 @@
       "_comment": "Contenu Feyhin lot 1 (2026-07-20) — 2003 consommable, 5134 arme (drop Varek), 6005/6006 materiaux de butin (cibles des quetes collect spider_silk / stag_offering).",
       "id": 2003,
       "name": "Potion de soin moyenne",
-      "description": "Un flacon ambre au gout d'herbes des sous-bois. Consommable — ne s'equipe pas.",
+      "description": "Un flacon ambré au goût d'herbes des sous-bois. Consommable — ne s'équipe pas.",
       "icon": "ui/icons/item_2003.png",
       "type": "consumable",
       "slot": "none"
@@ -336,7 +336,7 @@
     {
       "id": 5134,
       "name": "Lame de Varek",
-      "description": "La lame courbe du chef bandit. Bien equilibree, et un peu mal acquise.",
+      "description": "La lame courbe du chef bandit. Bien équilibrée, et un peu mal acquise.",
       "icon": "items/lame_varek.png",
       "type": "weapon",
       "slot": "mainhand",
@@ -344,8 +344,8 @@
     },
     {
       "id": 6005,
-      "name": "Soie d'araignee",
-      "description": "Un echeveau de fil solide et leger. Les tisserands du village en raffolent.",
+      "name": "Soie d'araignée",
+      "description": "Un écheveau de fil solide et léger. Les tisserands du village en raffolent.",
       "icon": "items/soie_araignee.png",
       "type": "misc",
       "slot": "none"
@@ -353,7 +353,7 @@
     {
       "id": 6006,
       "name": "Bois de cerf",
-      "description": "Une ramure elegante, tombee ou prise. L'ancien Marn en fait des manches d'outils.",
+      "description": "Une ramure élégante, tombée ou prise. L'ancien Marn en fait des manches d'outils.",
       "icon": "items/bois_cerf.png",
       "type": "misc",
       "slot": "none"
@@ -361,13 +361,156 @@
     {
       "_comment": "Retour joueur 2026-07-21 — ceinture de DEPART (kStarterBeltItemId, cf. ItemDefinition.h) : equipee d'office a l'enter-world si le personnage n'a ni ceinture equipee ni ceinture en sac (ServerApp::EnsureStarterBelt). Retirable ; sans ceinture equipee la barre d'objets n'a plus aucune case.",
       "id": 5135,
-      "name": "Ceinture usee",
-      "description": "Quatre poches racornies par les ans. Tout aventurier commence avec elle a la taille.",
+      "name": "Ceinture usée",
+      "description": "Quatre poches racornies par les ans. Tout aventurier commence avec elle à la taille.",
       "icon": "items/ceinture_usee.png",
       "type": "armor",
       "slot": "waist",
       "belt_slots": 4,
       "bonus": { "hp": 2 }
+    },
+    {
+      "id": 2010,
+      "name": "Herbe à soin",
+      "description": "Une herbe commune des prairies. Les apothicaires en font la base de leurs potions.",
+      "icon": "items/herbe_soin.png",
+      "type": "misc",
+      "slot": "none"
+    },
+    {
+      "id": 2011,
+      "name": "Racine amère",
+      "description": "Son goût est affreux, son effet excellent.",
+      "icon": "items/racine_amere.png",
+      "type": "misc",
+      "slot": "none"
+    },
+    {
+      "id": 2020,
+      "name": "Bois souple",
+      "description": "Une branche droite et souple, bonne pour un arc ou un manche.",
+      "icon": "items/bois_souple.png",
+      "type": "misc",
+      "slot": "none"
+    },
+    {
+      "id": 2021,
+      "name": "Résine",
+      "description": "Une résine épaisse et collante, utile à l'atelier comme au chaudron.",
+      "icon": "items/resine.png",
+      "type": "misc",
+      "slot": "none"
+    },
+    {
+      "id": 2030,
+      "name": "Cuir brut",
+      "description": "Un morceau de cuir tanné, prêt à être coupé.",
+      "icon": "items/cuir_brut.png",
+      "type": "misc",
+      "slot": "none"
+    },
+    {
+      "id": 7001,
+      "name": "Minerai de fer",
+      "description": "Une roche lourde, veinée de rouille.",
+      "icon": "items/minerai_fer.png",
+      "type": "misc",
+      "slot": "none"
+    },
+    {
+      "id": 7002,
+      "name": "Charbon",
+      "description": "De quoi nourrir le feu d'une forge.",
+      "icon": "items/charbon.png",
+      "type": "misc",
+      "slot": "none"
+    },
+    {
+      "id": 7003,
+      "name": "Lingot de fer",
+      "description": "Un lingot propre, encore marqué par la pince du forgeron.",
+      "icon": "items/lingot_fer.png",
+      "type": "misc",
+      "slot": "none"
+    },
+    {
+      "id": 7101,
+      "name": "Dague de fer",
+      "description": "Courte, vive, bien affûtée.",
+      "icon": "items/dague_fer.png",
+      "type": "weapon",
+      "slot": "mainhand",
+      "bonus": { "damage": 7, "accuracy": 4 }
+    },
+    {
+      "id": 7102,
+      "name": "Gantelets de fer",
+      "description": "Des plaques rivetées sur du cuir.",
+      "icon": "items/gantelets_fer.png",
+      "type": "armor",
+      "slot": "hands",
+      "bonus": { "hp": 14, "accuracy": 1 }
+    },
+    {
+      "id": 7103,
+      "name": "Épée de fer",
+      "description": "Une lame droite, sans ornement. Elle fait son travail.",
+      "icon": "items/epee_fer.png",
+      "type": "weapon",
+      "slot": "mainhand",
+      "bonus": { "damage": 11, "accuracy": 3 }
+    },
+    {
+      "id": 7104,
+      "name": "Bouclier de fer",
+      "description": "Lourd, mais il arrête presque tout.",
+      "icon": "items/bouclier_fer.png",
+      "type": "armor",
+      "slot": "offhand",
+      "bonus": { "hp": 28 }
+    },
+    {
+      "id": 7105,
+      "name": "Cuirasse de fer",
+      "description": "Un plastron de fer battu, ajusté à la taille du porteur.",
+      "icon": "items/cuirasse_fer.png",
+      "type": "armor",
+      "slot": "chest",
+      "bonus": { "hp": 45, "stamina": 3 }
+    },
+    {
+      "id": 7106,
+      "name": "Épée d'acier",
+      "description": "Un acier clair, trempé trois fois.",
+      "icon": "items/epee_acier.png",
+      "type": "weapon",
+      "slot": "mainhand",
+      "bonus": { "damage": 15, "accuracy": 4 }
+    },
+    {
+      "id": 7110,
+      "name": "Arc rustique",
+      "description": "Un arc de chasse taillé dans une seule branche.",
+      "icon": "items/arc_rustique.png",
+      "type": "weapon",
+      "slot": "mainhand",
+      "bonus": { "damage": 6, "accuracy": 3, "range": 2.0 }
+    },
+    {
+      "id": 7201,
+      "name": "Potion de ressource",
+      "description": "Un flacon bleu. Rend 35 % de la ressource. Consommable.",
+      "icon": "items/potion_ressource.png",
+      "type": "consumable",
+      "slot": "none"
+    },
+    {
+      "id": 7202,
+      "name": "Élixir de force",
+      "description": "Un flacon rouge sombre. +10 % de dégâts pendant 10 minutes. Consommable.",
+      "icon": "items/elixir_force.png",
+      "type": "consumable",
+      "slot": "none"
     }
   ]
 }

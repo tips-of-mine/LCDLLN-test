@@ -252,6 +252,7 @@ add_library(engine_core
   src/shared/core/Clock.cpp
   src/shared/core/Config.cpp
   src/shared/items/ItemCatalog.cpp
+  src/shared/crafting/ProfessionCatalog.cpp
   # Anniversaires (spec 2026-07-18) — logique calendaire pure (tests + master).
   src/shared/anniversary/AnniversaryMath.cpp
   src/shared/core/ServerEndpoints.cpp
@@ -453,9 +454,11 @@ add_library(engine_core
   src/client/render/LootRollImGuiRenderer.cpp
   src/client/render/LfgImGuiRenderer.cpp
   src/client/render/CinematicImGuiRenderer.cpp
-  src/client/render/SkillBookImGuiRenderer.cpp
   src/client/render/GrimoireImGuiRenderer.cpp
   src/client/render/ClassSkillTreeImGuiRenderer.cpp
+  src/client/render/LnParchment.cpp
+  src/client/render/ProfessionsImGuiRenderer.cpp
+  src/client/ui_common/CharacterWindowLogic.cpp
   src/client/render/CharacterWindowImGuiRenderer.cpp
   src/client/render/SkillIconCache.cpp
   src/client/render/DecalSystem.cpp

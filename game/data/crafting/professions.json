@@ -1,0 +1,62 @@
+{
+  "_comment": "Métiers (17/12/2026). Lu par le client (onglet Métiers, atelier, leçons) et par le shard (validation de l'apprentissage : métier connu et maître à moins de 12 m). trainer_archetypes = PNJ de creatures/archetypes.json ; vendor_ids = boutiques de config/vendors.json où la leçon est proposée. Deux métiers principaux au maximum par personnage.",
+  "professions": [
+    {
+      "key": "blacksmithing",
+      "name": "Forge",
+      "description": "Armes et armures de métal.",
+      "icon": "ui/metiers/forge.png",
+      "trainer_archetypes": [
+        270,
+        203,
+        213,
+        222,
+        232,
+        242,
+        262
+      ],
+      "vendor_ids": [
+        2,
+        5
+      ]
+    },
+    {
+      "key": "alchemy",
+      "name": "Alchimie",
+      "description": "Potions de soin, de ressource et de force.",
+      "icon": "ui/metiers/alchimie.png",
+      "trainer_archetypes": [
+        273,
+        203,
+        213,
+        222,
+        232,
+        242,
+        262
+      ],
+      "vendor_ids": [
+        3,
+        5
+      ]
+    },
+    {
+      "key": "leatherworking",
+      "name": "Travail du cuir",
+      "description": "Arcs, armures légères et ceintures.",
+      "icon": "ui/metiers/cuir.png",
+      "trainer_archetypes": [
+        271,
+        203,
+        213,
+        222,
+        232,
+        242,
+        262
+      ],
+      "vendor_ids": [
+        4,
+        5
+      ]
+    }
+  ]
+}

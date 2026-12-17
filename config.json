@@ -174,7 +174,12 @@
             "attack": "",
             "_comment_camera": "Playtest ORA-06 (12/12/2026) : rotation de la caméra au clavier (noms : Suppr, PgPrec, PgSuiv, lettres, chiffres, F1-F12…).",
             "camera_left": "Suppr",
-            "camera_right": "PgSuiv"
+            "camera_right": "PgSuiv",
+            "_comment_windows": "Fenêtres (17/12/2026) : F1 personnage, F2 journal de quêtes, F3 atelier (K aussi), F4 carte du monde (M aussi). Modifiables dans Options > Contrôles.",
+            "charactersheet": "F1",
+            "journal": "F2",
+            "workshop": "F3",
+            "worldmap": "F4"
         },
         "camera": {
             "_comment": "Vitesse de rotation de la caméra au clavier, en degrés par seconde (bornée de 30 à 360).",

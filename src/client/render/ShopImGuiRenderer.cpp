@@ -5,6 +5,7 @@
 #	include "imgui.h"
 #	include "src/client/render/LnThemeImGui.h"
 #	include "src/client/ui_common/CurrencyFormat.h"
+#	include "src/shared/crafting/ProfessionCatalog.h"
 #	include "src/shared/items/ItemCatalog.h"
 #	include "src/shared/network/ServerProtocol.h"
 
@@ -47,7 +48,7 @@ namespace engine::render
 	}
 
 	ShopImGuiAction ShopImGuiRenderer::Render(const engine::client::UIShopPanel& shop, uint32_t walletGold,
-		uint32_t viewportW, uint32_t viewportH)
+		const engine::client::UICraftingState& crafting, uint32_t viewportW, uint32_t viewportH)
 	{
 		ShopImGuiAction action{};
 		if (!shop.isOpen || viewportW == 0u || viewportH == 0u)
@@ -58,9 +59,9 @@ namespace engine::render
 		const float winW = std::clamp(vh * 0.55f, 480.0f, 680.0f);
 		// Centre gauche de l'écran : la fenêtre Personnage (inventaire) reste visible à droite
 		// pour y prendre l'objet à vendre.
-		// Playtest ECO-05 (16/12/2026) : la fenêtre Personnage (1120 px de large, centrée)
+		// Playtest ECO-05 (16/12/2026) : la fenêtre Personnage (1300 px de large, centrée)
 		// recouvrait la boutique ; le bord droit de la boutique s'arrête 16 px avant elle.
-		const float shopRight = std::max(winW + 16.0f, vw * 0.5f - 560.0f - 16.0f);
+		const float shopRight = std::max(winW + 16.0f, vw * 0.5f - 650.0f - 16.0f);
 		ImGui::SetNextWindowPos(ImVec2(shopRight, vh * 0.5f), ImGuiCond_Always, ImVec2(1.0f, 0.5f));
 		ImGui::SetNextWindowSizeConstraints(ImVec2(winW, 0.0f), ImVec2(winW, vh * 0.85f));
 
@@ -155,6 +156,8 @@ namespace engine::render
 				ImGui::EndDisabled();
 				if (!affordable && !soldOut && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
 					ImGui::SetTooltip("Pas assez d'argent.");
+				else if (canBuy && ImGui::IsItemHovered())
+					ImGui::SetTooltip("Maj + clic : lot de 5.");
 				ImGui::PopID();
 				ImGui::SetCursorScreenPos(ImVec2(p0.x, p1.y + 4.0f));
 			}
@@ -186,6 +189,38 @@ namespace engine::render
 			dl->AddText(ImVec2(z0.x + (contentW - hs1.x) * 0.5f, hy), Col(kInkSoft), hintTop);
 			dl->AddText(ImVec2(z0.x + (contentW - hs2.x) * 0.5f, hy + lineH), Col(kInkSoft), hintBottom);
 
+			// Leçons de métier (17/12/2026) : ce maître enseigne un ou plusieurs métiers. Deux
+			// métiers au plus par personnage ; le serveur vérifie tout.
+			const std::vector<const engine::crafting::ProfessionInfo*> lessons =
+				(m_professions != nullptr) ? m_professions->TaughtAtVendor(shop.vendorId) : std::vector<const engine::crafting::ProfessionInfo*>{};
+			if (!lessons.empty())
+			{
+				ImGui::Spacing();
+				ImGui::PushStyleColor(ImGuiCol_Text, kInkSoft);
+				ImGui::Text("Leçons de métier (%zu sur 2)", crafting.professions.size());
+				ImGui::PopStyleColor();
+				const float lessonW = ImGui::CalcTextSize("Apprendre").x + 24.0f;
+				for (const engine::crafting::ProfessionInfo* lesson : lessons)
+				{
+					const bool known = std::any_of(crafting.professions.begin(), crafting.professions.end(),
+						[&](const engine::client::UIProfessionEntry& e) { return e.professionKey == lesson->key; });
+					const bool full = !known && crafting.professions.size() >= engine::server::kMaxPrimaryProfessions;
+					ImGui::AlignTextToFramePadding();
+					ImGui::TextUnformatted(lesson->name.c_str());
+					if (ImGui::IsItemHovered())
+						ImGui::SetTooltip("%s", lesson->description.c_str());
+					ImGui::SameLine(contentW - lessonW + 20.0f);
+					ImGui::PushID(lesson->key.c_str());
+					ImGui::BeginDisabled(known || full);
+					if (ImGui::Button(known ? "Appris" : "Apprendre", ImVec2(lessonW, 0.0f)))
+						action.learnProfession = lesson->key;
+					ImGui::EndDisabled();
+					if (full && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+						ImGui::SetTooltip("Vous connaissez déjà deux métiers.");
+					ImGui::PopID();
+				}
+			}
+
 			ImGui::Spacing();
 			if (ImGui::Button("Fermer", ImVec2(0.0f, ImGui::GetFrameHeight() * 1.2f)))
 				action.close = true;
@@ -201,7 +236,7 @@ namespace engine::render
 
 namespace engine::render
 {
-	ShopImGuiAction ShopImGuiRenderer::Render(const engine::client::UIShopPanel&, uint32_t, uint32_t, uint32_t)
+	ShopImGuiAction ShopImGuiRenderer::Render(const engine::client::UIShopPanel&, uint32_t, const engine::client::UICraftingState&, uint32_t, uint32_t)
 	{
 		return {};
 	}

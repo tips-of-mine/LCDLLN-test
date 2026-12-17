@@ -10,6 +10,14 @@ namespace engine::server
 			// 2002 Minor Potion — le grand classique : soin instantané 35 %.
 			{ 2002u, 35.0f, "", SpellEffectType::BuffDamagePercent, 0.0f, 0u,
 			  "Vous buvez la potion mineure : +35 % de PV." },
+			// 2003 Potion de soin moyenne — vendue et fabriquée, elle n'avait aucun effet.
+			{ 2003u, 55.0f, "", SpellEffectType::BuffDamagePercent, 0.0f, 0u,
+			  "Vous buvez la potion de soin : +55 % de PV." },
+			// Métiers (17/12/2026) — produits de l'alchimie.
+			{ 7201u, 0.0f, "", SpellEffectType::BuffDamagePercent, 0.0f, 0u,
+			  "Vous buvez la potion de ressource : +35 % de ressource.", 35.0f },
+			{ 7202u, 0.0f, "elixir_force", SpellEffectType::BuffDamagePercent, 10.0f, 600000u,
+			  "Vous buvez l'élixir de force : +10 % de dégâts pendant 10 minutes." },
 		};
 	}
 

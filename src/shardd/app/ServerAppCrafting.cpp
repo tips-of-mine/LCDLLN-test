@@ -211,6 +211,13 @@ namespace engine::server
 			return false;
 		}
 		LOG_INFO(Core, "[ServerApp] CraftingSystem Init OK (recipes={})", m_craftingSystem.RecipeCount());
+		// Métiers (17/12/2026) — catalogue des métiers et de leurs maîtres.
+		const std::string professionsText =
+			engine::platform::FileSystem::ReadAllTextContent(m_config, "crafting/professions.json");
+		if (professionsText.empty() || !m_professionCatalog.LoadProfessionsFromJson(professionsText))
+			LOG_WARN(Core, "[ServerApp] crafting/professions.json absent ou illisible : aucun metier ne peut etre appris");
+		else
+			LOG_INFO(Core, "[ServerApp] Metiers charges ({})", m_professionCatalog.Professions().size());
 		return true;
 	}
 
@@ -233,14 +240,45 @@ namespace engine::server
 			return;
 		}
 
-		const bool asPrimary = (message.asPrimary != 0);
-		const LearnProfessionResult result = m_craftingSystem.LearnProfession(*client, message.professionKey, asPrimary);
+		// Métiers (17/12/2026) — le client ne fait que demander : le métier doit exister et un
+		// de ses maîtres se trouver près du joueur, sur la même carte.
+		const engine::crafting::ProfessionInfo* info = m_professionCatalog.Find(message.professionKey);
+		if (info == nullptr)
+		{
+			LOG_WARN(Gameplay, "[CraftingSystem] LearnProfession refuse : metier inconnu '{}' (client={})",
+			         message.professionKey, client->clientId);
+			SendChatSystemNotice(*client, "Ce métier n'existe pas.");
+			return;
+		}
+		constexpr float kMaxDistSq = engine::crafting::kTrainerMaxDistanceMeters * engine::crafting::kTrainerMaxDistanceMeters;
+		const bool trainerNear = std::any_of(m_mobs.begin(), m_mobs.end(), [&](const MobEntity& mob)
+		{
+			if (!m_professionCatalog.IsTrainer(mob.archetypeId, info->key)
+				|| !engine::world::cells::SameMap(mob.zoneId, client->zoneId)
+				|| (mob.stateFlags & kEntityStateDead) != 0u)
+				return false;
+			const float dx = mob.positionMetersX - client->positionMetersX;
+			const float dz = mob.positionMetersZ - client->positionMetersZ;
+			return dx * dx + dz * dz <= kMaxDistSq;
+		});
+		if (!trainerNear)
+		{
+			LOG_WARN(Gameplay, "[CraftingSystem] LearnProfession refuse : aucun maitre proche (client={}, metier='{}')",
+			         client->clientId, info->key);
+			SendChatSystemNotice(*client, "Approchez-vous d'un maître de ce métier.");
+			return;
+		}
+
+		// Un métier appris chez un maître occupe toujours une place principale (2 au maximum),
+		// quoi que demande le client : sinon la limite serait contournable.
+		const LearnProfessionResult result = m_craftingSystem.LearnProfession(*client, info->key, true);
 
 		switch (result)
 		{
 		case LearnProfessionResult::Ok:
 			(void)SendProfessionUpdate(*client);
 			SaveConnectedClient(*client, "learn_profession");
+			SendChatSystemNotice(*client, "Nouveau métier : " + info->name + ".");
 			LOG_INFO(Gameplay, "[CraftingSystem] LearnProfession OK: client={} profession='{}'",
 			         client->clientId, message.professionKey);
 			break;
@@ -337,7 +375,7 @@ namespace engine::server
 			SendChatSystemNotice(*client, "Vous n'avez pas le métier requis.");
 			break;
 		case CraftOpResult::SkillTooLow:
-			SendChatSystemNotice(*client, "Your skill level is too low for this recipe.");
+			SendChatSystemNotice(*client, "Votre niveau de métier est trop faible pour cette recette.");
 			break;
 		case CraftOpResult::MissingIngredients:
 			SendChatSystemNotice(*client, "Il vous manque des ingrédients.");

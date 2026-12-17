@@ -1,16 +1,20 @@
 #pragma once
-// Fenêtre Personnage unifiée à onglets (Chantier 1). Regroupe perso 3D +
-// inventaire + caractéristiques + argent (onglet défaut) et délègue aux
-// renderers Compétences/Techniques/Arbre en mode embarqué. Rendu au même point
-// de frame que les panneaux existants (bloc single-pass) -> pas de doublon.
+// Fenêtre Personnage unifiée à onglets (Chantier 1), refondue le 17/12/2026 d'après les
+// maquettes validées (cadre de cuir, page parchemin, grands onglets illustrés).
+//
+// Cinq onglets : Équipement (perso 3D, pièces portées, attributs, sac), Métiers,
+// Techniques, Arbre, Exploits. L'onglet Équipement est dessiné ici ; les autres sont
+// délégués à leur renderer en mode embarqué. Rendu au même point de frame que les
+// panneaux existants (bloc single-pass) -> pas de doublon.
+
+#include "src/client/ui_common/CharacterWindowLogic.h"
 
 #include <cstdint>
 #include <string>
 #include <vector>
 
-namespace engine::core { class Config; }
-namespace engine::client { class UIModelBinding; class InventoryUiPresenter; class SkillIconCache; struct UIModel; }
-namespace engine::render { class SkillBookImGuiRenderer; class GrimoireImGuiRenderer; class ClassSkillTreeImGuiRenderer; class ExploitsImGuiRenderer; }
+namespace engine::client { class InventoryUiPresenter; class SkillIconCache; class ClassSkillTreeUiPresenter; struct UIModel; }
+namespace engine::render { class ProfessionsImGuiRenderer; class GrimoireImGuiRenderer; class ClassSkillTreeImGuiRenderer; class ExploitsImGuiRenderer; }
 namespace engine::render::race { class RacePreviewViewport; }
 namespace engine::items { class ItemCatalog; }
 
@@ -19,17 +23,17 @@ namespace engine::render
 	class CharacterWindowImGuiRenderer
 	{
 	public:
-		enum class Tab { Personnage = 0, Competences, Techniques, Arbre, Exploits };
+		enum class Tab { Personnage = 0, Metiers, Techniques, Arbre, Exploits };
 
-		/// Câble les dépendances (pointeurs non possédés). Les 3 renderers de
-		/// panneaux sont pilotés en mode embarqué par cette fenêtre.
-		void Bind(const engine::core::Config* cfg,
-			const engine::client::UIModelBinding* uiBinding,
-			const engine::client::InventoryUiPresenter* inv,
+		/// Câble les dépendances (pointeurs non possédés). Les renderers de panneaux sont
+		/// pilotés en mode embarqué par cette fenêtre ; \p treePresenter fournit le nombre de
+		/// choix de technique en attente (pastille de l'onglet Arbre).
+		void Bind(const engine::client::InventoryUiPresenter* inv,
 			engine::client::SkillIconCache* icons,
-			engine::render::SkillBookImGuiRenderer* skillBook,
+			engine::render::ProfessionsImGuiRenderer* professions,
 			engine::render::GrimoireImGuiRenderer* grimoire,
-			engine::render::ClassSkillTreeImGuiRenderer* classTree);
+			engine::render::ClassSkillTreeImGuiRenderer* classTree,
+			const engine::client::ClassSkillTreeUiPresenter* treePresenter);
 
 		/// Chantier 2 SP-A — catalogue d'objets client (résolution itemId → nom/slot/
 		/// bonus pour le panneau équipement et les tooltips enrichis). Nul -> noms bruts.
@@ -44,7 +48,7 @@ namespace engine::render
 			/// cliqué dans la barre d'action (Engine → GrimoireUi::AssignSlot).
 			enum class Kind { None, Equip, Unequip, SlotCake } kind = Kind::None;
 			uint32_t itemId = 0; ///< pour Equip/SlotCake (objet du sac cliqué)
-			uint8_t slot = 0;    ///< pour Unequip (slot cliqué, 1..10)
+			uint8_t slot = 0;    ///< pour Unequip (slot cliqué, 1..11)
 		};
 		/// Récupère et efface l'action en attente. Retourne false si aucune.
 		bool ConsumeEquipAction(PendingEquipAction& out)
@@ -57,7 +61,7 @@ namespace engine::render
 
 		/// Emplacement ceinture dans la fiche (retour joueur 2026-07-21) — nouveau
 		/// layout complet demandé par drag & drop / clic droit dans la rangée
-		/// « Ceinture » de l'onglet Personnage, drainé par Engine après Render()
+		/// « Ceinture » de l'onglet Équipement, drainé par Engine après Render()
 		/// (envoi kind 99 SetBeltLayout ; le serveur revalide et renvoie le
 		/// layout autoritaire kind 100). Retourne false si aucun changement.
 		bool ConsumeBeltLayout(std::vector<std::string>& out)
@@ -81,10 +85,9 @@ namespace engine::render
 		bool IsVisible() const { return m_visible; }
 		void SetActiveTab(Tab t) { m_activeTab = t; }
 		Tab ActiveTab() const { return m_activeTab; }
-		/// Ouvre la fenêtre ET force l'onglet demandé (sélection programmatique au
-		/// prochain rendu). Utilisé par les slash commands /skills //grimoire //arbre
-		/// et l'item de menu pause pour router vers la fenêtre unifiée.
-		void OpenAtTab(Tab t) { m_visible = true; m_pendingTab = t; m_hasPendingTab = true; }
+		/// Ouvre la fenêtre sur l'onglet demandé. Utilisé par la touche I, les commandes
+		/// /skills, /grimoire, /arbre et le menu « Panneaux ».
+		void OpenAtTab(Tab t) { m_visible = true; m_activeTab = t; }
 		/// Remet l'aperçu 3D face à la caméra (appelé à l'ouverture F1).
 		void ResetPreviewOrientation() { m_previewYaw = 0.0f; }
 
@@ -93,10 +96,24 @@ namespace engine::render
 		void Render(const engine::client::UIModel& model);
 
 	private:
-		void RenderPersonnageTab(const engine::client::UIModel& model);
+		/// En-tête de cuir : titre, classe et niveau, barre d'expérience, croix.
+		void RenderHeader(const engine::client::UIModel& model, float width, float height);
+		/// Rangée des grands onglets ; change m_activeTab au clic.
+		void RenderTabs(float width, float height);
+		void RenderEquipmentTab(const engine::client::UIModel& model);
+		/// Colonne gauche : pièces portées, aperçu 3D, ceinture.
+		void RenderPaperdoll(const engine::client::UIModel& model, float width, float height);
+		/// Colonne centrale : attributs reçus du serveur.
+		void RenderAttributes(const engine::client::UIModel& model, float width);
+		/// Colonne droite : bourse, filtres, grille du sac, fiche de l'objet survolé.
+		void RenderBag(const engine::client::UIModel& model, float width, float height);
+		/// Infobulle d'un objet (nom, emplacement, bonus, comparaison avec la pièce portée).
+		void ItemTooltip(const engine::client::UIModel& model, uint32_t itemId, const char* action) const;
+		/// Objet porté à l'emplacement \p slot (0 = aucun).
+		static uint32_t WornAt(const engine::client::UIModel& model, uint8_t slot);
+		/// Dessine l'icône d'un objet dans un carré ; \return false si elle n'est pas disponible.
+		bool DrawItemIcon(uint32_t itemId, float x, float y, float size) const;
 
-		const engine::core::Config* m_cfg = nullptr;
-		const engine::client::UIModelBinding* m_uiBinding = nullptr;
 		const engine::client::InventoryUiPresenter* m_inv = nullptr;
 		const engine::items::ItemCatalog* m_itemCatalog = nullptr; ///< Chantier 2 SP-A
 		PendingEquipAction m_pendingEquip{};                       ///< Chantier 2 SP-A
@@ -107,17 +124,18 @@ namespace engine::render
 		std::string m_noticeText;
 		double m_noticeUntil = 0.0; ///< Fin d'affichage (ImGui::GetTime()).
 		engine::client::SkillIconCache* m_icons = nullptr;
-		engine::render::SkillBookImGuiRenderer* m_skillBook = nullptr;
+		engine::render::ProfessionsImGuiRenderer* m_professions = nullptr;
 		engine::render::GrimoireImGuiRenderer* m_grimoire = nullptr;
 		engine::render::ClassSkillTreeImGuiRenderer* m_classTree = nullptr;
+		const engine::client::ClassSkillTreeUiPresenter* m_treePresenter = nullptr;
 		engine::render::ExploitsImGuiRenderer* m_exploits = nullptr; ///< SP2 anniversaires
 		engine::render::race::RacePreviewViewport* m_raceViewport = nullptr;
 		uint32_t m_viewportW = 0;
 		uint32_t m_viewportH = 0;
 		bool m_visible = false;
 		Tab m_activeTab = Tab::Personnage;
-		Tab m_pendingTab = Tab::Personnage;   ///< Onglet à forcer (OpenAtTab).
-		bool m_hasPendingTab = false;         ///< Vrai tant que la sélection forcée n'est pas consommée.
 		float m_previewYaw = 0.0f;            ///< Angle orbit du perso 3D (drag souris).
+		engine::client::BagFilter m_bagFilter = engine::client::BagFilter::All;
+		uint32_t m_focusItemId = 0;           ///< Dernier objet du sac survolé (fiche du bas).
 	};
 }

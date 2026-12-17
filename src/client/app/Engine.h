@@ -152,6 +152,7 @@
 #include "src/client/dialogue/DialogueTree.h"
 #include "src/client/dialogue/DialoguePresenter.h"
 #include "src/client/dialogue/QuestConversationJournal.h"
+#include "src/shared/crafting/ProfessionCatalog.h"
 #include "src/client/world/discovery/MapDiscoveryClient.h"
 #include "src/client/settings/ViewDistancePreset.h"
 
@@ -169,7 +170,7 @@ namespace engine::render
 	class CharacterSheetImGuiRenderer;
 	class LfgImGuiRenderer;
 	class CinematicImGuiRenderer;
-	class SkillBookImGuiRenderer;
+	class ProfessionsImGuiRenderer;
 	class GrimoireImGuiRenderer;
 	class ClassSkillTreeImGuiRenderer;
 	class CharacterWindowImGuiRenderer;
@@ -423,7 +424,13 @@ namespace engine
 		/// Barres d'auras du joueur et de la cible, cercles d'aura aux pieds des entités. Main thread, frame ImGui ouverte.
 		void RenderBuffBarsImGui(engine::RenderState& out, float& dw, float& dh, const int& ivw, const int& ivh, ImDrawList* fg, const engine::client::UIModel& uiModel);
 		/// Fenêtre Artisanat (recettes, fabrication). Main thread, frame ImGui ouverte.
+		/// 17/12/2026 : fenêtre « Atelier » (F3 ou K) ; envoie aussi les demandes de fabrication de
+		/// l'onglet Métiers de la fenêtre Personnage.
 		void RenderCraftingWindowImGui(float& dw, const engine::client::UIModel& uiModel);
+		/// Prépare la fenêtre Personnage à son ouverture, quel que soit le chemin (touche, menu,
+		/// commande) : liste d'exploits demandée au master, avatar posé dans l'aperçu 3D.
+		/// À n'appeler qu'à l'ouverture : SetMesh remet l'animation à zéro.
+		void OnCharacterWindowOpened();
 		/// Jauges du joueur (PV et ressource), bas-centre de l'écran. Main thread, frame ImGui ouverte.
 		void RenderPlayerGaugesImGui(float& dw, float& dh, ImDrawList* fg, const engine::client::UIModel& uiModel);
 		/// Boîte à outils (06/12/2026) — suivi des objectifs de la carte instanciée (quête ou
@@ -973,7 +980,12 @@ namespace engine
 		/// Partage le contexte ImGui avec auth/chat/mail/gmtickets/reputation/lfg.
 		/// Visible uniquement quand m_skillBookVisible (toggle via slash command
 		/// /skills ou touche B).
-		std::unique_ptr<engine::render::SkillBookImGuiRenderer> m_skillBookImGui;
+		/// Métiers (17/12/2026) — onglet « Métiers » de la fenêtre Personnage et fenêtre « Atelier ».
+		std::unique_ptr<engine::render::ProfessionsImGuiRenderer> m_professionsImGui;
+		/// Métiers, recettes et maîtres (crafting/professions.json + recipes.json), affichage seulement.
+		engine::crafting::ProfessionCatalog m_professionCatalog;
+		/// Vrai si la fenêtre Personnage était ouverte à la frame précédente (détection d'ouverture).
+		bool m_characterWindowWasVisible = false;
 		/// Grimoire (Task 13) — Renderer ImGui du panneau Grimoire / Carnet de
 		/// techniques. Partage le contexte ImGui post-auth. Visible quand
 		/// m_grimoireVisible (toggle via touche V remappable ou /grimoire / /sorts).

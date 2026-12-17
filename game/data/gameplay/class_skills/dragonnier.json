@@ -16,7 +16,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  10,
-                       "description":  "Nappe de Flammes : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Nappe de Flammes : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv01_Nappe-de-Flammes.png"
                    },
                    {
@@ -33,7 +33,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  8,
-                       "description":  "Peau d'Ecailles : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Peau d'Écailles : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv01_Peau-d-Ecailles.png"
                    },
                    {
@@ -50,7 +50,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  6,
-                       "description":  "Morsure Ardente : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Morsure Ardente : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv01_Morsure-Ardente.png"
                    },
                    {
@@ -67,7 +67,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  10,
-                       "description":  "Rugissement  Aiguise : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Rugissement Aiguisé : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv02_Rugissement-Aiguise.png"
                    },
                    {
@@ -84,7 +84,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  8,
-                       "description":  "Resistance Ignee  Aiguise : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Résistance Ignée Aiguisé : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv02_Resistance-Ignee-Aiguise.png"
                    },
                    {
@@ -101,7 +101,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  6,
-                       "description":  "Griffe Ecaillee  Aiguise : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Griffe Écaillée Aiguisé : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv02_Griffe-Ecaillee-Aiguise.png"
                    },
                    {
@@ -118,7 +118,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  10,
-                       "description":  "Cone de Braises  Renforce : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cône de Braises Renforcé : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv03_Cone-de-Braises-Renforce.png"
                    },
                    {
@@ -135,7 +135,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  8,
-                       "description":  "Garde du Wyrm  Renforce : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Garde du Wyrm Renforcé : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv03_Garde-du-Wyrm-Renforce.png"
                    },
                    {
@@ -152,7 +152,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  6,
-                       "description":  "Frappe Draconique  Renforce : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Frappe Draconique Renforcé : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv03_Frappe-Draconique-Renforce.png"
                    },
                    {
@@ -169,7 +169,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  11,
-                       "description":  "Tempete d'Ecailles  Affute : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Tempête d'Écailles Affûté : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv04_Tempete-d-Ecailles-Affute.png"
                    },
                    {
@@ -186,7 +186,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  9,
-                       "description":  "Carapace Ardente  Affute : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Carapace Ardente Affûté : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv04_Carapace-Ardente-Affute.png"
                    },
                    {
@@ -203,7 +203,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  7,
-                       "description":  "Souffle Concentre  Affute : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Souffle Concentré Affûté : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv04_Souffle-Concentre-Affute.png"
                    },
                    {
@@ -220,7 +220,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  11,
-                       "description":  "Embrasement  Brutal : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Embrasement Brutal : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv05_Embrasement-Brutal.png"
                    },
                    {
@@ -237,7 +237,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  9,
-                       "description":  "Sang Draconique  Brutal : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Sang Draconique Brutal : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv05_Sang-Draconique-Brutal.png"
                    },
                    {
@@ -254,7 +254,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  7,
-                       "description":  "Lame Ignee  Brutal : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Lame Ignée Brutal : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv05_Lame-Ignee-Brutal.png"
                    },
                    {
@@ -271,7 +271,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  11,
-                       "description":  "Cataclysme Igne  Vorace : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cataclysme Igné Vorace : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv06_Cataclysme-Igne-Vorace.png"
                    },
                    {
@@ -288,7 +288,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  9,
-                       "description":  "Invulnerabilite Ecailleuse  Vorace : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Invulnérabilité Écailleuse Vorace : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv06_Invulnerabilite-Ecailleuse-Vorace.png"
                    },
                    {
@@ -305,7 +305,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  7,
-                       "description":  "Colere du Wyrm  Vorace : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Colère du Wyrm Vorace : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv06_Colere-du-Wyrm-Vorace.png"
                    },
                    {
@@ -322,7 +322,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  11,
-                       "description":  "Nappe de Flammes  Implacable : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Nappe de Flammes Implacable : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv07_Nappe-de-Flammes-Implacable.png"
                    },
                    {
@@ -339,7 +339,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  9,
-                       "description":  "Peau d'Ecailles  Implacable : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Peau d'Écailles Implacable : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv07_Peau-d-Ecailles-Implacable.png"
                    },
                    {
@@ -356,7 +356,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  7,
-                       "description":  "Morsure Ardente  Implacable : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Morsure Ardente Implacable : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv07_Morsure-Ardente-Implacable.png"
                    },
                    {
@@ -373,7 +373,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  12,
-                       "description":  "Rugissement  Funeste : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Rugissement Funeste : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv08_Rugissement-Funeste.png"
                    },
                    {
@@ -390,7 +390,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  10,
-                       "description":  "Resistance Ignee  Funeste : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Résistance Ignée Funeste : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv08_Resistance-Ignee-Funeste.png"
                    },
                    {
@@ -407,7 +407,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  8,
-                       "description":  "Griffe Ecaillee  Funeste : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Griffe Écaillée Funeste : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv08_Griffe-Ecaillee-Funeste.png"
                    },
                    {
@@ -424,7 +424,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  12,
-                       "description":  "Cone de Braises  Cruel : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cône de Braises Cruel : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv09_Cone-de-Braises-Cruel.png"
                    },
                    {
@@ -441,7 +441,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  10,
-                       "description":  "Garde du Wyrm  Cruel : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Garde du Wyrm Cruel : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv09_Garde-du-Wyrm-Cruel.png"
                    },
                    {
@@ -458,7 +458,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  8,
-                       "description":  "Frappe Draconique  Cruel : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Frappe Draconique Cruel : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv09_Frappe-Draconique-Cruel.png"
                    },
                    {
@@ -475,7 +475,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  12,
-                       "description":  "Tempete d'Ecailles  Sanglant : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Tempête d'Écailles Sanglant : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv10_Tempete-d-Ecailles-Sanglant.png"
                    },
                    {
@@ -492,7 +492,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  10,
-                       "description":  "Carapace Ardente  Sanglant : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Carapace Ardente Sanglant : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv10_Carapace-Ardente-Sanglant.png"
                    },
                    {
@@ -509,7 +509,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  8,
-                       "description":  "Souffle Concentre  Sanglant : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Souffle Concentré Sanglant : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv10_Souffle-Concentre-Sanglant.png"
                    },
                    {
@@ -526,7 +526,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  12,
-                       "description":  "Embrasement  Devastateur : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Embrasement Dévastateur : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv11_Embrasement-Devastateur.png"
                    },
                    {
@@ -543,7 +543,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  10,
-                       "description":  "Sang Draconique  Devastateur : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Sang Draconique Dévastateur : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv11_Sang-Draconique-Devastateur.png"
                    },
                    {
@@ -560,7 +560,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  8,
-                       "description":  "Lame Ignee  Devastateur : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Lame Ignée Dévastateur : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv11_Lame-Ignee-Devastateur.png"
                    },
                    {
@@ -577,7 +577,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  13,
-                       "description":  "Cataclysme Igne  Foudroyant : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cataclysme Igné Foudroyant : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv12_Cataclysme-Igne-Foudroyant.png"
                    },
                    {
@@ -594,7 +594,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  11,
-                       "description":  "Invulnerabilite Ecailleuse  Foudroyant : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Invulnérabilité Écailleuse Foudroyant : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv12_Invulnerabilite-Ecailleuse-Foudroyant.png"
                    },
                    {
@@ -611,7 +611,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  9,
-                       "description":  "Colere du Wyrm  Foudroyant : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Colère du Wyrm Foudroyant : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv12_Colere-du-Wyrm-Foudroyant.png"
                    },
                    {
@@ -628,7 +628,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  13,
-                       "description":  "Nappe de Flammes  Mortel : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Nappe de Flammes Mortel : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv13_Nappe-de-Flammes-Mortel.png"
                    },
                    {
@@ -645,7 +645,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  11,
-                       "description":  "Peau d'Ecailles  Mortel : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Peau d'Écailles Mortel : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv13_Peau-d-Ecailles-Mortel.png"
                    },
                    {
@@ -662,7 +662,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  9,
-                       "description":  "Morsure Ardente  Mortel : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Morsure Ardente Mortel : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv13_Morsure-Ardente-Mortel.png"
                    },
                    {
@@ -679,7 +679,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  13,
-                       "description":  "Rugissement  Inexorable : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Rugissement Inexorable : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv14_Rugissement-Inexorable.png"
                    },
                    {
@@ -696,7 +696,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  11,
-                       "description":  "Resistance Ignee  Inexorable : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Résistance Ignée Inexorable : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv14_Resistance-Ignee-Inexorable.png"
                    },
                    {
@@ -713,7 +713,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  9,
-                       "description":  "Griffe Ecaillee  Inexorable : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Griffe Écaillée Inexorable : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv14_Griffe-Ecaillee-Inexorable.png"
                    },
                    {
@@ -730,7 +730,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  13,
-                       "description":  "Cone de Braises  Terrible : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cône de Braises Terrible : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv15_Cone-de-Braises-Terrible.png"
                    },
                    {
@@ -747,7 +747,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  11,
-                       "description":  "Garde du Wyrm  Terrible : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Garde du Wyrm Terrible : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv15_Garde-du-Wyrm-Terrible.png"
                    },
                    {
@@ -764,7 +764,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  9,
-                       "description":  "Frappe Draconique  Terrible : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Frappe Draconique Terrible : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv15_Frappe-Draconique-Terrible.png"
                    },
                    {
@@ -781,7 +781,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  14,
-                       "description":  "Tempete d'Ecailles  Souverain : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Tempête d'Écailles Souverain : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv16_Tempete-d-Ecailles-Souverain.png"
                    },
                    {
@@ -798,7 +798,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  12,
-                       "description":  "Carapace Ardente  Souverain : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Carapace Ardente Souverain : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv16_Carapace-Ardente-Souverain.png"
                    },
                    {
@@ -815,7 +815,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  10,
-                       "description":  "Souffle Concentre  Souverain : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Souffle Concentré Souverain : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv16_Souffle-Concentre-Souverain.png"
                    },
                    {
@@ -832,7 +832,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  14,
-                       "description":  "Embrasement  Legendaire : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Embrasement Légendaire : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv17_Embrasement-Legendaire.png"
                    },
                    {
@@ -849,7 +849,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  12,
-                       "description":  "Sang Draconique  Legendaire : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Sang Draconique Légendaire : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv17_Sang-Draconique-Legendaire.png"
                    },
                    {
@@ -866,7 +866,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  10,
-                       "description":  "Lame Ignee  Legendaire : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Lame Ignée Légendaire : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv17_Lame-Ignee-Legendaire.png"
                    },
                    {
@@ -883,7 +883,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  14,
-                       "description":  "Cataclysme Igne  Cataclysmique : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cataclysme Igné Cataclysmique : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv18_Cataclysme-Igne-Cataclysmique.png"
                    },
                    {
@@ -900,7 +900,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  12,
-                       "description":  "Invulnerabilite Ecailleuse  Cataclysmique : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Invulnérabilité Écailleuse Cataclysmique : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv18_Invulnerabilite-Ecailleuse-Cataclysmique.png"
                    },
                    {
@@ -917,7 +917,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  10,
-                       "description":  "Colere du Wyrm  Cataclysmique : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Colère du Wyrm Cataclysmique : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv18_Colere-du-Wyrm-Cataclysmique.png"
                    },
                    {
@@ -934,7 +934,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  14,
-                       "description":  "Nappe de Flammes  Apocalyptique : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Nappe de Flammes Apocalyptique : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv19_Nappe-de-Flammes-Apocalyptique.png"
                    },
                    {
@@ -951,7 +951,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  12,
-                       "description":  "Peau d'Ecailles  Apocalyptique : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Peau d'Écailles Apocalyptique : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv19_Peau-d-Ecailles-Apocalyptique.png"
                    },
                    {
@@ -968,7 +968,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  10,
-                       "description":  "Morsure Ardente  Apocalyptique : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Morsure Ardente Apocalyptique : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv19_Morsure-Ardente-Apocalyptique.png"
                    },
                    {
@@ -985,7 +985,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  15,
-                       "description":  "Rugissement  Ultime : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Rugissement Ultime : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv20_Rugissement-Ultime.png"
                    },
                    {
@@ -1002,7 +1002,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  13,
-                       "description":  "Resistance Ignee  Ultime : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Résistance Ignée Ultime : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv20_Resistance-Ignee-Ultime.png"
                    },
                    {
@@ -1019,7 +1019,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  11,
-                       "description":  "Griffe Ecaillee  Ultime : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Griffe Écaillée Ultime : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv20_Griffe-Ecaillee-Ultime.png"
                    },
                    {
@@ -1036,7 +1036,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  15,
-                       "description":  "Cone de Braises  Maitrise 21 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cône de Braises Maîtrise 21 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv21_Cone-de-Braises-Maitrise-21.png"
                    },
                    {
@@ -1053,7 +1053,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  13,
-                       "description":  "Garde du Wyrm  Maitrise 21 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Garde du Wyrm Maîtrise 21 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv21_Garde-du-Wyrm-Maitrise-21.png"
                    },
                    {
@@ -1070,7 +1070,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  11,
-                       "description":  "Frappe Draconique  Maitrise 21 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Frappe Draconique Maîtrise 21 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv21_Frappe-Draconique-Maitrise-21.png"
                    },
                    {
@@ -1087,7 +1087,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  15,
-                       "description":  "Tempete d'Ecailles  Maitrise 22 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Tempête d'Écailles Maîtrise 22 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv22_Tempete-d-Ecailles-Maitrise-22.png"
                    },
                    {
@@ -1104,7 +1104,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  13,
-                       "description":  "Carapace Ardente  Maitrise 22 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Carapace Ardente Maîtrise 22 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv22_Carapace-Ardente-Maitrise-22.png"
                    },
                    {
@@ -1121,7 +1121,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  11,
-                       "description":  "Souffle Concentre  Maitrise 22 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Souffle Concentré Maîtrise 22 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv22_Souffle-Concentre-Maitrise-22.png"
                    },
                    {
@@ -1138,7 +1138,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  15,
-                       "description":  "Embrasement  Maitrise 23 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Embrasement Maîtrise 23 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv23_Embrasement-Maitrise-23.png"
                    },
                    {
@@ -1155,7 +1155,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  13,
-                       "description":  "Sang Draconique  Maitrise 23 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Sang Draconique Maîtrise 23 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv23_Sang-Draconique-Maitrise-23.png"
                    },
                    {
@@ -1172,7 +1172,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  11,
-                       "description":  "Lame Ignee  Maitrise 23 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Lame Ignée Maîtrise 23 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv23_Lame-Ignee-Maitrise-23.png"
                    },
                    {
@@ -1189,7 +1189,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  15,
-                       "description":  "Cataclysme Igne  Maitrise 24 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cataclysme Igné Maîtrise 24 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv24_Cataclysme-Igne-Maitrise-24.png"
                    },
                    {
@@ -1206,7 +1206,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  13,
-                       "description":  "Invulnerabilite Ecailleuse  Maitrise 24 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Invulnérabilité Écailleuse Maîtrise 24 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv24_Invulnerabilite-Ecailleuse-Maitrise-24.png"
                    },
                    {
@@ -1223,7 +1223,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  11,
-                       "description":  "Colere du Wyrm  Maitrise 24 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Colère du Wyrm Maîtrise 24 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv24_Colere-du-Wyrm-Maitrise-24.png"
                    },
                    {
@@ -1240,7 +1240,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  16,
-                       "description":  "Nappe de Flammes  Maitrise 25 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Nappe de Flammes Maîtrise 25 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv25_Nappe-de-Flammes-Maitrise-25.png"
                    },
                    {
@@ -1257,7 +1257,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  14,
-                       "description":  "Peau d'Ecailles  Maitrise 25 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Peau d'Écailles Maîtrise 25 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv25_Peau-d-Ecailles-Maitrise-25.png"
                    },
                    {
@@ -1274,7 +1274,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  12,
-                       "description":  "Morsure Ardente  Maitrise 25 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Morsure Ardente Maîtrise 25 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv25_Morsure-Ardente-Maitrise-25.png"
                    },
                    {
@@ -1291,7 +1291,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  16,
-                       "description":  "Rugissement  Maitrise 26 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Rugissement Maîtrise 26 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv26_Rugissement-Maitrise-26.png"
                    },
                    {
@@ -1308,7 +1308,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  14,
-                       "description":  "Resistance Ignee  Maitrise 26 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Résistance Ignée Maîtrise 26 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv26_Resistance-Ignee-Maitrise-26.png"
                    },
                    {
@@ -1325,7 +1325,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  12,
-                       "description":  "Griffe Ecaillee  Maitrise 26 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Griffe Écaillée Maîtrise 26 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv26_Griffe-Ecaillee-Maitrise-26.png"
                    },
                    {
@@ -1342,7 +1342,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  16,
-                       "description":  "Cone de Braises  Maitrise 27 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cône de Braises Maîtrise 27 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv27_Cone-de-Braises-Maitrise-27.png"
                    },
                    {
@@ -1359,7 +1359,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  14,
-                       "description":  "Garde du Wyrm  Maitrise 27 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Garde du Wyrm Maîtrise 27 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv27_Garde-du-Wyrm-Maitrise-27.png"
                    },
                    {
@@ -1376,7 +1376,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  12,
-                       "description":  "Frappe Draconique  Maitrise 27 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Frappe Draconique Maîtrise 27 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv27_Frappe-Draconique-Maitrise-27.png"
                    },
                    {
@@ -1393,7 +1393,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  16,
-                       "description":  "Tempete d'Ecailles  Maitrise 28 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Tempête d'Écailles Maîtrise 28 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv28_Tempete-d-Ecailles-Maitrise-28.png"
                    },
                    {
@@ -1410,7 +1410,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  14,
-                       "description":  "Carapace Ardente  Maitrise 28 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Carapace Ardente Maîtrise 28 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv28_Carapace-Ardente-Maitrise-28.png"
                    },
                    {
@@ -1427,7 +1427,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  12,
-                       "description":  "Souffle Concentre  Maitrise 28 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Souffle Concentré Maîtrise 28 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv28_Souffle-Concentre-Maitrise-28.png"
                    },
                    {
@@ -1444,7 +1444,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  17,
-                       "description":  "Embrasement  Maitrise 29 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Embrasement Maîtrise 29 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv29_Embrasement-Maitrise-29.png"
                    },
                    {
@@ -1461,7 +1461,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  15,
-                       "description":  "Sang Draconique  Maitrise 29 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Sang Draconique Maîtrise 29 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv29_Sang-Draconique-Maitrise-29.png"
                    },
                    {
@@ -1478,7 +1478,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  13,
-                       "description":  "Lame Ignee  Maitrise 29 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Lame Ignée Maîtrise 29 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv29_Lame-Ignee-Maitrise-29.png"
                    },
                    {
@@ -1495,7 +1495,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  17,
-                       "description":  "Cataclysme Igne  Maitrise 30 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cataclysme Igné Maîtrise 30 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv30_Cataclysme-Igne-Maitrise-30.png"
                    },
                    {
@@ -1512,7 +1512,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  15,
-                       "description":  "Invulnerabilite Ecailleuse  Maitrise 30 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Invulnérabilité Écailleuse Maîtrise 30 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv30_Invulnerabilite-Ecailleuse-Maitrise-30.png"
                    },
                    {
@@ -1529,7 +1529,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  13,
-                       "description":  "Colere du Wyrm  Maitrise 30 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Colère du Wyrm Maîtrise 30 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv30_Colere-du-Wyrm-Maitrise-30.png"
                    },
                    {
@@ -1546,7 +1546,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  17,
-                       "description":  "Nappe de Flammes  Maitrise 31 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Nappe de Flammes Maîtrise 31 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv31_Nappe-de-Flammes-Maitrise-31.png"
                    },
                    {
@@ -1563,7 +1563,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  15,
-                       "description":  "Peau d'Ecailles  Maitrise 31 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Peau d'Écailles Maîtrise 31 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv31_Peau-d-Ecailles-Maitrise-31.png"
                    },
                    {
@@ -1580,7 +1580,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  13,
-                       "description":  "Morsure Ardente  Maitrise 31 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Morsure Ardente Maîtrise 31 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv31_Morsure-Ardente-Maitrise-31.png"
                    },
                    {
@@ -1597,7 +1597,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  17,
-                       "description":  "Rugissement  Maitrise 32 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Rugissement Maîtrise 32 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv32_Rugissement-Maitrise-32.png"
                    },
                    {
@@ -1614,7 +1614,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  15,
-                       "description":  "Resistance Ignee  Maitrise 32 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Résistance Ignée Maîtrise 32 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv32_Resistance-Ignee-Maitrise-32.png"
                    },
                    {
@@ -1631,7 +1631,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  13,
-                       "description":  "Griffe Ecaillee  Maitrise 32 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Griffe Écaillée Maîtrise 32 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv32_Griffe-Ecaillee-Maitrise-32.png"
                    },
                    {
@@ -1648,7 +1648,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  18,
-                       "description":  "Cone de Braises  Maitrise 33 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cône de Braises Maîtrise 33 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv33_Cone-de-Braises-Maitrise-33.png"
                    },
                    {
@@ -1665,7 +1665,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  16,
-                       "description":  "Garde du Wyrm  Maitrise 33 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Garde du Wyrm Maîtrise 33 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv33_Garde-du-Wyrm-Maitrise-33.png"
                    },
                    {
@@ -1682,7 +1682,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  14,
-                       "description":  "Frappe Draconique  Maitrise 33 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Frappe Draconique Maîtrise 33 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv33_Frappe-Draconique-Maitrise-33.png"
                    },
                    {
@@ -1699,7 +1699,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  18,
-                       "description":  "Tempete d'Ecailles  Maitrise 34 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Tempête d'Écailles Maîtrise 34 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv34_Tempete-d-Ecailles-Maitrise-34.png"
                    },
                    {
@@ -1716,7 +1716,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  16,
-                       "description":  "Carapace Ardente  Maitrise 34 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Carapace Ardente Maîtrise 34 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv34_Carapace-Ardente-Maitrise-34.png"
                    },
                    {
@@ -1733,7 +1733,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  14,
-                       "description":  "Souffle Concentre  Maitrise 34 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Souffle Concentré Maîtrise 34 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv34_Souffle-Concentre-Maitrise-34.png"
                    },
                    {
@@ -1750,7 +1750,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  18,
-                       "description":  "Embrasement  Maitrise 35 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Embrasement Maîtrise 35 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv35_Embrasement-Maitrise-35.png"
                    },
                    {
@@ -1767,7 +1767,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  16,
-                       "description":  "Sang Draconique  Maitrise 35 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Sang Draconique Maîtrise 35 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv35_Sang-Draconique-Maitrise-35.png"
                    },
                    {
@@ -1784,7 +1784,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  14,
-                       "description":  "Lame Ignee  Maitrise 35 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Lame Ignée Maîtrise 35 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv35_Lame-Ignee-Maitrise-35.png"
                    },
                    {
@@ -1801,7 +1801,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  18,
-                       "description":  "Cataclysme Igne  Maitrise 36 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cataclysme Igné Maîtrise 36 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv36_Cataclysme-Igne-Maitrise-36.png"
                    },
                    {
@@ -1818,7 +1818,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  16,
-                       "description":  "Invulnerabilite Ecailleuse  Maitrise 36 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Invulnérabilité Écailleuse Maîtrise 36 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv36_Invulnerabilite-Ecailleuse-Maitrise-36.png"
                    },
                    {
@@ -1835,7 +1835,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  14,
-                       "description":  "Colere du Wyrm  Maitrise 36 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Colère du Wyrm Maîtrise 36 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv36_Colere-du-Wyrm-Maitrise-36.png"
                    },
                    {
@@ -1852,7 +1852,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  19,
-                       "description":  "Nappe de Flammes  Maitrise 37 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Nappe de Flammes Maîtrise 37 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv37_Nappe-de-Flammes-Maitrise-37.png"
                    },
                    {
@@ -1869,7 +1869,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  17,
-                       "description":  "Peau d'Ecailles  Maitrise 37 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Peau d'Écailles Maîtrise 37 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv37_Peau-d-Ecailles-Maitrise-37.png"
                    },
                    {
@@ -1886,7 +1886,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  15,
-                       "description":  "Morsure Ardente  Maitrise 37 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Morsure Ardente Maîtrise 37 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv37_Morsure-Ardente-Maitrise-37.png"
                    },
                    {
@@ -1903,7 +1903,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  19,
-                       "description":  "Rugissement  Maitrise 38 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Rugissement Maîtrise 38 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv38_Rugissement-Maitrise-38.png"
                    },
                    {
@@ -1920,7 +1920,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  17,
-                       "description":  "Resistance Ignee  Maitrise 38 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Résistance Ignée Maîtrise 38 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv38_Resistance-Ignee-Maitrise-38.png"
                    },
                    {
@@ -1937,7 +1937,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  15,
-                       "description":  "Griffe Ecaillee  Maitrise 38 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Griffe Écaillée Maîtrise 38 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv38_Griffe-Ecaillee-Maitrise-38.png"
                    },
                    {
@@ -1954,7 +1954,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  19,
-                       "description":  "Cone de Braises  Maitrise 39 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cône de Braises Maîtrise 39 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv39_Cone-de-Braises-Maitrise-39.png"
                    },
                    {
@@ -1971,7 +1971,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  17,
-                       "description":  "Garde du Wyrm  Maitrise 39 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Garde du Wyrm Maîtrise 39 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv39_Garde-du-Wyrm-Maitrise-39.png"
                    },
                    {
@@ -1988,7 +1988,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  15,
-                       "description":  "Frappe Draconique  Maitrise 39 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Frappe Draconique Maîtrise 39 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv39_Frappe-Draconique-Maitrise-39.png"
                    },
                    {
@@ -2005,7 +2005,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  19,
-                       "description":  "Tempete d'Ecailles  Maitrise 40 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Tempête d'Écailles Maîtrise 40 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv40_Tempete-d-Ecailles-Maitrise-40.png"
                    },
                    {
@@ -2022,7 +2022,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  17,
-                       "description":  "Carapace Ardente  Maitrise 40 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Carapace Ardente Maîtrise 40 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv40_Carapace-Ardente-Maitrise-40.png"
                    },
                    {
@@ -2039,7 +2039,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  15,
-                       "description":  "Souffle Concentre  Maitrise 40 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Souffle Concentré Maîtrise 40 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv40_Souffle-Concentre-Maitrise-40.png"
                    },
                    {
@@ -2056,7 +2056,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  19,
-                       "description":  "Embrasement  Maitrise 41 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Embrasement Maîtrise 41 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv41_Embrasement-Maitrise-41.png"
                    },
                    {
@@ -2073,7 +2073,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  17,
-                       "description":  "Sang Draconique  Maitrise 41 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Sang Draconique Maîtrise 41 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv41_Sang-Draconique-Maitrise-41.png"
                    },
                    {
@@ -2090,7 +2090,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  15,
-                       "description":  "Lame Ignee  Maitrise 41 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Lame Ignée Maîtrise 41 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv41_Lame-Ignee-Maitrise-41.png"
                    },
                    {
@@ -2107,7 +2107,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  20,
-                       "description":  "Cataclysme Igne  Maitrise 42 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cataclysme Igné Maîtrise 42 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv42_Cataclysme-Igne-Maitrise-42.png"
                    },
                    {
@@ -2124,7 +2124,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  18,
-                       "description":  "Invulnerabilite Ecailleuse  Maitrise 42 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Invulnérabilité Écailleuse Maîtrise 42 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv42_Invulnerabilite-Ecailleuse-Maitrise-42.png"
                    },
                    {
@@ -2141,7 +2141,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  16,
-                       "description":  "Colere du Wyrm  Maitrise 42 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Colère du Wyrm Maîtrise 42 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv42_Colere-du-Wyrm-Maitrise-42.png"
                    },
                    {
@@ -2158,7 +2158,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  20,
-                       "description":  "Nappe de Flammes  Maitrise 43 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Nappe de Flammes Maîtrise 43 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv43_Nappe-de-Flammes-Maitrise-43.png"
                    },
                    {
@@ -2175,7 +2175,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  18,
-                       "description":  "Peau d'Ecailles  Maitrise 43 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Peau d'Écailles Maîtrise 43 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv43_Peau-d-Ecailles-Maitrise-43.png"
                    },
                    {
@@ -2192,7 +2192,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  16,
-                       "description":  "Morsure Ardente  Maitrise 43 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Morsure Ardente Maîtrise 43 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv43_Morsure-Ardente-Maitrise-43.png"
                    },
                    {
@@ -2209,7 +2209,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  20,
-                       "description":  "Rugissement  Maitrise 44 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Rugissement Maîtrise 44 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv44_Rugissement-Maitrise-44.png"
                    },
                    {
@@ -2226,7 +2226,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  18,
-                       "description":  "Resistance Ignee  Maitrise 44 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Résistance Ignée Maîtrise 44 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv44_Resistance-Ignee-Maitrise-44.png"
                    },
                    {
@@ -2243,7 +2243,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  16,
-                       "description":  "Griffe Ecaillee  Maitrise 44 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Griffe Écaillée Maîtrise 44 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv44_Griffe-Ecaillee-Maitrise-44.png"
                    },
                    {
@@ -2260,7 +2260,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  20,
-                       "description":  "Cone de Braises  Maitrise 45 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cône de Braises Maîtrise 45 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv45_Cone-de-Braises-Maitrise-45.png"
                    },
                    {
@@ -2277,7 +2277,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  18,
-                       "description":  "Garde du Wyrm  Maitrise 45 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Garde du Wyrm Maîtrise 45 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv45_Garde-du-Wyrm-Maitrise-45.png"
                    },
                    {
@@ -2294,7 +2294,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  16,
-                       "description":  "Frappe Draconique  Maitrise 45 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Frappe Draconique Maîtrise 45 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv45_Frappe-Draconique-Maitrise-45.png"
                    },
                    {
@@ -2311,7 +2311,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  21,
-                       "description":  "Tempete d'Ecailles  Maitrise 46 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Tempête d'Écailles Maîtrise 46 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv46_Tempete-d-Ecailles-Maitrise-46.png"
                    },
                    {
@@ -2328,7 +2328,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  19,
-                       "description":  "Carapace Ardente  Maitrise 46 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Carapace Ardente Maîtrise 46 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv46_Carapace-Ardente-Maitrise-46.png"
                    },
                    {
@@ -2345,7 +2345,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  17,
-                       "description":  "Souffle Concentre  Maitrise 46 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Souffle Concentré Maîtrise 46 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv46_Souffle-Concentre-Maitrise-46.png"
                    },
                    {
@@ -2362,7 +2362,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  21,
-                       "description":  "Embrasement  Maitrise 47 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Embrasement Maîtrise 47 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv47_Embrasement-Maitrise-47.png"
                    },
                    {
@@ -2379,7 +2379,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  19,
-                       "description":  "Sang Draconique  Maitrise 47 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Sang Draconique Maîtrise 47 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv47_Sang-Draconique-Maitrise-47.png"
                    },
                    {
@@ -2396,7 +2396,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  17,
-                       "description":  "Lame Ignee  Maitrise 47 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Lame Ignée Maîtrise 47 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv47_Lame-Ignee-Maitrise-47.png"
                    },
                    {
@@ -2413,7 +2413,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  21,
-                       "description":  "Cataclysme Igne  Maitrise 48 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cataclysme Igné Maîtrise 48 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv48_Cataclysme-Igne-Maitrise-48.png"
                    },
                    {
@@ -2430,7 +2430,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  19,
-                       "description":  "Invulnerabilite Ecailleuse  Maitrise 48 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Invulnérabilité Écailleuse Maîtrise 48 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv48_Invulnerabilite-Ecailleuse-Maitrise-48.png"
                    },
                    {
@@ -2447,7 +2447,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  17,
-                       "description":  "Colere du Wyrm  Maitrise 48 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Colère du Wyrm Maîtrise 48 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv48_Colere-du-Wyrm-Maitrise-48.png"
                    },
                    {
@@ -2464,7 +2464,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  21,
-                       "description":  "Nappe de Flammes  Maitrise 49 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Nappe de Flammes Maîtrise 49 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv49_Nappe-de-Flammes-Maitrise-49.png"
                    },
                    {
@@ -2481,7 +2481,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  19,
-                       "description":  "Peau d'Ecailles  Maitrise 49 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Peau d'Écailles Maîtrise 49 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv49_Peau-d-Ecailles-Maitrise-49.png"
                    },
                    {
@@ -2498,7 +2498,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  17,
-                       "description":  "Morsure Ardente  Maitrise 49 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Morsure Ardente Maîtrise 49 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv49_Morsure-Ardente-Maitrise-49.png"
                    },
                    {
@@ -2515,7 +2515,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  22,
-                       "description":  "Rugissement  Maitrise 50 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Rugissement Maîtrise 50 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv50_Rugissement-Maitrise-50.png"
                    },
                    {
@@ -2532,7 +2532,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  20,
-                       "description":  "Resistance Ignee  Maitrise 50 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Résistance Ignée Maîtrise 50 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv50_Resistance-Ignee-Maitrise-50.png"
                    },
                    {
@@ -2549,7 +2549,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  18,
-                       "description":  "Griffe Ecaillee  Maitrise 50 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Griffe Écaillée Maîtrise 50 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv50_Griffe-Ecaillee-Maitrise-50.png"
                    },
                    {
@@ -2566,7 +2566,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  22,
-                       "description":  "Cone de Braises  Maitrise 51 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cône de Braises Maîtrise 51 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv51_Cone-de-Braises-Maitrise-51.png"
                    },
                    {
@@ -2583,7 +2583,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  20,
-                       "description":  "Garde du Wyrm  Maitrise 51 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Garde du Wyrm Maîtrise 51 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv51_Garde-du-Wyrm-Maitrise-51.png"
                    },
                    {
@@ -2600,7 +2600,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  18,
-                       "description":  "Frappe Draconique  Maitrise 51 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Frappe Draconique Maîtrise 51 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv51_Frappe-Draconique-Maitrise-51.png"
                    },
                    {
@@ -2617,7 +2617,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  22,
-                       "description":  "Tempete d'Ecailles  Maitrise 52 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Tempête d'Écailles Maîtrise 52 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv52_Tempete-d-Ecailles-Maitrise-52.png"
                    },
                    {
@@ -2634,7 +2634,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  20,
-                       "description":  "Carapace Ardente  Maitrise 52 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Carapace Ardente Maîtrise 52 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv52_Carapace-Ardente-Maitrise-52.png"
                    },
                    {
@@ -2651,7 +2651,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  18,
-                       "description":  "Souffle Concentre  Maitrise 52 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Souffle Concentré Maîtrise 52 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv52_Souffle-Concentre-Maitrise-52.png"
                    },
                    {
@@ -2668,7 +2668,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  22,
-                       "description":  "Embrasement  Maitrise 53 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Embrasement Maîtrise 53 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv53_Embrasement-Maitrise-53.png"
                    },
                    {
@@ -2685,7 +2685,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  20,
-                       "description":  "Sang Draconique  Maitrise 53 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Sang Draconique Maîtrise 53 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv53_Sang-Draconique-Maitrise-53.png"
                    },
                    {
@@ -2702,7 +2702,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  18,
-                       "description":  "Lame Ignee  Maitrise 53 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Lame Ignée Maîtrise 53 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv53_Lame-Ignee-Maitrise-53.png"
                    },
                    {
@@ -2719,7 +2719,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  23,
-                       "description":  "Cataclysme Igne  Maitrise 54 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cataclysme Igné Maîtrise 54 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv54_Cataclysme-Igne-Maitrise-54.png"
                    },
                    {
@@ -2736,7 +2736,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  21,
-                       "description":  "Invulnerabilite Ecailleuse  Maitrise 54 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Invulnérabilité Écailleuse Maîtrise 54 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv54_Invulnerabilite-Ecailleuse-Maitrise-54.png"
                    },
                    {
@@ -2753,7 +2753,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  19,
-                       "description":  "Colere du Wyrm  Maitrise 54 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Colère du Wyrm Maîtrise 54 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv54_Colere-du-Wyrm-Maitrise-54.png"
                    },
                    {
@@ -2770,7 +2770,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  23,
-                       "description":  "Nappe de Flammes  Maitrise 55 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Nappe de Flammes Maîtrise 55 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv55_Nappe-de-Flammes-Maitrise-55.png"
                    },
                    {
@@ -2787,7 +2787,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  21,
-                       "description":  "Peau d'Ecailles  Maitrise 55 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Peau d'Écailles Maîtrise 55 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv55_Peau-d-Ecailles-Maitrise-55.png"
                    },
                    {
@@ -2804,7 +2804,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  19,
-                       "description":  "Morsure Ardente  Maitrise 55 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Morsure Ardente Maîtrise 55 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv55_Morsure-Ardente-Maitrise-55.png"
                    },
                    {
@@ -2821,7 +2821,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  23,
-                       "description":  "Rugissement  Maitrise 56 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Rugissement Maîtrise 56 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv56_Rugissement-Maitrise-56.png"
                    },
                    {
@@ -2838,7 +2838,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  21,
-                       "description":  "Resistance Ignee  Maitrise 56 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Résistance Ignée Maîtrise 56 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv56_Resistance-Ignee-Maitrise-56.png"
                    },
                    {
@@ -2855,7 +2855,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  19,
-                       "description":  "Griffe Ecaillee  Maitrise 56 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Griffe Écaillée Maîtrise 56 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv56_Griffe-Ecaillee-Maitrise-56.png"
                    },
                    {
@@ -2872,7 +2872,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  23,
-                       "description":  "Cone de Braises  Maitrise 57 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cône de Braises Maîtrise 57 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv57_Cone-de-Braises-Maitrise-57.png"
                    },
                    {
@@ -2889,7 +2889,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  21,
-                       "description":  "Garde du Wyrm  Maitrise 57 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Garde du Wyrm Maîtrise 57 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv57_Garde-du-Wyrm-Maitrise-57.png"
                    },
                    {
@@ -2906,7 +2906,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  19,
-                       "description":  "Frappe Draconique  Maitrise 57 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Frappe Draconique Maîtrise 57 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv57_Frappe-Draconique-Maitrise-57.png"
                    },
                    {
@@ -2923,7 +2923,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  24,
-                       "description":  "Tempete d'Ecailles  Maitrise 58 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Tempête d'Écailles Maîtrise 58 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv58_Tempete-d-Ecailles-Maitrise-58.png"
                    },
                    {
@@ -2940,7 +2940,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  22,
-                       "description":  "Carapace Ardente  Maitrise 58 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Carapace Ardente Maîtrise 58 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv58_Carapace-Ardente-Maitrise-58.png"
                    },
                    {
@@ -2957,7 +2957,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  20,
-                       "description":  "Souffle Concentre  Maitrise 58 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Souffle Concentré Maîtrise 58 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv58_Souffle-Concentre-Maitrise-58.png"
                    },
                    {
@@ -2974,7 +2974,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  24,
-                       "description":  "Embrasement  Maitrise 59 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Embrasement Maîtrise 59 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv59_Embrasement-Maitrise-59.png"
                    },
                    {
@@ -2991,7 +2991,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  22,
-                       "description":  "Sang Draconique  Maitrise 59 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Sang Draconique Maîtrise 59 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv59_Sang-Draconique-Maitrise-59.png"
                    },
                    {
@@ -3008,7 +3008,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  20,
-                       "description":  "Lame Ignee  Maitrise 59 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Lame Ignée Maîtrise 59 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv59_Lame-Ignee-Maitrise-59.png"
                    },
                    {
@@ -3025,7 +3025,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  24,
-                       "description":  "Cataclysme Igne  Maitrise 60 : embrase une zone et brule plusieurs ennemis (degats reduits).",
+                       "description":  "Cataclysme Igné Maîtrise 60 : embrase une zone et brûle plusieurs ennemis (dégâts réduits).",
                        "iconFile":  "Dragonnier_Zone_Niv60_Cataclysme-Igne-Maitrise-60.png"
                    },
                    {
@@ -3042,7 +3042,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  18000,
                        "resourceCostPercent":  22,
-                       "description":  "Invulnerabilite Ecailleuse  Maitrise 60 : reduit les degats grace a une armure d'ecailles.",
+                       "description":  "Invulnérabilité Écailleuse Maîtrise 60 : réduit les dégâts grâce à une armure d'écailles.",
                        "iconFile":  "Dragonnier_Defense_Niv60_Invulnerabilite-Ecailleuse-Maitrise-60.png"
                    },
                    {
@@ -3059,7 +3059,7 @@
                        "castTimeMs":  0,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  20,
-                       "description":  "Colere du Wyrm  Maitrise 60 : frappe une cible d'un coup impregne de feu draconique.",
+                       "description":  "Colère du Wyrm Maîtrise 60 : frappe une cible d'un coup imprégné de feu draconique.",
                        "iconFile":  "Dragonnier_Unitaire_Niv60_Colere-du-Wyrm-Maitrise-60.png"
                    }
                ]

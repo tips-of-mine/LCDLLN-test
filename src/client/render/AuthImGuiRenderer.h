@@ -170,7 +170,7 @@ namespace engine::render
 		/// (clés \c controls.keybind.*) au premier rendu de l'onglet, édités en direct
 		/// et persistés dans \c keybinds.json. Indispensables car \c m_authCfg est
 		/// \c const (lecture seule) — l'état d'édition vit ici.
-		std::string m_rebindKeys[7]; ///< Touches remappées, indexées comme kRebindActions (AuthImGuiOptions.cpp) : 7 actions depuis ORA-06.
+		std::string m_rebindKeys[11]; ///< Touches remappées, indexées comme kRebindActions (AuthImGuiOptions.cpp) : 7 actions depuis ORA-06.
 		/// B2/ST6 — Flag « les miroirs \c m_rebindKeys ont été initialisés depuis la
 		/// config ». false force la (re)lecture depuis \c m_authCfg au prochain rendu
 		/// de l'onglet Controls (réinitialisé à l'ouverture de l'overlay in-game).

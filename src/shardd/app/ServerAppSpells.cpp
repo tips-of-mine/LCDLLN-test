@@ -342,8 +342,12 @@ namespace engine::server
 					continue;
 				}
 			}
-			if (client->profileId.empty()
-				|| m_spellKits.FindSpell(client->profileId, spellId) == nullptr)
+			// 17/12/2026 : une technique de classe apprise est acceptée comme un sort du profil
+			// (elle était refusée, le glisser-déposer du grimoire restait sans effet).
+			const bool knownClassSkill = std::find(client->knownSkillIds.begin(), client->knownSkillIds.end(), spellId)
+				!= client->knownSkillIds.end();
+			if (!knownClassSkill && (client->profileId.empty()
+				|| m_spellKits.FindSpell(client->profileId, spellId) == nullptr))
 			{
 				LOG_WARN(Net, "[ServerApp] SetActionBarLayout reject: spell '{}' not in kit '{}' (client_id={})",
 					spellId, client->profileId, client->clientId);
@@ -536,6 +540,14 @@ namespace engine::server
 				* static_cast<double>(def->healPercentMaxHp) / 100.0));
 			client.stats.currentHealth = std::min(
 				client.stats.maxHealth, client.stats.currentHealth + healAmount);
+		}
+		// Métiers (17/12/2026) — potion de ressource.
+		if (def->resourcePercentMax > 0.0f)
+		{
+			const uint32_t gain = static_cast<uint32_t>(std::llround(
+				static_cast<double>(client.maxResource) * static_cast<double>(def->resourcePercentMax) / 100.0));
+			client.currentResource = std::min(client.maxResource, client.currentResource + gain);
+			SendResourceUpdate(client, true);
 		}
 		if (def->auraDurationMs > 0u)
 		{

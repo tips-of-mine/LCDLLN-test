@@ -123,6 +123,19 @@ namespace engine::render::race
 		/// perso). Utilisé quand l'auto-orbit est off (rotation manuelle).
 		void SetOrbitYaw(float rad) { m_orbitYawRad = rad; }
 
+		/// Cadrage et fond de l'aperçu (fenêtre Personnage, 17/12/2026 : pieds visibles, fond
+		/// parchemin). \param radiusM recul de la caméra (m). \param targetHeightM hauteur visée (m).
+		/// \param r,g,b couleur de fond 0..1. À rappeler avec ResetFraming() pour l'écran de
+		/// création, qui partage ce viewport. Prend effet au prochain RenderOffscreen.
+		void SetFraming(float radiusM, float targetHeightM, float r, float g, float b)
+		{
+			m_orbitRadiusM = radiusM;
+			m_targetHeightM = targetHeightM;
+			m_clearColor[0] = r; m_clearColor[1] = g; m_clearColor[2] = b;
+		}
+		/// Rétablit le cadrage et le fond d'origine (écran de création de personnage).
+		void ResetFraming() { SetFraming(kOrbitRadiusM, kTargetHeightM, 0.10f, 0.12f, 0.18f); }
+
 		/// Matériaux de l'avatar (set bindless + ids + noms peau + depth bias),
 		/// fournis par Engine après création des matériaux au boot. À appeler une
 		/// fois avant le 1er RenderOffscreen (re-appelable sans risque).
@@ -183,6 +196,10 @@ namespace engine::render::race
 		/// Hauteur du centre du mesh en metres (point fixe vise par la
 		/// camera orbit). Approxime ~ hauteur torse d'un humanoid.
 		static constexpr float    kTargetHeightM  = 0.9f;
+
+		float m_orbitRadiusM  = kOrbitRadiusM;   ///< recul courant (SetFraming)
+		float m_targetHeightM = kTargetHeightM;  ///< hauteur visée courante (SetFraming)
+		float m_clearColor[3] = { 0.10f, 0.12f, 0.18f }; ///< fond courant (SetFraming)
 
 		VkImage        m_image          = VK_NULL_HANDLE;
 		VkImageView    m_view           = VK_NULL_HANDLE;

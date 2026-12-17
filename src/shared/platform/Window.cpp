@@ -329,9 +329,12 @@ namespace engine::platform
 		{
 			std::wstring fontPath = L"game\\data\\fonts\\Cinzel-Regular.ttf";
 			AddFontResourceExW(fontPath.c_str(), FR_PRIVATE, nullptr);
+			// Titre du jeu en Windlass (17/12/2026) ; sans le fichier, Windows choisit une police proche.
+			std::wstring titleFontPath = L"game\\data\\fonts\\Windlass.ttf";
+			AddFontResourceExW(titleFontPath.c_str(), FR_PRIVATE, nullptr);
 		}
 		m_authTitleFont = CreateFontW(40, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
-			OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Cinzel");
+			OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Windlass");
 		m_authUiFont = CreateFontW(22, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
 			OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Cinzel");
 

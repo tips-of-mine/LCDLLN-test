@@ -29,4 +29,9 @@ namespace engine::render::SharedFontHandles
 	inline void* g_parchTitle = nullptr;      ///< Titres de section et onglets (Cinzel 20 px).
 	inline void* g_parchBody = nullptr;       ///< Texte courant (EB Garamond 21 px).
 	inline void* g_parchSmall = nullptr;      ///< Libellés secondaires (EB Garamond 18 px).
+
+	/// Titre du jeu sur les écrans de connexion (Windlass, 17/12/2026). Chargée à la taille
+	/// d'affichage (5 fois la police de l'ancien titre) pour rester nette sans agrandissement.
+	/// Nul si le fichier manque : LnWidgets::BigTitle garde alors la police courante.
+	inline void* g_gameTitleFont = nullptr;
 }

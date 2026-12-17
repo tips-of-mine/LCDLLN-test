@@ -7,7 +7,8 @@
 //   - teinte : couleur de base du matériau (texture), éclairage simple soleil + ambiance ;
 //   - reflet de Fresnel sur les bords, émission (padding[0]) gardée ;
 //   - occlusion : test de profondeur manuel contre la profondeur de la scène ;
-//   - faces arrière écartées par la normale (indépendant du sens des triangles).
+//   - faces arrière écartées par la normale (indépendant du sens des triangles) ;
+//   - volume doux (bit 32, fumées et brumes, playtest 17/12/2026) : voir plus bas.
 
 layout(location = 0) in vec3 vNormal;
 layout(location = 1) in vec2 vUv;
@@ -61,6 +62,24 @@ void main()
     vec3 albedo = texture(uTextures[mat.baseColorIndex], vUv * mat.tiling).rgb;
     float transmission = clamp(mat.padding.y, 0.0, 1.0);
     float emission = ((mat.flags & 8u) != 0u) ? clamp(mat.padding.x, 0.0, 1.0) : 0.0;
+
+    // Playtest 17/12/2026 — volume doux (fumées, brumes : bit SoftVolume = 32) : pas de
+    // réfraction ; opacité forte au cœur du filet (face à la caméra), nulle sur la
+    // silhouette, plafonnée par la transmission ; teinte éclairée par l'ambiance, le soleil
+    // et l'émission. Rend une fumée translucide au lieu d'un tube de verre blanc.
+    if ((mat.flags & 32u) != 0u)
+    {
+        vec3 behindSoft = texture(uSceneColor, screenUv).rgb;
+        float core = pow(clamp(NdotV, 0.0, 1.0), 2.5);
+        float opacity = clamp((1.0 - transmission) * 2.2, 0.0, 0.85) * core;
+        vec3 Ls = normalize(pc.sunDir.xyz);
+        float diffSoft = 0.5 + 0.5 * dot(N, Ls); // diffusion douce (volume, pas de face sombre)
+        vec3 smoke = albedo * (pc.sunColor.rgb * diffSoft * 0.6 + vec3(pc.sunDir.w) + vec3(emission * 3.0));
+        vec3 softColor = mix(behindSoft, smoke, opacity);
+        softColor = mix(softColor, vec3(0.0), isnan(softColor));
+        outColor = vec4(clamp(softColor, vec3(0.0), vec3(30000.0)), 1.0);
+        return;
+    }
 
     // Réfraction : décalage écran selon la normale projetée (plus fort de face).
     vec3 Nv = N - V * NdotV; // composante de la normale perpendiculaire à la vue

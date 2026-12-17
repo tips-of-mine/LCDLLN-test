@@ -32,6 +32,10 @@ namespace engine::render
 		/// pas écrit dans le GBuffer mais dessiné par TransmissivePass (on voit à travers,
 		/// déformé et teinté) ; transmission dans MaterialGpuData.padding[1], [0, 1].
 		Transmissive = 1u << 4,
+		/// Playtest 17/12/2026 — volume doux (fumées et brumes « MI_*Mist* », avec le bit
+		/// Transmissive) : transmissive.frag ne réfracte pas et rend le volume dense au cœur,
+		/// invisible sur la silhouette (au lieu d'une surface de verre blanche et opaque).
+		SoftVolume = 1u << 5,
 	};
 
 	/// Per-material texture handles + tiling parameters.

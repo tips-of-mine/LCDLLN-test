@@ -8,6 +8,7 @@
 #if defined(_WIN32)
 #	include "imgui.h"
 #	include "src/client/render/LnThemeImGui.h"
+#	include "src/client/render/SharedFontHandles.h"
 
 namespace LnWidgets
 {
@@ -52,7 +53,14 @@ namespace LnWidgets
 
 		const float topMargin = (std::max)(24.f, vpH * 0.05f);
 		ImGui::SetCursorPosY(topMargin);
-		ImGui::SetWindowFontScale(5.0f);
+		// Police du titre (Windlass, 17/12/2026) : chargée à la taille finale, donc échelles 1 et 0,5
+		// au lieu de 5 et 2,5 sur la police générale. Sans elle, ancien rendu en police générale.
+		ImFont* titleFont = static_cast<ImFont*>(engine::render::SharedFontHandles::g_gameTitleFont);
+		const float line1Scale = titleFont != nullptr ? 1.0f : 5.0f;
+		const float line2Scale = titleFont != nullptr ? 0.5f : 2.5f;
+		if (titleFont != nullptr)
+			ImGui::PushFont(titleFont);
+		ImGui::SetWindowFontScale(line1Scale);
 		ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(LnTheme::kText));
 		const float w1 = ImGui::CalcTextSize(line1.data(), line1.data() + line1.size()).x;
 		ImGui::SetCursorPosX((std::max)(0.f, (titleZoneW - w1) * 0.5f));
@@ -63,7 +71,7 @@ namespace LnWidgets
 		if (!line2.empty())
 		{
 			ImGui::Dummy(ImVec2(0.f, 28.f));
-			ImGui::SetWindowFontScale(2.5f);
+			ImGui::SetWindowFontScale(line2Scale);
 			ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(LnTheme::kAccent));
 			const float w2 = ImGui::CalcTextSize(line2.data(), line2.data() + line2.size()).x;
 			ImGui::SetCursorPosX((std::max)(0.f, (titleZoneW - w2) * 0.5f));
@@ -71,6 +79,8 @@ namespace LnWidgets
 			ImGui::PopStyleColor();
 			ImGui::SetWindowFontScale(1.f);
 		}
+		if (titleFont != nullptr)
+			ImGui::PopFont();
 	}
 
 	bool BeginPanel(float width, float vpW, float vpH, std::string_view title,

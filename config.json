@@ -61,10 +61,10 @@
             "force": ""
         },
         "shadows": {
-            "_comment": "pcss : ombres douces dont la penombre s'elargit avec la distance a l'occulteur (false = PCF 3x3 d'avant). sun_size : taille apparente du soleil (penombre en m par m). contact_length_m : ombres de contact en espace ecran (0 = desactivees).",
+            "_comment": "pcss : ombres douces dont la penombre s'elargit avec la distance a l'occulteur (false = PCF 3x3 d'avant). sun_size : taille apparente du soleil (penombre en m par m). contact_length_m : ombres de contact en espace ecran (0 = desactivees ; 2,4 m depuis le playtest du 17/12/2026 : a 0,6 m l'ombre d'un personnage s'arretait aux jambes, les personnages n'etant pas dans les cascades).",
             "pcss": true,
             "sun_size": 0.02,
-            "contact_length_m": 0.6
+            "contact_length_m": 2.4
         },
         "ssr": {
             "_comment": "Reflets en espace ecran (metal, dalles polies, flaques). intensity 0..2 ; max_distance_m : portee des rayons ; roughness_cutoff : au-dela, plus de reflet de scene ; rain_wetness : sols mouilles par la pluie (0 = jamais).",

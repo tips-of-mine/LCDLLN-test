@@ -25,6 +25,11 @@
       12000,
       4000,
       1200
+    ],
+    "unique_origin_far": [
+      1500,
+      1500,
+      1500
     ]
   },
   "assets": [
@@ -10355,7 +10360,7 @@
       "family": "magique",
       "builder": "oracle_hole_smoke",
       "seed": 22302,
-      "budget": "prop",
+      "budget": "unique_origin_far",
       "exact": true,
       "width_m": [
         4.0,
@@ -10367,7 +10372,7 @@
       ],
       "billboard": false,
       "replaces": null,
-      "ref": "T1-P003-C1 ; demande du propriétaire du 13/12/2026 : petite fumée du trou (la grande colonne de la BD est l'Oracle lui-même) ; playtest ORA-18 (13/12/2026) : part du fond du puits (60 m) et sort du trou, translucide"
+      "ref": "T1-P003-C1 ; demande du propriétaire du 13/12/2026 : petite fumée du trou (la grande colonne de la BD est l'Oracle lui-même) ; playtest ORA-18 (13/12/2026) : part du fond du puits (60 m) et sort du trou, translucide ; playtest 17/12/2026 : budget unique_origin_far (origine 60 m sous le dais, le client choisirait toujours le LOD2 : trois niveaux identiques)"
     },
     {
       "id": "Oracle_Chain_Hanging",

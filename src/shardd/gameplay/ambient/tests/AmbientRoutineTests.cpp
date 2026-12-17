@@ -133,6 +133,20 @@ int main()
 		Check(!AdvanceHomeRetrace(d, st) && st.waypoint == 0 && st.target.x == 0.0f, "retour : porte");
 		Check(AdvanceHomeRetrace(d, st), "retour : logis atteint");
 	}
+	// Playtest 17/12/2026 — pause « curiosité » bornée (un joueur immobile ne retient plus
+	// les passants indéfiniment).
+	{
+		RoutineState st;
+		const uint32_t maxTicks = 60; // 3 s à 20 Hz
+		Check(!ShouldPauseForPlayer(st, 0, 100, maxTicks), "pause : personne a proximite");
+		Check(ShouldPauseForPlayer(st, 7, 100, maxTicks), "pause : nouveau joueur -> arret");
+		Check(ShouldPauseForPlayer(st, 7, 159, maxTicks), "pause : encore dans les 3 s");
+		Check(!ShouldPauseForPlayer(st, 7, 160, maxTicks), "pause : 3 s ecoulees -> reprend sa route");
+		Check(!ShouldPauseForPlayer(st, 7, 400, maxTicks), "pause : meme joueur toujours proche -> ignore");
+		Check(ShouldPauseForPlayer(st, 9, 401, maxTicks), "pause : autre joueur -> nouvel arret");
+		Check(!ShouldPauseForPlayer(st, 0, 402, maxTicks) && ShouldPauseForPlayer(st, 9, 403, maxTicks),
+			"pause : joueur reparti puis revenu -> nouvel arret");
+	}
 	if (g_fail == 0) std::printf("AmbientRoutineTests: OK\n");
 	return g_fail == 0 ? 0 : 1;
 }

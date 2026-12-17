@@ -61,15 +61,36 @@ namespace engine::render::font_vmetrics
 
 		/// Plages scannées pour mesurer le corps du texte : chiffres et lettres ASCII.
 		/// Les symboles et le Latin-1 sont exclus volontairement : les polices décoratives y
-		/// placent des glyphes ornementaux (Windlass : Æ, Ç, Ò… jusqu'à +1087 / −361) qui ne
+		/// placent des glyphes ornementaux (jusqu'à une fois et demie la capitale) qui ne
 		/// doivent pas dicter l'interligne.
 		constexpr int kScanRanges[][2] = { { '0', '9' }, { 'A', 'Z' }, { 'a', 'z' } };
+
+		/// Réécrit la boîte verticale déclarée (hhea, et OS/2 si présente).
+		void WriteLineBox(std::vector<uint8_t>& ttf, size_t fontOffset, size_t hheaOff, const Analysis& a, int newAscent, int newDescent)
+		{
+			uint8_t* d = ttf.data();
+			WriteI16(d + hheaOff + 4u, newAscent);
+			WriteI16(d + hheaOff + 6u, newDescent);
+			WriteI16(d + hheaOff + 8u, 0);
+
+			// OS/2 aligné (cohérence pour tout lecteur qui privilégierait OS/2 ; stb lit hhea).
+			size_t os2Off = 0;
+			size_t os2Len = 0;
+			if (FindTable(d, ttf.size(), fontOffset, "OS/2", os2Off, os2Len) && os2Len >= 78u)
+			{
+				WriteI16(d + os2Off + 68u, newAscent);  // sTypoAscender
+				WriteI16(d + os2Off + 70u, newDescent); // sTypoDescender
+				WriteI16(d + os2Off + 72u, 0);          // sTypoLineGap
+				WriteU16(d + os2Off + 74u, std::max(newAscent, a.glyphTop));     // usWinAscent
+				WriteU16(d + os2Off + 76u, std::max(-newDescent, -a.glyphBottom)); // usWinDescent
+			}
+		}
 	}
 
 	bool Analysis::GlyphsOverflowDeclaredBox() const
 	{
-		// Le bas des glyphes n'entre pas dans le critère : les queues ornementales (R, K, F de
-		// Windlass) descendent volontairement sous la ligne et ne sont pas du texte courant.
+		// Le bas des glyphes n'entre pas dans le critère : les queues ornementales
+		// des polices décoratives descendent volontairement sous la ligne et ne sont pas du texte courant.
 		return valid && (descent > 0 || capHeight > ascent || glyphTop > ascent);
 	}
 
@@ -194,27 +215,32 @@ namespace engine::render::font_vmetrics
 		const int newAscent = std::min(a.glyphTop, newExtent);
 		const int newDescent = newAscent - newExtent;
 
-		uint8_t* d = ttf.data();
-		WriteI16(d + hheaOff + 4u, newAscent);
-		WriteI16(d + hheaOff + 6u, newDescent);
-		WriteI16(d + hheaOff + 8u, 0);
-
-		// OS/2 aligné (cohérence pour tout lecteur qui privilégierait OS/2 ; stb lit hhea).
-		size_t os2Off = 0;
-		size_t os2Len = 0;
-		if (FindTable(d, ttf.size(), static_cast<size_t>(fontOffset), "OS/2", os2Off, os2Len) && os2Len >= 78u)
-		{
-			WriteI16(d + os2Off + 68u, newAscent);  // sTypoAscender
-			WriteI16(d + os2Off + 70u, newDescent); // sTypoDescender
-			WriteI16(d + os2Off + 72u, 0);          // sTypoLineGap
-			WriteU16(d + os2Off + 74u, std::max(newAscent, a.glyphTop));     // usWinAscent
-			WriteU16(d + os2Off + 76u, std::max(-newDescent, -a.glyphBottom)); // usWinDescent
-		}
+		WriteLineBox(ttf, static_cast<size_t>(fontOffset), hheaOff, a, newAscent, newDescent);
 
 		r.patched = true;
 		r.pixelHeight = newPixelHeight;
 		r.newAscent = newAscent;
 		r.newDescent = newDescent;
+		return r;
+	}
+
+	FixResult CompactLineMetrics(std::vector<uint8_t>& ttf, float linePixelHeight, float lineToCapRatio)
+	{
+		FixResult r{};
+		r.pixelHeight = std::max(1.f, std::round(linePixelHeight));
+		const Analysis a = Analyze(ttf.data(), ttf.size());
+		const int fontOffset = ttf.empty() ? -1 : stbtt_GetFontOffsetForIndex(ttf.data(), 0);
+		size_t hheaOff = 0;
+		size_t hheaLen = 0;
+		if (!a.valid || lineToCapRatio <= 0.f || fontOffset < 0
+			|| !FindTable(ttf.data(), ttf.size(), static_cast<size_t>(fontOffset), "hhea", hheaOff, hheaLen) || hheaLen < 10u)
+			return r;
+		const int extent = static_cast<int>(std::lround(lineToCapRatio * static_cast<float>(a.capHeight)));
+		// Un quart de capitale sous la ligne de base (jambages, cédilles), le reste au-dessus.
+		r.newDescent = -static_cast<int>(std::lround(0.25f * static_cast<float>(a.capHeight)));
+		r.newAscent = extent + r.newDescent;
+		WriteLineBox(ttf, static_cast<size_t>(fontOffset), hheaOff, a, r.newAscent, r.newDescent);
+		r.patched = true;
 		return r;
 	}
 }

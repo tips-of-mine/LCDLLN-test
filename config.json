@@ -124,8 +124,8 @@
                 "title_center_viewport_width": true,
                 "field_row_extra_px": 0
             },
-            "font_path": "fonts/Windlass.ttf",
-            "font_pixel_height": 28,
+            "font_path": "fonts/Cinzel-Regular.ttf",
+            "font_pixel_height": 45,
             "value_font_path": "fonts/Morpheus.ttf",
             "value_font_pixel_height": 28
         },
@@ -175,11 +175,11 @@
             "_comment_camera": "Playtest ORA-06 (12/12/2026) : rotation de la caméra au clavier (noms : Suppr, PgPrec, PgSuiv, lettres, chiffres, F1-F12…).",
             "camera_left": "Suppr",
             "camera_right": "PgSuiv",
-            "_comment_windows": "Fenêtres (17/12/2026) : F1 personnage, F2 journal de quêtes, F3 atelier (K aussi), F4 carte du monde (M aussi). Modifiables dans Options > Contrôles.",
+            "_comment_windows": "Fenêtres (17/12/2026) : F1 personnage, F2 journal de quêtes, F3 atelier (K aussi), M carte du monde. Modifiables dans Options > Contrôles.",
             "charactersheet": "F1",
             "journal": "F2",
             "workshop": "F3",
-            "worldmap": "F4"
+            "worldmap": "M"
         },
         "camera": {
             "_comment": "Vitesse de rotation de la caméra au clavier, en degrés par seconde (bornée de 30 à 360).",
@@ -254,7 +254,7 @@
     "editor": {
         "_comment": "Reglages specifiques a l'editeur monde (lcdlln_world_editor.exe). Les regles de developpement de l'editeur sont dans CLAUDE.md > 'Editeur monde'.",
         "font": {
-            "_comment": "L'editeur utilise Arial (lisible, neutre, riche en glyphs) au lieu de Windlass (decorative, reservee a l'UI auth/in-game). arial_path peut etre absolu (C:/Windows/Fonts/arial.ttf par defaut sur Windows) ou relatif a paths.content si on bundle un Arial avec le client.",
+            "_comment": "L'editeur utilise Arial (lisible, neutre, riche en glyphs) au lieu de Cinzel (decorative, reservee a l'UI auth/in-game). arial_path peut etre absolu (C:/Windows/Fonts/arial.ttf par defaut sur Windows) ou relatif a paths.content si on bundle un Arial avec le client.",
             "arial_path": "C:/Windows/Fonts/arial.ttf",
             "arial_pixel_height": 14
         },

@@ -314,7 +314,7 @@ namespace engine::platform
 				CLIP_DEFAULT_PRECIS,
 				CLEARTYPE_QUALITY,
 				DEFAULT_PITCH | FF_DONTCARE,
-				L"Windlass");
+				L"Cinzel");
 			m_overlayHwnd = overlay;
 			m_overlayFont = font;
 			if (font)
@@ -325,15 +325,15 @@ namespace engine::platform
 			UpdateOverlayLayout();
 		}
 
-		// Load custom game font (Windlass.ttf) if available
+		// Load custom game font (Cinzel-Regular.ttf) if available
 		{
-			std::wstring fontPath = L"game\\data\\fonts\\Windlass.ttf";
+			std::wstring fontPath = L"game\\data\\fonts\\Cinzel-Regular.ttf";
 			AddFontResourceExW(fontPath.c_str(), FR_PRIVATE, nullptr);
 		}
 		m_authTitleFont = CreateFontW(40, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
-			OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Windlass");
+			OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Cinzel");
 		m_authUiFont = CreateFontW(22, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
-			OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Windlass");
+			OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Cinzel");
 
 		m_authBackgroundHwnd = createAuthControl(0, L"STATIC", L"", SS_BITMAP, 0);
 		m_authLogoHwnd = createAuthControl(0, L"STATIC", L"", SS_BITMAP, 0);

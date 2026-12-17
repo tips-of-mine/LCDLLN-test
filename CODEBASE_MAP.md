@@ -404,8 +404,8 @@ RenderModel
 | `src/client/render/AuthUiRenderer.h` | Interface abstraite du renderer (ancienne piste non-ImGui — toujours présente). |
 | `src/client/render/auth/AuthUiRendererCore.cpp` | Cœur partagé du renderer auth (init, transitions de phase). |
 | `src/client/render/AuthLogoPass.h/.cpp` | Passe Vulkan dédiée au logo « Lune Noire » de l'écran d'auth. |
-| `src/client/render/AuthGlyphPass.h/.cpp` | Passe Vulkan pour le rendu typographique haut de gamme (glyphes Windlass/Morpheus) en complément d'ImGui. |
-| `src/client/render/FontAtlasTtf.h/.cpp` | Construction d'un atlas TTF (Windlass.ttf) chargé dans ImGui — voir commit `00ad2b5` (2026-04-27). |
+| `src/client/render/AuthGlyphPass.h/.cpp` | Passe Vulkan pour le rendu typographique haut de gamme (glyphes Cinzel/Morpheus) en complément d'ImGui. |
+| `src/client/render/FontAtlasTtf.h/.cpp` | Construction d'un atlas TTF (Cinzel-Regular.ttf) chargé dans ImGui — voir commit `00ad2b5` (2026-04-27). |
 | `src/client/render/auth/AuthImGuiCommon.h/.cpp` | **Styles partagés : couleurs, polices, boutons, champs.** Modifier ici impacte tous les écrans. |
 | `src/client/render/auth/screens/AuthImGuiLogin.cpp` | Rendu écran connexion. |
 | `src/client/render/auth/screens/AuthImGuiRegister.cpp` | Rendu écran inscription. |
@@ -829,20 +829,13 @@ passe, Portail web) : `Dummy(0, 32)` (auparavant 18). Au-dessus des actions prin
 dans `BeginPanel` → gap visuel ≈ 9 px (ItemSpacing.y * 2 + Separator) avec le trait
 naturellement centré. Affecte tous les écrans qui utilisent `BeginPanel`.
 
-### 13.5 Limitations Windlass.ttf (police principale)
+### 13.5 Police principale : Cinzel (depuis le 17/12/2026)
 
-`game/data/fonts/Windlass.ttf` ne contient pas tous les glyphes Latin-1 supplément :
-- Majuscules accentuées : É (0xC9), À (0xC0), Ô (0xD4)…
-- Minuscules accentuées spécifiques : ç (0xE7) a notamment été observé manquant.
-
-ImGui les rend en `?` (ou un placeholder visuel). Tant qu'aucune fallback font n'est
-fusionnée dans l'atlas (cf. `WorldEditorImGui::Init` — la solution propre serait
-`AddFontFromMemoryTTF` en `MergeMode = true` avec une police qui couvre 0x0080-0x00FF), les
-libellés français de l'UI auth doivent rester en ASCII pur. Liste des clés concernées :
-- `auth.login.maquette_create` (« CREER UN COMPTE »)
-- `auth.login.remember_detail` (« CONSERVE L'IDENTIFIANT A LA PROCHAINE OUVERTURE »)
-- `language.native_line.fr`, `language.name.fr` (« Francais » au lieu de « Français »)
-- `language.apply_success` (« Langue appliquee immediatement : … »)
+`game/data/fonts/Cinzel-Regular.ttf` (licence SIL OFL 1.1) remplace Windlass, un shareware payant
+retiré du dépôt. Elle couvre les accents de toutes les langues du jeu : les libellés n'ont plus
+besoin de rester en ASCII. `FontVMetrics::CompactLineMetrics` resserre sa boîte verticale en mémoire ;
+`render.auth_ui.imgui.font_pixel_height` (21 par défaut) est l'interligne. Arial ne sert plus que
+de repli pour les flèches et symboles rares. Provenance : `game/data/fonts/CREDITS.md`.
 
 ---
 
@@ -2736,7 +2729,7 @@ Monde continu en **cellules de 10 km** (1 case du lore = 1 cellule) généré pa
 | `src/client/render/ProfessionsImGuiRenderer.{h,cpp}` | Métiers : onglet de la fenêtre Personnage et fenêtre « Atelier » (F3 ou K). Remplace `SkillBookImGuiRenderer` (retiré) et le panneau « Artisanat ». |
 | `src/client/ui_common/CharacterWindowLogic.{h,cpp}` | Règles d'affichage pures de la fenêtre Personnage (kit de techniques, choix en attente, filtres du sac, comparaison d'objets, familles d'exploits). Test : `character_window_logic_tests`. |
 | `src/shared/crafting/ProfessionCatalog.{h,cpp}` | Catalogue des métiers et recettes (`game/data/crafting/*.json`), commun au client et au shard (validation du maître à 12 m). Test : `profession_catalog_tests` (contrôle aussi les données livrées). |
-| `src/client/render/WorldMapImGuiRenderer.{h,cpp}` | Fenêtre Carte du monde (touche F4 ou M) + bannière (ImGui, `_WIN32`). Habillage parchemin texturé (`game/data/ui/map/` : rouleau en 3 tranches, parchemin répété, bord usé en 9 tranches ; repli vectoriel), inexploré en parchemin vierge, en-tête dessiné, déroulé à l'ouverture, noms des lieux au survol seulement. |
+| `src/client/render/WorldMapImGuiRenderer.{h,cpp}` | Fenêtre Carte du monde (touche M) + bannière (ImGui, `_WIN32`). Habillage parchemin texturé (`game/data/ui/map/` : rouleau en 3 tranches, parchemin répété, bord usé en 9 tranches ; repli vectoriel), inexploré en parchemin vierge, en-tête dessiné, déroulé à l'ouverture, noms des lieux au survol seulement. |
 | `src/client/world/places/WorldMapPresentation.h` | Carte du monde : règles de présentation pures (nom de région en filigrane au survol, courbe et hauteur du déroulé) (`world_map_presentation_tests`). |
 | `src/client/gameplay/CompositeWorldCollider.{h,cpp}` | Index spatial 16 m des collisions (bâtiments, décor). |
 | `src/client/gameplay/WalkableSurfaceProbe.{h,cpp}` | v1.0.143 : surface marchable sous un point (PNJ à altitude réelle de la ville-tour, `walkable_surface_probe_tests`). |

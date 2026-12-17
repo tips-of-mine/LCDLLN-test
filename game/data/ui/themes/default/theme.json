@@ -13,8 +13,8 @@
     "border": "#3D4F66"
   },
   "typography": {
-    "fontFamily": "Windlass",
-    "uiFontFamily": "Windlass",
+    "fontFamily": "Cinzel",
+    "uiFontFamily": "Cinzel",
     "baseSize": 14,
     "titleSize": 40
   },
@@ -26,6 +26,6 @@
     "iconHud": "textures/test.texr",
     "iconButton": "textures/test.texr",
     "iconTooltip": "textures/test.texr",
-    "fontRegular": "fonts/Windlass.ttf"
+    "fontRegular": "fonts/Cinzel.ttf"
   }
 }

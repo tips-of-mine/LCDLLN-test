@@ -14,8 +14,8 @@
     "border": "#2A2740"
   },
   "typography": {
-    "fontFamily": "Windlass",
-    "uiFontFamily": "Windlass",
+    "fontFamily": "Cinzel",
+    "uiFontFamily": "Cinzel",
     "baseSize": 14,
     "titleSize": 23
   },

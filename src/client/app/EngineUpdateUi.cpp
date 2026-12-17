@@ -596,8 +596,7 @@ namespace engine
 			// Combat SP2 — ciblage (clic / Tab), attaque (T), cadre cible,
 			// log combat HUD, panneau avance (J) et ecran de mort. Touches
 			// declarees dans le registre de binds combat (cf. Engine.h).
-			// Libelles ASCII : la police in-game (Windlass) n'a pas tous
-			// les glyphes accentues (convention du menu pause).
+			// Libelles ASCII : convention du menu pause.
 			// =============================================================
 			if (m_gameplayNetInitialized && m_authUi.IsInWorldShard())
 			{
@@ -864,12 +863,10 @@ namespace engine
 					m_advancedCombatVisible = !m_advancedCombatVisible;
 				}
 
-				// --- F4 ou M : carte du monde (M est ignorée à l'hôtel des ventes, où elle filtre
-				// les objets) + bannière « Vous entrez à … » au changement de ville / région.
-				const bool mapKey = m_input.WasPressed(
-					KeyFromName(m_cfg.GetString("controls.keybind.worldmap", "F4"), engine::platform::Key::F_4))
-					&& !m_input.IsDown(engine::platform::Key::Alt); // Alt+F4 ferme le jeu
-				if (keysAllowed && (mapKey || (!uiModel.auction.isOpen && m_input.WasPressed(engine::platform::Key::M))))
+				// --- M : carte du monde (hors hôtel des ventes, où M filtre les objets ; remappable :
+				// controls.keybind.worldmap) + bannière « Vous entrez à … » au changement de ville / région.
+				if (keysAllowed && !uiModel.auction.isOpen && m_input.WasPressed(
+					KeyFromName(m_cfg.GetString("controls.keybind.worldmap", "M"), engine::platform::Key::M)))
 				{
 					m_worldMapVisible = !m_worldMapVisible;
 					// FIX.11 — chaque ouverture repart de la vue par défaut :
@@ -1843,7 +1840,7 @@ namespace engine
 					m_questImGui->ToggleJournal();
 				if (ImGui::MenuItem(withKey("Atelier", "controls.keybind.workshop", "F3").c_str(), nullptr, m_craftingVisible))
 					m_craftingVisible = !m_craftingVisible;
-				if (ImGui::MenuItem(withKey("Carte du monde", "controls.keybind.worldmap", "F4").c_str(), nullptr, m_worldMapVisible))
+				if (ImGui::MenuItem(withKey("Carte du monde", "controls.keybind.worldmap", "M").c_str(), nullptr, m_worldMapVisible))
 				{
 					m_worldMapVisible = !m_worldMapVisible;
 					if (m_worldMapVisible)

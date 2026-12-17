@@ -36,12 +36,12 @@ namespace engine::render
 
 		/// Crée le contexte ImGui, charge les polices et initialise les backends.
 		/// \param hwndNative \c HWND sous Windows, sinon ignoré.
-		/// \param cfg utilisé pour charger les polices TTF de l'UI auth (Windlass / Morpheus) dans
+		/// \param cfg utilisé pour charger les polices TTF de l'UI auth (Cinzel / Morpheus) dans
 		/// l'atlas ImGui avant la création de la texture de fonts par ImGui_ImplVulkan_Init.
 		/// \param isWorldEditorExe \c true pour \c lcdlln_world_editor.exe : la police par defaut
-		/// devient Arial (lisible, neutre pour un editeur de carte) au lieu de Windlass (decorative,
+		/// devient Arial (lisible, neutre pour un editeur de carte) au lieu de Cinzel (decorative,
 		/// reservee a l'UI auth/in-game). Cf. \c editor.font.arial_path / \c editor.font.arial_pixel_height
-		/// dans config.json. Aucun effet si \c false (UI auth garde Windlass).
+		/// dans config.json. Aucun effet si \c false (UI auth garde Cinzel).
 		/// \param styleHook appelé (si \p isWorldEditorExe) juste après le style sombre par
 		/// défaut, avant le chargement des polices : l'éditeur y applique son thème.
 		/// \return true si l'overlay est prêt. Main thread uniquement.

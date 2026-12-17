@@ -56,7 +56,7 @@ namespace engine::render
 			{"controls.keybind.charactersheet", "F1", "options.keybind.charactersheet", "Personnage"},
 			{"controls.keybind.journal", "F2", "options.keybind.journal", "Journal de quêtes"},
 			{"controls.keybind.workshop", "F3", "options.keybind.workshop", "Atelier"},
-			{"controls.keybind.worldmap", "F4", "options.keybind.worldmap", "Carte du monde"},
+			{"controls.keybind.worldmap", "M", "options.keybind.worldmap", "Carte du monde"},
 		};
 		constexpr int kRebindActionCount = sizeof(kRebindActions) / sizeof(kRebindActions[0]); ///< Nombre d'actions remappables (= taille de m_rebindKeys).
 
@@ -172,8 +172,8 @@ namespace engine::render
 
 		static constexpr const char* kTabKeys[] = {"options.imgui.tab.graphics", "options.imgui.tab.audio", "options.imgui.tab.controls",
 			"options.imgui.tab.lang", "options.imgui.tab.ui", "options.imgui.tab.net", "options.imgui.tab.account"};
-		// Anciennes icones Unicode (carre, note de musique, clavier, etc.) absentes de Windlass
-		// + ProggyClean fallback : rendaient toutes des '?'. Suppression au profit du libelle nu.
+		// Anciennes icones Unicode (carre, note de musique, clavier, etc.) absentes de la police
+		// d'alors : rendaient toutes des '?'. Suppression au profit du libelle nu.
 		static constexpr int tabCount = 7;
 		// Indices des onglets : 0 Graphics, 1 Audio, 2 Controls, 3 Lang, 4 UI,
 		// 5 Network, 6 Account.

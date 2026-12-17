@@ -112,14 +112,14 @@ avec le client de jeu mais a des conventions visuelles et de code propres.
 
 ### Police d'écriture
 
-L'éditeur monde **n'utilise pas** la police décorative Windlass du jeu. Il
+L'éditeur monde **n'utilise pas** la police décorative Cinzel du jeu. Il
 utilise **Arial** (`C:/Windows/Fonts/arial.ttf` par défaut) — neutre, lisible,
 riche en glyphes accentués/ponctuation, standard sur Windows.
 
 - Configuration : `editor.font.arial_path` + `editor.font.arial_pixel_height`
   dans `config.json`.
 - Branchement : `WorldEditorImGui::Init(... isWorldEditorExe=true)` charge
-  Arial comme police par défaut au lieu de Windlass. Le fallback ProggyClean
+  Arial comme police par défaut au lieu de Cinzel. Le fallback ProggyClean
   et la fonte « valeurs » Morpheus sont aussi désactivés (Arial couvre tout).
 - Pour un futur changement (autre police, taille différente), modifier la
   branche `if (isWorldEditorExe)` dans `src/world_editor/WorldEditorImGui.cpp`.

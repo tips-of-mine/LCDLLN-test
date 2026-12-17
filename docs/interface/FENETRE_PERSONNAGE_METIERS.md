@@ -10,7 +10,7 @@ vide) et le panneau « Artisanat ».
 | F1 (I aussi) | Personnage | `charactersheet` |
 | F2 | Journal de quêtes, fermé à l'entrée en jeu | `journal` |
 | F3 (K aussi) | Atelier | `workshop` |
-| F4 (M aussi) | Carte du monde | `worldmap` |
+| M | Carte du monde | `worldmap` |
 
 Modifiables dans Options > Contrôles (`keybinds.json`). La touche L ne sert plus qu'à l'hôtel des ventes.
 

@@ -2,7 +2,7 @@
 QWidget {
   background: #0B0F0A;
   color: #EAF2E6;
-  font-family: "Windlass";
+  font-family: "Cinzel";
   font-size: 14px;
 }
 
@@ -13,7 +13,7 @@ QFrame, QWidget#Panel {
 }
 
 QLabel#Title {
-  font-family: "Windlass";
+  font-family: "Cinzel";
   font-size: 22px;
   color: #D6E35A;
 }

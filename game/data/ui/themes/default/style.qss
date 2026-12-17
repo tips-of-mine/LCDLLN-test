@@ -1,7 +1,7 @@
 QWidget[uiClass="hud"] {
   background: ${palette.background};
   color: ${palette.text};
-  font-family: "Windlass";
+  font-family: "Cinzel";
   font-size: ${typography.baseSize}px;
 }
 

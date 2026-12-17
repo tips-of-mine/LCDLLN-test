@@ -547,8 +547,8 @@ namespace engine::render
 		// la cellule (ImGui scale auto sur la taille de fonte courante), ce qui
 		// rendait les cellules password plus hautes que les autres (login, email).
 		// Retour utilisateur : "tu as augmente la taille de la cellule, j'ai dit
-		// d'augmenter la police". On retombe donc sur la fonte courante (Windlass
-		// 13 px) pour preserver une hauteur uniforme avec les autres champs ; les
+		// d'augmenter la police". On retombe donc sur la fonte courante (Cinzel
+		// 21 px) pour preserver une hauteur uniforme avec les autres champs ; les
 		// asterisques restent petits mais l'alignement est coherent. Pour rendre
 		// les '*' lisibles tout en gardant la hauteur, il faudra dans une future
 		// PR overlay un texte custom de masque a fonte plus grosse, en plus du

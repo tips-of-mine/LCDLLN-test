@@ -1,5 +1,5 @@
 -- 0145_roadmap_items_v57.sql — roadmap publique v57 (17/12/2026)
--- Refonte de la fenêtre Personnage, métiers jouables, touches F2 à F4.
+-- Refonte de la fenêtre Personnage, métiers jouables, touches F2 et F3.
 -- Idempotent par titre (INSERT ... SELECT ... WHERE NOT EXISTS).
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
@@ -18,8 +18,12 @@ FROM (
          'completed', 'gameplay', 136
   UNION ALL
   SELECT 'Journal de quêtes sur F2',
-         'Le journal reste fermé à l''entrée en jeu et s''ouvre quand vous le demandez. F3 ouvre l''atelier, F4 la carte du monde ; ces touches se changent dans les options.',
+         'Le journal reste fermé à l''entrée en jeu et s''ouvre quand vous le demandez. F3 ouvre l''atelier ; ces touches se changent dans les options.',
          'completed', 'ui', 137
+  UNION ALL
+  SELECT 'Nouvelle écriture du jeu',
+         'Une police plus nette dans tous les écrans, avec de vrais accents.',
+         'completed', 'ui', 138
 ) AS v
 WHERE NOT EXISTS (SELECT 1 FROM roadmap_items r WHERE r.title = v.title);
 

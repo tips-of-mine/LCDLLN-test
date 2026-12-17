@@ -1231,7 +1231,7 @@ namespace engine
 		if (m_input.WasPressed(engine::platform::Key::F_11))
     		m_window.ToggleFullscreen();
 
-		// Touches F2, F3, F4 (17/12/2026) : journal de quêtes, atelier, carte du monde.
+		// Touches F2 et F3 (17/12/2026) : journal de quêtes, atelier ; F4 est libre.
 		// Lues dans EngineUpdateUi.cpp avec les autres touches de jeu (keysAllowed) ; le
 		// grimoire et l'arbre restent des onglets de la fenêtre Personnage (F1).
 
@@ -1370,8 +1370,8 @@ namespace engine
 			// Chantier 1 — Touche F1 : ouvre/ferme la fenêtre Personnage unifiée à
 			// onglets (perso 3D + inventaire + caractéristiques + argent, plus les
 			// onglets Compétences/Techniques/Arbre). Remplace l'ancien toggle de la
-			// fiche autonome. Depuis le 17/12/2026 : F2 = journal de quêtes, F3 = atelier,
-			// F4 = carte du monde (EngineUpdateUi.cpp, bloc des touches de jeu). Clé de config
+			// fiche autonome. Depuis le 17/12/2026 : F2 = journal de quêtes, F3 = atelier
+			// (EngineUpdateUi.cpp, bloc des touches de jeu). Clé de config
 			// conservée (controls.keybind.charactersheet, défaut F1). Mêmes guards.
 			// TRV-07 (playtest 13/12/2026) — I (controls.keybind.inventory) ouvre la même
 			// fenêtre directement sur l'onglet Équipement/inventaire, ou la referme si elle

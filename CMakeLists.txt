@@ -1547,7 +1547,7 @@ if(MSVC)
 endif()
 add_test(NAME catalog_parity_tests COMMAND catalog_parity_tests ${CMAKE_SOURCE_DIR}/game/data)
 
-# Polices UI — correction des metriques verticales (Windlass : lignes qui se chevauchaient).
+# Polices UI — correction des metriques verticales (boite declaree trop petite ou trop haute).
 # Test CPU pur sur les vraies polices de game/data/fonts (stb_truetype fourni par engine_core).
 add_executable(font_vmetrics_tests src/client/render/tests/FontVMetricsTests.cpp)
 target_link_libraries(font_vmetrics_tests PRIVATE engine_core)

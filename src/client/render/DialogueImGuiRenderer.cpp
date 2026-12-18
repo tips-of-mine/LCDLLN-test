@@ -1,4 +1,5 @@
 #include "src/client/render/DialogueImGuiRenderer.h"
+#include "src/client/ui_common/CurrencyFormat.h"
 
 #include "src/client/dialogue/DialoguePresenter.h"
 #include "src/client/quest/QuestTextCatalog.h"
@@ -410,7 +411,7 @@ namespace engine::render
 					SectionLabel("RÉCOMPENSES");
 					std::string line;
 					if (reward.experience > 0u) line += std::to_string(reward.experience) + " XP";
-					if (reward.gold > 0u) line += (line.empty() ? "" : "   ·   ") + std::to_string(reward.gold) + " or";
+					if (reward.gold > 0u) line += (line.empty() ? "" : "   ·   ") + engine::client::FormatCoinsText(reward.gold);
 					if (reward.itemCount > 0u)
 						line += (line.empty() ? "" : "   ·   ") + std::to_string(reward.itemCount)
 							+ (reward.itemCount > 1u ? " objets" : " objet");
@@ -432,7 +433,7 @@ namespace engine::render
 						if (reward.known && reward.experience > 0u)
 							m_bannerText += "  ·  +" + std::to_string(reward.experience) + " XP";
 						if (reward.known && reward.gold > 0u)
-							m_bannerText += "  ·  +" + std::to_string(reward.gold) + " or";
+							m_bannerText += "  ·  +" + engine::client::FormatCoinsText(reward.gold);
 					}
 					else
 					{

@@ -1,5 +1,6 @@
 // Monde jouable (chantier « Royaumes ») — carte du monde + bannière de lieu.
 #include "src/client/render/WorldMapImGuiRenderer.h"
+#include "src/client/ui_common/NumberFormat.h"
 #include "src/client/world/places/WorldMapPresentation.h"
 #include "src/client/world/places/WorldMapZoom.h"
 
@@ -1055,7 +1056,7 @@ namespace engine::render
 		{
 			const float visibleM = engine::client::WorldMapVisibleMeters(places.SizeM(), view.zoom);
 			if (visibleM >= 1000.0f)
-				ImGui::TextDisabled("~%.1f km visibles", visibleM / 1000.0f);
+				ImGui::TextDisabled("~%s km visibles", engine::client::FormatDecimalFr(visibleM / 1000.0f, 1).c_str()); // TXT-06 : virgule
 			else
 				ImGui::TextDisabled("~%.0f m visibles", visibleM);
 		}

@@ -4,7 +4,7 @@
     "skills":  [
                    {
                        "id":  "chaman_aoe_t1",
-                       "name":  "Onde Sismique",
+                       "name":  "Onde sismique",
                        "branch":  "aoe",
                        "tier":  1,
                        "level":  1,
@@ -16,7 +16,7 @@
                        "castTimeMs":  1500,
                        "cooldownMs":  10000,
                        "resourceCostPercent":  10,
-                       "description":  "Onde Sismique : frappe les ennemis d'une zone.",
+                       "description":  "Onde sismique : frappe les ennemis d'une zone.",
                        "iconFile":  "Chaman_Zone_Niv01_Onde-Sismique.png"
                    },
                    {
@@ -38,7 +38,7 @@
                    },
                    {
                        "id":  "chaman_single_t1",
-                       "name":  "Souffle des Ancêtres",
+                       "name":  "Souffle des ancêtres",
                        "branch":  "single",
                        "tier":  1,
                        "level":  1,
@@ -50,12 +50,12 @@
                        "castTimeMs":  1000,
                        "cooldownMs":  3000,
                        "resourceCostPercent":  6,
-                       "description":  "Souffle des Ancêtres : appelle les esprits ancestraux pour soigner un allié.",
+                       "description":  "Souffle des ancêtres : appelle les esprits ancestraux pour soigner un allié.",
                        "iconFile":  "Chaman_Unitaire_Niv01_Souffle-des-Ancetres.png"
                    },
                    {
                        "id":  "chaman_aoe_t2",
-                       "name":  "Cercle des Esprits  Aiguisé",
+                       "name":  "Cercle des esprits — Aiguisé",
                        "branch":  "aoe",
                        "tier":  2,
                        "level":  2,
@@ -72,7 +72,7 @@
                    },
                    {
                        "id":  "chaman_def_t2",
-                       "name":  "Barrière  Aiguisé",
+                       "name":  "Barrière — Aiguisé",
                        "branch":  "def",
                        "tier":  2,
                        "level":  2,
@@ -89,7 +89,7 @@
                    },
                    {
                        "id":  "chaman_single_t2",
-                       "name":  "Crachat de Feu  Aiguisé",
+                       "name":  "Crachat de feu — Aiguisé",
                        "branch":  "single",
                        "tier":  2,
                        "level":  2,
@@ -106,7 +106,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t3",
-                       "name":  "Tempête de Sable  Renforcé",
+                       "name":  "Tempête de sable — Renforcé",
                        "branch":  "aoe",
                        "tier":  3,
                        "level":  3,
@@ -123,7 +123,7 @@
                    },
                    {
                        "id":  "chaman_def_t3",
-                       "name":  "Garde  Renforcé",
+                       "name":  "Garde — Renforcé",
                        "branch":  "def",
                        "tier":  3,
                        "level":  3,
@@ -140,7 +140,7 @@
                    },
                    {
                        "id":  "chaman_single_t3",
-                       "name":  "Sève Vitale  Renforcé",
+                       "name":  "Sève vitale — Renforcé",
                        "branch":  "single",
                        "tier":  3,
                        "level":  3,
@@ -157,7 +157,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t4",
-                       "name":  "Marée de Vie  Affûté",
+                       "name":  "Marée de vie — Affûté",
                        "branch":  "aoe",
                        "tier":  4,
                        "level":  4,
@@ -174,7 +174,7 @@
                    },
                    {
                        "id":  "chaman_def_t4",
-                       "name":  "Voile  Affûté",
+                       "name":  "Voile — Affûté",
                        "branch":  "def",
                        "tier":  4,
                        "level":  4,
@@ -191,7 +191,7 @@
                    },
                    {
                        "id":  "chaman_single_t4",
-                       "name":  "Châtiment Spirituel  Affûté",
+                       "name":  "Châtiment spirituel — Affûté",
                        "branch":  "single",
                        "tier":  4,
                        "level":  4,
@@ -208,7 +208,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t5",
-                       "name":  "Marée d'Esprits  Brutal",
+                       "name":  "Marée d'Esprits — Brutal",
                        "branch":  "aoe",
                        "tier":  5,
                        "level":  5,
@@ -225,7 +225,7 @@
                    },
                    {
                        "id":  "chaman_def_t5",
-                       "name":  "Égide  Brutal",
+                       "name":  "Égide — Brutal",
                        "branch":  "def",
                        "tier":  5,
                        "level":  5,
@@ -242,7 +242,7 @@
                    },
                    {
                        "id":  "chaman_single_t5",
-                       "name":  "Bénédiction Tribale  Brutal",
+                       "name":  "Bénédiction tribale — Brutal",
                        "branch":  "single",
                        "tier":  5,
                        "level":  5,
@@ -259,7 +259,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t6",
-                       "name":  "Résurgence des Aïeux  Vorace",
+                       "name":  "Résurgence des aïeux — Vorace",
                        "branch":  "aoe",
                        "tier":  6,
                        "level":  6,
@@ -276,7 +276,7 @@
                    },
                    {
                        "id":  "chaman_def_t6",
-                       "name":  "Sanctuaire  Vorace",
+                       "name":  "Sanctuaire — Vorace",
                        "branch":  "def",
                        "tier":  6,
                        "level":  6,
@@ -293,7 +293,7 @@
                    },
                    {
                        "id":  "chaman_single_t6",
-                       "name":  "Colère Totémique  Vorace",
+                       "name":  "Colère totémique — Vorace",
                        "branch":  "single",
                        "tier":  6,
                        "level":  6,
@@ -310,7 +310,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t7",
-                       "name":  "Onde Sismique  Implacable",
+                       "name":  "Onde sismique — Implacable",
                        "branch":  "aoe",
                        "tier":  7,
                        "level":  7,
@@ -327,7 +327,7 @@
                    },
                    {
                        "id":  "chaman_def_t7",
-                       "name":  "Bouclier  Implacable",
+                       "name":  "Bouclier — Implacable",
                        "branch":  "def",
                        "tier":  7,
                        "level":  7,
@@ -344,7 +344,7 @@
                    },
                    {
                        "id":  "chaman_single_t7",
-                       "name":  "Souffle des Ancêtres  Implacable",
+                       "name":  "Souffle des ancêtres — Implacable",
                        "branch":  "single",
                        "tier":  7,
                        "level":  7,
@@ -361,7 +361,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t8",
-                       "name":  "Cercle des Esprits  Funeste",
+                       "name":  "Cercle des esprits — Funeste",
                        "branch":  "aoe",
                        "tier":  8,
                        "level":  8,
@@ -378,7 +378,7 @@
                    },
                    {
                        "id":  "chaman_def_t8",
-                       "name":  "Barrière  Funeste",
+                       "name":  "Barrière — Funeste",
                        "branch":  "def",
                        "tier":  8,
                        "level":  8,
@@ -395,7 +395,7 @@
                    },
                    {
                        "id":  "chaman_single_t8",
-                       "name":  "Crachat de Feu  Funeste",
+                       "name":  "Crachat de feu — Funeste",
                        "branch":  "single",
                        "tier":  8,
                        "level":  8,
@@ -412,7 +412,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t9",
-                       "name":  "Tempête de Sable  Cruel",
+                       "name":  "Tempête de sable — Cruel",
                        "branch":  "aoe",
                        "tier":  9,
                        "level":  9,
@@ -429,7 +429,7 @@
                    },
                    {
                        "id":  "chaman_def_t9",
-                       "name":  "Garde  Cruel",
+                       "name":  "Garde — Cruel",
                        "branch":  "def",
                        "tier":  9,
                        "level":  9,
@@ -446,7 +446,7 @@
                    },
                    {
                        "id":  "chaman_single_t9",
-                       "name":  "Sève Vitale  Cruel",
+                       "name":  "Sève vitale — Cruel",
                        "branch":  "single",
                        "tier":  9,
                        "level":  9,
@@ -463,7 +463,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t10",
-                       "name":  "Marée de Vie  Sanglant",
+                       "name":  "Marée de vie — Sanglant",
                        "branch":  "aoe",
                        "tier":  10,
                        "level":  10,
@@ -480,7 +480,7 @@
                    },
                    {
                        "id":  "chaman_def_t10",
-                       "name":  "Voile  Sanglant",
+                       "name":  "Voile — Sanglant",
                        "branch":  "def",
                        "tier":  10,
                        "level":  10,
@@ -497,7 +497,7 @@
                    },
                    {
                        "id":  "chaman_single_t10",
-                       "name":  "Châtiment Spirituel  Sanglant",
+                       "name":  "Châtiment spirituel — Sanglant",
                        "branch":  "single",
                        "tier":  10,
                        "level":  10,
@@ -514,7 +514,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t11",
-                       "name":  "Marée d'Esprits  Dévastateur",
+                       "name":  "Marée d'Esprits — Dévastateur",
                        "branch":  "aoe",
                        "tier":  11,
                        "level":  11,
@@ -531,7 +531,7 @@
                    },
                    {
                        "id":  "chaman_def_t11",
-                       "name":  "Égide  Dévastateur",
+                       "name":  "Égide — Dévastateur",
                        "branch":  "def",
                        "tier":  11,
                        "level":  11,
@@ -548,7 +548,7 @@
                    },
                    {
                        "id":  "chaman_single_t11",
-                       "name":  "Bénédiction Tribale  Dévastateur",
+                       "name":  "Bénédiction tribale — Dévastateur",
                        "branch":  "single",
                        "tier":  11,
                        "level":  11,
@@ -565,7 +565,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t12",
-                       "name":  "Résurgence des Aïeux  Foudroyant",
+                       "name":  "Résurgence des aïeux — Foudroyant",
                        "branch":  "aoe",
                        "tier":  12,
                        "level":  12,
@@ -582,7 +582,7 @@
                    },
                    {
                        "id":  "chaman_def_t12",
-                       "name":  "Sanctuaire  Foudroyant",
+                       "name":  "Sanctuaire — Foudroyant",
                        "branch":  "def",
                        "tier":  12,
                        "level":  12,
@@ -599,7 +599,7 @@
                    },
                    {
                        "id":  "chaman_single_t12",
-                       "name":  "Colère Totémique  Foudroyant",
+                       "name":  "Colère totémique — Foudroyant",
                        "branch":  "single",
                        "tier":  12,
                        "level":  12,
@@ -616,7 +616,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t13",
-                       "name":  "Onde Sismique  Mortel",
+                       "name":  "Onde sismique — Mortel",
                        "branch":  "aoe",
                        "tier":  13,
                        "level":  13,
@@ -633,7 +633,7 @@
                    },
                    {
                        "id":  "chaman_def_t13",
-                       "name":  "Bouclier  Mortel",
+                       "name":  "Bouclier — Mortel",
                        "branch":  "def",
                        "tier":  13,
                        "level":  13,
@@ -650,7 +650,7 @@
                    },
                    {
                        "id":  "chaman_single_t13",
-                       "name":  "Souffle des Ancêtres  Mortel",
+                       "name":  "Souffle des ancêtres — Mortel",
                        "branch":  "single",
                        "tier":  13,
                        "level":  13,
@@ -667,7 +667,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t14",
-                       "name":  "Cercle des Esprits  Inexorable",
+                       "name":  "Cercle des esprits — Inexorable",
                        "branch":  "aoe",
                        "tier":  14,
                        "level":  14,
@@ -684,7 +684,7 @@
                    },
                    {
                        "id":  "chaman_def_t14",
-                       "name":  "Barrière  Inexorable",
+                       "name":  "Barrière — Inexorable",
                        "branch":  "def",
                        "tier":  14,
                        "level":  14,
@@ -701,7 +701,7 @@
                    },
                    {
                        "id":  "chaman_single_t14",
-                       "name":  "Crachat de Feu  Inexorable",
+                       "name":  "Crachat de feu — Inexorable",
                        "branch":  "single",
                        "tier":  14,
                        "level":  14,
@@ -718,7 +718,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t15",
-                       "name":  "Tempête de Sable  Terrible",
+                       "name":  "Tempête de sable — Terrible",
                        "branch":  "aoe",
                        "tier":  15,
                        "level":  15,
@@ -735,7 +735,7 @@
                    },
                    {
                        "id":  "chaman_def_t15",
-                       "name":  "Garde  Terrible",
+                       "name":  "Garde — Terrible",
                        "branch":  "def",
                        "tier":  15,
                        "level":  15,
@@ -752,7 +752,7 @@
                    },
                    {
                        "id":  "chaman_single_t15",
-                       "name":  "Sève Vitale  Terrible",
+                       "name":  "Sève vitale — Terrible",
                        "branch":  "single",
                        "tier":  15,
                        "level":  15,
@@ -769,7 +769,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t16",
-                       "name":  "Marée de Vie  Souverain",
+                       "name":  "Marée de vie — Souverain",
                        "branch":  "aoe",
                        "tier":  16,
                        "level":  16,
@@ -786,7 +786,7 @@
                    },
                    {
                        "id":  "chaman_def_t16",
-                       "name":  "Voile  Souverain",
+                       "name":  "Voile — Souverain",
                        "branch":  "def",
                        "tier":  16,
                        "level":  16,
@@ -803,7 +803,7 @@
                    },
                    {
                        "id":  "chaman_single_t16",
-                       "name":  "Châtiment Spirituel  Souverain",
+                       "name":  "Châtiment spirituel — Souverain",
                        "branch":  "single",
                        "tier":  16,
                        "level":  16,
@@ -820,7 +820,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t17",
-                       "name":  "Marée d'Esprits  Légendaire",
+                       "name":  "Marée d'Esprits — Légendaire",
                        "branch":  "aoe",
                        "tier":  17,
                        "level":  17,
@@ -837,7 +837,7 @@
                    },
                    {
                        "id":  "chaman_def_t17",
-                       "name":  "Égide  Légendaire",
+                       "name":  "Égide — Légendaire",
                        "branch":  "def",
                        "tier":  17,
                        "level":  17,
@@ -854,7 +854,7 @@
                    },
                    {
                        "id":  "chaman_single_t17",
-                       "name":  "Bénédiction Tribale  Légendaire",
+                       "name":  "Bénédiction tribale — Légendaire",
                        "branch":  "single",
                        "tier":  17,
                        "level":  17,
@@ -871,7 +871,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t18",
-                       "name":  "Résurgence des Aïeux  Cataclysmique",
+                       "name":  "Résurgence des aïeux — Cataclysmique",
                        "branch":  "aoe",
                        "tier":  18,
                        "level":  18,
@@ -888,7 +888,7 @@
                    },
                    {
                        "id":  "chaman_def_t18",
-                       "name":  "Sanctuaire  Cataclysmique",
+                       "name":  "Sanctuaire — Cataclysmique",
                        "branch":  "def",
                        "tier":  18,
                        "level":  18,
@@ -905,7 +905,7 @@
                    },
                    {
                        "id":  "chaman_single_t18",
-                       "name":  "Colère Totémique  Cataclysmique",
+                       "name":  "Colère totémique — Cataclysmique",
                        "branch":  "single",
                        "tier":  18,
                        "level":  18,
@@ -922,7 +922,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t19",
-                       "name":  "Onde Sismique  Apocalyptique",
+                       "name":  "Onde sismique — Apocalyptique",
                        "branch":  "aoe",
                        "tier":  19,
                        "level":  19,
@@ -939,7 +939,7 @@
                    },
                    {
                        "id":  "chaman_def_t19",
-                       "name":  "Bouclier  Apocalyptique",
+                       "name":  "Bouclier — Apocalyptique",
                        "branch":  "def",
                        "tier":  19,
                        "level":  19,
@@ -956,7 +956,7 @@
                    },
                    {
                        "id":  "chaman_single_t19",
-                       "name":  "Souffle des Ancêtres  Apocalyptique",
+                       "name":  "Souffle des ancêtres — Apocalyptique",
                        "branch":  "single",
                        "tier":  19,
                        "level":  19,
@@ -973,7 +973,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t20",
-                       "name":  "Cercle des Esprits  Ultime",
+                       "name":  "Cercle des esprits — Ultime",
                        "branch":  "aoe",
                        "tier":  20,
                        "level":  20,
@@ -990,7 +990,7 @@
                    },
                    {
                        "id":  "chaman_def_t20",
-                       "name":  "Barrière  Ultime",
+                       "name":  "Barrière — Ultime",
                        "branch":  "def",
                        "tier":  20,
                        "level":  20,
@@ -1007,7 +1007,7 @@
                    },
                    {
                        "id":  "chaman_single_t20",
-                       "name":  "Crachat de Feu  Ultime",
+                       "name":  "Crachat de feu — Ultime",
                        "branch":  "single",
                        "tier":  20,
                        "level":  20,
@@ -1024,7 +1024,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t21",
-                       "name":  "Tempête de Sable  Maîtrise 21",
+                       "name":  "Tempête de sable — Maîtrise 21",
                        "branch":  "aoe",
                        "tier":  21,
                        "level":  21,
@@ -1041,7 +1041,7 @@
                    },
                    {
                        "id":  "chaman_def_t21",
-                       "name":  "Garde  Maîtrise 21",
+                       "name":  "Garde — Maîtrise 21",
                        "branch":  "def",
                        "tier":  21,
                        "level":  21,
@@ -1058,7 +1058,7 @@
                    },
                    {
                        "id":  "chaman_single_t21",
-                       "name":  "Sève Vitale  Maîtrise 21",
+                       "name":  "Sève vitale — Maîtrise 21",
                        "branch":  "single",
                        "tier":  21,
                        "level":  21,
@@ -1075,7 +1075,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t22",
-                       "name":  "Marée de Vie  Maîtrise 22",
+                       "name":  "Marée de vie — Maîtrise 22",
                        "branch":  "aoe",
                        "tier":  22,
                        "level":  22,
@@ -1092,7 +1092,7 @@
                    },
                    {
                        "id":  "chaman_def_t22",
-                       "name":  "Voile  Maîtrise 22",
+                       "name":  "Voile — Maîtrise 22",
                        "branch":  "def",
                        "tier":  22,
                        "level":  22,
@@ -1109,7 +1109,7 @@
                    },
                    {
                        "id":  "chaman_single_t22",
-                       "name":  "Châtiment Spirituel  Maîtrise 22",
+                       "name":  "Châtiment spirituel — Maîtrise 22",
                        "branch":  "single",
                        "tier":  22,
                        "level":  22,
@@ -1126,7 +1126,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t23",
-                       "name":  "Marée d'Esprits  Maîtrise 23",
+                       "name":  "Marée d'Esprits — Maîtrise 23",
                        "branch":  "aoe",
                        "tier":  23,
                        "level":  23,
@@ -1143,7 +1143,7 @@
                    },
                    {
                        "id":  "chaman_def_t23",
-                       "name":  "Égide  Maîtrise 23",
+                       "name":  "Égide — Maîtrise 23",
                        "branch":  "def",
                        "tier":  23,
                        "level":  23,
@@ -1160,7 +1160,7 @@
                    },
                    {
                        "id":  "chaman_single_t23",
-                       "name":  "Bénédiction Tribale  Maîtrise 23",
+                       "name":  "Bénédiction tribale — Maîtrise 23",
                        "branch":  "single",
                        "tier":  23,
                        "level":  23,
@@ -1177,7 +1177,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t24",
-                       "name":  "Résurgence des Aïeux  Maîtrise 24",
+                       "name":  "Résurgence des aïeux — Maîtrise 24",
                        "branch":  "aoe",
                        "tier":  24,
                        "level":  24,
@@ -1194,7 +1194,7 @@
                    },
                    {
                        "id":  "chaman_def_t24",
-                       "name":  "Sanctuaire  Maîtrise 24",
+                       "name":  "Sanctuaire — Maîtrise 24",
                        "branch":  "def",
                        "tier":  24,
                        "level":  24,
@@ -1211,7 +1211,7 @@
                    },
                    {
                        "id":  "chaman_single_t24",
-                       "name":  "Colère Totémique  Maîtrise 24",
+                       "name":  "Colère totémique — Maîtrise 24",
                        "branch":  "single",
                        "tier":  24,
                        "level":  24,
@@ -1228,7 +1228,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t25",
-                       "name":  "Onde Sismique  Maîtrise 25",
+                       "name":  "Onde sismique — Maîtrise 25",
                        "branch":  "aoe",
                        "tier":  25,
                        "level":  25,
@@ -1245,7 +1245,7 @@
                    },
                    {
                        "id":  "chaman_def_t25",
-                       "name":  "Bouclier  Maîtrise 25",
+                       "name":  "Bouclier — Maîtrise 25",
                        "branch":  "def",
                        "tier":  25,
                        "level":  25,
@@ -1262,7 +1262,7 @@
                    },
                    {
                        "id":  "chaman_single_t25",
-                       "name":  "Souffle des Ancêtres  Maîtrise 25",
+                       "name":  "Souffle des ancêtres — Maîtrise 25",
                        "branch":  "single",
                        "tier":  25,
                        "level":  25,
@@ -1279,7 +1279,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t26",
-                       "name":  "Cercle des Esprits  Maîtrise 26",
+                       "name":  "Cercle des esprits — Maîtrise 26",
                        "branch":  "aoe",
                        "tier":  26,
                        "level":  26,
@@ -1296,7 +1296,7 @@
                    },
                    {
                        "id":  "chaman_def_t26",
-                       "name":  "Barrière  Maîtrise 26",
+                       "name":  "Barrière — Maîtrise 26",
                        "branch":  "def",
                        "tier":  26,
                        "level":  26,
@@ -1313,7 +1313,7 @@
                    },
                    {
                        "id":  "chaman_single_t26",
-                       "name":  "Crachat de Feu  Maîtrise 26",
+                       "name":  "Crachat de feu — Maîtrise 26",
                        "branch":  "single",
                        "tier":  26,
                        "level":  26,
@@ -1330,7 +1330,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t27",
-                       "name":  "Tempête de Sable  Maîtrise 27",
+                       "name":  "Tempête de sable — Maîtrise 27",
                        "branch":  "aoe",
                        "tier":  27,
                        "level":  27,
@@ -1347,7 +1347,7 @@
                    },
                    {
                        "id":  "chaman_def_t27",
-                       "name":  "Garde  Maîtrise 27",
+                       "name":  "Garde — Maîtrise 27",
                        "branch":  "def",
                        "tier":  27,
                        "level":  27,
@@ -1364,7 +1364,7 @@
                    },
                    {
                        "id":  "chaman_single_t27",
-                       "name":  "Sève Vitale  Maîtrise 27",
+                       "name":  "Sève vitale — Maîtrise 27",
                        "branch":  "single",
                        "tier":  27,
                        "level":  27,
@@ -1381,7 +1381,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t28",
-                       "name":  "Marée de Vie  Maîtrise 28",
+                       "name":  "Marée de vie — Maîtrise 28",
                        "branch":  "aoe",
                        "tier":  28,
                        "level":  28,
@@ -1398,7 +1398,7 @@
                    },
                    {
                        "id":  "chaman_def_t28",
-                       "name":  "Voile  Maîtrise 28",
+                       "name":  "Voile — Maîtrise 28",
                        "branch":  "def",
                        "tier":  28,
                        "level":  28,
@@ -1415,7 +1415,7 @@
                    },
                    {
                        "id":  "chaman_single_t28",
-                       "name":  "Châtiment Spirituel  Maîtrise 28",
+                       "name":  "Châtiment spirituel — Maîtrise 28",
                        "branch":  "single",
                        "tier":  28,
                        "level":  28,
@@ -1432,7 +1432,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t29",
-                       "name":  "Marée d'Esprits  Maîtrise 29",
+                       "name":  "Marée d'Esprits — Maîtrise 29",
                        "branch":  "aoe",
                        "tier":  29,
                        "level":  29,
@@ -1449,7 +1449,7 @@
                    },
                    {
                        "id":  "chaman_def_t29",
-                       "name":  "Égide  Maîtrise 29",
+                       "name":  "Égide — Maîtrise 29",
                        "branch":  "def",
                        "tier":  29,
                        "level":  29,
@@ -1466,7 +1466,7 @@
                    },
                    {
                        "id":  "chaman_single_t29",
-                       "name":  "Bénédiction Tribale  Maîtrise 29",
+                       "name":  "Bénédiction tribale — Maîtrise 29",
                        "branch":  "single",
                        "tier":  29,
                        "level":  29,
@@ -1483,7 +1483,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t30",
-                       "name":  "Résurgence des Aïeux  Maîtrise 30",
+                       "name":  "Résurgence des aïeux — Maîtrise 30",
                        "branch":  "aoe",
                        "tier":  30,
                        "level":  30,
@@ -1500,7 +1500,7 @@
                    },
                    {
                        "id":  "chaman_def_t30",
-                       "name":  "Sanctuaire  Maîtrise 30",
+                       "name":  "Sanctuaire — Maîtrise 30",
                        "branch":  "def",
                        "tier":  30,
                        "level":  30,
@@ -1517,7 +1517,7 @@
                    },
                    {
                        "id":  "chaman_single_t30",
-                       "name":  "Colère Totémique  Maîtrise 30",
+                       "name":  "Colère totémique — Maîtrise 30",
                        "branch":  "single",
                        "tier":  30,
                        "level":  30,
@@ -1534,7 +1534,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t31",
-                       "name":  "Onde Sismique  Maîtrise 31",
+                       "name":  "Onde sismique — Maîtrise 31",
                        "branch":  "aoe",
                        "tier":  31,
                        "level":  31,
@@ -1551,7 +1551,7 @@
                    },
                    {
                        "id":  "chaman_def_t31",
-                       "name":  "Bouclier  Maîtrise 31",
+                       "name":  "Bouclier — Maîtrise 31",
                        "branch":  "def",
                        "tier":  31,
                        "level":  31,
@@ -1568,7 +1568,7 @@
                    },
                    {
                        "id":  "chaman_single_t31",
-                       "name":  "Souffle des Ancêtres  Maîtrise 31",
+                       "name":  "Souffle des ancêtres — Maîtrise 31",
                        "branch":  "single",
                        "tier":  31,
                        "level":  31,
@@ -1585,7 +1585,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t32",
-                       "name":  "Cercle des Esprits  Maîtrise 32",
+                       "name":  "Cercle des esprits — Maîtrise 32",
                        "branch":  "aoe",
                        "tier":  32,
                        "level":  32,
@@ -1602,7 +1602,7 @@
                    },
                    {
                        "id":  "chaman_def_t32",
-                       "name":  "Barrière  Maîtrise 32",
+                       "name":  "Barrière — Maîtrise 32",
                        "branch":  "def",
                        "tier":  32,
                        "level":  32,
@@ -1619,7 +1619,7 @@
                    },
                    {
                        "id":  "chaman_single_t32",
-                       "name":  "Crachat de Feu  Maîtrise 32",
+                       "name":  "Crachat de feu — Maîtrise 32",
                        "branch":  "single",
                        "tier":  32,
                        "level":  32,
@@ -1636,7 +1636,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t33",
-                       "name":  "Tempête de Sable  Maîtrise 33",
+                       "name":  "Tempête de sable — Maîtrise 33",
                        "branch":  "aoe",
                        "tier":  33,
                        "level":  33,
@@ -1653,7 +1653,7 @@
                    },
                    {
                        "id":  "chaman_def_t33",
-                       "name":  "Garde  Maîtrise 33",
+                       "name":  "Garde — Maîtrise 33",
                        "branch":  "def",
                        "tier":  33,
                        "level":  33,
@@ -1670,7 +1670,7 @@
                    },
                    {
                        "id":  "chaman_single_t33",
-                       "name":  "Sève Vitale  Maîtrise 33",
+                       "name":  "Sève vitale — Maîtrise 33",
                        "branch":  "single",
                        "tier":  33,
                        "level":  33,
@@ -1687,7 +1687,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t34",
-                       "name":  "Marée de Vie  Maîtrise 34",
+                       "name":  "Marée de vie — Maîtrise 34",
                        "branch":  "aoe",
                        "tier":  34,
                        "level":  34,
@@ -1704,7 +1704,7 @@
                    },
                    {
                        "id":  "chaman_def_t34",
-                       "name":  "Voile  Maîtrise 34",
+                       "name":  "Voile — Maîtrise 34",
                        "branch":  "def",
                        "tier":  34,
                        "level":  34,
@@ -1721,7 +1721,7 @@
                    },
                    {
                        "id":  "chaman_single_t34",
-                       "name":  "Châtiment Spirituel  Maîtrise 34",
+                       "name":  "Châtiment spirituel — Maîtrise 34",
                        "branch":  "single",
                        "tier":  34,
                        "level":  34,
@@ -1738,7 +1738,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t35",
-                       "name":  "Marée d'Esprits  Maîtrise 35",
+                       "name":  "Marée d'Esprits — Maîtrise 35",
                        "branch":  "aoe",
                        "tier":  35,
                        "level":  35,
@@ -1755,7 +1755,7 @@
                    },
                    {
                        "id":  "chaman_def_t35",
-                       "name":  "Égide  Maîtrise 35",
+                       "name":  "Égide — Maîtrise 35",
                        "branch":  "def",
                        "tier":  35,
                        "level":  35,
@@ -1772,7 +1772,7 @@
                    },
                    {
                        "id":  "chaman_single_t35",
-                       "name":  "Bénédiction Tribale  Maîtrise 35",
+                       "name":  "Bénédiction tribale — Maîtrise 35",
                        "branch":  "single",
                        "tier":  35,
                        "level":  35,
@@ -1789,7 +1789,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t36",
-                       "name":  "Résurgence des Aïeux  Maîtrise 36",
+                       "name":  "Résurgence des aïeux — Maîtrise 36",
                        "branch":  "aoe",
                        "tier":  36,
                        "level":  36,
@@ -1806,7 +1806,7 @@
                    },
                    {
                        "id":  "chaman_def_t36",
-                       "name":  "Sanctuaire  Maîtrise 36",
+                       "name":  "Sanctuaire — Maîtrise 36",
                        "branch":  "def",
                        "tier":  36,
                        "level":  36,
@@ -1823,7 +1823,7 @@
                    },
                    {
                        "id":  "chaman_single_t36",
-                       "name":  "Colère Totémique  Maîtrise 36",
+                       "name":  "Colère totémique — Maîtrise 36",
                        "branch":  "single",
                        "tier":  36,
                        "level":  36,
@@ -1840,7 +1840,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t37",
-                       "name":  "Onde Sismique  Maîtrise 37",
+                       "name":  "Onde sismique — Maîtrise 37",
                        "branch":  "aoe",
                        "tier":  37,
                        "level":  37,
@@ -1857,7 +1857,7 @@
                    },
                    {
                        "id":  "chaman_def_t37",
-                       "name":  "Bouclier  Maîtrise 37",
+                       "name":  "Bouclier — Maîtrise 37",
                        "branch":  "def",
                        "tier":  37,
                        "level":  37,
@@ -1874,7 +1874,7 @@
                    },
                    {
                        "id":  "chaman_single_t37",
-                       "name":  "Souffle des Ancêtres  Maîtrise 37",
+                       "name":  "Souffle des ancêtres — Maîtrise 37",
                        "branch":  "single",
                        "tier":  37,
                        "level":  37,
@@ -1891,7 +1891,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t38",
-                       "name":  "Cercle des Esprits  Maîtrise 38",
+                       "name":  "Cercle des esprits — Maîtrise 38",
                        "branch":  "aoe",
                        "tier":  38,
                        "level":  38,
@@ -1908,7 +1908,7 @@
                    },
                    {
                        "id":  "chaman_def_t38",
-                       "name":  "Barrière  Maîtrise 38",
+                       "name":  "Barrière — Maîtrise 38",
                        "branch":  "def",
                        "tier":  38,
                        "level":  38,
@@ -1925,7 +1925,7 @@
                    },
                    {
                        "id":  "chaman_single_t38",
-                       "name":  "Crachat de Feu  Maîtrise 38",
+                       "name":  "Crachat de feu — Maîtrise 38",
                        "branch":  "single",
                        "tier":  38,
                        "level":  38,
@@ -1942,7 +1942,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t39",
-                       "name":  "Tempête de Sable  Maîtrise 39",
+                       "name":  "Tempête de sable — Maîtrise 39",
                        "branch":  "aoe",
                        "tier":  39,
                        "level":  39,
@@ -1959,7 +1959,7 @@
                    },
                    {
                        "id":  "chaman_def_t39",
-                       "name":  "Garde  Maîtrise 39",
+                       "name":  "Garde — Maîtrise 39",
                        "branch":  "def",
                        "tier":  39,
                        "level":  39,
@@ -1976,7 +1976,7 @@
                    },
                    {
                        "id":  "chaman_single_t39",
-                       "name":  "Sève Vitale  Maîtrise 39",
+                       "name":  "Sève vitale — Maîtrise 39",
                        "branch":  "single",
                        "tier":  39,
                        "level":  39,
@@ -1993,7 +1993,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t40",
-                       "name":  "Marée de Vie  Maîtrise 40",
+                       "name":  "Marée de vie — Maîtrise 40",
                        "branch":  "aoe",
                        "tier":  40,
                        "level":  40,
@@ -2010,7 +2010,7 @@
                    },
                    {
                        "id":  "chaman_def_t40",
-                       "name":  "Voile  Maîtrise 40",
+                       "name":  "Voile — Maîtrise 40",
                        "branch":  "def",
                        "tier":  40,
                        "level":  40,
@@ -2027,7 +2027,7 @@
                    },
                    {
                        "id":  "chaman_single_t40",
-                       "name":  "Châtiment Spirituel  Maîtrise 40",
+                       "name":  "Châtiment spirituel — Maîtrise 40",
                        "branch":  "single",
                        "tier":  40,
                        "level":  40,
@@ -2044,7 +2044,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t41",
-                       "name":  "Marée d'Esprits  Maîtrise 41",
+                       "name":  "Marée d'Esprits — Maîtrise 41",
                        "branch":  "aoe",
                        "tier":  41,
                        "level":  41,
@@ -2061,7 +2061,7 @@
                    },
                    {
                        "id":  "chaman_def_t41",
-                       "name":  "Égide  Maîtrise 41",
+                       "name":  "Égide — Maîtrise 41",
                        "branch":  "def",
                        "tier":  41,
                        "level":  41,
@@ -2078,7 +2078,7 @@
                    },
                    {
                        "id":  "chaman_single_t41",
-                       "name":  "Bénédiction Tribale  Maîtrise 41",
+                       "name":  "Bénédiction tribale — Maîtrise 41",
                        "branch":  "single",
                        "tier":  41,
                        "level":  41,
@@ -2095,7 +2095,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t42",
-                       "name":  "Résurgence des Aïeux  Maîtrise 42",
+                       "name":  "Résurgence des aïeux — Maîtrise 42",
                        "branch":  "aoe",
                        "tier":  42,
                        "level":  42,
@@ -2112,7 +2112,7 @@
                    },
                    {
                        "id":  "chaman_def_t42",
-                       "name":  "Sanctuaire  Maîtrise 42",
+                       "name":  "Sanctuaire — Maîtrise 42",
                        "branch":  "def",
                        "tier":  42,
                        "level":  42,
@@ -2129,7 +2129,7 @@
                    },
                    {
                        "id":  "chaman_single_t42",
-                       "name":  "Colère Totémique  Maîtrise 42",
+                       "name":  "Colère totémique — Maîtrise 42",
                        "branch":  "single",
                        "tier":  42,
                        "level":  42,
@@ -2146,7 +2146,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t43",
-                       "name":  "Onde Sismique  Maîtrise 43",
+                       "name":  "Onde sismique — Maîtrise 43",
                        "branch":  "aoe",
                        "tier":  43,
                        "level":  43,
@@ -2163,7 +2163,7 @@
                    },
                    {
                        "id":  "chaman_def_t43",
-                       "name":  "Bouclier  Maîtrise 43",
+                       "name":  "Bouclier — Maîtrise 43",
                        "branch":  "def",
                        "tier":  43,
                        "level":  43,
@@ -2180,7 +2180,7 @@
                    },
                    {
                        "id":  "chaman_single_t43",
-                       "name":  "Souffle des Ancêtres  Maîtrise 43",
+                       "name":  "Souffle des ancêtres — Maîtrise 43",
                        "branch":  "single",
                        "tier":  43,
                        "level":  43,
@@ -2197,7 +2197,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t44",
-                       "name":  "Cercle des Esprits  Maîtrise 44",
+                       "name":  "Cercle des esprits — Maîtrise 44",
                        "branch":  "aoe",
                        "tier":  44,
                        "level":  44,
@@ -2214,7 +2214,7 @@
                    },
                    {
                        "id":  "chaman_def_t44",
-                       "name":  "Barrière  Maîtrise 44",
+                       "name":  "Barrière — Maîtrise 44",
                        "branch":  "def",
                        "tier":  44,
                        "level":  44,
@@ -2231,7 +2231,7 @@
                    },
                    {
                        "id":  "chaman_single_t44",
-                       "name":  "Crachat de Feu  Maîtrise 44",
+                       "name":  "Crachat de feu — Maîtrise 44",
                        "branch":  "single",
                        "tier":  44,
                        "level":  44,
@@ -2248,7 +2248,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t45",
-                       "name":  "Tempête de Sable  Maîtrise 45",
+                       "name":  "Tempête de sable — Maîtrise 45",
                        "branch":  "aoe",
                        "tier":  45,
                        "level":  45,
@@ -2265,7 +2265,7 @@
                    },
                    {
                        "id":  "chaman_def_t45",
-                       "name":  "Garde  Maîtrise 45",
+                       "name":  "Garde — Maîtrise 45",
                        "branch":  "def",
                        "tier":  45,
                        "level":  45,
@@ -2282,7 +2282,7 @@
                    },
                    {
                        "id":  "chaman_single_t45",
-                       "name":  "Sève Vitale  Maîtrise 45",
+                       "name":  "Sève vitale — Maîtrise 45",
                        "branch":  "single",
                        "tier":  45,
                        "level":  45,
@@ -2299,7 +2299,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t46",
-                       "name":  "Marée de Vie  Maîtrise 46",
+                       "name":  "Marée de vie — Maîtrise 46",
                        "branch":  "aoe",
                        "tier":  46,
                        "level":  46,
@@ -2316,7 +2316,7 @@
                    },
                    {
                        "id":  "chaman_def_t46",
-                       "name":  "Voile  Maîtrise 46",
+                       "name":  "Voile — Maîtrise 46",
                        "branch":  "def",
                        "tier":  46,
                        "level":  46,
@@ -2333,7 +2333,7 @@
                    },
                    {
                        "id":  "chaman_single_t46",
-                       "name":  "Châtiment Spirituel  Maîtrise 46",
+                       "name":  "Châtiment spirituel — Maîtrise 46",
                        "branch":  "single",
                        "tier":  46,
                        "level":  46,
@@ -2350,7 +2350,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t47",
-                       "name":  "Marée d'Esprits  Maîtrise 47",
+                       "name":  "Marée d'Esprits — Maîtrise 47",
                        "branch":  "aoe",
                        "tier":  47,
                        "level":  47,
@@ -2367,7 +2367,7 @@
                    },
                    {
                        "id":  "chaman_def_t47",
-                       "name":  "Égide  Maîtrise 47",
+                       "name":  "Égide — Maîtrise 47",
                        "branch":  "def",
                        "tier":  47,
                        "level":  47,
@@ -2384,7 +2384,7 @@
                    },
                    {
                        "id":  "chaman_single_t47",
-                       "name":  "Bénédiction Tribale  Maîtrise 47",
+                       "name":  "Bénédiction tribale — Maîtrise 47",
                        "branch":  "single",
                        "tier":  47,
                        "level":  47,
@@ -2401,7 +2401,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t48",
-                       "name":  "Résurgence des Aïeux  Maîtrise 48",
+                       "name":  "Résurgence des aïeux — Maîtrise 48",
                        "branch":  "aoe",
                        "tier":  48,
                        "level":  48,
@@ -2418,7 +2418,7 @@
                    },
                    {
                        "id":  "chaman_def_t48",
-                       "name":  "Sanctuaire  Maîtrise 48",
+                       "name":  "Sanctuaire — Maîtrise 48",
                        "branch":  "def",
                        "tier":  48,
                        "level":  48,
@@ -2435,7 +2435,7 @@
                    },
                    {
                        "id":  "chaman_single_t48",
-                       "name":  "Colère Totémique  Maîtrise 48",
+                       "name":  "Colère totémique — Maîtrise 48",
                        "branch":  "single",
                        "tier":  48,
                        "level":  48,
@@ -2452,7 +2452,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t49",
-                       "name":  "Onde Sismique  Maîtrise 49",
+                       "name":  "Onde sismique — Maîtrise 49",
                        "branch":  "aoe",
                        "tier":  49,
                        "level":  49,
@@ -2469,7 +2469,7 @@
                    },
                    {
                        "id":  "chaman_def_t49",
-                       "name":  "Bouclier  Maîtrise 49",
+                       "name":  "Bouclier — Maîtrise 49",
                        "branch":  "def",
                        "tier":  49,
                        "level":  49,
@@ -2486,7 +2486,7 @@
                    },
                    {
                        "id":  "chaman_single_t49",
-                       "name":  "Souffle des Ancêtres  Maîtrise 49",
+                       "name":  "Souffle des ancêtres — Maîtrise 49",
                        "branch":  "single",
                        "tier":  49,
                        "level":  49,
@@ -2503,7 +2503,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t50",
-                       "name":  "Cercle des Esprits  Maîtrise 50",
+                       "name":  "Cercle des esprits — Maîtrise 50",
                        "branch":  "aoe",
                        "tier":  50,
                        "level":  50,
@@ -2520,7 +2520,7 @@
                    },
                    {
                        "id":  "chaman_def_t50",
-                       "name":  "Barrière  Maîtrise 50",
+                       "name":  "Barrière — Maîtrise 50",
                        "branch":  "def",
                        "tier":  50,
                        "level":  50,
@@ -2537,7 +2537,7 @@
                    },
                    {
                        "id":  "chaman_single_t50",
-                       "name":  "Crachat de Feu  Maîtrise 50",
+                       "name":  "Crachat de feu — Maîtrise 50",
                        "branch":  "single",
                        "tier":  50,
                        "level":  50,
@@ -2554,7 +2554,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t51",
-                       "name":  "Tempête de Sable  Maîtrise 51",
+                       "name":  "Tempête de sable — Maîtrise 51",
                        "branch":  "aoe",
                        "tier":  51,
                        "level":  51,
@@ -2571,7 +2571,7 @@
                    },
                    {
                        "id":  "chaman_def_t51",
-                       "name":  "Garde  Maîtrise 51",
+                       "name":  "Garde — Maîtrise 51",
                        "branch":  "def",
                        "tier":  51,
                        "level":  51,
@@ -2588,7 +2588,7 @@
                    },
                    {
                        "id":  "chaman_single_t51",
-                       "name":  "Sève Vitale  Maîtrise 51",
+                       "name":  "Sève vitale — Maîtrise 51",
                        "branch":  "single",
                        "tier":  51,
                        "level":  51,
@@ -2605,7 +2605,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t52",
-                       "name":  "Marée de Vie  Maîtrise 52",
+                       "name":  "Marée de vie — Maîtrise 52",
                        "branch":  "aoe",
                        "tier":  52,
                        "level":  52,
@@ -2622,7 +2622,7 @@
                    },
                    {
                        "id":  "chaman_def_t52",
-                       "name":  "Voile  Maîtrise 52",
+                       "name":  "Voile — Maîtrise 52",
                        "branch":  "def",
                        "tier":  52,
                        "level":  52,
@@ -2639,7 +2639,7 @@
                    },
                    {
                        "id":  "chaman_single_t52",
-                       "name":  "Châtiment Spirituel  Maîtrise 52",
+                       "name":  "Châtiment spirituel — Maîtrise 52",
                        "branch":  "single",
                        "tier":  52,
                        "level":  52,
@@ -2656,7 +2656,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t53",
-                       "name":  "Marée d'Esprits  Maîtrise 53",
+                       "name":  "Marée d'Esprits — Maîtrise 53",
                        "branch":  "aoe",
                        "tier":  53,
                        "level":  53,
@@ -2673,7 +2673,7 @@
                    },
                    {
                        "id":  "chaman_def_t53",
-                       "name":  "Égide  Maîtrise 53",
+                       "name":  "Égide — Maîtrise 53",
                        "branch":  "def",
                        "tier":  53,
                        "level":  53,
@@ -2690,7 +2690,7 @@
                    },
                    {
                        "id":  "chaman_single_t53",
-                       "name":  "Bénédiction Tribale  Maîtrise 53",
+                       "name":  "Bénédiction tribale — Maîtrise 53",
                        "branch":  "single",
                        "tier":  53,
                        "level":  53,
@@ -2707,7 +2707,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t54",
-                       "name":  "Résurgence des Aïeux  Maîtrise 54",
+                       "name":  "Résurgence des aïeux — Maîtrise 54",
                        "branch":  "aoe",
                        "tier":  54,
                        "level":  54,
@@ -2724,7 +2724,7 @@
                    },
                    {
                        "id":  "chaman_def_t54",
-                       "name":  "Sanctuaire  Maîtrise 54",
+                       "name":  "Sanctuaire — Maîtrise 54",
                        "branch":  "def",
                        "tier":  54,
                        "level":  54,
@@ -2741,7 +2741,7 @@
                    },
                    {
                        "id":  "chaman_single_t54",
-                       "name":  "Colère Totémique  Maîtrise 54",
+                       "name":  "Colère totémique — Maîtrise 54",
                        "branch":  "single",
                        "tier":  54,
                        "level":  54,
@@ -2758,7 +2758,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t55",
-                       "name":  "Onde Sismique  Maîtrise 55",
+                       "name":  "Onde sismique — Maîtrise 55",
                        "branch":  "aoe",
                        "tier":  55,
                        "level":  55,
@@ -2775,7 +2775,7 @@
                    },
                    {
                        "id":  "chaman_def_t55",
-                       "name":  "Bouclier  Maîtrise 55",
+                       "name":  "Bouclier — Maîtrise 55",
                        "branch":  "def",
                        "tier":  55,
                        "level":  55,
@@ -2792,7 +2792,7 @@
                    },
                    {
                        "id":  "chaman_single_t55",
-                       "name":  "Souffle des Ancêtres  Maîtrise 55",
+                       "name":  "Souffle des ancêtres — Maîtrise 55",
                        "branch":  "single",
                        "tier":  55,
                        "level":  55,
@@ -2809,7 +2809,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t56",
-                       "name":  "Cercle des Esprits  Maîtrise 56",
+                       "name":  "Cercle des esprits — Maîtrise 56",
                        "branch":  "aoe",
                        "tier":  56,
                        "level":  56,
@@ -2826,7 +2826,7 @@
                    },
                    {
                        "id":  "chaman_def_t56",
-                       "name":  "Barrière  Maîtrise 56",
+                       "name":  "Barrière — Maîtrise 56",
                        "branch":  "def",
                        "tier":  56,
                        "level":  56,
@@ -2843,7 +2843,7 @@
                    },
                    {
                        "id":  "chaman_single_t56",
-                       "name":  "Crachat de Feu  Maîtrise 56",
+                       "name":  "Crachat de feu — Maîtrise 56",
                        "branch":  "single",
                        "tier":  56,
                        "level":  56,
@@ -2860,7 +2860,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t57",
-                       "name":  "Tempête de Sable  Maîtrise 57",
+                       "name":  "Tempête de sable — Maîtrise 57",
                        "branch":  "aoe",
                        "tier":  57,
                        "level":  57,
@@ -2877,7 +2877,7 @@
                    },
                    {
                        "id":  "chaman_def_t57",
-                       "name":  "Garde  Maîtrise 57",
+                       "name":  "Garde — Maîtrise 57",
                        "branch":  "def",
                        "tier":  57,
                        "level":  57,
@@ -2894,7 +2894,7 @@
                    },
                    {
                        "id":  "chaman_single_t57",
-                       "name":  "Sève Vitale  Maîtrise 57",
+                       "name":  "Sève vitale — Maîtrise 57",
                        "branch":  "single",
                        "tier":  57,
                        "level":  57,
@@ -2911,7 +2911,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t58",
-                       "name":  "Marée de Vie  Maîtrise 58",
+                       "name":  "Marée de vie — Maîtrise 58",
                        "branch":  "aoe",
                        "tier":  58,
                        "level":  58,
@@ -2928,7 +2928,7 @@
                    },
                    {
                        "id":  "chaman_def_t58",
-                       "name":  "Voile  Maîtrise 58",
+                       "name":  "Voile — Maîtrise 58",
                        "branch":  "def",
                        "tier":  58,
                        "level":  58,
@@ -2945,7 +2945,7 @@
                    },
                    {
                        "id":  "chaman_single_t58",
-                       "name":  "Châtiment Spirituel  Maîtrise 58",
+                       "name":  "Châtiment spirituel — Maîtrise 58",
                        "branch":  "single",
                        "tier":  58,
                        "level":  58,
@@ -2962,7 +2962,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t59",
-                       "name":  "Marée d'Esprits  Maîtrise 59",
+                       "name":  "Marée d'Esprits — Maîtrise 59",
                        "branch":  "aoe",
                        "tier":  59,
                        "level":  59,
@@ -2979,7 +2979,7 @@
                    },
                    {
                        "id":  "chaman_def_t59",
-                       "name":  "Égide  Maîtrise 59",
+                       "name":  "Égide — Maîtrise 59",
                        "branch":  "def",
                        "tier":  59,
                        "level":  59,
@@ -2996,7 +2996,7 @@
                    },
                    {
                        "id":  "chaman_single_t59",
-                       "name":  "Bénédiction Tribale  Maîtrise 59",
+                       "name":  "Bénédiction tribale — Maîtrise 59",
                        "branch":  "single",
                        "tier":  59,
                        "level":  59,
@@ -3013,7 +3013,7 @@
                    },
                    {
                        "id":  "chaman_aoe_t60",
-                       "name":  "Résurgence des Aïeux  Maîtrise 60",
+                       "name":  "Résurgence des aïeux — Maîtrise 60",
                        "branch":  "aoe",
                        "tier":  60,
                        "level":  60,
@@ -3030,7 +3030,7 @@
                    },
                    {
                        "id":  "chaman_def_t60",
-                       "name":  "Sanctuaire  Maîtrise 60",
+                       "name":  "Sanctuaire — Maîtrise 60",
                        "branch":  "def",
                        "tier":  60,
                        "level":  60,
@@ -3047,7 +3047,7 @@
                    },
                    {
                        "id":  "chaman_single_t60",
-                       "name":  "Colère Totémique  Maîtrise 60",
+                       "name":  "Colère totémique — Maîtrise 60",
                        "branch":  "single",
                        "tier":  60,
                        "level":  60,

@@ -19,7 +19,7 @@
   },
   "wolf_cull": {
     "title": "Les loups de l'ouest",
-    "description": "Les loups gris s'enhardissent du côté ouest de la vallée et rôdent trop près des fermes. Le capitaine Rendal veut réduire la meute.",
+    "description": "Les loups gris s'enhardissent du côté ouest de la vallée et rôdent trop près des fermes. Le capitaine Ysmar Hautvent veut réduire la meute.",
     "completion": "Six de moins. Les bergers dormiront mieux cette nuit — et moi aussi. Tiens, c'est mérité.",
     "steps": ["Loups gris abattus : {current}/{required}"]
   },
@@ -37,7 +37,7 @@
   },
   "bandit_menace": {
     "title": "Le camp du sud",
-    "description": "Des bandits ont monté un camp au sud du village et rançonnent les marchands. Le capitaine Rendal veut éclaircir leurs rangs.",
+    "description": "Des bandits ont monté un camp au sud du village et rançonnent les marchands. Le capitaine Ysmar Hautvent veut éclaircir leurs rangs.",
     "completion": "Cinq brigands de moins sur les routes. Il ne reste plus que leur chef... mais chaque chose en son temps.",
     "steps": ["Bandits éliminés : {current}/{required}"]
   },

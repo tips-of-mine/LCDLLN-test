@@ -4558,6 +4558,12 @@ namespace engine
 			const engine::client::CreatureAppearance* app = m_creatureCatalog.Find(archetypeId);
 			return app != nullptr ? app->name : std::string();
 		});
+		// Playtest CMB-05 (18/12/2026) : mêmes noms de créatures dans le panneau Combat avancé (J).
+		m_advancedCombat.SetCreatureNameResolver([this](uint32_t archetypeId) -> std::string
+		{
+			const engine::client::CreatureAppearance* app = m_creatureCatalog.Find(archetypeId);
+			return app != nullptr ? app->name : std::string();
+		});
 		if (!m_advancedCombat.Init())
 		{
 			LOG_WARN(Core, "[GameplayNet] AdvancedCombatPresenter Init FAILED — panneau combat désactivé");

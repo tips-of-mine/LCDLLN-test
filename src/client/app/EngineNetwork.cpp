@@ -1753,8 +1753,8 @@ namespace engine
 			engine::network::admin::BuildAdminCommandRequestPayload(req, payload);
 			(void)m_authUi.SendGenericRequestAsync(
 				engine::network::kOpcodeAdminCommandRequest, payload);
-			LOG_INFO(Render, "[Sky] /sky info envoye au master (audit + RBAC)");
-			pushSkyChatLine("/sky info envoye au master (audit + RBAC)");
+			LOG_INFO(Render, "[Sky] /sky info envoyé au serveur");
+			pushSkyChatLine("/sky info envoyé au serveur");
 			return true;
 		}
 		if (channel == static_cast<uint8_t>(engine::net::ChatChannel::Say)
@@ -1782,7 +1782,7 @@ namespace engine
 				engine::network::kOpcodeAdminCommandRequest, payload);
 			LOG_INFO(Render, "[Sky] /sky time {} envoye au master pour validation RBAC",
 				std::string(rest));
-			pushSkyChatLine("/sky time %.2fh envoye au master (validation RBAC en cours...)",
+			pushSkyChatLine("/sky time %.2fh envoyé au serveur (vérification des droits…)",
 				static_cast<double>(hours));
 			return true;
 		}
@@ -1812,7 +1812,7 @@ namespace engine
 			(void)m_authUi.SendGenericRequestAsync(
 				engine::network::kOpcodeAdminCommandRequest, payload);
 			LOG_INFO(Render, "[Sky] /sky moon {} sent to master for RBAC validation", phase);
-			pushSkyChatLine("/sky moon %d envoye au master (validation RBAC en cours...)", phase);
+			pushSkyChatLine("/sky moon %d envoyé au serveur (vérification des droits…)", phase);
 			return true;
 		}
 		// WorldClock client sync : commandes admin horloge monde. Calquees
@@ -1850,7 +1850,7 @@ namespace engine
 			(void)m_authUi.SendGenericRequestAsync(
 				engine::network::kOpcodeAdminCommandRequest, payload);
 			LOG_INFO(Render, "[WorldClock] /settime '{}' envoye au master (validation RBAC)", arg);
-			pushSkyChatLine("/settime %s envoye au master (validation RBAC en cours...)", arg.c_str());
+			pushSkyChatLine("/settime %s envoyé au serveur (vérification des droits…)", arg.c_str());
 			return true;
 		}
 		//   /pausetime on|off : met en pause ou reprend l'horloge monde.
@@ -1866,7 +1866,7 @@ namespace engine
 			(void)m_authUi.SendGenericRequestAsync(
 				engine::network::kOpcodeAdminCommandRequest, payload);
 			LOG_INFO(Render, "[WorldClock] /pausetime '{}' envoye au master (validation RBAC)", arg);
-			pushSkyChatLine("/pausetime %s envoye au master (validation RBAC en cours...)", arg.c_str());
+			pushSkyChatLine("/pausetime %s envoyé au serveur (vérification des droits…)", arg.c_str());
 			return true;
 		}
 		//   /settimescale N : regle l'echelle de temps (min reels / jour).
@@ -1882,7 +1882,7 @@ namespace engine
 			(void)m_authUi.SendGenericRequestAsync(
 				engine::network::kOpcodeAdminCommandRequest, payload);
 			LOG_INFO(Render, "[WorldClock] /settimescale '{}' envoye au master (validation RBAC)", arg);
-			pushSkyChatLine("/settimescale %s envoye au master (validation RBAC en cours...)", arg.c_str());
+			pushSkyChatLine("/settimescale %s envoyé au serveur (vérification des droits…)", arg.c_str());
 			return true;
 		}
 		// Wave 1 RBAC : /promote <account_id> <role> est un outil admin

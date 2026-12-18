@@ -1,6 +1,7 @@
 // ProfessionsImGuiRenderer — implémentation. Voir le header.
 
 #include "src/client/render/ProfessionsImGuiRenderer.h"
+#include "src/client/ui_common/NumberFormat.h"
 
 #include "src/client/render/SkillIconCache.h"
 #include "src/client/ui_common/UIModel.h"
@@ -340,7 +341,7 @@ namespace engine::render
 		else
 		{
 			char t[64];
-			std::snprintf(t, sizeof(t), "%.1f s de travail.", static_cast<double>(sel->craftTimeSec));
+			std::snprintf(t, sizeof(t), "%s s de travail.", engine::client::FormatDecimalFr(sel->craftTimeSec, 1).c_str());
 			hint = t;
 			const size_t dot = hint.find('.'); // virgule décimale
 			if (dot != std::string::npos)

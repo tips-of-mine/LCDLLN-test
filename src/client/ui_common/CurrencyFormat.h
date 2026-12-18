@@ -30,16 +30,17 @@ namespace engine::client
 
 	/// Texte compact d'un montant en bronze : n'affiche un palier supérieur que
 	/// s'il est non nul (ou impliqué par un palier plus haut) ; le bronze est
-	/// toujours montré. Ex. 75 -> « 75 br » ; 10075 -> « 1 or 0 arg 75 br ».
+	/// toujours montré. Ex. 75 -> « 75 pb » ; 10075 -> « 1 po 0 pa 75 pb ».
+	/// Playtest du 18/12/2026 (Q7) : abréviations po / pa / pb partout, valeur inchangée.
 	inline std::string FormatCoinsText(uint32_t totalBronze)
 	{
 		const CoinBreakdown coins = SplitCoins(totalBronze);
 		std::string out;
 		if (coins.gold > 0u)
-			out += std::to_string(coins.gold) + " or ";
+			out += std::to_string(coins.gold) + " po ";
 		if (coins.gold > 0u || coins.silver > 0u)
-			out += std::to_string(coins.silver) + " arg ";
-		out += std::to_string(coins.bronze) + " br";
+			out += std::to_string(coins.silver) + " pa ";
+		out += std::to_string(coins.bronze) + " pb";
 		return out;
 	}
 }

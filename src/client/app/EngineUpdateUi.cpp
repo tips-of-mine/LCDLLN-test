@@ -39,6 +39,7 @@
 #include "src/client/render/CharacterWindowImGuiRenderer.h"
 #include "src/client/gameplay/ActionBarLayout.h"
 #include "src/client/ui_common/CurrencyFormat.h"
+#include "src/client/ui_common/NumberFormat.h"
 #include "src/client/render/LnTheme.h"
 #include "src/client/render/DeferredPipeline.h"
 
@@ -2598,14 +2599,17 @@ namespace engine
 			ImGui::SetNextWindowSize(ImVec2(380.0f, 420.0f), ImGuiCond_FirstUseEver);
 			if (ImGui::Begin("Combat avanc\xC3\xA9###combat_avance_v2", &m_advancedCombatVisible))
 			{
-				ImGui::Text("Combat : %s  (%.1f s)", acs.inCombat ? "en cours" : "inactif", acs.fightElapsedSec);
+				// Playtest CMB-05/TXT-05/TXT-06 (18/12/2026) : textes français, virgule décimale.
+				const std::string elapsedTxt = engine::client::FormatDecimalFr(acs.fightElapsedSec, 1);
+				ImGui::Text("Combat : %s  (%s s)", acs.inCombat ? "en cours" : "termin\xC3\xA9", elapsedTxt.c_str());
 				ImGui::Separator();
-				ImGui::TextUnformatted("DPS");
+				ImGui::TextUnformatted("D\xC3\xA9g\xC3\xA2ts par seconde");
 				for (const engine::client::DpsMeterEntry& row : acs.dpsMeter)
 				{
 					ImGui::Text("%u. %s", row.rank, row.displayName.c_str());
 					ImGui::SameLine(200.0f);
-					ImGui::Text("%.1f dps", row.dps);
+					const std::string dpsTxt = engine::client::FormatDecimalFr(row.dps, 1);
+					ImGui::Text("%s /s", dpsTxt.c_str());
 					ImGui::ProgressBar(row.barFraction, ImVec2(-1.0f, 6.0f), "");
 				}
 				// Combat SP4 — menace sur la cible courante (ThreatUpdate).
@@ -3568,7 +3572,7 @@ namespace engine
 				m_authUi.OpenLanguageOptionsInGame();
 			}
 			ImGui::Spacing();
-			if (pauseButton("Se deconnecter", false))
+			if (pauseButton("Se d\xC3\xA9connecter", false))
 			{
 				RequestLogoutToLoginScreen();
 			}

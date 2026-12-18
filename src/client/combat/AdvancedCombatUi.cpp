@@ -102,6 +102,15 @@ namespace engine::client
 			m_state.fightElapsedSec += deltaSeconds;
 			// Recompute DPS values once per tick.
 			RebuildDpsMeter();
+			// Playtest CMB-05 (18/12/2026) : le combat restait « en cours » indéfiniment
+			// (153 s après la mort). Fin du combat après 8 s sans dégâts.
+			constexpr float kCombatIdleEndSec = 8.0f;
+			if (m_wallClockSec - m_lastDamageWallSec > kCombatIdleEndSec)
+			{
+				m_state.inCombat = false;
+				AddInfoLine("--- Fin du combat ---");
+				LOG_INFO(Core, "[AdvancedCombatUi] Combat ended (idle {:.0f} s)", kCombatIdleEndSec);
+			}
 		}
 	}
 
@@ -111,6 +120,8 @@ namespace engine::client
 			return;
 		if (!(changeMask & UIModelChangeCombat))
 			return;
+
+		RememberEntityNames(model);
 
 		// Process new combat events since m_lastCombatSeq.
 		bool hasNewEvents = false;
@@ -123,8 +134,13 @@ namespace engine::client
 			hasNewEvents    = true;
 
 			// ---- DPS accumulation ----
+			if (entry.playerWasAttacker)
+				m_entityNames[static_cast<uint64_t>(entry.attackerEntityId)] = "Vous";
+			if (entry.playerWasTarget)
+				m_entityNames[static_cast<uint64_t>(entry.targetEntityId)] = "Vous";
 			if (entry.damage > 0)
 			{
+				m_lastDamageWallSec = m_wallClockSec;
 				m_damageMap[entry.attackerEntityId] += entry.damage;
 				if (!m_state.inCombat)
 				{
@@ -209,7 +225,7 @@ namespace engine::client
 		m_state.dpsMeter.clear();
 		m_state.inCombat        = false;
 		m_state.fightElapsedSec = 0.0f;
-		AddInfoLine("--- Combat reset ---");
+		AddInfoLine("--- Compteurs remis \xC3\xA0 z\xC3\xA9ro ---");
 		LOG_INFO(Core, "[AdvancedCombatUi] DPS reset");
 	}
 
@@ -369,12 +385,32 @@ namespace engine::client
 		}
 	}
 
-	/*static*/ std::string AdvancedCombatPresenter::MakeDisplayName(
-	    engine::server::EntityId entityId, std::string_view knownName)
+	std::string AdvancedCombatPresenter::MakeDisplayName(
+	    engine::server::EntityId entityId, std::string_view knownName) const
 	{
 		if (!knownName.empty())
 			return std::string(knownName);
-		return "Entity_" + std::to_string(entityId);
+		if (static_cast<uint64_t>(entityId) == 0u)
+			return "Environnement";
+		const auto it = m_entityNames.find(static_cast<uint64_t>(entityId));
+		if (it != m_entityNames.end() && !it->second.empty())
+			return it->second;
+		return "Cr\xC3\xA9" "ature";
+	}
+
+	void AdvancedCombatPresenter::RememberEntityNames(const UIModel& model)
+	{
+		// Borne : la table ne grossit pas sans fin au fil des zones traversées.
+		if (m_entityNames.size() > 512u)
+			m_entityNames.clear();
+		for (const UIRemoteEntity& entity : model.remoteEntities)
+		{
+			std::string name = entity.displayName;
+			if (name.empty() && entity.playerClientId == 0u && entity.archetypeId != 0u && m_creatureNameResolver)
+				name = m_creatureNameResolver(entity.archetypeId);
+			if (!name.empty())
+				m_entityNames[static_cast<uint64_t>(entity.entityId)] = std::move(name);
+		}
 	}
 
 	// =========================================================================
@@ -479,29 +515,33 @@ namespace engine::client
 		const std::string dmgStr = std::to_string(entry.damage);
 
 		// Combat SP2 — libellés raté/critique depuis les flags wire v10.
-		const std::string critSuffix = entry.wasCrit ? " (CRIT)" : "";
+		// Playtest CMB-05 (18/12/2026) : textes en français (étaient en anglais).
+		const std::string critSuffix = entry.wasCrit ? " (critique)" : "";
+		const std::string degats = " d\xC3\xA9g\xC3\xA2ts";
 		if (entry.wasMiss)
 		{
 			if (entry.playerWasAttacker)
-				line.text = ts + " You miss " + tgt;
+				line.text = ts + " Rat\xC3\xA9 sur " + tgt;
 			else if (entry.playerWasTarget)
-				line.text = ts + " " + atk + " misses you";
+				line.text = ts + " " + atk + " vous rate";
 			else
-				line.text = ts + " " + atk + " misses " + tgt;
+				line.text = ts + " " + atk + " rate " + tgt;
 			return line;
 		}
 
 		if (entry.playerWasAttacker)
 		{
-			line.text = ts + " You hit " + tgt + " for " + dmgStr + critSuffix;
+			line.text = ts + " Frappe sur " + tgt + " : " + dmgStr + degats + critSuffix;
 		}
 		else if (entry.playerWasTarget)
 		{
-			line.text = ts + " " + atk + " hits you for " + dmgStr + critSuffix;
+			line.text = static_cast<uint64_t>(entry.attackerEntityId) == 0u
+				? ts + " Vous subissez " + dmgStr + degats + critSuffix
+				: ts + " " + atk + " vous inflige " + dmgStr + degats + critSuffix;
 		}
 		else
 		{
-			line.text = ts + " " + atk + " hits " + tgt + " for " + dmgStr + critSuffix;
+			line.text = ts + " " + atk + " inflige " + dmgStr + degats + " \xC3\xA0 " + tgt + critSuffix;
 		}
 
 		return line;

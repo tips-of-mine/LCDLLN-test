@@ -147,11 +147,15 @@ namespace engine::render
 				return fallback && fallback[0] != '\0' ? std::string(fallback) : std::string(key);
 			}
 			std::string s = m_authPresenter->UiTranslate(key);
-			if (s.empty() && fallback != nullptr && fallback[0] != '\0')
+			// Playtest HUD-06 (18/12/2026) : UiTranslate rend la clé elle-même quand la
+			// traduction manque ; on considère alors le texte comme absent pour que le
+			// libellé de repli s'affiche au lieu de « options.keybind.… ».
+			const bool missing = s.empty() || s == key;
+			if (missing && fallback != nullptr && fallback[0] != '\0')
 			{
 				return std::string(fallback);
 			}
-			return s.empty() ? std::string(key) : s;
+			return missing ? std::string(key) : s;
 		};
 
 		// Sidebar : retour a 220 px (revert du bump 320 px : la sidebar etait OK
@@ -544,7 +548,9 @@ namespace engine::render
 				ImGui::AlignTextToFramePadding();
 				ImGui::Text("%s : %s", label.c_str(), m_rebindKeys[actionIdx].c_str());
 				ImGui::PopStyleColor();
-				ImGui::SameLine(220.f);
+				// Playtest HUD-06 : colonne des libellés élargie (« Tourner la caméra à
+				// gauche : Suppr » dépassait 220 px et passait sous le bouton).
+				ImGui::SameLine(360.f);
 				ImGui::PushID(actionIdx);
 				if (m_rebindActionIdx == actionIdx)
 				{

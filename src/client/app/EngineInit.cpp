@@ -3927,6 +3927,7 @@ namespace engine
 			tp.sunColor[0] = m_transSunColor[0];
 			tp.sunColor[1] = m_transSunColor[1];
 			tp.sunColor[2] = m_transSunColor[2];
+			tp.sunColor[3] = WaterTimeSeconds(); // 18/12/2026 : temps des rides de l'eau calme
 			// Playtest 14/12/2026 (ORA-18, fumée du puits en bloc blanc) : même extinction du
 			// soleil et de l'ambiant que lighting.frag dans une zone d'ambiance sombre (salle de
 			// l'Oracle, gouffre) ; sinon le décor transmissif y reste éclairé en plein soleil.

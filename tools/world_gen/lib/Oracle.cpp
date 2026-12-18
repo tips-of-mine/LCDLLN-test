@@ -1367,11 +1367,12 @@ namespace tools::world_gen
 			// Vortex de portail de l'entrée du raid (porte E, violet). 09/12/2026 : posé dans le plan
 			// de la porte (kDoorVortexS) et non plus sur le déclencheur, 3 m devant.
 			Vortex(w, o + nE * (S.r[kEchoFacet] + kDoorVortexS), doorY + 0.2, nE, VortexDef::Kind::Raid, { "oracle_appel", "oracle_echos" });
-			// PNJ de quête : veilleur au pied de l'escalier SO, prêtresse au bord du bassin.
+			// PNJ de quête : veilleur au pied de l'escalier SO, prêtresse sur le dais.
 			auto Npc = [&](Vec2 p, Vec2 face, const char* label, const char* role, const char* msg, const char* mesh,
-					const char* dialogue, const char* target) {
+					const char* dialogue, const char* target, double groundOffset) {
 				InteractableDef d;
 				d.x = p.x; d.z = p.z; d.radius = 2.0; d.npc = true;
+				d.groundOffsetM = groundOffset;
 				d.label = label; d.role = role; d.message = msg; d.mesh = mesh;
 				d.scale = 95.0; d.rotXDeg = -90.0; d.yawDeg = YawFacing(face);
 				d.dialogueId = dialogue; d.npcTargetId = target;
@@ -1380,9 +1381,13 @@ namespace tools::world_gen
 			};
 			Npc(o + nSO * (S.r[kMainFacet] + kLandOut + kStairRun + 5.0) + tSO * 7.0, nSO,
 				"Veilleur de la grande porte", "Veilleur", "Veilleur : Des milliers attendent l'appel de l'Oracle.",
-				"models/characters/humains/Male_Peasant/Male_Peasant.glb", "oracle_veilleur", "npc:oracle_veilleur");
-			Npc(o + nSO * (kBasinR + 6.0) + tSO * 10.0, nSO, "Prêtresse du dais", "Prêtresse de l'Oracle", "Prêtresse : Tu es entré. Écoute.",
-				"models/characters/humains/Female_Peasant/Female_Peasant.glb", "oracle_pretresse", "npc:oracle_pretresse");
+				"models/characters/humains/Male_Peasant/Male_Peasant.glb", "oracle_veilleur", "npc:oracle_veilleur", 0.0);
+			// Playtest du 18/12/2026 : la prêtresse se tenait hors du dais (56 m du centre, sur le
+			// dallage, entre deux colonnes) ; elle se tient maintenant SUR le dais, à mi-chemin
+			// entre le puits (10 m) et le bord (50 m), face à la grande porte — c'est le seul PNJ
+			// de la salle (décision du propriétaire). Pieds au dessus du dais (kDaisTopH).
+			Npc(o + nSO * 26.0, nSO, "Prêtresse du dais", "Prêtresse de l'Oracle", "Prêtresse : Tu es entré. Écoute.",
+				"models/characters/humains/Female_Peasant/Female_Peasant.glb", "oracle_pretresse", "npc:oracle_pretresse", kDaisTopH);
 			// Rocher en cristal bleu au rendu (couche A du splat, client).
 			w.crystalLayer = true;
 		}

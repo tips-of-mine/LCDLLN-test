@@ -6001,13 +6001,15 @@ namespace
 		for (const InteractableDef& d : w->interactables)
 			// v1.0.145 : le pied du bloc arrondi est plus proche au SO (≈ 136 m au lieu de 150) :
 			// le veilleur, au pied de l'escalier, est à ≈ 189 m du centre (dehors : > 170 m).
-			// v1.0.146 : la prêtresse attend au bord du bassin (≈ 57 m du centre).
-			npcs += (d.npcTargetId == "npc:oracle_veilleur" && dist({ d.x, d.z }) > 170.0)
-				|| (d.npcTargetId == "npc:oracle_pretresse" && dist({ d.x, d.z }) > 50.0 && dist({ d.x, d.z }) < 70.0) ? 1 : 0;
+			// Playtest du 18/12/2026 : la prêtresse se tient SUR le dais (rayon 50 m), hors du puits
+			// (10 m), pieds posés sur le dessus du dais (ground_offset > 0).
+			npcs += (d.npcTargetId == "npc:oracle_veilleur" && dist({ d.x, d.z }) > 170.0 && d.groundOffsetM == 0.0)
+				|| (d.npcTargetId == "npc:oracle_pretresse" && dist({ d.x, d.z }) > 15.0 && dist({ d.x, d.z }) < 45.0
+					&& d.groundOffsetM > 0.0) ? 1 : 0;
 		for (const SpawnerDef& s : w->spawners) raid += (s.archetypeId == 170u || s.archetypeId == 171u) ? 1 : 0;
 		int dark = 0;
 		for (const AmbianceZoneDef& z : w->ambianceZones) dark += (z.id.find(c->id + "_salle_") == 0 && z.darkness > 0.5) ? 1 : 0;
-		Check(npcs == 2, "oracle v1.0.146 : veilleur dehors, pretresse au bord du bassin");
+		Check(npcs == 2, "oracle 18/12/2026 : veilleur dehors, pretresse sur le dais");
 		Check(raid == 0, "oracle v1.0.146 : plus de raid dans le rocher (salle des Echos instanciee)");
 		Check(dark == 1, "oracle v1.0.146 : salle sombre (zone d'ambiance)");
 

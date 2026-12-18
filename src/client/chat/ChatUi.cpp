@@ -147,6 +147,7 @@ namespace engine::client
 				|| input.WasPressed(engine::platform::Key::Enter))
 			{
 				m_chatFocus = true;
+				m_updatesSinceFocus = 0;
 				LOG_INFO(Core, "[ChatUiPresenter] Chat focus ON (toggle=Slash/Enter)");
 			}
 
@@ -186,6 +187,8 @@ namespace engine::client
 		}
 		else
 		{
+			if (m_updatesSinceFocus < 1000u)
+				++m_updatesSinceFocus;
 			if (input.WasPressed(engine::platform::Key::Escape))
 			{
 				m_chatFocus = false;
@@ -277,11 +280,22 @@ namespace engine::client
 
 	void ChatUiPresenter::SubmitInputLine()
 	{
+		// Playtest du 18/12/2026 : Entrée sur une ligne vide (ou inutilisable) ferme la saisie,
+		// comme dans les autres MMO. Elle restait ouverte et captait tout le clavier (le jeu
+		// semblait figé : ni déplacement, ni caméra, ni sorts) jusqu'au clic suivant.
+		// Exception : la touche Entrée qui vient d'ouvrir la saisie (moins de 3 mises à jour) ne
+		// la referme pas.
 		engine::net::ParsedChatCommand parsed{};
 		if (!engine::net::ParseSlashPrefixes(m_inputLine, parsed))
 		{
-			LOG_WARN(Core, "[ChatUiPresenter] Submit ignored: empty or unparseable line");
 			m_inputLine.clear();
+			if (m_updatesSinceFocus < 3u)
+			{
+				LOG_DEBUG(Core, "[ChatUiPresenter] Submit ignored: empty line just after opening (chat kept open)");
+				return;
+			}
+			LOG_INFO(Core, "[ChatUiPresenter] Submit ignored: empty or unparseable line (chat closed)");
+			m_chatFocus = false;
 			return;
 		}
 
@@ -289,13 +303,15 @@ namespace engine::client
 		{
 			LOG_WARN(Core, "[ChatUiPresenter] Submit ignored: whisper without target token");
 			m_inputLine.clear();
+			m_chatFocus = false;
 			return;
 		}
 
 		if (parsed.messageBody.empty())
 		{
-			LOG_WARN(Core, "[ChatUiPresenter] Submit ignored: empty message body");
+			LOG_INFO(Core, "[ChatUiPresenter] Submit ignored: empty message body (chat closed)");
 			m_inputLine.clear();
+			m_chatFocus = false;
 			return;
 		}
 
@@ -353,6 +369,8 @@ namespace engine::client
 
 	void ChatUiPresenter::SetChatFocus(bool focused)
 	{
+		if (focused && !m_chatFocus)
+			m_updatesSinceFocus = 0;
 		m_chatFocus = focused;
 		LOG_INFO(Core, "[ChatUiPresenter] Chat focus set ({})", focused ? "true" : "false");
 	}

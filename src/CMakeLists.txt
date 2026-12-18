@@ -990,6 +990,10 @@ elseif(UNIX)
   # (déjà dans engine_core) -> le test ne relie que son propre .cpp.
   lcdlln_add_simple_test(quest_ui_radar_tests
     ${CMAKE_SOURCE_DIR}/src/client/quest/QuestUiRadarTests.cpp)
+  # Playtest du 18/12/2026 : lissage du pas de temps (Time::SetDeltaSmoothingFrames) ;
+  # Time.cpp est dans engine_core -> le test ne relie que son propre .cpp.
+  lcdlln_add_simple_test(time_smoothing_tests
+    ${CMAKE_SOURCE_DIR}/src/shared/core/TimeSmoothingTests.cpp)
   # SP2 (client) : réception QuestGiverList (opcode 92) -> UIModel.giverList.
   # UIModel.cpp et ServerProtocol.cpp sont déjà dans engine_core (CMakeLists
   # racine) -> ne pas les re-lister ici (double définition de symboles).

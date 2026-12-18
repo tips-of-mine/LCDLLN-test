@@ -300,6 +300,12 @@ namespace engine::client
 			return false;
 		}
 
+		// Playtest du 18/12/2026 : un événement de synchronisation des PV (résurrection, PV fixés
+		// par un MJ, régénération hors combat envoyée chaque seconde) n'est pas un coup : pas
+		// d'effet d'impact sur le personnage.
+		if ((m_combatEventMessage.flags & engine::server::kCombatEventFlagResurrection) != 0u)
+			return true;
+
 		const auto mappingIt = m_eventToFx.find("CombatEvent");
 		if (mappingIt == m_eventToFx.end())
 		{

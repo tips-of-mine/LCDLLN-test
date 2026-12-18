@@ -196,6 +196,9 @@ namespace engine::server
 		/// Playtest du 17/12/2026 (soir, « les PV ne remontent pas ») : fraction de PV accumulée par
 		/// la régénération hors combat (RegenerateResources), appliquée par points entiers.
 		float healthRegenCarry = 0.0f;
+		/// Playtest du 18/12/2026 — dernier envoi (ms) des PV régénérés au joueur lui-même : les
+		/// snapshots l'excluent de sa propre réplication, son HUD n'en voyait rien.
+		uint64_t lastHealthSyncSentMs = 0;
 		/// Timestamp ms de la dernière implication dans un CombatEvent (attaquant
 		/// ou cible) ; « en combat » = moins de 5 s.
 		uint64_t lastCombatInvolvementMs = 0;

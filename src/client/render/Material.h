@@ -36,6 +36,11 @@ namespace engine::render
 		/// Transmissive) : transmissive.frag ne réfracte pas et rend le volume dense au cœur,
 		/// invisible sur la silhouette (au lieu d'une surface de verre blanche et opaque).
 		SoftVolume = 1u << 5,
+		/// Playtest 18/12/2026 — eau calme (matériaux « MI_*Water_Still* » des fontaines,
+		/// bassins, puits, abreuvoirs, avec le bit Transmissive) : transmissive.frag montre le
+		/// fond assombri selon l'épaisseur d'eau, des rides animées et un reflet de Fresnel, au
+		/// lieu d'un disque opaque pâle.
+		StillWater = 1u << 6,
 	};
 
 	/// Per-material texture handles + tiling parameters.

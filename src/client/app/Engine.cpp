@@ -913,6 +913,11 @@ namespace engine
 		}
 
 		LOG_INFO(Core, "Engine init: vsync={} (present mode from swapchain)", m_vsync ? "on" : "off");
+		// Playtest du 18/12/2026 : pas de temps lissé sur 4 images avec la synchro verticale
+		// (render.dt_smoothing_frames, 0 = brut) — le pas mesuré y alternait 7,7 / 25,7 ms et
+		// faisait saccader les mouvements alors que l'écran tournait à 60 i/s.
+		m_time.SetDeltaSmoothingFrames(m_vsync
+			? static_cast<uint32_t>(std::max<int64_t>(0, m_cfg.GetInt("render.dt_smoothing_frames", 4))) : 0u);
 		LOG_INFO(Core, "[Boot] Engine boot COMPLETE");
 	}
 
@@ -2620,7 +2625,7 @@ namespace engine
 			// avatar animé (RecordInteractableNpcs) ; ici seulement son cylindre de collision.
 			if (std::string npcGender; IsSkinnedInteractableNpc(e, npcGender))
 			{
-				const float gy = m_terrainCollider.GroundHeightAt(e.position.x, e.position.z);
+				const float gy = m_terrainCollider.GroundHeightAt(e.position.x, e.position.z) + e.groundOffset;
 				m_worldCollider.AddCylinder(engine::gameplay::PropCylinder{
 					e.position.x, e.position.z, 0.45f, gy, gy + 1.8f });
 				continue;
@@ -3087,7 +3092,7 @@ namespace engine
 			engine::render::skinned::SkinnedMesh* mesh = GetRaceMesh("humains", gender);
 			if (mesh == nullptr) mesh = GetRaceMesh("humains", "male");
 			if (mesh == nullptr) continue;
-			const float groundY = SampleGroundHeight(e.position.x, e.position.z);
+			const float groundY = SampleGroundHeight(e.position.x, e.position.z) + e.groundOffset;
 			if (!frustum.SphereVisible(engine::math::Vec3{ e.position.x, groundY + 0.9f, e.position.z }, 1.2f)) continue;
 			RemoteAvatarAnim& anim = m_interactableNpcAnims[cand.index];
 			const char* idleClip = StateToClipName(AvatarLocomotionState::Idle);
@@ -4547,6 +4552,12 @@ namespace engine
 		{
 			LOG_WARN(Core, "[GameplayNet] CombatHudPresenter Init FAILED — HUD combat désactivé");
 		}
+		// Playtest du 18/12/2026 : nom des créatures dans le journal de combat (catalogue client).
+		m_combatHud.SetCreatureNameResolver([this](uint32_t archetypeId) -> std::string
+		{
+			const engine::client::CreatureAppearance* app = m_creatureCatalog.Find(archetypeId);
+			return app != nullptr ? app->name : std::string();
+		});
 		if (!m_advancedCombat.Init())
 		{
 			LOG_WARN(Core, "[GameplayNet] AdvancedCombatPresenter Init FAILED — panneau combat désactivé");
@@ -4797,6 +4808,8 @@ namespace engine
 			ApplyViewDistancePreset();
 			m_cfg.SetValue("render.fov", static_cast<double>(videoCmd.fovDegrees));
 			m_vsync = videoCmd.vsync;
+			m_time.SetDeltaSmoothingFrames(m_vsync
+				? static_cast<uint32_t>(std::max<int64_t>(0, m_cfg.GetInt("render.dt_smoothing_frames", 4))) : 0u);
 			if (fullscreenChanged)
 			{
 				m_window.ToggleFullscreen();

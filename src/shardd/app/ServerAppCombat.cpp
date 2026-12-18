@@ -960,8 +960,12 @@ namespace engine::server
 		{
 			// Playtest du 17/12/2026 (soir) : les points de vie ne remontaient jamais (seule la
 			// ressource se régénérait). Hors combat depuis 6 s et vivant : 3 % des PV max par seconde
-			// (≈ 33 s de vide à plein, pratique courante des MMORPG) ; rien en combat. Les PV sont
-			// répliqués par les snapshots, aucun message supplémentaire.
+			// (≈ 33 s de vide à plein, pratique courante des MMORPG) ; rien en combat.
+			// Playtest du 18/12/2026 : les snapshots excluent le joueur de sa propre réplication,
+			// son HUD restait donc figé (98/108). Les PV régénérés lui sont envoyés par un
+			// CombatEvent de synchronisation (drapeau « résurrection » : PV et état mis à jour,
+			// aucune ligne de journal), à lui seul — pas de Broadcast, qui le remettrait « en
+			// combat » et couperait la régénération —, au plus une fois par seconde et à la fin.
 			{
 				const bool alive = (client.stateFlags & kEntityStateDead) == 0u && client.stats.currentHealth > 0u;
 				const bool outOfCombat = (nowMs - client.lastCombatInvolvementMs) >= 6000u;
@@ -973,6 +977,20 @@ namespace engine::server
 						const uint32_t heal = static_cast<uint32_t>(client.healthRegenCarry);
 						client.healthRegenCarry -= static_cast<float>(heal);
 						client.stats.currentHealth = std::min(client.stats.maxHealth, client.stats.currentHealth + heal);
+						const bool full = client.stats.currentHealth >= client.stats.maxHealth;
+						if (full || (nowMs - client.lastHealthSyncSentMs) >= 1000u)
+						{
+							CombatEventMessage sync{};
+							sync.attackerEntityId = 0;
+							sync.targetEntityId = client.entityId;
+							sync.damage = 0;
+							sync.targetCurrentHealth = client.stats.currentHealth;
+							sync.targetMaxHealth = client.stats.maxHealth;
+							sync.targetStateFlags = client.stateFlags;
+							sync.flags = kCombatEventFlagResurrection;
+							(void)SendCombatEvent(client, sync);
+							client.lastHealthSyncSentMs = nowMs;
+						}
 					}
 				}
 				else

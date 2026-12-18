@@ -29,27 +29,29 @@ namespace engine::client
 			return label;
 		}
 
-		/// Nom affiché d'une entité (plaque de nom), ou \p fallback si inconnue ou sans nom.
+		/// Nom affiché d'une entité (cache du presenter), ou \p fallback si inconnue ou sans nom.
 		/// Playtest du 17/12/2026 (soir) : le journal affichait l'identifiant brut (8589934679).
-		std::string EntityLabel(const UIModel& model, engine::server::EntityId id, const char* fallback)
+		/// Playtest du 18/12/2026 : les créatures n'ont pas de nom dans le snapshot ; le nom vient
+		/// du catalogue (cf. CombatHudPresenter::RememberEntityNames).
+		std::string EntityLabel(const std::unordered_map<uint64_t, std::string>& names,
+			engine::server::EntityId id, const char* fallback)
 		{
-			for (const UIRemoteEntity& entity : model.remoteEntities)
-			{
-				if (entity.entityId == id && !entity.displayName.empty())
-					return entity.displayName;
-			}
+			const auto it = names.find(static_cast<uint64_t>(id));
+			if (it != names.end() && !it->second.empty())
+				return it->second;
 			return fallback;
 		}
 
 		/// Build one short combat log label from a retained combat entry.
 		/// Combat SP2 — libellés raté/critique depuis les flags wire v10.
 		/// Playtest du 17/12/2026 (soir) : libellés en français, noms au lieu des identifiants.
-		std::string BuildCombatLogText(const UICombatLogEntry& entry, const UIModel& model)
+		std::string BuildCombatLogText(const UICombatLogEntry& entry,
+			const std::unordered_map<uint64_t, std::string>& names)
 		{
 			const char* critSuffix = entry.wasCrit ? " (critique)" : "";
 			if (entry.playerWasAttacker)
 			{
-				const std::string target = EntityLabel(model, entry.targetEntityId, "la cible");
+				const std::string target = EntityLabel(names, entry.targetEntityId, "la cible");
 				if (entry.wasMiss)
 				{
 					return "Vous ratez " + target;
@@ -59,7 +61,7 @@ namespace engine::client
 
 			if (entry.playerWasTarget)
 			{
-				const std::string attacker = EntityLabel(model, entry.attackerEntityId, "Un ennemi");
+				const std::string attacker = EntityLabel(names, entry.attackerEntityId, "Un ennemi");
 				if (entry.wasMiss)
 				{
 					return attacker + " vous rate";
@@ -103,6 +105,7 @@ namespace engine::client
 
 		m_initialized = false;
 		m_state = {};
+		m_entityNames.clear();
 		m_viewportWidth = 0;
 		m_viewportHeight = 0;
 		m_lastCombatSequence = 0;
@@ -147,6 +150,7 @@ namespace engine::client
 
 		UpdatePlayerBars(model);
 		UpdateTargetFrame(model);
+		RememberEntityNames(model);
 		UpdateCombatLog(model);
 		UpdateWalletFromModel(model);
 		RefreshCooldowns(model);
@@ -314,10 +318,24 @@ namespace engine::client
 		for (const UICombatLogEntry& entry : model.combatLog)
 		{
 			HudCombatLogLine line{};
-			line.text = BuildCombatLogText(entry, model);
+			line.text = BuildCombatLogText(entry, m_entityNames);
 			line.damage = entry.damage;
 			line.incoming = entry.playerWasTarget;
 			m_state.combatLogLines.push_back(std::move(line));
+		}
+	}
+
+	void CombatHudPresenter::RememberEntityNames(const UIModel& model)
+	{
+		if (m_entityNames.size() > 512u)
+			m_entityNames.clear();
+		for (const UIRemoteEntity& entity : model.remoteEntities)
+		{
+			std::string name = entity.displayName;
+			if (name.empty() && entity.playerClientId == 0u && entity.archetypeId != 0u && m_creatureNameResolver)
+				name = m_creatureNameResolver(entity.archetypeId);
+			if (!name.empty())
+				m_entityNames[static_cast<uint64_t>(entity.entityId)] = std::move(name);
 		}
 	}
 

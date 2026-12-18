@@ -521,6 +521,12 @@ namespace engine
 			}
 			m_questImGui->SetGiverPanelSuppressed(m_dialogue.IsActive() || giverHasDialogue);
 			m_questImGui->SetMinimapZoomIndex(m_minimapZoomIndex);
+			{
+				// Playtest du 18/12/2026 — flèche du radar orientée comme la caméra (avant = −sin, −cos du lacet).
+				const uint32_t rIdxRadar = m_renderReadIndex.load(std::memory_order_acquire);
+				const float camYaw = m_renderStates[rIdxRadar].camera.yaw;
+				m_questImGui->SetMinimapHeading(-std::sin(camYaw), -std::cos(camYaw));
+			}
 			m_questImGui->Render(dw, dh, m_authUi.IsInWorldShard(), !m_hudMapClusterHidden);
 		}
 		// Marqueurs ImGui des interactibles : label flottant projete (visibilite v1
@@ -612,8 +618,10 @@ namespace engine
 				const bool menuOpen = m_inGamePauseMenuVisible || m_inGameOptionsPanelVisible;
 				const bool keysAllowed = !menuOpen && !chatFocus && !localDead
 					&& !ImGui::GetIO().WantCaptureKeyboard;
+				// Playtest du 18/12/2026 : la mini-carte (dessinée hors fenêtre ImGui) garde la
+				// souris pour son zoom ; un clic dessus ne cible plus rien dans le monde.
 				const bool mouseAllowed = !menuOpen && !chatFocus && !localDead
-					&& !ImGui::GetIO().WantCaptureMouse;
+					&& !ImGui::GetIO().WantCaptureMouse && !IsMouseOverMinimap();
 
 				// --- Selection / attaque a la souris. Pick ecran-espace du mob
 				// vivant le plus proche du curseur (rayon kPickRadiusPx), sans
@@ -2080,7 +2088,7 @@ namespace engine
 				// transparaîtrait au travers).
 				if (m_dialogueActive)
 					continue;
-				const float my = m_terrainCollider.GroundHeightAt(e.position.x, e.position.z) + 1.9f;
+				const float my = m_terrainCollider.GroundHeightAt(e.position.x, e.position.z) + e.groundOffset + 1.9f;
 			float sx = 0.0f, sy = 0.0f;
 			if (!WorldToScreenPx(out.viewProjMatrix.m, e.position.x, my, e.position.z, ivw, ivh, sx, sy))
 				continue;
@@ -2173,10 +2181,15 @@ namespace engine
 							// Ancrage : ~2.2 m au-dessus de la tête (my = sol + 1.9, tête
 							// approx au-dessus -> on projette depuis le sol + 2.2 direct
 							// pour rester simple et stable si le mesh du PNJ varie).
-							const float runeWorldY = m_terrainCollider.GroundHeightAt(e.position.x, e.position.z) + 2.2f;
+							const float runeWorldY = m_terrainCollider.GroundHeightAt(e.position.x, e.position.z) + e.groundOffset + 2.2f;
 							float rsx = 0.0f, rsy = 0.0f;
 							if (WorldToScreenPx(out.viewProjMatrix.m, e.position.x, runeWorldY, e.position.z, ivw, ivh, rsx, rsy))
 							{
+								// Playtest du 18/12/2026 (Marn, Orhendal) : la rune chevauchait la plaque de
+								// nom (0,3 m plus bas seulement) ; quand la plaque est affichée, la rune se
+								// place toujours au-dessus d'elle (rayon 18 px + 10 px de marge).
+								if (showLabel)
+									rsy = std::min(rsy, sy - ImGui::GetFontSize() - 18.0f - 10.0f);
 								// Rendre prioritaire sur proposer si les deux sont vrais.
 								const bool turnInVariant = hasTurnIn;
 								const ImU32 runeFill = turnInVariant
@@ -2857,7 +2870,7 @@ namespace engine
 			if (m_combatHintSec > 0.0f && !m_combatHintText.empty())
 			{
 				const ImVec2 hintTs = ImGui::CalcTextSize(m_combatHintText.c_str());
-				const ImVec2 hintPos((dw - hintTs.x) * 0.5f, barY - hintTs.y - 124.0f);
+				const ImVec2 hintPos((dw - hintTs.x) * 0.5f, barY - hintTs.y - 152.0f);
 				const float alpha = std::clamp(m_combatHintSec / 0.4f, 0.0f, 1.0f);
 				fg->AddRectFilled(ImVec2(hintPos.x - 10.0f, hintPos.y - 4.0f),
 					ImVec2(hintPos.x + hintTs.x + 10.0f, hintPos.y + hintTs.y + 4.0f),
@@ -2866,10 +2879,12 @@ namespace engine
 			}
 
 			// Invite d'interaction (playtest du 17/12/2026, soir) : sous le message de combat.
+			// Playtest du 18/12/2026 : elle touchait la barre de PV (dh − 152) ; remontée d'une
+			// trentaine de pixels, le message de combat d'autant au-dessus d'elle.
 			if (!m_interactPromptText.empty() && !m_dialogueActive)
 			{
 				const ImVec2 promptTs = ImGui::CalcTextSize(m_interactPromptText.c_str());
-				const ImVec2 promptPos((dw - promptTs.x) * 0.5f, barY - promptTs.y - 96.0f);
+				const ImVec2 promptPos((dw - promptTs.x) * 0.5f, barY - promptTs.y - 122.0f);
 				fg->AddRectFilled(ImVec2(promptPos.x - 10.0f, promptPos.y - 4.0f),
 					ImVec2(promptPos.x + promptTs.x + 10.0f, promptPos.y + promptTs.y + 4.0f),
 					IM_COL32(10, 10, 14, 170), 6.0f);

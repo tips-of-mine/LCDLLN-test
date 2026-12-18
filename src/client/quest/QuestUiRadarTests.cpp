@@ -19,6 +19,8 @@ using engine::client::StepZoomIndex;
 using engine::client::RadiusForZoomIndex;
 using engine::client::ComputeRadarScreenRect;
 using engine::client::RadarZoomTickPos;
+using engine::client::IsPointOverRadar;
+using engine::client::RadarZoomTickFromPoint;
 using engine::client::RadarScreenRect;
 using engine::client::ScreenPoint;
 
@@ -228,6 +230,29 @@ int main()
 		Check(NearlyEqual(t2.x, cx, 0.01f), "repere 2 centre en x (haut)");
 		Check(t0.y < cy && t2.y < cy && t4.y < cy, "tous les reperes au-dessus du centre");
 		Check(NearlyEqual(t0.x - cx, -(t4.x - cx), 0.01f), "reperes 0 et 4 symetriques en x");
+	}
+
+	// Playtest du 18/12/2026 — souris réservée au radar et clic sur l'arc par angle.
+	{
+		RadarScreenRect r;
+		r.enabled = true;
+		r.x0 = 100.0f;
+		r.y0 = 100.0f;
+		r.size = 200.0f; // centre (200, 200), rayon 100
+		Check(IsPointOverRadar(r, 200.0f, 200.0f), "centre du radar -> sur le radar");
+		Check(IsPointOverRadar(r, 200.0f, 75.0f), "anneau de la glissiere (R + 25) -> sur le radar");
+		Check(!IsPointOverRadar(r, 200.0f, 60.0f), "au-dela de R + 30 -> hors du radar");
+		Check(RadarZoomTickFromPoint(r, 200.0f, 94.0f) == 2, "clic au sommet de l'arc -> cran 2");
+		Check(RadarZoomTickFromPoint(r, 200.0f - 106.0f * 0.866f, 200.0f - 106.0f * 0.5f) == 0, "clic a 150 deg -> cran 0");
+		Check(RadarZoomTickFromPoint(r, 200.0f + 106.0f * 0.866f, 200.0f - 106.0f * 0.5f) == 4, "clic a 30 deg -> cran 4");
+		// Entre deux encoches (105°, plus proche de 90°/120° : arrondi vers 120° ou 90°) : toujours un cran.
+		const int between = RadarZoomTickFromPoint(r, 200.0f + 110.0f * std::cos(1.833f), 200.0f - 110.0f * std::sin(1.833f));
+		Check(between == 1 || between == 2, "clic entre deux encoches -> cran voisin");
+		Check(RadarZoomTickFromPoint(r, 200.0f, 200.0f) == -1, "clic au centre -> pas de cran");
+		Check(RadarZoomTickFromPoint(r, 200.0f, 306.0f) == -1, "clic sous le radar -> pas de cran");
+		RadarScreenRect off = r;
+		off.enabled = false;
+		Check(!IsPointOverRadar(off, 200.0f, 200.0f), "radar desactive -> jamais dessus");
 	}
 
 	// FIX.23 — cible en diagonale hors rayon : posée sur le BORD du disque (et non dans le

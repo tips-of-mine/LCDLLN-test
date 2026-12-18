@@ -1275,6 +1275,9 @@ namespace engine
 			/// > 0 : le bassin de l'emote « Sit » est calé sur l'assise (\ref ComputeAvatarSitPelvis) ;
 			/// 0 (rebord, souche, ancienne donnée) : placement historique, pieds au sol.
 			float seatHeight = 0.0f;
+			/// Playtest du 18/12/2026 — PNJ debout sur une plate-forme marchable (dais de l'Oracle) :
+			/// hauteur des pieds au-dessus du relief (m, zone.json `ground_offset`) ; 0 = sur le relief.
+			float groundOffset = 0.0f;
 			/// Boîte à outils (10/12/2026) — couchage (zone.json `seat_pose` = "lie") : le joueur
 			/// s'allonge (emote « Lie »), la tête à l'opposé de (seatDirX, seatDirZ).
 			bool  seatLie = false;
@@ -2857,6 +2860,11 @@ namespace engine
 		/// Ajoute à \p out les couches de fumée des colonnes à moins de 400 m de la caméra
 		/// (VortexDraw mode 2, tournées vers la caméra). Main thread.
 		void AppendSmokeColumnDraws(RenderState& out) const;
+		/// Playtest du 18/12/2026 — vrai si le curseur est sur la mini-carte (disque, glissière de
+		/// zoom et son libellé) alors qu'elle est affichée (en jeu, groupe carte non masqué).
+		/// La souris lui est alors réservée : molette et clic règlent le zoom, sans frapper,
+		/// cibler ni zoomer la caméra.
+		bool IsMouseOverMinimap() const;
 
 		/// Charge les marqueurs de réapparition depuis le fichier data partagé.
 		/// Tolérant : fichier absent/ligne invalide = marqueurs vides + WARN

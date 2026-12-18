@@ -3,7 +3,9 @@
 #include "src/client/ui_common/UIModel.h"
 
 #include <cstdint>
+#include <functional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace engine::client
@@ -97,6 +99,14 @@ namespace engine::client
 		/// Return the current immutable HUD state snapshot.
 		const CombatHudState& GetState() const { return m_state; }
 
+		/// Playtest du 18/12/2026 (« Vous frappez la cible ») — résout le nom d'une créature par
+		/// son archétype (catalogue client) : les créatures n'ont pas de nom dans le snapshot.
+		/// Rend une chaîne vide si l'archétype est inconnu.
+		void SetCreatureNameResolver(std::function<std::string(uint32_t archetypeId)> resolver)
+		{
+			m_creatureNameResolver = std::move(resolver);
+		}
+
 	private:
 		/// Recompute widget rectangles after a viewport change.
 		void RebuildLayout();
@@ -119,7 +129,14 @@ namespace engine::client
 		/// Copy wallet label from the UI model (M35.1).
 		void UpdateWalletFromModel(const UIModel& model);
 
+		/// Mémorise le nom des entités vues dans le snapshot (joueur : nom du personnage ;
+		/// créature : nom du catalogue) : une créature tuée disparaît du snapshot, le journal
+		/// garde son nom. Vidé au-delà de 512 entrées.
+		void RememberEntityNames(const UIModel& model);
+
 		CombatHudState m_state{};
+		std::function<std::string(uint32_t)> m_creatureNameResolver;
+		std::unordered_map<uint64_t, std::string> m_entityNames;
 		uint32_t m_viewportWidth = 0;
 		uint32_t m_viewportHeight = 0;
 		uint64_t m_lastCombatSequence = 0;

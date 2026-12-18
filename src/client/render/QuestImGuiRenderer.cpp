@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -623,13 +624,22 @@ namespace engine::render
 		// (0.5, 0.5), cf. QuestUiPresenter::RebuildMinimap).
 		if (state.playerMarker.visible)
 		{
+			// Playtest du 18/12/2026 (« la mini-carte ne s'actualise plus ») : la flèche suit la
+			// direction du regard (le radar reste orienté nord en haut, comme la carte) ; liseré
+			// sombre pour la lire sur tous les fonds.
 			const ImVec2 p(x0 + state.playerMarker.u * sizePx, y0 + state.playerMarker.v * sizePx);
 			const ImU32 playerColor = LnTheme::ToU32(LnTheme::kAccent);
-			dl->AddTriangleFilled(
-				ImVec2(p.x, p.y - 6.0f),
-				ImVec2(p.x - 5.0f, p.y + 5.0f),
-				ImVec2(p.x + 5.0f, p.y + 5.0f),
-				playerColor);
+			float fx = m_minimapHeadingX, fz = m_minimapHeadingZ;
+			const float flen = std::sqrt(fx * fx + fz * fz);
+			if (flen > 1e-4f) { fx /= flen; fz /= flen; } else { fx = 0.0f; fz = -1.0f; }
+			// Repère écran du radar : u = +X (droite), v = +Z (bas).
+			const ImVec2 tip(p.x + fx * 8.0f, p.y + fz * 8.0f);
+			const ImVec2 left(p.x - fx * 5.0f + fz * 5.5f, p.y - fz * 5.0f - fx * 5.5f);
+			const ImVec2 right(p.x - fx * 5.0f - fz * 5.5f, p.y - fz * 5.0f + fx * 5.5f);
+			const ImVec2 notch(p.x - fx * 2.0f, p.y - fz * 2.0f);
+			dl->AddTriangleFilled(tip, left, notch, playerColor);
+			dl->AddTriangleFilled(tip, notch, right, playerColor);
+			dl->AddPolyline(std::array<ImVec2, 4>{ tip, left, notch, right }.data(), 4, IM_COL32(15, 12, 8, 220), ImDrawFlags_Closed, 1.2f);
 		}
 
 		// --- Contrôle de zoom : glissière en arc sur la moitié haute du radar.
@@ -654,20 +664,26 @@ namespace engine::render
 				return ImVec2(cx + radius * std::cos(t), cy - radius * std::sin(t));
 			};
 
-			const ImU32 trackCol = IM_COL32(64, 72, 86, 205);
+			// Playtest du 18/12/2026 : rail plus contrasté (liseré sombre + rail clair), lisible
+			// sur un ciel clair — la glissière était presque invisible et passait inaperçue.
+			const ImU32 trackCol = IM_COL32(120, 112, 96, 230);
+			const ImU32 trackShadow = IM_COL32(12, 10, 8, 200);
 			const ImU32 fillCol = LnTheme::ToU32(LnTheme::kAccent);
-			const ImU32 tickCol = IM_COL32(150, 160, 180, 170);
+			const ImU32 tickCol = IM_COL32(235, 225, 200, 220);
 			const ImU32 knobRing = IM_COL32(255, 255, 255, 235);
 			constexpr int kSeg = 40;
 
-			// 1) Rail de fond (arc lisse, segments AddLine).
-			ImVec2 prev = arcPt(aStartDeg, rArc);
-			for (int i = 1; i <= kSeg; ++i)
+			// 1) Rail de fond (arc lisse, segments AddLine) sur un liseré sombre.
+			for (int pass = 0; pass < 2; ++pass)
 			{
-				const float a = aStartDeg + (aEndDeg - aStartDeg) * (static_cast<float>(i) / static_cast<float>(kSeg));
-				const ImVec2 cur = arcPt(a, rArc);
-				dl->AddLine(prev, cur, trackCol, 4.0f);
-				prev = cur;
+				ImVec2 prev = arcPt(aStartDeg, rArc);
+				for (int i = 1; i <= kSeg; ++i)
+				{
+					const float a = aStartDeg + (aEndDeg - aStartDeg) * (static_cast<float>(i) / static_cast<float>(kSeg));
+					const ImVec2 cur = arcPt(a, rArc);
+					dl->AddLine(prev, cur, pass == 0 ? trackShadow : trackCol, pass == 0 ? 7.0f : 4.0f);
+					prev = cur;
+				}
 			}
 			// 2) Portion remplie (de aStart jusqu'au cran courant), teinte accent.
 			if (zoomIdx > 0)
@@ -699,8 +715,9 @@ namespace engine::render
 			const std::string zoomText =
 				std::to_string(static_cast<int>(engine::client::RadiusForZoomIndex(zoomIdx))) + " m";
 			const ImVec2 zts = ImGui::CalcTextSize(zoomText.c_str());
-			dl->AddText(ImVec2(cx - zts.x * 0.5f, cy - rArc - zts.y - 4.0f),
-				IM_COL32(220, 225, 235, 235), zoomText.c_str());
+			const ImVec2 ztp(cx - zts.x * 0.5f, cy - rArc - zts.y - 4.0f);
+			dl->AddText(ImVec2(ztp.x + 1.0f, ztp.y + 1.0f), IM_COL32(10, 8, 6, 220), zoomText.c_str());
+			dl->AddText(ztp, IM_COL32(235, 228, 210, 245), zoomText.c_str());
 		}
 	}
 

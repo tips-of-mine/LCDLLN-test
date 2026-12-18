@@ -414,6 +414,9 @@ namespace tools::world_gen
 		/// le client garde alors l'ancien placement (seatYOffset). Sinon il cale le bassin du
 		/// personnage sur l'assise, d'après son animation « Sit ». Ignorée pour un lit.
 		double seatHeightM = 0.0;
+		/// Playtest du 18/12/2026 — PNJ debout sur une plate-forme marchable (dais de l'Oracle) :
+		/// hauteur de ses pieds au-dessus du relief (m). 0 = sur le relief (cas général).
+		double groundOffsetM = 0.0;
 		/// Boîte à outils (07/12/2026) — OBJET À DEUX ÉTATS : identifiant du mécanisme du shard
 		/// (world/<w>/mechanisms.json). `mesh` est alors la partie fixe (vide pour une herse) et
 		/// `mobileMesh` la partie mobile, que le client affiche fermée ou ouverte.

@@ -470,6 +470,12 @@ soit le lieu qui l'a posé et la fonction utilisée : l'écriture de la cellule 
   l'avatar (calculé sur son squelette, toutes races) tombe au-dessus du centre de l'assise.
   Absent (rebord, souche posés à la main) : pieds au sol, décalés de `seat_y_offset`.
 
+PNJ sur une plate-forme (playtest du 18/12/2026) : un PNJ fixe posé sur un sol marchable
+plus haut que le relief (dais de l'Oracle, estrade) porte `world.interactables.<i>.ground_offset`
+(m, `InteractableDef::groundOffsetM`), hauteur de ses pieds au-dessus du relief ; le client
+l'ajoute à son avatar, à son cylindre de collision, à sa plaque de nom et à sa rune de quête.
+Absent ou 0 : pieds sur le relief.
+
 En jeu : près d'une place libre, la touche d'interaction (E) assoit le personnage. Il
 glisse vers l'assise à la vitesse de marche (un saut de position serait refusé par les
 règles de mouvement du shard), y reste sans physique avec l'emote « Sit », et se relève au

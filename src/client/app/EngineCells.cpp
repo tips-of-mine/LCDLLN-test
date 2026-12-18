@@ -1225,9 +1225,9 @@ namespace engine
 		// que le dais ; tournées vers la caméra (axe droit horizontal).
 		struct Layer { float halfWidth, height, density, timeOffset, lateral; };
 		static constexpr Layer kLayers[] = {
-			{ 7.0f, 46.0f, 0.95f, 0.0f, 0.0f },
-			{ 11.0f, 52.0f, 0.65f, 17.3f, 1.2f },
-			{ 16.0f, 58.0f, 0.38f, 41.7f, -1.5f },
+			{ 7.0f, 46.0f, 0.80f, 0.0f, 0.0f },
+			{ 11.0f, 52.0f, 0.55f, 17.3f, 1.2f },
+			{ 16.0f, 58.0f, 0.32f, 41.7f, -1.5f },
 		};
 		constexpr float kDrawRangeM = 400.0f;
 		constexpr float kWellDepthM = 60.0f;  // Oracle.cpp kWellDepth (fond du mesh sous le dallage)
@@ -1253,8 +1253,9 @@ namespace engine
 				d.radius = layer.halfWidth;
 				d.height = layer.height;
 				d.right[0] = rx; d.right[1] = 0.0f; d.right[2] = rz;
-				// Gris bleuté (lueur du puits) ; HDR modéré, la salle est sombre.
-				d.color[0] = 0.55f; d.color[1] = 0.62f; d.color[2] = 0.72f;
+				// Bleu fumée (lueur du puits, playtest du 18/12/2026 : plus bleu, moins blanc) ;
+				// HDR modéré, la salle est sombre.
+				d.color[0] = 0.40f; d.color[1] = 0.55f; d.color[2] = 0.80f;
 				d.glow = layer.density;
 				d.timeOffset = layer.timeOffset;
 				out.vortices.push_back(d);
@@ -1313,7 +1314,7 @@ namespace engine
 			// (RecordInteractableNpcs) ; ici seulement son cylindre de collision.
 			if (std::string npcGender; IsSkinnedInteractableNpc(e, npcGender))
 			{
-				const float gy = m_terrainCollider.GroundHeightAt(e.position.x, e.position.z);
+				const float gy = m_terrainCollider.GroundHeightAt(e.position.x, e.position.z) + e.groundOffset;
 				m_worldCollider.AddCylinder(engine::gameplay::PropCylinder{
 					e.position.x, e.position.z, 0.45f, gy, gy + 1.8f });
 				continue;
@@ -1724,6 +1725,7 @@ namespace engine
 			e.seatDirZ = static_cast<float>(cfg.GetDouble(base + "seat_dir_z", 1.0));
 			e.seatYOffset = static_cast<float>(cfg.GetDouble(base + "seat_y_offset", 0.0));
 			e.seatHeight = static_cast<float>(cfg.GetDouble(base + "seat_height", 0.0)); // FIX.22
+			e.groundOffset = static_cast<float>(cfg.GetDouble(base + "ground_offset", 0.0)); // 18/12/2026
 			e.seatLie = cfg.GetString(base + "seat_pose", "") == "lie"; // lit : le joueur s'allonge
 			// Lot 3 (08/12/2026) — objet de quête (indice, cage…).
 			e.questObjectId = cfg.GetString(base + "quest_object", "");

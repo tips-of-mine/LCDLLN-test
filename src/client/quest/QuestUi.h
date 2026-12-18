@@ -146,6 +146,18 @@ namespace engine::client
 	/// du clic (Engine). Pure/testable. \p rect doit être `enabled`.
 	ScreenPoint RadarZoomTickPos(const RadarScreenRect& rect, int tickIndex);
 
+	/// Playtest du 18/12/2026 (« le zoom de la mini-carte ne fonctionne plus ») — vrai si le
+	/// point écran (pixels) est sur le radar : disque + anneau de la glissière de zoom et son
+	/// libellé (marge de 30 px au-delà du bord). Sert à réserver la souris au radar (molette,
+	/// clic) : un clic sur la mini-carte ne doit ni frapper ni cibler. Pure/testable.
+	bool IsPointOverRadar(const RadarScreenRect& rect, float x, float y);
+
+	/// Cran de zoom désigné par un clic sur la glissière en arc : le clic est accepté dans la
+	/// bande de l'arc (de 10 px à l'intérieur du bord à 30 px à l'extérieur), sur la moitié
+	/// haute (15° à 165°), et choisit le cran dont l'angle est le plus proche — plus besoin de
+	/// viser une encoche à 12 px près. Rend -1 hors de la bande. Pure/testable.
+	int RadarZoomTickFromPoint(const RadarScreenRect& rect, float x, float y);
+
 	/// Pixel-space rectangle used by the quest UI presenter layout.
 	struct QuestUiRect
 	{

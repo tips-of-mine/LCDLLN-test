@@ -27,7 +27,7 @@ namespace engine::render
 		float viewProj[16];  ///< offset   0 : matrice vue-projection (repère de rendu).
 		float cameraPos[4];  ///< offset  64 : xyz = caméra ; w = force de la déformation (UV écran).
 		float sunDir[4];     ///< offset  80 : xyz = direction VERS le soleil ; w = ambiance (luminance).
-		float sunColor[4];   ///< offset  96 : rgb = radiance du soleil ; w = libre.
+		float sunColor[4];   ///< offset  96 : rgb = radiance du soleil ; w = temps (s, rides de l'eau calme).
 		float screen[4];     ///< offset 112 : xy = 1 / taille écran ; z = indice de matériau ; w = libre.
 	};
 	static_assert(sizeof(TransmissivePushConstants) == 128, "TransmissivePushConstants doit faire 128 octets");

@@ -95,6 +95,10 @@ namespace engine::client
 		engine::net::ChatHistoryRing m_history{};
 		bool m_initialized = false;
 		bool m_chatFocus = false;
+		/// Playtest du 18/12/2026 — mises à jour écoulées depuis l'ouverture de la saisie : la
+		/// touche Entrée qui ouvre le chat ne doit pas aussi le refermer (ligne encore vide)
+		/// si le champ de saisie la reçoit dans la foulée.
+		uint32_t m_updatesSinceFocus = 0;
 		std::string m_inputLine{};
 		uint32_t m_viewportWidth = 0;
 		uint32_t m_viewportHeight = 0;

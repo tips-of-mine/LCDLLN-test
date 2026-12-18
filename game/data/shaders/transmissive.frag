@@ -8,7 +8,9 @@
 //   - reflet de Fresnel sur les bords, émission (padding[0]) gardée ;
 //   - occlusion : test de profondeur manuel contre la profondeur de la scène ;
 //   - faces arrière écartées par la normale (indépendant du sens des triangles) ;
-//   - volume doux (bit 32, fumées et brumes, playtest 17/12/2026) : voir plus bas.
+//   - volume doux (bit 32, fumées et brumes, playtest 17/12/2026) : voir plus bas ;
+//   - eau calme (bit 64, fontaines, bassins, puits, abreuvoirs, playtest 18/12/2026) : voir
+//     plus bas.
 
 layout(location = 0) in vec3 vNormal;
 layout(location = 1) in vec2 vUv;
@@ -42,6 +44,35 @@ layout(push_constant) uniform PushConstants {
 } pc;
 
 layout(location = 0) out vec4 outColor;
+
+// Profondeur de vue (m) d'une profondeur [0, 1] du tampon, déduite de la matrice vue-projection :
+// pour une projection perspective, clip.z = A × clip.w + B sur tout l'espace, d'où w = B / (z − A).
+float LinearViewDepth(float z)
+{
+    vec4 r2 = vec4(pc.viewProj[0][2], pc.viewProj[1][2], pc.viewProj[2][2], pc.viewProj[3][2]);
+    vec4 r3 = vec4(pc.viewProj[0][3], pc.viewProj[1][3], pc.viewProj[2][3], pc.viewProj[3][3]);
+    float A = dot(r2.xyz, r3.xyz) / max(dot(r3.xyz, r3.xyz), 1e-12);
+    float B = r2.w - A * r3.w;
+    float denom = z - A;
+    return abs(denom) > 1e-7 ? B / denom : 1e7;
+}
+
+// Eau calme : rides fines qui se déplacent lentement (somme de sinus en mètres), pente (dX, dZ).
+vec2 StillWaterSlope(vec2 p, float t)
+{
+    vec2 s = vec2(0.0);
+    const vec3 waves[4] = vec3[4](vec3(0.83, 0.56, 7.0), vec3(-0.45, 0.89, 9.5),
+                                  vec3(0.20, -0.98, 12.5), vec3(-0.94, -0.33, 16.0));
+    for (int i = 0; i < 4; ++i)
+    {
+        vec2 d = waves[i].xy;
+        float k = waves[i].z;                       // nombre d'onde (rad/m)
+        float a = 0.0045 * (1.0 - 0.15 * float(i)); // amplitude (m)
+        float ph = dot(d, p) * k + t * (1.1 + 0.35 * float(i));
+        s += d * (a * k * cos(ph));
+    }
+    return s;
+}
 
 void main()
 {
@@ -78,6 +109,42 @@ void main()
         vec3 softColor = mix(behindSoft, smoke, opacity);
         softColor = mix(softColor, vec3(0.0), isnan(softColor));
         outColor = vec4(clamp(softColor, vec3(0.0), vec3(30000.0)), 1.0);
+        return;
+    }
+
+    // Playtest 18/12/2026 — eau calme (bit StillWater = 64) : l'eau des fontaines était un disque
+    // gris pâle « gelé » (surface opaque très lisse qui reflétait le ciel laiteux). On voit le fond
+    // à travers, assombri et teinté selon l'épaisseur d'eau, avec des rides fines animées, un
+    // reflet de Fresnel du ciel (faible de face, fort en rasant) et un éclat de soleil.
+    if ((mat.flags & 64u) != 0u)
+    {
+        float t = pc.sunColor.w;
+        vec2 slope = StillWaterSlope(vWorldPos.xz, t);
+        vec3 Nw = normalize(vec3(-slope.x, 1.0, -slope.y));
+        float NdotVw = clamp(dot(Nw, V), 0.0, 1.0);
+        // Réfraction : décalage écran proportionnel à la pente des rides.
+        vec2 refrUvW = clamp(screenUv + slope * 0.6 * pc.cameraPos.w * 4.0, vec2(0.001), vec2(0.999));
+        float bottomZ = texture(uSceneDepth, refrUvW).r;
+        if (bottomZ < gl_FragCoord.z)
+        {
+            refrUvW = screenUv;
+            bottomZ = sceneZ;
+        }
+        vec3 bottom = texture(uSceneColor, refrUvW).rgb;
+        // Épaisseur d'eau traversée (m) : absorption vers la teinte du matériau (eau sombre).
+        float thickness = max(LinearViewDepth(bottomZ) - LinearViewDepth(gl_FragCoord.z), 0.0);
+        float clarity = exp(-thickness * 1.6);
+        vec3 deep = albedo * (pc.sunDir.w * 0.55 + pc.sunColor.rgb * 0.06);
+        vec3 through = mix(deep, bottom * mix(vec3(1.0), albedo * 1.6, 0.5), clarity);
+        // Reflet du ciel : teinte de l'ambiance (pas de cubemap ici), Fresnel de Schlick (F0 = 0,02).
+        float fres = 0.02 + 0.98 * pow(1.0 - NdotVw, 5.0);
+        vec3 skyTint = vec3(0.55, 0.64, 0.74) * (pc.sunDir.w * 1.1 + dot(pc.sunColor.rgb, vec3(0.33)) * 0.12);
+        vec3 Lw = normalize(pc.sunDir.xyz);
+        vec3 Hw = normalize(Lw + V);
+        float glint = pow(max(dot(Nw, Hw), 0.0), 220.0) * 1.6;
+        vec3 water = mix(through, skyTint, fres) + pc.sunColor.rgb * glint;
+        water = mix(water, vec3(0.0), isnan(water));
+        outColor = vec4(clamp(water, vec3(0.0), vec3(30000.0)), 1.0);
         return;
     }
 

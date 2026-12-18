@@ -202,6 +202,36 @@ namespace engine::client
 		return p;
 	}
 
+	bool IsPointOverRadar(const RadarScreenRect& rect, float x, float y)
+	{
+		if (!rect.enabled || rect.size <= 0.0f)
+			return false;
+		const float r = rect.size * 0.5f;
+		const float dx = x - (rect.x0 + r);
+		const float dy = y - (rect.y0 + r);
+		const float reach = r + 30.0f; // anneau de la glissière (R + 6) et libellé du cran
+		return (dx * dx + dy * dy) <= reach * reach;
+	}
+
+	int RadarZoomTickFromPoint(const RadarScreenRect& rect, float x, float y)
+	{
+		if (!rect.enabled || rect.size <= 0.0f)
+			return -1;
+		const float r = rect.size * 0.5f;
+		const float dx = x - (rect.x0 + r);
+		const float dy = (rect.y0 + r) - y; // repère mathématique : y vers le haut
+		const float dist = std::sqrt(dx * dx + dy * dy);
+		if (dist < r - 10.0f || dist > r + 30.0f)
+			return -1;
+		constexpr float kRadToDeg = 180.0f / 3.14159265f;
+		const float deg = std::atan2(dy, dx) * kRadToDeg;
+		if (deg < 15.0f || deg > 165.0f)
+			return -1;
+		// Crans à 150° (0), 120°, 90°, 60°, 30° (4).
+		const int k = static_cast<int>(std::lround((150.0f - deg) / 30.0f));
+		return ClampZoomIndex(k);
+	}
+
 	namespace
 	{
 		/// Trim spaces and tabs from both ends of one text view.

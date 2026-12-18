@@ -60,6 +60,9 @@ namespace engine::render
 		/// (molette/clic + persistance) ; le renderer ne fait que dessiner l'arc et
 		/// le repère surligné. Borné par \ref engine::client::ClampZoomIndex au rendu.
 		void SetMinimapZoomIndex(int index) { m_minimapZoomIndex = index; }
+		/// Playtest du 18/12/2026 — direction du regard (avant de la caméra projeté sur XZ, repère
+		/// de rendu, non normalisé) : la flèche du joueur au centre du radar tourne avec elle.
+		void SetMinimapHeading(float forwardX, float forwardZ) { m_minimapHeadingX = forwardX; m_minimapHeadingZ = forwardZ; }
 
 		/// FIX.23 — le suivi des quêtes a-t-il été dessiné à la dernière frame, et à quelle
 		/// hauteur (pixels) : sa hauteur suit maintenant son contenu (jusqu'à 3 quêtes), le
@@ -113,6 +116,8 @@ namespace engine::render
 		/// clic) ; vide = aucune. Remis à vide quand la sélection du journal change.
 		std::string m_abandonConfirmQuestId;
 		int m_minimapZoomIndex = 2; ///< Cran de zoom radar (défaut 600 m), poussé par Engine.
+		float m_minimapHeadingX = 0.0f;  ///< Avant caméra X (SetMinimapHeading) ; 0,0 = flèche vers le haut.
+		float m_minimapHeadingZ = -1.0f; ///< Avant caméra Z (le haut du radar est −Z).
 		bool m_trackerShown = false;   ///< FIX.23 : suivi dessiné à la dernière frame
 		bool m_journalVisible = false; ///< journal affiché (F2, croix, menu) ; masqué à l'entrée en jeu (17/12/2026)
 		float m_trackerHeight = 0.0f;  ///< FIX.23 : hauteur dessinée du suivi (px)

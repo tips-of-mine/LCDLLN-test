@@ -2465,11 +2465,13 @@ def p_haystack(spec, lod):
 
 def p_rock_path_irregular(spec, lod):
     """Pavage irrégulier 2 x 2 m (n° 119, variante de RockPath_Square_Wide) : dalles de
-    0,4-0,8 m bombées, dessus à ~0,16 m, sur une assise de terre."""
+    0,4-0,8 m bombées, dessus à ~0,16 m, sur une assise de terre.
+    Playtest du 18/12/2026 : l'assise (visible dans les joints) passe de l'ocre clair, qui
+    ressortait comme du sable jaune, à une terre tassée sombre (Soil_Joint)."""
     m = M()
     rng = random.Random(spec["seed"])
     s = m.p("Stone_Wall")
-    box(m.p("Rock_Ochre"), (-1.0, -1.0, -0.01), (1.0, 1.0, 0.06))
+    box(m.p("Soil_Joint"), (-1.0, -1.0, -0.01), (1.0, 1.0, 0.06))
     y = -1.0
     while y < 0.99:
         h = rng.uniform(0.4, 0.75)

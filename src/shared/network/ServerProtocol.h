@@ -542,6 +542,9 @@ namespace engine::server
 	/// excluant l'entité du joueur lui-même, c'est le seul canal qui rafraîchit
 	/// ses PV/flags — sans cet événement l'écran de mort ne se fermait jamais.
 	/// Le client met à jour les stats mais N'ÉCRIT PAS de ligne de log combat.
+	/// Servi aussi de synchronisation des PV du joueur hors combat : PV fixés par un MJ et,
+	/// depuis le playtest du 18/12/2026, PV régénérés (envoyés au seul joueur, ≤ 1/s) ; le
+	/// client ne joue alors aucun effet d'impact.
 	inline constexpr uint32_t kCombatEventFlagResurrection = 1u << 2;
 
 	/// Authoritative combat result broadcast to interested clients.

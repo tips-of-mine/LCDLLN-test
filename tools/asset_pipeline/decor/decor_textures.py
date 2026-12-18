@@ -626,6 +626,34 @@ def paving_worn(name="Stone_Paving_Worn", seed=142, size=1024):
     save(f"T_Decor_{name}_ORM.png", o)
 
 
+def carved_weathered(name="Stone_Carved", seed=94, size=512):
+    """Playtest du 18/12/2026 (« la fontaine est très blanche ») : pierre de taille patinée pour
+    les ouvrages sculptés (fontaines, statues, colonnes, bornes ; matériau « Stone_Carved »,
+    autrefois un aplat beige clair qui sortait blanc en plein jour). Calcaire gris-beige plus
+    sombre, grain fin, coulures de pluie verticales (plus sombres), crasse dans les creux et
+    rares taches de lichen ; reste nettement plus clair que les pavés usés."""
+    h = w = size
+    big = fbm(h, w, seed, 6, 3)
+    fine = fbm(h, w, seed + 1, 5, 24)
+    hgt = 0.6 * big + 0.4 * fine
+    hgt = (hgt - hgt.min()) / (hgt.max() - hgt.min())
+    col = colorize(hgt, [(0, (96, 91, 82)), (0.5, (124, 118, 106)), (1, (146, 139, 124))])
+    # Coulures de pluie : bandes verticales irrégulières, plus sombres (axe v de la texture).
+    streak = fbm(h, w, seed + 2, 4, 6, aspect=(8.0, 0.25))
+    sm = (np.clip((streak - 0.55) * 2.5, 0, 1) * 0.30)[..., None]
+    col = col * (1 - sm) + np.array([62, 60, 55], np.float32) * sm
+    # Crasse incrustée dans les creux.
+    gm = (np.clip((0.4 - hgt) * 2.5, 0, 1) * 0.35)[..., None]
+    col = col * (1 - gm) + np.array([48, 46, 42], np.float32) * gm
+    # Lichen gris-vert, rare.
+    li = fbm(h, w, seed + 3, 4, 9)
+    lm = (np.clip((li - 0.74) * 4.0, 0, 1) * 0.35)[..., None]
+    col = col * (1 - lm) + np.array([104, 112, 84], np.float32) * lm
+    save(f"T_Decor_{name}_BaseColor.png", col.clip(0, 255).astype(np.uint8))
+    save(f"T_Decor_{name}_Normal.png", normal_from_height(hgt, 2.0))
+    save(f"T_Decor_{name}_ORM.png", orm(hgt, 0.86, 0.0, 0.35))
+
+
 def stonewall(name, seed, stops, size=1024, rows=7):
     """Moellons / pierre sèche : pierres irrégulières en assises, joints sombres."""
     h = w = size
@@ -1019,7 +1047,8 @@ TEXTURES.update({
     "Ground_Cracked": cracked_ground,
     "Cloth_Checked": lambda: checked("Cloth_Checked", 92, (206, 196, 172), (150, 52, 42)),
     "Water_Still": lambda: flat("Water_Still", 93, (58, 82, 88), 0.08, 0.12),
-    "Stone_Carved": lambda: flat("Stone_Carved", 94, (164, 156, 140), 0.85, 0.16),
+    # Playtest du 18/12/2026 : pierre sculptée patinée (autrefois aplat beige clair 164,156,140).
+    "Stone_Carved": lambda: carved_weathered("Stone_Carved", 94),
 })
 
 
@@ -1153,6 +1182,9 @@ def stained_rose(name="Glass_Rose", seed=109, size=1024):
 TEXTURES.update({
     "Glass_Rose": stained_rose,
     "Earth": lambda: flat("Earth", 110, (104, 84, 62), 0.95, 0.3),
+    # Playtest du 18/12/2026 (« du sable jaune entre les pavés ») : terre tassée et sombre des
+    # joints et de l'assise des pavages (remplace l'ocre clair sous RockPath_Irregular_Wide).
+    "Soil_Joint": lambda: flat("Soil_Joint", 143, (72, 64, 54), 0.95, 0.35),
 })
 
 

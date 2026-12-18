@@ -36,7 +36,7 @@
   },
   {
    "doubleSided": true,
-   "name": "MI_Decor_Rock_Ochre",
+   "name": "MI_Decor_Soil_Joint",
    "normalTexture": {
     "index": 3
    },
@@ -119,18 +119,18 @@
   },
   {
    "mimeType": "image/png",
-   "name": "T_Decor_Rock_Ochre_Normal.png",
-   "uri": "T_Decor_Rock_Ochre_Normal.png"
+   "name": "T_Decor_Soil_Joint_Normal.png",
+   "uri": "T_Decor_Soil_Joint_Normal.png"
   },
   {
    "mimeType": "image/png",
-   "name": "T_Decor_Rock_Ochre_BaseColor.png",
-   "uri": "T_Decor_Rock_Ochre_BaseColor.png"
+   "name": "T_Decor_Soil_Joint_BaseColor.png",
+   "uri": "T_Decor_Soil_Joint_BaseColor.png"
   },
   {
    "mimeType": "image/png",
-   "name": "T_Decor_Rock_Ochre_ORM.png",
-   "uri": "T_Decor_Rock_Ochre_ORM.png"
+   "name": "T_Decor_Soil_Joint_ORM.png",
+   "uri": "T_Decor_Soil_Joint_ORM.png"
   }
  ],
  "accessors": [

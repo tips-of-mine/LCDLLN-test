@@ -58,6 +58,52 @@ float Fbm(vec2 p)
     return v;
 }
 
+// Bruit de la fumée (18/12/2026) : hachage entier du coin de cellule — exact quelle que soit la
+// valeur des coordonnées (l'ancien Hash flottant perdait sa précision quand le temps grandissait
+// et dessinait des carrés et des lignes).
+float SmokeHash(vec2 cell)
+{
+    uvec2 q = uvec2(ivec2(cell)) * uvec2(1597334677u, 3812015801u);
+    uint n = (q.x ^ q.y) * 1597334677u;
+    n ^= n >> 16u;
+    n *= 2246822519u;
+    n ^= n >> 13u;
+    return float(n) * (1.0 / 4294967295.0);
+}
+
+float SmokeNoise(vec2 p)
+{
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);   // quintique : pas d'arêtes visibles
+    float a = SmokeHash(i);
+    float b = SmokeHash(i + vec2(1.0, 0.0));
+    float c = SmokeHash(i + vec2(0.0, 1.0));
+    float d = SmokeHash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float SmokeFbm(vec2 p)
+{
+    // Octaves tournées les unes par rapport aux autres : le réseau ne s'aligne jamais.
+    const mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+    float v = 0.0, amp = 0.5;
+    for (int i = 0; i < 4; ++i) { v += amp * SmokeNoise(p); p = rot * p * 2.03 + vec2(17.1, 9.3); amp *= 0.5; }
+    return v;
+}
+
+// Profondeur de vue (m) d'une profondeur [0, 1] du tampon, déduite de la matrice vue-projection :
+// pour une projection perspective, clip.z = A × clip.w + B sur tout l'espace, d'où w = B / (z − A).
+float LinearViewDepth(float z)
+{
+    vec4 r2 = vec4(pc.viewProj[0][2], pc.viewProj[1][2], pc.viewProj[2][2], pc.viewProj[3][2]);
+    vec4 r3 = vec4(pc.viewProj[0][3], pc.viewProj[1][3], pc.viewProj[2][3], pc.viewProj[3][3]);
+    float A = dot(r2.xyz, r3.xyz) / max(dot(r3.xyz, r3.xyz), 1e-12);
+    float B = r2.w - A * r3.w;
+    float denom = z - A;
+    return abs(denom) > 1e-7 ? B / denom : 1e7;
+}
+
 vec3 SanitizeHdr(vec3 c)
 {
     c = mix(c, vec3(0.0), isnan(c));
@@ -81,28 +127,41 @@ void main()
     if (pc.params.z > 1.5)
     {
         // --- Colonne de fumée. v : hauteur relative (0 pied, 1 sommet) ; u : écart à l'axe.
+        // Playtest du 18/12/2026 : bruit sur réseau entier (plus de carrés ni de lignes quand le
+        // temps grandit), volutes isotropes en mètres (plus d'aspect « cascade »), fondus garantis
+        // nuls sur les bords du quad (plus de trait horizontal au sommet de chaque couche) et
+        // fondu doux contre le décor (plus de coupe nette là où le quad entre dans le puits).
         float v = vLocal.y;
         float u = vLocal.x;
         float time = pc.right.w;
-        // Largeur relative de la colonne : étroite au pied (sortie du puits), large en haut.
-        float halfW = mix(0.32, 0.95, pow(v, 0.75));
+        float radius = pc.center.w;
+        float height = pc.params.w;
+        // Largeur relative de la colonne : étroite au pied (sortie du puits), large en haut ; le
+        // maximum laisse de la marge à l'ondulation pour ne jamais toucher les bords du quad.
+        float halfW = mix(0.30, 0.78, pow(v, 0.75));
         // L'axe ondule lentement : la fumée n'est jamais un cylindre droit.
-        float sway = 0.12 * sin(v * 5.0 - time * 0.45) + 0.06 * sin(v * 11.0 + time * 0.8);
+        float sway = 0.08 * sin(v * 5.0 - time * 0.45) + 0.04 * sin(v * 11.0 + time * 0.8);
         float du = (u - sway * v) / halfW;
-        if (abs(du) > 1.3) discard;
-        // Volutes : bruit fractal qui monte (défilement vertical) et se tord avec la hauteur.
-        vec2 q = vec2(du * 1.6 + 0.35 * sin(v * 6.0 + time * 0.3), v * 3.2 - time * 0.22);
-        float n1 = Fbm(q * 2.0);
-        float n2 = Fbm(q * 4.3 + vec2(n1 * 1.7, -time * 0.35));
-        float wisps = clamp(n1 * 0.65 + n2 * 0.55 - 0.18, 0.0, 1.0);
+        if (abs(du) > 1.25) discard;
+        // Volutes en mètres : même échelle horizontale et verticale (bouffées de 4 à 5 m) ; le
+        // motif monte à ~1,5 m/s et se tord avec la hauteur.
+        vec2 metres = vec2(du * halfW * radius, v * height);
+        vec2 q = metres * 0.12 + vec2(0.45 * sin(v * 6.0 + time * 0.3), -time * 0.18);
+        float n1 = SmokeFbm(q * 2.0);
+        float n2 = SmokeFbm(q * 3.7 + vec2(n1 * 1.6, -time * 0.21));
+        float wisps = smoothstep(0.22, 0.85, n1 * 0.6 + n2 * 0.55);
         // Profil latéral doux (bords effilochés par le bruit), fondu en bas et en haut.
-        float lateral = smoothstep(1.0, 0.15, abs(du) + (n2 - 0.5) * 0.45);
-        float fadeIn = smoothstep(0.0, 0.12, v);
-        float fadeOut = 1.0 - smoothstep(0.55, 1.0, v + (n1 - 0.5) * 0.25);
-        float density = wisps * lateral * fadeIn * fadeOut;
-        float alpha = clamp(density * pc.color.w, 0.0, 0.9);
-        // Éclairage : la lueur bleutée du puits éclaire le pied ; le haut est plus gris et sombre.
-        vec3 lit = pc.color.rgb * mix(1.35, 0.55, v) * (0.75 + 0.5 * n2);
+        float lateral = smoothstep(1.0, 0.1, abs(du) + (n2 - 0.5) * 0.4);
+        float fadeIn = smoothstep(0.0, 0.14, v);
+        float fadeOut = (1.0 - smoothstep(0.5, 0.95, v + (n1 - 0.5) * 0.25))
+                      * (1.0 - smoothstep(0.82, 0.98, v));   // nul au sommet du quad, quoi qu'il arrive
+        float edge = 1.0 - smoothstep(1.0, 1.25, abs(du));     // nul avant la découpe latérale
+        // Fondu contre le décor : écart de profondeur de vue entre la scène et le fragment (m).
+        float soft = clamp((LinearViewDepth(sceneZ) - LinearViewDepth(gl_FragCoord.z)) / 4.0, 0.0, 1.0);
+        float density = wisps * lateral * fadeIn * fadeOut * edge * soft;
+        float alpha = clamp(density * pc.color.w, 0.0, 0.6);
+        // Éclairage : la lueur bleutée du puits éclaire le pied ; le haut est plus sombre et plus gris.
+        vec3 lit = pc.color.rgb * mix(0.95, 0.42, v) * (0.8 + 0.4 * n2);
         outColor = vec4(SanitizeHdr(lit * alpha), alpha);
         return;
     }

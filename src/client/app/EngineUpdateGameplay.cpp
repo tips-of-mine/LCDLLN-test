@@ -65,6 +65,18 @@ namespace engine
 		return outModelPos.y > 0.2f && outModelPos.y < 1.5f;
 	}
 
+	// Voir la documentation dans Engine.h (playtest du 18/12/2026).
+	bool Engine::IsMouseOverMinimap() const
+	{
+		if (!m_authUi.IsInWorldShard() || m_hudMapClusterHidden)
+			return false;
+		const engine::client::RadarScreenRect radarRect =
+			engine::client::ComputeRadarScreenRect(m_cfg,
+				static_cast<float>(m_width), static_cast<float>(m_height));
+		return engine::client::IsPointOverRadar(radarRect,
+			static_cast<float>(m_input.MouseX()), static_cast<float>(m_input.MouseY()));
+	}
+
 	// Sous-étape d'Engine::Update() — voir la documentation dans Engine.h.
 	void Engine::UpdateInWorldSession(engine::RenderState& out)
 	{
@@ -889,6 +901,8 @@ namespace engine
 #if defined(_WIN32)
 				uiCapturesMouseAttack = ImGui::GetIO().WantCaptureMouse;
 #endif
+				// Playtest du 18/12/2026 : un clic sur la mini-carte (zoom) ne frappe pas non plus.
+				uiCapturesMouseAttack = uiCapturesMouseAttack || IsMouseOverMinimap();
 				const bool attackPressed = !m_dialogueActive &&
 					((m_input.WasMousePressed(engine::platform::MouseButton::Left) && !m_invUi.IsDragging() && !uiCapturesMouseAttack)
 					|| (attackKeyBound && m_input.WasPressed(attackKey)));
@@ -1623,57 +1637,37 @@ namespace engine
 			// sur un repère saute à ce cran. Géométrie via ComputeRadarScreenRect
 			// (m_width/m_height = taille framebuffer = io.DisplaySize du radar, donc
 			// même géométrie qu'au rendu). Cran persisté dans minimap_settings.json.
-			bool mouseOverRadar = false;
+			// Playtest du 18/12/2026 : zone d'interaction élargie à l'anneau de la glissière et à
+			// son libellé (IsMouseOverMinimap) ; le clic sur l'arc choisit le cran le plus proche
+			// par angle (RadarZoomTickFromPoint) au lieu d'exiger un clic à 12 px d'une encoche.
+			const bool mouseOverRadar = IsMouseOverMinimap();
+			if (mouseOverRadar)
 			{
 				const engine::client::RadarScreenRect radarRect =
 					engine::client::ComputeRadarScreenRect(m_cfg,
 						static_cast<float>(m_width), static_cast<float>(m_height));
-				if (radarRect.enabled)
+				int newZoom = m_minimapZoomIndex;
+				const int wheel = m_input.MouseScrollDelta();
+				if (wheel != 0)
+					newZoom = engine::client::StepZoomIndex(newZoom, wheel);
+				if (m_input.WasMousePressed(engine::platform::MouseButton::Left))
 				{
-					const float rcx = radarRect.x0 + radarRect.size * 0.5f;
-					const float rcy = radarRect.y0 + radarRect.size * 0.5f;
-					// Zone d'interaction = disque + marge couvrant l'anneau des repères
-					// (tracés à R+6). Sans cette marge, un clic sur un repère (hors du
-					// disque) ne serait jamais détecté.
-					const float interactR = radarRect.size * 0.5f + 16.0f;
-					const float mdx = static_cast<float>(m_input.MouseX()) - rcx;
-					const float mdy = static_cast<float>(m_input.MouseY()) - rcy;
-					mouseOverRadar = (mdx * mdx + mdy * mdy) <= (interactR * interactR);
-					if (mouseOverRadar)
-					{
-						int newZoom = m_minimapZoomIndex;
-						const int wheel = m_input.MouseScrollDelta();
-						if (wheel != 0)
-							newZoom = engine::client::StepZoomIndex(newZoom, wheel);
-						if (m_input.WasMousePressed(engine::platform::MouseButton::Left))
-						{
-							constexpr float kTickHitRadiusPx = 12.0f;
-							for (int t = 0; t < engine::client::kMinimapZoomLevelCount; ++t)
-							{
-								const engine::client::ScreenPoint tp =
-									engine::client::RadarZoomTickPos(radarRect, t);
-								const float tdx = static_cast<float>(m_input.MouseX()) - tp.x;
-								const float tdy = static_cast<float>(m_input.MouseY()) - tp.y;
-								if ((tdx * tdx + tdy * tdy) <= (kTickHitRadiusPx * kTickHitRadiusPx))
-								{
-									newZoom = t;
-									break;
-								}
-							}
-						}
-						if (newZoom != m_minimapZoomIndex)
-						{
-							m_minimapZoomIndex = newZoom;
-							m_questUi.SetMinimapRadius(engine::client::RadiusForZoomIndex(newZoom));
-							engine::core::Config zoomCfg;
-							zoomCfg.SetValue("client.quest.minimap.zoom_level", static_cast<int64_t>(newZoom));
-							if (!zoomCfg.SaveToFile("minimap_settings.json"))
-								LOG_WARN(Core, "[Minimap] echec persistance zoom (minimap_settings.json)");
-							else
-								LOG_INFO(Core, "[Minimap] zoom radar -> cran {} ({} m)",
-									newZoom, engine::client::RadiusForZoomIndex(newZoom));
-						}
-					}
+					const int tick = engine::client::RadarZoomTickFromPoint(radarRect,
+						static_cast<float>(m_input.MouseX()), static_cast<float>(m_input.MouseY()));
+					if (tick >= 0)
+						newZoom = tick;
+				}
+				if (newZoom != m_minimapZoomIndex)
+				{
+					m_minimapZoomIndex = newZoom;
+					m_questUi.SetMinimapRadius(engine::client::RadiusForZoomIndex(newZoom));
+					engine::core::Config zoomCfg;
+					zoomCfg.SetValue("client.quest.minimap.zoom_level", static_cast<int64_t>(newZoom));
+					if (!zoomCfg.SaveToFile("minimap_settings.json"))
+						LOG_WARN(Core, "[Minimap] echec persistance zoom (minimap_settings.json)");
+					else
+						LOG_INFO(Core, "[Minimap] zoom radar -> cran {} ({} m)",
+							newZoom, engine::client::RadiusForZoomIndex(newZoom));
 				}
 			}
 

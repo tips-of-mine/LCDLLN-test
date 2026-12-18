@@ -153,12 +153,19 @@ namespace engine
 					// 05/12/2026 — matériau transmissif (KHR_materials_transmission) : dessiné par
 					// TransmissivePass au lieu du GBuffer, seulement si la passe est prête (sinon
 					// il reste opaque, comme avant).
-					const bool transmissive = rep->transmission > 0.0f && !rep->alphaCutout && m_transmissivePass.IsValid();
+					// Playtest 18/12/2026 — eau calme (« MI_*Water_Still* ») : dessinée en eau
+					// transparente par TransmissivePass (bit StillWater) au lieu d'une surface opaque
+					// très lisse qui reflétait le ciel en blanc (« eau gelée » des fontaines).
+					const bool stillWater = matName.find("Water_Still") != std::string::npos && !rep->alphaCutout;
+					const bool transmissive = (rep->transmission > 0.0f || stillWater) && !rep->alphaCutout && m_transmissivePass.IsValid();
 					if (transmissive)
 					{
 						mat.flags = static_cast<engine::render::MaterialFlags>(
 							static_cast<uint32_t>(mat.flags) | static_cast<uint32_t>(engine::render::MaterialFlags::Transmissive));
-						mat.transmission = rep->transmission;
+						mat.transmission = rep->transmission > 0.0f ? rep->transmission : 0.9f;
+						if (stillWater)
+							mat.flags = static_cast<engine::render::MaterialFlags>(
+								static_cast<uint32_t>(mat.flags) | static_cast<uint32_t>(engine::render::MaterialFlags::StillWater));
 						// Playtest 17/12/2026 — fumées et brumes (« MI_*Mist* », ex. fumée du puits de
 						// l'Oracle) : volume doux au lieu d'une surface de verre (cf. transmissive.frag).
 						if (matName.find("Mist") != std::string::npos)

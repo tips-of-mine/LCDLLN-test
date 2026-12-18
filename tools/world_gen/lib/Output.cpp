@@ -1419,6 +1419,8 @@ namespace tools::world_gen
 					if (d.seatLie) e.objectValue["seat_pose"] = JStr("lie");
 					if (d.seatHeightM > 0.0) e.objectValue["seat_height"] = JNum(d.seatHeightM); // FIX.22
 				}
+				// Playtest du 18/12/2026 — PNJ sur une plate-forme (clé additive, client seul).
+				if (d.groundOffsetM != 0.0) e.objectValue["ground_offset"] = JNum(d.groundOffsetM);
 				// Lot 3 (08/12/2026) — objet de quête (clé additive, client seul).
 				if (!d.questObject.empty()) e.objectValue["quest_object"] = JStr(d.questObject);
 				if (!d.mechanism.empty())

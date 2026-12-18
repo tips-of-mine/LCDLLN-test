@@ -3770,7 +3770,7 @@ namespace engine
 				m_authUi.OpenLanguageOptionsInGame();
 			}
 			ImGui::Spacing();
-			if (pauseButton("Se d\xC3\xA9connecter", false))
+			if (pauseButton("Se d\xC3\xA9" "connecter", false))
 			{
 				RequestLogoutToLoginScreen();
 			}

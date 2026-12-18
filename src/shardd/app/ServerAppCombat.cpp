@@ -727,13 +727,17 @@ namespace engine::server
 		// est repoussé hors des obstacles fixes du décor (tonneaux, caisses, étals, tentes) ;
 		// il glisse le long de leur bord. Le yaw (direction de marche) est conservé.
 		// Routine à altitude réelle (ville-tour) : étages au-dessus du décor au sol, ignorée.
-		constexpr float kMobBodyRadiusMeters = 0.35f;
+		// Playtest du 17/12/2026 (soir, « le sanglier rentre dans la fontaine ») : un humanoïde
+		// d'ambiance fait 0,35 m de rayon, une créature (sanglier, loup, plus longue que large) 0,6 m.
+		constexpr float kHumanoidBodyRadiusMeters = 0.35f;
+		constexpr float kCreatureBodyRadiusMeters = 0.6f;
 		if (m_staticObstacles.Count() == 0u)
 			return;
 		if (const ambient::RoutineDefinition* routine = FindMobRoutine(mob); routine != nullptr && routine->realHeight)
 			return;
 		(void)m_staticObstacles.Resolve(engine::world::cells::MapIdOfZone(mob.zoneId),
-			mob.positionMetersX, mob.positionMetersZ, targetPositionX, targetPositionZ, kMobBodyRadiusMeters);
+			mob.positionMetersX, mob.positionMetersZ, targetPositionX, targetPositionZ,
+			mob.ambient ? kHumanoidBodyRadiusMeters : kCreatureBodyRadiusMeters);
 	}
 
 	bool ServerApp::MoveMobTowards(MobEntity& mob, float targetPositionX, float targetPositionZ)
@@ -821,6 +825,38 @@ namespace engine::server
 			const float pushOut = (kMobSeparationMeters - sepDist);
 			mob.positionMetersX += (sepDx / sepDist) * pushOut;
 			mob.positionMetersZ += (sepDz / sepDist) * pushOut;
+			// Playtest du 17/12/2026 (soir, « 5 PNJ bloqués ensemble qui marchent en continu ») :
+			// deux mobs qui se font face se repoussaient l'un vers l'autre à chaque pas. Chacun
+			// s'écarte aussi sur SA droite (par rapport à sa marche) : ils se croisent au lieu de
+			// se bloquer. Sans vitesse (mob arrêté), poussée radiale seule.
+			const float vx = mob.velocityMetersPerSecondX, vz = mob.velocityMetersPerSecondZ;
+			const float speed = std::sqrt(vx * vx + vz * vz);
+			if (speed > 0.05f)
+			{
+				const float sidestep = 0.5f * pushOut;
+				mob.positionMetersX += (vz / speed) * sidestep;
+				mob.positionMetersZ += (-vx / speed) * sidestep;
+			}
+		}
+
+		// Playtest du 17/12/2026 (soir, « le sanglier rentre dans le personnage ») : un mob ne
+		// traverse plus un joueur vivant ; il s'arrête au contact (0,9 m entre les centres : corps
+		// du joueur + corps du mob), assez près pour frapper (portée de mêlée ≥ 2 m).
+		constexpr float kPlayerContactMeters = 0.9f;
+		for (const ConnectedClient& client : m_clients)
+		{
+			if (!client.hasReplicatedState || !engine::world::cells::SameMap(client.zoneId, mob.zoneId))
+				continue;
+			if ((client.stateFlags & kEntityStateDead) != 0u)
+				continue;
+			const float cDx = mob.positionMetersX - client.positionMetersX;
+			const float cDz = mob.positionMetersZ - client.positionMetersZ;
+			const float cD2 = cDx * cDx + cDz * cDz;
+			if (cD2 >= kPlayerContactMeters * kPlayerContactMeters || cD2 <= 1e-6f)
+				continue;
+			const float cD = std::sqrt(cD2);
+			mob.positionMetersX = client.positionMetersX + (cDx / cD) * kPlayerContactMeters;
+			mob.positionMetersZ = client.positionMetersZ + (cDz / cD) * kPlayerContactMeters;
 		}
 
 		CellGrid* zoneGrid = GetOrCreateZoneGrid(mob.zoneId);
@@ -922,6 +958,28 @@ namespace engine::server
 			std::chrono::steady_clock::now().time_since_epoch()).count());
 		for (ConnectedClient& client : m_clients)
 		{
+			// Playtest du 17/12/2026 (soir) : les points de vie ne remontaient jamais (seule la
+			// ressource se régénérait). Hors combat depuis 6 s et vivant : 3 % des PV max par seconde
+			// (≈ 33 s de vide à plein, pratique courante des MMORPG) ; rien en combat. Les PV sont
+			// répliqués par les snapshots, aucun message supplémentaire.
+			{
+				const bool alive = (client.stateFlags & kEntityStateDead) == 0u && client.stats.currentHealth > 0u;
+				const bool outOfCombat = (nowMs - client.lastCombatInvolvementMs) >= 6000u;
+				if (alive && outOfCombat && client.stats.currentHealth < client.stats.maxHealth)
+				{
+					client.healthRegenCarry += static_cast<float>(client.stats.maxHealth) * 0.03f / static_cast<float>(m_tickHz);
+					if (client.healthRegenCarry >= 1.0f)
+					{
+						const uint32_t heal = static_cast<uint32_t>(client.healthRegenCarry);
+						client.healthRegenCarry -= static_cast<float>(heal);
+						client.stats.currentHealth = std::min(client.stats.maxHealth, client.stats.currentHealth + heal);
+					}
+				}
+				else
+				{
+					client.healthRegenCarry = 0.0f;
+				}
+			}
 			if (client.maxResource == 0 || client.currentResource >= client.maxResource)
 			{
 				continue;

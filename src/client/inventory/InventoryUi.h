@@ -119,6 +119,15 @@ namespace engine::client
 		/// automatique d'Engine — même source de vérité que les slots.
 		std::string ResolveItemLabel(uint32_t itemId, uint32_t quantity) const;
 
+		/// Playtest du 17/12/2026 (soir, butin « Item 6003 x2 », « Minor Potion x1 ») — reprend
+		/// le nom, la description et l'icône de chaque objet du catalogue items/items.json
+		/// (source en français, la même que la fenêtre Personnage et la boutique). Une entrée de
+		/// l'ancien fichier inventory_items.txt est remplacée ; l'icône existante est gardée si le
+		/// catalogue n'en donne pas. Effet de bord : m_metadata. Main thread.
+		/// \param itemId identifiant ; \param name, description, iconPath valeurs du catalogue.
+		void MergeCatalogEntry(uint32_t itemId, const std::string& name, const std::string& description,
+			const std::string& iconPath);
+
 	private:
 		/// Load item metadata from the configured content-relative path.
 		bool LoadMetadata(const engine::core::Config& config);

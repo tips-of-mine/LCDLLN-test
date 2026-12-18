@@ -4,6 +4,10 @@
 //   mode 0 : disque vertical (plan right/up), centré sur center, de demi-côté 1,25 × rayon
 //            (le halo dépasse le disque) ;
 //   mode 1 : lueur au sol (plan right/forward), centrée sous le disque, de demi-côté 1,6 × rayon.
+//   mode 2 : colonne de fumée (playtest du 17/12/2026, puits de l'Oracle) : quad vertical tourné
+//            vers la caméra (right = axe droit de la caméra, horizontal), de demi-largeur
+//            center.w (m), qui part de center.xyz (pied de la colonne) et monte de params.w (m).
+//            vLocal.x ∈ [-1, 1] (largeur), vLocal.y ∈ [0, 1] (hauteur).
 // vLocal : coordonnées du fragment en rayons (1 = bord du disque).
 
 layout(push_constant) uniform PushConstants {
@@ -27,7 +31,12 @@ void main()
     float radius = pc.center.w;
     vec3 rightAxis = normalize(pc.right.xyz);
     vec3 world;
-    if (pc.params.z < 0.5)
+    if (pc.params.z > 1.5)
+    {
+        vLocal = vec2(c.x, c.y * 0.5 + 0.5);
+        world = pc.center.xyz + rightAxis * (vLocal.x * radius) + vec3(0.0, 1.0, 0.0) * (vLocal.y * pc.params.w);
+    }
+    else if (pc.params.z < 0.5)
     {
         float ext = 1.25;
         vLocal = c * ext;

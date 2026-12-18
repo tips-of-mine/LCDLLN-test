@@ -29,30 +29,45 @@ namespace engine::client
 			return label;
 		}
 
+		/// Nom affiché d'une entité (plaque de nom), ou \p fallback si inconnue ou sans nom.
+		/// Playtest du 17/12/2026 (soir) : le journal affichait l'identifiant brut (8589934679).
+		std::string EntityLabel(const UIModel& model, engine::server::EntityId id, const char* fallback)
+		{
+			for (const UIRemoteEntity& entity : model.remoteEntities)
+			{
+				if (entity.entityId == id && !entity.displayName.empty())
+					return entity.displayName;
+			}
+			return fallback;
+		}
+
 		/// Build one short combat log label from a retained combat entry.
 		/// Combat SP2 — libellés raté/critique depuis les flags wire v10.
-		std::string BuildCombatLogText(const UICombatLogEntry& entry)
+		/// Playtest du 17/12/2026 (soir) : libellés en français, noms au lieu des identifiants.
+		std::string BuildCombatLogText(const UICombatLogEntry& entry, const UIModel& model)
 		{
-			const char* critSuffix = entry.wasCrit ? " (CRITIQUE)" : "";
+			const char* critSuffix = entry.wasCrit ? " (critique)" : "";
 			if (entry.playerWasAttacker)
 			{
+				const std::string target = EntityLabel(model, entry.targetEntityId, "la cible");
 				if (entry.wasMiss)
 				{
-					return "Rate la cible " + std::to_string(entry.targetEntityId);
+					return "Vous ratez " + target;
 				}
-				return "Hit target " + std::to_string(entry.targetEntityId) + " for " + std::to_string(entry.damage) + critSuffix;
+				return "Vous frappez " + target + " : " + std::to_string(entry.damage) + " d\xC3\xA9g\xC3\xA2ts" + critSuffix;
 			}
 
 			if (entry.playerWasTarget)
 			{
+				const std::string attacker = EntityLabel(model, entry.attackerEntityId, "Un ennemi");
 				if (entry.wasMiss)
 				{
-					return std::to_string(entry.attackerEntityId) + " vous rate";
+					return attacker + " vous rate";
 				}
-				return "Took " + std::to_string(entry.damage) + " from " + std::to_string(entry.attackerEntityId) + critSuffix;
+				return attacker + " vous inflige " + std::to_string(entry.damage) + " d\xC3\xA9g\xC3\xA2ts" + critSuffix;
 			}
 
-			return "Combat " + std::to_string(entry.damage);
+			return "Combat : " + std::to_string(entry.damage) + " d\xC3\xA9g\xC3\xA2ts";
 		}
 	}
 
@@ -299,7 +314,7 @@ namespace engine::client
 		for (const UICombatLogEntry& entry : model.combatLog)
 		{
 			HudCombatLogLine line{};
-			line.text = BuildCombatLogText(entry);
+			line.text = BuildCombatLogText(entry, model);
 			line.damage = entry.damage;
 			line.incoming = entry.playerWasTarget;
 			m_state.combatLogLines.push_back(std::move(line));

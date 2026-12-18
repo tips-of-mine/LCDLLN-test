@@ -200,6 +200,16 @@ namespace engine::client
 	};
 
 	/// Zone metadata loaded from content for minimap rendering.
+	/// Playtest du 17/12/2026 (soir, « mini-carte vide en ville ») — point d'une entité vivante
+	/// proche (dans le rayon du radar) : autre joueur ou créature / PNJ.
+	struct MinimapEntityDot
+	{
+		float u = 0.0f;
+		float v = 0.0f;
+		/// 1 = autre joueur ; 2 = créature ou PNJ.
+		uint8_t kind = 0;
+	};
+
 	struct MinimapZoneMetadata
 	{
 		uint32_t zoneId = 0;
@@ -223,6 +233,8 @@ namespace engine::client
 		MinimapPoiView playerMarker{};
 		MinimapPoiView targetMarker{};
 		std::vector<MinimapPoiView> questPois;
+		/// Playtest du 17/12/2026 (soir) — entités vivantes dans le rayon du radar.
+		std::vector<MinimapEntityDot> entityDots;
 		/// FIX.23 — cible de guidage : le point le plus proche de la quête suivie (objectif
 		/// en cours, ou PNJ à qui la rendre). `visible = false` sans quête suivie ni point connu.
 		MinimapPoiView questGuide{};

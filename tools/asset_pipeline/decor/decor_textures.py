@@ -592,6 +592,40 @@ def shingles(name, seed, stops, rows=8, cols=6, size=1024):
     save(f"T_Decor_{name}_ORM.png", orm(hgt.astype(np.float32), 0.86))
 
 
+def paving_worn(name="Stone_Paving_Worn", seed=142, size=1024):
+    """Playtest du 17/12/2026 (soir, « les dalles au sol sont trop blanches ; pierre taillée,
+    avec le temps, la pluie et les passants, elles devraient être plus foncées ») : surface de
+    pavé usé pour les dalles des rues et des places (matériau « PathRocks » des RockPath_*,
+    sans texture ni couleur de sommet jusque-là, donc rendu blanc). Pierre gris-brun sombre,
+    taches d'humidité, crasse incrustée dans les creux, poli des passages (plus clair, plus
+    lisse au centre des pierres), rares traces de mousse."""
+    h = w = size
+    big = fbm(h, w, seed, 6, 3)
+    fine = fbm(h, w, seed + 1, 5, 28)
+    pits = fbm(h, w, seed + 2, 4, 60)
+    hgt = 0.55 * big + 0.3 * fine + 0.15 * pits
+    hgt = (hgt - hgt.min()) / (hgt.max() - hgt.min())
+    col = colorize(hgt, [(0, (52, 50, 46)), (0.5, (92, 88, 80)), (1, (124, 118, 106))])
+    # Crasse et eau de pluie : grandes taches sombres, plus marquées dans les creux.
+    grime = fbm(h, w, seed + 3, 5, 5)
+    gm = (np.clip((grime - 0.45) * 2.2, 0, 1) * (1.15 - hgt) * 0.45)[..., None]
+    col = col * (1 - gm) + np.array([34, 32, 28], np.float32) * gm
+    # Poli des passages : les bosses usées sont un peu plus claires et chaudes.
+    polish = (np.clip((hgt - 0.62) * 3.0, 0, 1) * 0.18)[..., None]
+    col = col * (1 - polish) + np.array([140, 132, 116], np.float32) * polish
+    # Traces de mousse rares dans les creux les plus profonds.
+    moss = fbm(h, w, seed + 4, 4, 7)
+    mm = (np.clip((moss - 0.72) * 4.0, 0, 1) * np.clip((0.35 - hgt) * 4.0, 0, 1) * 0.55)[..., None]
+    col = col * (1 - mm) + np.array([70, 82, 50], np.float32) * mm
+    save(f"T_Decor_{name}_BaseColor.png", col.clip(0, 255).astype(np.uint8))
+    save(f"T_Decor_{name}_Normal.png", normal_from_height(hgt, 4.0))
+    o = orm(hgt, 0.82, 0.0, 0.55)
+    # Rugosité : poli plus lisse sur les bosses, crasse humide un peu plus lisse aussi.
+    rough = np.clip(0.86 - 0.18 * np.clip((hgt - 0.6) * 2.5, 0, 1) - 0.1 * gm[..., 0], 0.45, 0.95)
+    o[..., 1] = (rough * 255).astype(np.uint8)
+    save(f"T_Decor_{name}_ORM.png", o)
+
+
 def stonewall(name, seed, stops, size=1024, rows=7):
     """Moellons / pierre sèche : pierres irrégulières en assises, joints sombres."""
     h = w = size
@@ -630,6 +664,7 @@ TEXTURES.update({
     "Thatch": lambda: thatch("Thatch", 56),
     "Shingle": lambda: shingles("Shingle", 57, [(0, (64, 52, 42)), (0.5, (98, 82, 64)), (1, (130, 112, 88))]),
     "Shingle_Slate": lambda: shingles("Shingle_Slate", 58, [(0, (52, 60, 72)), (0.5, (76, 88, 104)), (1, (104, 116, 132))], 9, 7),
+    "Stone_Paving_Worn": lambda: paving_worn("Stone_Paving_Worn", 142),
     "Stone_Wall": lambda: stonewall("Stone_Wall", 59, [(0, (90, 86, 78)), (0.5, (134, 128, 116)), (1, (170, 164, 150))]),
     "Plaster": lambda: flat("Plaster", 60, (206, 194, 168), 0.9, 0.12),
     "Cloth_White": lambda: flat("Cloth_White", 61, (214, 206, 186), 0.9, 0.14, (1.0, 8.0)),

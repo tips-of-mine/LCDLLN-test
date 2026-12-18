@@ -496,7 +496,7 @@ float ShadowVisibility(vec3 P, float NdotL)
 // \param L     Direction vers le soleil (unitaire).
 // \param camDist Distance caméra -> P (m).
 // \return [0,1] : 1 = éclairé, 0 = ombré.
-float ContactShadow(vec3 P, vec3 L, float camDist)
+float ContactShadow(vec3 P, vec3 L, vec3 N, float camDist)
 {
     float lengthM = uShadow.softParams.z;
     if (lengthM <= 0.0 || camDist > 50.0)
@@ -506,8 +506,13 @@ float ContactShadow(vec3 P, vec3 L, float camDist)
     const int kSteps = 20;
     float stepM  = lengthM / float(kSteps);
     float jitter = InterleavedGradientNoise(gl_FragCoord.xy + vec2(17.0, 31.0));
-    // Départ décollé de la surface (évite l'auto-ombrage).
-    vec3  start = P + L * (0.02 + 0.002 * camDist);
+    // Départ décollé de la surface (évite l'auto-ombrage). Playtest du 17/12/2026 (soir,
+    // « marches sombres sur les falaises ») : sur un relief à facettes, la marche heurtait la
+    // facette voisine et traçait des bandes sombres ; le départ est aussi décollé le long de la
+    // normale, et une surface face au soleil en rasant (NdotL faible) n'est plus testée.
+    if (dot(N, L) < 0.12)
+        return 1.0;
+    vec3  start = P + N * (0.05 + 0.004 * camDist) + L * (0.02 + 0.002 * camDist);
     float occluded = 0.0;
     for (int s = 0; s < kSteps; ++s)
     {
@@ -525,7 +530,7 @@ float ContactShadow(vec3 P, vec3 L, float camDist)
         float dq = length(Q - pc.cameraPos.xyz);
         float ds = length(sp.xyz - pc.cameraPos.xyz);
         float thickness = 0.25 + 0.01 * dq;
-        if (dq - ds > 0.01 && dq - ds < thickness) { occluded = 1.0; break; }
+        if (dq - ds > 0.03 && dq - ds < thickness) { occluded = 1.0; break; }
     }
     // Fondu avec la distance (le tampon de profondeur perd en précision au loin).
     float fade = 1.0 - smoothstep(30.0, 50.0, camDist);
@@ -613,7 +618,7 @@ void main()
     // Rendu naturel — ombres de contact (pas sur le feuillage : brins trop fins, bruit).
     float camDist = length(pc.cameraPos.xyz - P);
     if (NdotL > 0.0 && vis > 0.01 && surfaceClass != 2)
-        vis *= ContactShadow(P, L, camDist);
+        vis *= ContactShadow(P, L, normalW, camDist);
     vec3  Lo = (diffuse + specular) * pc.lightColor.rgb * NdotL * vis;
 
     // Rendu naturel — feuillage translucide : la lumière traverse les feuilles et les
@@ -678,7 +683,15 @@ void main()
     if (pc.useIBL > 0.5)
     {
         // Diffuse IBL: irradiance along N.
-        vec3  diffuseIBL = texture(irradianceMap, normalW).rgb * albedo * kD;
+        vec3  irrN = texture(irradianceMap, normalW).rgb;
+        // Playtest du 17/12/2026 (soir, « la nuit, le personnage est une silhouette noire ») :
+        // la nuit, le ciel capturé est presque noir près de l'horizon, et une face verticale
+        // (dos du personnage, murs) ne recevait rien. Une face verticale reçoit en réalité
+        // environ la moitié de la lumière du ciel : plancher à 45 % de l'irradiance zénithale
+        // (sans effet le jour, où l'irradiance horizontale le dépasse déjà).
+        vec3  irrUp = texture(irradianceMap, vec3(0.0, 1.0, 0.0)).rgb;
+        irrN = max(irrN, irrUp * 0.45 * (1.0 - max(-normalW.y, 0.0))); // pas sous les toits
+        vec3  diffuseIBL = irrN * albedo * kD;
 
         // Specular IBL: prefiltered(R, lod) * (F * brdf.x + brdf.y).
         vec3  R = reflect(-V, normalW);

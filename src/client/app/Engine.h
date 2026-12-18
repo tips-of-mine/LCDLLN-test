@@ -2769,6 +2769,20 @@ namespace engine
 		/// EN SILENCE (aucun message wire de rejet), sans cette indication le
 		/// joueur ne comprend pas pourquoi « rien ne se passe ».
 		float m_outOfRangeHintSec = 0.0f;
+		/// Playtest du 17/12/2026 (soir) — raison d'une touche de technique sans effet (pas de cible,
+		/// recharge, ressource, portée), affichée 1,5 s au-dessus de la barre d'action.
+		/// Playtest du 17/12/2026 (soir) — invite d'interaction (« E : parler à Garde du guet »)
+		/// affichée au-dessus de la barre d'action tant qu'une cible est à portée ; vide = aucune.
+		/// Remplace les lignes « Près de … - appuyez sur E » qui inondaient le chat.
+		std::string m_interactPromptText;
+		std::string m_combatHintText;
+		float m_combatHintSec = 0.0f;
+		/// Affiche \p text au-dessus de la barre d'action pendant 1,5 s (remplace le message en cours).
+		void ShowCombatHint(std::string text)
+		{
+			m_combatHintText = std::move(text);
+			m_combatHintSec = 1.5f;
+		}
 		/// Validation v12 — combat à la souris. Le clic droit MAINTENU pilote
 		/// la caméra (mouselook) : un « clic » droit = pression relâchée sans
 		/// mouvement (≤ kRmbClickMaxDriftPx). On mémorise la position de la
@@ -2832,6 +2846,17 @@ namespace engine
 			float glow = -1.0f;                      ///< éclat lissé [0, 1] ; < 0 = pas encore évalué
 		};
 		std::vector<PortalVortex> m_portalVortices;
+		/// Playtest du 17/12/2026 (« toujours pas de fumée qui sort du trou ») — colonne de fumée
+		/// animée (VortexPass, mode 2) à la place du décor « Oracle_Hole_Smoke » (tubes figés,
+		/// invisibles en jeu). Repérée au placement du décor (PlaceScatterFile) ; repère de rendu.
+		struct SmokeColumn
+		{
+			float x = 0.0f, baseY = 0.0f, z = 0.0f; ///< fond du puits (repère de rendu, m)
+		};
+		std::vector<SmokeColumn> m_smokeColumns;
+		/// Ajoute à \p out les couches de fumée des colonnes à moins de 400 m de la caméra
+		/// (VortexDraw mode 2, tournées vers la caméra). Main thread.
+		void AppendSmokeColumnDraws(RenderState& out) const;
 
 		/// Charge les marqueurs de réapparition depuis le fichier data partagé.
 		/// Tolérant : fichier absent/ligne invalide = marqueurs vides + WARN

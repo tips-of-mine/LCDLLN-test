@@ -168,56 +168,104 @@ def stream_water(r, dur) -> np.ndarray:
     return out
 
 
+# Bandes d'octave de la mer (Hz) : chaque phase d'une vague pilote son propre spectre.
+SEA_BANDS = ((60, 160), (160, 380), (380, 800), (800, 1700), (1700, 3500), (3500, 7000), (7000, 14000))
+
+
+def _smooth(x: np.ndarray, sec: float) -> np.ndarray:
+    """Lissage passe-bas d'une enveloppe (constante de temps `sec`)."""
+    return dsp.lowpass(x, max(0.3, 1.0 / (2.0 * np.pi * sec)), 1)
+
+
+def _sea_wave(r, intensity: float, dur: float = 8.5) -> np.ndarray:
+    """Playtest du 17/12/2026 (soir) — une vague, en quatre temps et sept bandes de fréquences :
+
+    1. la houle qui se creuse : grondement grave qui enfle (1,5 à 2,5 s) ;
+    2. le rouleau qui casse : attaque large, du grave à l'aigu, qui s'étale en 0,3 à 0,6 s ;
+    3. l'écume qui court sur le sable : souffle médium-aigu granuleux, qui s'éteint ;
+    4. le retrait : « chhh » aigu qui remonte puis s'efface, avec des galets qui roulent.
+
+    Chaque bande suit sa propre enveloppe (le spectre glisse du grave vers l'aigu puis retombe),
+    ce qui manquait à l'ancien modèle (un bruit filtré qui montait et descendait d'un bloc).
+    Bruits indépendants à gauche et à droite : la vague a de la largeur. `intensity` ∈ [0.4, 1].
+    """
+    tt = _t(dur)
+    n = len(tt)
+    approach = r.uniform(1.5, 2.5)
+    crash = approach + r.uniform(-0.1, 0.1)
+    spread = r.uniform(0.3, 0.6)
+    wash_end = crash + r.uniform(2.6, 3.4)
+    retreat_peak = wash_end - r.uniform(0.6, 1.0)
+
+    rise = np.clip(tt / approach, 0, 1) ** 2.2 * (tt < crash + 0.05)
+    hit_decay = np.where(tt >= crash, np.exp(-np.maximum(tt - crash, 0) / spread), 0.0)
+    wash = np.where(tt >= crash, np.exp(-np.maximum(tt - crash - 0.3, 0) / 1.2), 0.0) * np.clip((tt - crash) / 0.25, 0, 1)
+    retreat = np.exp(-((tt - retreat_peak) / 0.75) ** 2) * (tt > crash)
+    tail = np.clip((dur - tt) / 0.8, 0, 1)
+
+    #           houle  rouleau  écume  retrait   (poids par bande, du grave à l'aigu)
+    weights = ((1.00, 0.70, 0.15, 0.05),
+               (0.85, 0.90, 0.30, 0.10),
+               (0.45, 1.00, 0.55, 0.25),
+               (0.20, 0.85, 0.80, 0.45),
+               (0.08, 0.65, 0.75, 0.70),
+               (0.03, 0.45, 0.55, 0.60),
+               (0.01, 0.25, 0.30, 0.35))
+    out = np.zeros((n, 2), dtype=np.float32)
+    for ch in range(2):
+        # Granulation de l'écume : modulation rapide et irrégulière de l'amplitude.
+        grain = 0.6 + 0.4 * np.clip(_smooth(r.standard_normal(n), 0.015) * 6.0, -1, 1)
+        acc = np.zeros(n)
+        base = dsp.pink(n, r)
+        for k, ((lo, hi), (w_sw, w_hit, w_wash, w_ret)) in enumerate(zip(SEA_BANDS, weights)):
+            # Bandes qui se recouvrent (±15 %) : pas de creux audible aux fréquences de coupure.
+            band = dsp.bandpass(base, lo * 0.85, min(hi * 1.15, dsp.SR * 0.45), 2)
+            band /= np.sqrt(np.mean(band ** 2)) + 1e-9
+            # Le rouleau s'ouvre du grave vers l'aigu : attaque de 60 ms plus 45 ms par bande.
+            hit = hit_decay * np.clip((tt - crash) / (0.06 + 0.045 * k), 0, 1)
+            env = w_sw * rise + w_hit * hit + w_wash * wash * (grain if lo >= 800 else 1.0) + w_ret * retreat * grain
+            acc += band * env
+        # Galets roulés par le retrait : petits clics filtrés, plus denses au pic du retrait.
+        pebbles = np.zeros(n)
+        for b0 in scatter_events(r, 55.0, crash + 0.8, wash_end):
+            i = dsp.samples(b0)
+            g = dsp.samples(0.003)
+            j = min(n, i + g)
+            pebbles[i:j] += r.standard_normal(j - i) * np.exp(-((b0 - retreat_peak) / 0.9) ** 2)
+        acc += dsp.bandpass(pebbles, 2500, 9000) * 0.5
+        out[:, ch] = (acc * tail * intensity).astype(np.float32)
+    return out
+
+
 def waves(r, dur) -> np.ndarray:
+    """Ressac continu : vagues qui se chevauchent à des distances variées, sur un fond de
+    houle lointaine (grondement grave qui respire)."""
     out = np.zeros((dsp.samples(dur), 2), dtype=np.float32)
-    t = 0.0
-    while t < dur:
-        period = r.uniform(7.0, 10.0)
-        d = period + 2.0
-        tt = _t(d)
-        env = np.clip(tt / 3.0, 0, 1) ** 2 * np.exp(-np.maximum(tt - 3.0, 0) / 1.8)
-        hiss_env = np.exp(-np.maximum(tt - 3.2, 0) / 2.5) * (tt > 3.0)
-        for ch in range(2):
-            n = r.standard_normal(len(tt))
-            body = dsp.lowpass(n, 700) * env
-            hiss = dsp.bandpass(n, 1800, 7000) * hiss_env * 0.35
-            seg = (body + hiss).astype(np.float32)
-            i = dsp.samples(t)
-            j = min(len(out), i + len(seg))
-            out[i:j, ch] += seg[: j - i]
-        t += period
+    period = min(dsp.samples(LOOP), len(out))
+    t = r.uniform(0.0, 2.0)
+    while t < LOOP - 3.0:
+        intensity = r.uniform(0.45, 1.0)
+        far_amount = r.uniform(0.15, 0.55)
+        w = dsp.distance(_sea_wave(r, intensity), far_amount) * (1.0 - 0.6 * far_amount)
+        # Placement circulaire sur la boucle : une vague qui dépasse la fin reprend au début,
+        # sans coupure franche ni trou à la jointure.
+        i = dsp.samples(t)
+        idx = (i + np.arange(len(w))) % period
+        np.add.at(out, idx, w)
+        t += r.uniform(5.5, 9.5)
+    tt = _t(dur)
+    swell = 0.55 + 0.45 * np.sin(2 * np.pi * 0.07 * tt + r.uniform(0, 6))
+    for ch in range(2):
+        rumble = dsp.lowpass(dsp.brown(len(tt), r), 220, 2)
+        rumble /= np.sqrt(np.mean(rumble ** 2)) + 1e-9
+        out[:, ch] += (rumble * swell * 0.35).astype(np.float32)
     return out
 
 
 def surf_break(r) -> np.ndarray:
-    """EAU.6 — une vague qui déferle : l'eau qui se creuse et monte (grondement
-    grave qui enfle), le rouleau qui casse (souffle large), puis l'écume qui
-    pétille et se retire sur le sable. ≈ 5 s (+ réverbération), stéréo (le rouleau court le long
-    de la plage d'un côté à l'autre)."""
-    dur = 5.0
-    tt = _t(dur)
-    rise = np.clip(tt / 1.3, 0, 1) ** 2.5 * (tt < 1.45)
-    crash_t = 1.3 + r.uniform(-0.1, 0.1)
-    crash = np.exp(-np.maximum(tt - crash_t, 0) / 0.55) * (tt >= crash_t)
-    fizz = np.exp(-np.maximum(tt - crash_t - 0.3, 0) / 1.3) * (tt >= crash_t + 0.1)
-    out = np.zeros((len(tt), 2), dtype=np.float32)
-    sweep = r.uniform(-0.6, 0.6)
-    for ch in range(2):
-        n = r.standard_normal(len(tt))
-        body = dsp.lowpass(n, 450) * (rise * 0.8 + crash * 1.0)
-        roar = dsp.bandpass(n, 500, 3500) * crash * 0.55
-        foam = dsp.bandpass(r.standard_normal(len(tt)), 2500, 9000) * fizz * 0.22
-        # Crépitement de l'écume : petites bulles éparses.
-        bubbles = np.zeros(len(tt))
-        for b0 in scatter_events(r, 40.0, crash_t + 0.2, dur - 0.1):
-            i = dsp.samples(b0)
-            g = dsp.samples(0.004)
-            j = min(len(bubbles), i + g)
-            bubbles[i:j] += r.standard_normal(j - i) * 0.12
-        bubbles = dsp.highpass(bubbles, 3000) * fizz
-        side = 1.0 + (sweep if ch == 0 else -sweep) * 0.35
-        out[:, ch] = ((body + roar + foam + bubbles) * side).astype(np.float32)
-    return out
+    """EAU.6 — une vague qui déferle sur la plage, jouée à chaque arrivée d'une vague au rivage
+    (même modèle que le ressac, plus proche et plus fort). ≈ 6 s + réverbération."""
+    return _sea_wave(r, r.uniform(0.85, 1.0), dur=5.8)
 
 
 def murmur(r, dur, voices=14) -> np.ndarray:

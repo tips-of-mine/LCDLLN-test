@@ -21,6 +21,9 @@ namespace engine::client
 		uint32_t castTimeMs = 0;
 		uint32_t cooldownMs = 0;
 		uint32_t resourceCostPercent = 0;
+		/// Portée en mètres (0 = mêlée : portée d'attaque du personnage, 4 m par défaut côté serveur).
+		/// Sert seulement à prévenir le joueur côté client ; le serveur reste l'autorité.
+		float rangeMeters = 0.0f;
 		/// true si le sort exige une cible ennemie (targetType SingleEnemy).
 		bool needsEnemyTarget = false;
 		/// Groupes SP1 — true si le sort vise un allié (targetType SingleAlly) :

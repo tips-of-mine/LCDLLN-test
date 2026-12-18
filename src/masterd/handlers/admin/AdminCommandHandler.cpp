@@ -1202,21 +1202,31 @@ namespace engine::server
 			return;
 		}
 
-		// Parse "HH:MM" : split sur ':'.
+		// Parse "HH:MM" : split sur ':'. Playtest du 17/12/2026 (soir) : « /settime 11 » était refusé ;
+		// l'heure seule (« 11 ») et la notation française (« 11h », « 11h30 ») sont acceptées.
 		const std::string& arg = args[0];
-		const auto colon = arg.find(':');
+		auto colon = arg.find(':');
 		if (colon == std::string::npos)
-		{
-			resp.status = AdminCommandStatus::InvalidArgs;
-			resp.message = "Usage : /settime <HH:MM>";
-			return;
-		}
+			colon = arg.find_first_of("hH");
 		int h = -1;
 		int m = -1;
 		try
 		{
-			h = std::stoi(arg.substr(0, colon));
-			m = std::stoi(arg.substr(colon + 1));
+			if (colon == std::string::npos)
+			{
+				size_t used = 0;
+				h = std::stoi(arg, &used);
+				m = used == arg.size() ? 0 : -1;
+			}
+			else
+			{
+				size_t used = 0;
+				h = std::stoi(arg.substr(0, colon), &used);
+				if (used != colon)
+					h = -1;
+				const std::string minutes = arg.substr(colon + 1);
+				m = minutes.empty() ? 0 : std::stoi(minutes);
+			}
 		}
 		catch (...)
 		{
@@ -1227,7 +1237,7 @@ namespace engine::server
 		if (h < 0 || h >= 24 || m < 0 || m >= 60)
 		{
 			resp.status = AdminCommandStatus::InvalidArgs;
-			resp.message = "Usage : /settime <HH:MM> (HH dans 0..23, MM dans 0..59)";
+			resp.message = "Usage : /settime <HH:MM> ou <HH> (HH dans 0..23, MM dans 0..59)";
 			return;
 		}
 

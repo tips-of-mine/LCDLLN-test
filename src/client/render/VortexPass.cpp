@@ -361,13 +361,14 @@ namespace engine::render
 		{
 			const VortexDraw& d = draws[i];
 			pc.center[0] = d.center[0]; pc.center[1] = d.center[1]; pc.center[2] = d.center[2]; pc.center[3] = d.radius;
-			pc.right[0] = d.right[0]; pc.right[1] = d.right[1]; pc.right[2] = d.right[2]; pc.right[3] = timeSeconds;
+			pc.right[0] = d.right[0]; pc.right[1] = d.right[1]; pc.right[2] = d.right[2]; pc.right[3] = timeSeconds + d.timeOffset;
 			pc.color[0] = d.color[0]; pc.color[1] = d.color[1]; pc.color[2] = d.color[2]; pc.color[3] = d.glow;
-			pc.params[3] = d.groundY;
 			// 09/12/2026 (décision du propriétaire) : le cercle lumineux au sol n'est plus dessiné,
-			// il n'avait aucun rôle de jeu. Seul le disque (mode 0) reste ; le mode 1 du shader
-			// (lueur au sol) est conservé mais n'est plus appelé.
-			pc.params[2] = 0.0f;
+			// il n'avait aucun rôle de jeu. Le mode 1 du shader (lueur au sol) est conservé mais
+			// n'est plus appelé. Playtest du 17/12/2026 : mode 2 = colonne de fumée (params.w = hauteur).
+			const bool smoke = d.mode == 2u;
+			pc.params[2] = smoke ? 2.0f : 0.0f;
+			pc.params[3] = smoke ? d.height : d.groundY;
 			vkCmdPushConstants(cmd, m_pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
 				sizeof(VortexPushConstants), &pc);
 			vkCmdDraw(cmd, 6, 1, 0, 0);

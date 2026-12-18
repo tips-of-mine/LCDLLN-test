@@ -194,6 +194,7 @@ namespace engine
 		m_dynamicLights.ClearZoneLights();
 		m_ambianceZones.clear();
 		m_portalVortices.clear();
+		m_smokeColumns.clear();
 		m_ambianceDarkness = 0.0f;
 		m_cellsWithStaticContent.clear();
 		m_failedCells.clear();
@@ -962,6 +963,11 @@ namespace engine
 			v.x += dx;
 			v.z += dz;
 		}
+		for (SmokeColumn& sc : m_smokeColumns)
+		{
+			sc.x += dx;
+			sc.z += dz;
+		}
 
 		// Eau (scène reconstruite depuis les positions globales), terrains et collisions.
 		// Le buffer d'eau est réécrit : la frame précédente ne doit plus le lire
@@ -1137,6 +1143,7 @@ namespace engine
 		std::vector<engine::render::ActivePointLight>& lights)
 	{
 		out.vortices.clear();
+		AppendSmokeColumnDraws(out); // playtest du 17/12/2026 : fumée du puits de l'Oracle
 		if (m_portalVortices.empty())
 			return;
 		// Quêtes du joueur : acceptée (2), prête à rendre (3) ou terminée (4) — même règle que
@@ -1208,6 +1215,50 @@ namespace engine
 			l.color[0] = d.color[0]; l.color[1] = d.color[1]; l.color[2] = d.color[2];
 			l.intensity = 0.5f + 3.5f * v.glow;
 			lights.push_back(l);
+		}
+	}
+
+	void Engine::AppendSmokeColumnDraws(RenderState& out) const
+	{
+		// Trois couches par colonne : cœur dense et étroit, volutes moyennes, voile large et léger.
+		// Pied à 18 m sous le dallage (dans le puits : la fumée sort du trou), sommet 30 m plus haut
+		// que le dais ; tournées vers la caméra (axe droit horizontal).
+		struct Layer { float halfWidth, height, density, timeOffset, lateral; };
+		static constexpr Layer kLayers[] = {
+			{ 7.0f, 46.0f, 0.95f, 0.0f, 0.0f },
+			{ 11.0f, 52.0f, 0.65f, 17.3f, 1.2f },
+			{ 16.0f, 58.0f, 0.38f, 41.7f, -1.5f },
+		};
+		constexpr float kDrawRangeM = 400.0f;
+		constexpr float kWellDepthM = 60.0f;  // Oracle.cpp kWellDepth (fond du mesh sous le dallage)
+		constexpr float kBaseBelowFloorM = 18.0f;
+		const float camX = out.camera.position.x, camY = out.camera.position.y, camZ = out.camera.position.z;
+		for (const SmokeColumn& sc : m_smokeColumns)
+		{
+			const float baseY = sc.baseY + kWellDepthM - kBaseBelowFloorM;
+			const float dx = sc.x - camX, dz = sc.z - camZ, dy = baseY + 20.0f - camY;
+			if (dx * dx + dy * dy + dz * dz > kDrawRangeM * kDrawRangeM)
+				continue;
+			// Axe droit de la caméra vue depuis la colonne (horizontal) ; caméra à la verticale : X.
+			const float len = std::sqrt(dx * dx + dz * dz);
+			const float rx = len > 1e-3f ? -dz / len : 1.0f;
+			const float rz = len > 1e-3f ? dx / len : 0.0f;
+			for (const Layer& layer : kLayers)
+			{
+				engine::render::VortexDraw d{};
+				d.mode = 2u;
+				d.center[0] = sc.x + rx * layer.lateral;
+				d.center[1] = baseY;
+				d.center[2] = sc.z + rz * layer.lateral;
+				d.radius = layer.halfWidth;
+				d.height = layer.height;
+				d.right[0] = rx; d.right[1] = 0.0f; d.right[2] = rz;
+				// Gris bleuté (lueur du puits) ; HDR modéré, la salle est sombre.
+				d.color[0] = 0.55f; d.color[1] = 0.62f; d.color[2] = 0.72f;
+				d.glow = layer.density;
+				d.timeOffset = layer.timeOffset;
+				out.vortices.push_back(d);
+			}
 		}
 	}
 

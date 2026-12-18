@@ -77,4 +77,17 @@ namespace engine::world::scatter
 	{
 		return matName.rfind("MI_", 0) == 0;
 	}
+
+	/// Playtest du 17/12/2026 (soir, « dalles trop blanches ») — matériau des dalles de rues et
+	/// de places (RockPath_* : « PathRocks », sans texture ni couleur de sommet) : il reçoit la
+	/// texture de pavé usé T_Decor_Stone_Paving_Worn (tools/asset_pipeline/decor/decor_textures.py).
+	inline bool IsWornPavingMaterial(std::string_view matName)
+	{
+		return matName == "PathRocks";
+	}
+
+	/// Textures du pavé usé, relatives au dossier des meshes de décor.
+	inline constexpr std::string_view kWornPavingBaseColor = "T_Decor_Stone_Paving_Worn_BaseColor.png";
+	inline constexpr std::string_view kWornPavingNormal = "T_Decor_Stone_Paving_Worn_Normal.png";
+	inline constexpr std::string_view kWornPavingOrm = "T_Decor_Stone_Paving_Worn_ORM.png";
 }

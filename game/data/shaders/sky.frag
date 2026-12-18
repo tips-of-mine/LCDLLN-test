@@ -390,7 +390,18 @@ void main()
 
     // ---- Below-horizon transition -------------------------------------------
     // Below the horizon we keep a thin ground-reflection band (darkened horizon colour).
-    if (viewDir.y < 0.0)
+    // Playtest du 17/12/2026 (soir, « la mer s'arrête avant l'horizon, bande grise ») : sous
+    // l'horizon, au-delà de la distance d'affichage (1 km), on voit le lointain — la mer au
+    // large ou les terres — noyé dans la brume. L'ancienne bande à 30 % de l'horizon faisait un
+    // trait gris sombre entre le bout de la mer et le ciel ; désormais horizon voilé et
+    // légèrement bleuté (reflet du ciel en incidence rasante), qui s'assombrit vers le bas.
+    if (viewDir.y < 0.0 && !lunarSky)
+    {
+        float belowT  = clamp(-viewDir.y / 0.1, 0.0, 1.0);
+        vec3 farHaze  = pc.horizonColor * vec3(0.86, 0.93, 1.0) * mix(0.92, 0.55, smoothstep(0.0, 0.25, -viewDir.y));
+        skyColor = mix(skyColor, farHaze, belowT);
+    }
+    else if (viewDir.y < 0.0)
     {
         float belowT  = clamp(-viewDir.y / 0.1, 0.0, 1.0);
         skyColor = mix(skyColor, pc.horizonColor * 0.3, belowT);

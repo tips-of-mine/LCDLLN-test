@@ -149,24 +149,32 @@ vec3 rippleNormal(vec2 p, vec2 flow, float t, float strength)
 // surface et, dans \p crest, un indicateur 0..1 de crête (sommet de vague) qui
 // sert à placer l'écume. Pas de déplacement de géométrie (la nappe de la mer
 // n'a que 4 sommets) : la houle se lit par la lumière, les reflets et l'écume.
-vec2 swellSlope(vec2 p, vec2 dir, float t, out float crest)
+vec2 swellSlope(vec2 p, vec2 dir, float t, float variety, out float crest)
 {
     const float kLen[4]   = float[4](21.0, 13.0, 8.0, 5.0);
     const float kAmp[4]   = float[4](0.55, 0.30, 0.18, 0.10);
     const float kAngle[4] = float[4](0.0, 0.45, -0.60, 1.10);
     vec2 slope = vec2(0.0);
     float h = 0.0;
+    // Playtest du 17/12/2026 (soir, « les vagues sont des rayures régulières ») : les fronts
+    // sont tordus par un bruit lent (± 4 m) et chaque train a une force qui varie d'une zone à
+    // l'autre (groupes de vagues) : plus de lignes parallèles répétées à l'infini. \p variety
+    // (0..1) : nul sur la grille de mer près du joueur, dont la surface est soulevée par
+    // water.vert avec les fronts droits (l'éclairage doit suivre la géométrie).
+    vec2 warp = vec2(valueNoise(p * 0.021 + vec2(t * 0.013, 0.0)), valueNoise(p * 0.021 + vec2(37.0, -t * 0.011))) - 0.5;
+    vec2 pw = p + warp * 8.0 * variety;
     for (int i = 0; i < 4; ++i)
     {
         float a = kAngle[i];
         vec2 d = normalize(vec2(dir.x * cos(a) - dir.y * sin(a), dir.x * sin(a) + dir.y * cos(a)));
         float k = 6.2831853 / kLen[i];
         float c = sqrt(9.81 / k);                 // vitesse de phase (eau profonde)
-        float ph = k * dot(d, p) - k * c * t;
+        float ph = k * dot(d, pw) - k * c * t;
+        float group = mix(1.0, 0.45 + 1.1 * valueNoise(p * (0.012 + 0.006 * float(i)) + vec2(float(i) * 17.3, t * 0.02)), variety);
         // Profil légèrement pointu (crêtes plus étroites que les creux).
         float s = sin(ph);
-        h += kAmp[i] * (s * 0.5 + 0.5);
-        slope += d * (kAmp[i] * k * cos(ph));
+        h += kAmp[i] * group * (s * 0.5 + 0.5);
+        slope += d * (kAmp[i] * group * k * cos(ph));
     }
     crest = clamp(h / 1.13, 0.0, 1.0);
     return slope;
@@ -272,7 +280,7 @@ void main()
     {
         // Houle : direction du vent, force = amplitude relative.
         vec2 windDir = length(pc.flowDirection) > 0.001 ? normalize(pc.flowDirection) : vec2(1.0, 0.0);
-        vec2 sw = swellSlope(vWorldPos.xz, windDir, t, crest);
+        vec2 sw = swellSlope(vWorldPos.xz, windDir, t, onSeaGrid ? 1.0 - vSea.y : 1.0, crest);
         slope -= sw * swellAmp * shoalK * mix(0.35, 1.0, distFade);
         crest *= shoalK;
     }
@@ -300,6 +308,11 @@ void main()
     vec3 shallowTint = vec3(0.04, 0.32, 0.34);            // turquoise (lagon)
     vec3 deepTint    = vec3(0.010, 0.060, 0.140);         // bleu profond
     float depthMix   = 1.0 - exp(-waterThickness * 0.18); // 0 bord .. 1 large
+    // Playtest du 17/12/2026 (soir, « la mer a partout la même couleur ») : au large, la mer
+    // vire au bleu profond avec la distance, même là où le fond mesuré reste proche (pente
+    // douce, fond hors de l'écran) ; le turquoise reste près du rivage.
+    if (isSea)
+        depthMix = max(depthMix, smoothstep(25.0, 350.0, surfaceDist) * 0.9);
     vec3 scatterCol  = mix(shallowTint, deepTint, depthMix);
     // ── EAU.3 — éclairage ambiant du ciel ────────────────────────────────────
     // u_skybox = ciel capturé et préfiltré (SpecularPrefilterPass), mis à jour
@@ -314,6 +327,8 @@ void main()
     scatterCol *= skyLight;
     // Part de diffusion : quasi nulle au bord (eau claire), forte au large.
     float scatterAmt = clamp(1.0 - exp(-waterThickness * 0.55), 0.0, 1.0);
+    if (isSea)
+        scatterAmt = max(scatterAmt, smoothstep(15.0, 200.0, surfaceDist));
     vec3 color = mix(transmitted, scatterCol, scatterAmt);
 
     // ── Reflets (ciel / SSR), Fresnel ────────────────────────────────────────

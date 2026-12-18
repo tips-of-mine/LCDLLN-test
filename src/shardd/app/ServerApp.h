@@ -193,6 +193,9 @@ namespace engine::server
 		uint32_t maxResource = 0;
 		/// Accumulateur fractionnaire de régénération (la régén par tick < 1).
 		float resourceRegenCarry = 0.0f;
+		/// Playtest du 17/12/2026 (soir, « les PV ne remontent pas ») : fraction de PV accumulée par
+		/// la régénération hors combat (RegenerateResources), appliquée par points entiers.
+		float healthRegenCarry = 0.0f;
 		/// Timestamp ms de la dernière implication dans un CombatEvent (attaquant
 		/// ou cible) ; « en combat » = moins de 5 s.
 		uint64_t lastCombatInvolvementMs = 0;

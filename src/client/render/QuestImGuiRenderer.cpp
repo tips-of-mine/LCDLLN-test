@@ -534,6 +534,15 @@ namespace engine::render
 		dl->AddLine(ImVec2(center.x - 6.0f, center.y), ImVec2(center.x + 6.0f, center.y), LnTheme::ToU32(LnTheme::kMuted), 1.0f);
 		dl->AddLine(ImVec2(center.x, center.y - 6.0f), ImVec2(center.x, center.y + 6.0f), LnTheme::ToU32(LnTheme::kMuted), 1.0f);
 
+		// Playtest du 17/12/2026 (soir) — entités vivantes proches, sous les marqueurs de quête :
+		// autres joueurs en bleu, créatures et PNJ en beige (petits points).
+		for (const engine::client::MinimapEntityDot& dot : state.entityDots)
+		{
+			const ImVec2 p(x0 + dot.u * sizePx, y0 + dot.v * sizePx);
+			const ImU32 fill = dot.kind == 1u ? IM_COL32(110, 170, 255, 235) : IM_COL32(225, 205, 160, 210);
+			dl->AddCircleFilled(p, dot.kind == 1u ? 3.2f : 2.4f, fill, 10);
+		}
+
 		// FIX.23 (12/12/2026) — marqueurs et guidage de la quête suivie (maquette validée) :
 		//  - dans le disque : icône par type (« ? » vert à rendre, « ! » or à aller voir ou
 		//    atteindre, point rouge à abattre, point or à ramasser) ;

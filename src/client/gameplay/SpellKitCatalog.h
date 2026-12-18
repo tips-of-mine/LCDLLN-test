@@ -29,6 +29,9 @@ namespace engine::client
 		/// Groupes SP1 — true si le sort vise un allié (targetType SingleAlly) :
 		/// la barre d'action envoie alors l'allié sélectionné au cadre de groupe.
 		bool targetsAlly = false;
+		/// Playtest HUD-13 (18/12/2026) : true si le sort frappe une zone (targetType « Area… ») ;
+		/// sert à choisir l'icône de repli d'une technique de départ (branche « aoe »).
+		bool areaEffect = false;
 		/// Chemin RELATIF (depuis paths.content) de l'icône, ou "" si aucune.
 		/// Rempli pour les compétences de classe ("icons/skills/<classId>/<fichier>") ;
 		/// vide pour les kits profil (pas d'icône). Repli texte si vide ou introuvable.

@@ -66,15 +66,45 @@ namespace engine
 	}
 
 	// Voir la documentation dans Engine.h (playtest du 18/12/2026).
+	// Playtest du 18/12/2026 (soir) : mini-carte « figée à 600 m » (clic, glisser et molette
+	// sans effet). Le radar est DESSINÉ dans l'espace ImGui (io.DisplaySize, io.MousePos)
+	// alors que l'interaction le calculait dans l'espace du framebuffer (m_width/m_height,
+	// souris fenêtre) : sur un écran 5760×1080 avec une résolution de rendu 1920×1080, les
+	// deux rectangles ne coïncident pas. Sous Windows, l'interaction utilise désormais le
+	// même espace que le rendu.
+	void Engine::MinimapPointerSpace(float& viewW, float& viewH, float& mouseX, float& mouseY) const
+	{
+		viewW = static_cast<float>(m_width);
+		viewH = static_cast<float>(m_height);
+		mouseX = static_cast<float>(m_input.MouseX());
+		mouseY = static_cast<float>(m_input.MouseY());
+#if defined(_WIN32)
+		if (ImGui::GetCurrentContext() != nullptr)
+		{
+			const ImGuiIO& io = ImGui::GetIO();
+			if (io.DisplaySize.x > 0.0f && io.DisplaySize.y > 0.0f)
+			{
+				viewW = io.DisplaySize.x;
+				viewH = io.DisplaySize.y;
+				if (ImGui::IsMousePosValid(&io.MousePos))
+				{
+					mouseX = io.MousePos.x;
+					mouseY = io.MousePos.y;
+				}
+			}
+		}
+#endif
+	}
+
 	bool Engine::IsMouseOverMinimap() const
 	{
 		if (!m_authUi.IsInWorldShard() || m_hudMapClusterHidden)
 			return false;
+		float viewW = 0.0f, viewH = 0.0f, mouseX = 0.0f, mouseY = 0.0f;
+		MinimapPointerSpace(viewW, viewH, mouseX, mouseY);
 		const engine::client::RadarScreenRect radarRect =
-			engine::client::ComputeRadarScreenRect(m_cfg,
-				static_cast<float>(m_width), static_cast<float>(m_height));
-		return engine::client::IsPointOverRadar(radarRect,
-			static_cast<float>(m_input.MouseX()), static_cast<float>(m_input.MouseY()));
+			engine::client::ComputeRadarScreenRect(m_cfg, viewW, viewH);
+		return engine::client::IsPointOverRadar(radarRect, mouseX, mouseY);
 	}
 
 	// Sous-étape d'Engine::Update() — voir la documentation dans Engine.h.
@@ -1378,24 +1408,18 @@ namespace engine
 					};
 					if (nearestI != m_interactableInRange)
 					{
-						// Sièges : une seule invite en arrivant près d'une assise, pas une ligne par
-						// chaise en longeant une tablée (le badge « E » flottant reste affiché).
-						const bool wasSeat = m_interactableInRange >= 0
-							&& m_interactableInRange < static_cast<int>(m_interactables.size())
-							&& m_interactables[m_interactableInRange].isSeat;
 						m_interactableInRange = nearestI;
-						if (nearestI >= 0 && m_interactables[nearestI].isSeat)
-						{
-							if (!wasSeat && m_seatPhase == SeatPhase::None)
-								pushInteractChat("[Interaction]", m_interactables[nearestI].seatLie
-									? "Appuyez sur E pour vous allonger." : "Appuyez sur E pour vous asseoir.");
-						}
 						// Playtest du 17/12/2026 (soir) : l'invite « Près de … - appuyez sur E » remplissait
 						// le chat à chaque passant ; elle s'affiche désormais à l'écran (m_interactPromptText).
 					}
 					m_interactPromptText.clear();
 					if (nearestI >= 0 && !m_interactables[nearestI].isSeat)
 						m_interactPromptText = "E : " + m_interactables[nearestI].label;
+					// Playtest CHT-04 (18/12/2026) : l'invite d'assise arrivait encore dans le chat ;
+					// elle s'affiche à l'écran comme les autres invites (aucune ligne de chat).
+					else if (nearestI >= 0 && m_seatPhase == SeatPhase::None)
+						m_interactPromptText = m_interactables[nearestI].seatLie
+							? "E : s'allonger" : "E : s'asseoir";
 					// Refermeture automatique du coffre 2 s apres la derniere ouverture
 					// (verifie chaque frame, independamment de l'appui sur E).
 					if (m_chestLoaded && m_chestOpen && EngineNowSec() >= m_chestAutoCloseAtSec)
@@ -1446,9 +1470,15 @@ namespace engine
 							npc.label = ambientApp->name;
 							npc.role = ambientApp->role;
 							npc.entityIndex = -1; // PNJ distant : distance suivie via m_dialogueRemoteEntityId
+							npc.interactRadiusM = kAmbientTalkRadiusM; // PNJ-03 : marge autour du point d'engagement
 							m_dialogue.OpenDialogue(cached->second, npc);
 							m_dialogueActive = true;
 							m_dialogueRemoteEntityId = ambientId;
+							{
+								const engine::math::Vec3 anchor = m_characterController.GetPosition();
+								m_dialogueAnchorX = anchor.x;
+								m_dialogueAnchorZ = anchor.z;
+							}
 							m_currentDialogueNpcTargetId = ambientApp->talkTarget;
 							m_lastDialogueNpcTargetId = ambientApp->talkTarget; // FIX.23
 						}
@@ -1509,8 +1539,8 @@ namespace engine
 								}
 								m_seatLie = e.seatLie;
 								m_seatPhase = SeatPhase::Approaching;
-								pushInteractChat("[Objet]", e.seatLie ? "Vous vous allongez. Deplacez-vous pour vous lever."
-									: "Vous vous asseyez. Deplacez-vous pour vous lever.");
+								pushInteractChat("[Objet]", e.seatLie ? "Vous vous allongez. D\xC3\xA9placez-vous pour vous lever."
+									: "Vous vous asseyez. D\xC3\xA9placez-vous pour vous lever.");
 							}
 						}
 						else if (!e.mechanismId.empty())
@@ -1592,17 +1622,14 @@ namespace engine
 						}
 						else if (m_dialogueRemoteEntityId != 0u)
 						{
-							// PNJ d'ambiance : distance à son entité répliquée (il s'est arrêté
-							// pour parler ; s'il sort d'AoI, la conversation se rompt).
+							// Playtest PNJ-03 (18/12/2026) : la fenêtre se fermait quand le PNJ
+							// d'ambiance reprenait sa marche. La conversation suit désormais le
+							// JOUEUR : elle tient tant qu'il reste à portée (2,6 m) du point où il
+							// a engagé la conversation (portée de parole d'ambiance), même si le
+							// PNJ s'éloigne ou sort de l'AoI.
 							const engine::math::Vec3 pp = m_characterController.GetPosition();
-							for (const engine::client::UIRemoteEntity& re : m_uiModelBinding.GetModel().remoteEntities)
-							{
-								if (static_cast<uint32_t>(re.entityId) != m_dialogueRemoteEntityId) continue;
-								const float dx = re.positionX - pp.x, dz = re.positionZ - pp.z;
-								// Rupture plus tolérante qu'un PNJ statique (1,5 m) : le PNJ bouge.
-								dist = std::max(0.0f, std::sqrt(dx * dx + dz * dz) - (kAmbientTalkRadiusM - 1.5f));
-								break;
-							}
+							const float dx = pp.x - m_dialogueAnchorX, dz = pp.z - m_dialogueAnchorZ;
+							dist = std::sqrt(dx * dx + dz * dz);
 						}
 						m_dialogue.Tick(static_cast<float>(dt), dist);
 
@@ -1643,17 +1670,19 @@ namespace engine
 			const bool mouseOverRadar = IsMouseOverMinimap();
 			if (mouseOverRadar)
 			{
+				float viewW = 0.0f, viewH = 0.0f, mouseX = 0.0f, mouseY = 0.0f;
+				MinimapPointerSpace(viewW, viewH, mouseX, mouseY);
 				const engine::client::RadarScreenRect radarRect =
-					engine::client::ComputeRadarScreenRect(m_cfg,
-						static_cast<float>(m_width), static_cast<float>(m_height));
+					engine::client::ComputeRadarScreenRect(m_cfg, viewW, viewH);
 				int newZoom = m_minimapZoomIndex;
 				const int wheel = m_input.MouseScrollDelta();
 				if (wheel != 0)
 					newZoom = engine::client::StepZoomIndex(newZoom, wheel);
-				if (m_input.WasMousePressed(engine::platform::MouseButton::Left))
+				// Clic ou glisser maintenu sur la glissière : le cran suit le curseur.
+				if (m_input.WasMousePressed(engine::platform::MouseButton::Left)
+					|| m_input.IsMouseDown(engine::platform::MouseButton::Left))
 				{
-					const int tick = engine::client::RadarZoomTickFromPoint(radarRect,
-						static_cast<float>(m_input.MouseX()), static_cast<float>(m_input.MouseY()));
+					const int tick = engine::client::RadarZoomTickFromPoint(radarRect, mouseX, mouseY);
 					if (tick >= 0)
 						newZoom = tick;
 				}

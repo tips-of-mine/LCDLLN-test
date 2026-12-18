@@ -653,21 +653,13 @@ namespace engine::server
 		if (r.levelsGained == 0u)
 			return;
 		// Recalcul des stats au nouveau niveau + soin complet.
-		const engine::server::gameplay::Sex sex =
-			(client.gender == "female") ? engine::server::gameplay::Sex::Female
-			                            : engine::server::gameplay::Sex::Male;
-		const auto d = engine::server::gameplay::ComputeStats(
-			*m_statsTables, client.factionId, client.classId, sex, client.level);
-		if (d)
-		{
-			client.stats.maxHealth = d->hp;
-			client.stats.currentHealth = d->hp;   // soin complet au level-up.
-			// Combat SP2 — les stats offensives suivent aussi le niveau.
-			ApplyDerivedCombatStats(client, *d);
-			// Combat SP3 — la ressource max suit le niveau (refill complet).
-			client.maxResource = d->resource;
-			client.currentResource = client.maxResource;
-		}
+		// Playtest HUD-08 (18/12/2026) : le HUD restait à « 78/108 » alors que la fiche
+		// affichait 149 — le passage de niveau oubliait les bonus d'équipement et d'auras
+		// (PV max répliqués = base seule). Même recalcul que l'équipement (RefreshLiveDerivedStats :
+		// stats de base + équipement + auras, vitesse, ressource), puis soin et ressource pleins.
+		RefreshLiveDerivedStats(client);
+		client.stats.currentHealth = client.stats.maxHealth;   // soin complet au level-up.
+		client.currentResource = client.maxResource;           // refill complet.
 		(void)SendPlayerStats(client);
 		SaveConnectedClient(client, "level_up");
 		LOG_INFO(Net, "[ServerApp] LEVEL UP (client_id={}, +{} niveaux -> level={}, maxHp={})",

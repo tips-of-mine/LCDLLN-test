@@ -4427,6 +4427,13 @@ namespace engine
 			m_uiModelBinding.CloseShop();
 			return true;
 		}
+		// Playtest HUD-05 (18/12/2026) : Échap ouvrait la pause par-dessus la fenêtre Butin.
+		if (m_gameplayNetInitialized && m_uiModelBinding.GetModel().lootWindow.visible)
+		{
+			m_uiModelBinding.CloseLootWindow();
+			LOG_INFO(Core, "[GameplayNet] Loot window closed (Escape)");
+			return true;
+		}
 		if (m_dialogueActive)
 			return true; // fermé par m_dialogue dans la même frame.
 		if (m_worldMapVisible)

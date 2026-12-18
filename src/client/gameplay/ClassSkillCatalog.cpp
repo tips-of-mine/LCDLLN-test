@@ -423,6 +423,7 @@ namespace engine::client
 		out.resourceCostPercent  = s.resourceCostPercent;
 		out.needsEnemyTarget     = (s.target == "SingleEnemy");
 		out.targetsAlly          = (s.target == "SingleAlly");
+		out.areaEffect           = s.target.rfind("Area", 0) == 0;
 		out.rangeMeters          = s.rangeMeters;
 		// Chemin d'icône relatif à paths.content, ou "" si pas d'icône / classId vide.
 		if (!s.iconFile.empty() && !classId.empty())

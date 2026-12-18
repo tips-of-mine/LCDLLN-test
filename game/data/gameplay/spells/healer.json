@@ -15,7 +15,7 @@
     },
     {
       "id": "healer_remission",
-      "name": "Remission",
+      "name": "Rémission",
       "slot": 2,
       "castTimeMs": 0,
       "cooldownMs": 8000,
@@ -27,7 +27,7 @@
     },
     {
       "id": "healer_chatiment",
-      "name": "Chatiment",
+      "name": "Châtiment",
       "slot": 3,
       "castTimeMs": 1500,
       "cooldownMs": 4000,

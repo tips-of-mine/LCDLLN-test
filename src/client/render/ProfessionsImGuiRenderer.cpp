@@ -10,6 +10,7 @@
 
 #if defined(_WIN32)
 #	include "imgui.h"
+#	include "src/client/render/ImGuiWindowFocus.h"
 #	include "src/client/render/LnParchment.h"
 
 #include <algorithm>
@@ -369,6 +370,7 @@ namespace engine::render
 		ImGui::SetNextWindowSizeConstraints(ImVec2(std::min(820.0f, winW), std::min(520.0f, winH)), ImVec2(vpW, vpH));
 		parch::PushStyle();
 		parch::Push(Type::Body);
+		{ static int s_lastDrawnFrame = -10; engine::client::FocusWindowOnOpen(s_lastDrawnFrame); } // HUD-09
 		if (ImGui::Begin("Atelier###ln_atelier", &open, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse
 			| ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
 		{

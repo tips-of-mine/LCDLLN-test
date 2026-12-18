@@ -61,9 +61,46 @@
 
 #if defined(_WIN32)
 #include "imgui.h"
+#include "src/client/render/ImGuiWindowFocus.h"
 // Conversions thème -> ImGui : inclut imgui.h, absent du build Linux (client Windows seul).
 #include "src/client/render/LnThemeImGui.h"
 #include "src/client/render/CompassHud.h"
+#endif
+
+#if defined(_WIN32)
+namespace
+{
+	/// Playtest HUD-10 (18/12/2026) : Combat avancé, Butin, écran de mort et menu Pause
+	/// gardaient le style ImGui bleu/gris. Style « parchemin » des autres fenêtres (fond
+	/// parchemin, cadre or, encre brune, boutons en ligne de choix). Pousse 13 couleurs et
+	/// 4 variables : à équilibrer par PopParchmentPanelStyle().
+	void PushParchmentPanelStyle()
+	{
+		using namespace LnTheme::Parchment;
+		ImGui::PushStyleColor(ImGuiCol_WindowBg, LnTheme::ToImVec4(kBg));
+		ImGui::PushStyleColor(ImGuiCol_Border, LnTheme::ToImVec4(kGold));
+		ImGui::PushStyleColor(ImGuiCol_Separator, LnTheme::ToImVec4(kGold));
+		ImGui::PushStyleColor(ImGuiCol_Text, LnTheme::ToImVec4(kInk));
+		ImGui::PushStyleColor(ImGuiCol_TextDisabled, LnTheme::ToImVec4(kInkSoft));
+		ImGui::PushStyleColor(ImGuiCol_TitleBg, LnTheme::ToImVec4(kRowActive));
+		ImGui::PushStyleColor(ImGuiCol_TitleBgActive, LnTheme::ToImVec4(kRowActive));
+		ImGui::PushStyleColor(ImGuiCol_Button, LnTheme::ToImVec4(kRow));
+		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, LnTheme::ToImVec4(kRowHover));
+		ImGui::PushStyleColor(ImGuiCol_ButtonActive, LnTheme::ToImVec4(kRowActive));
+		ImGui::PushStyleColor(ImGuiCol_FrameBg, LnTheme::ToImVec4(kRow));
+		ImGui::PushStyleColor(ImGuiCol_PlotHistogram, LnTheme::ToImVec4(kQuestNew));
+		ImGui::PushStyleColor(ImGuiCol_CheckMark, LnTheme::ToImVec4(kInk));
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 8.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 5.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
+	}
+	void PopParchmentPanelStyle()
+	{
+		ImGui::PopStyleVar(4);
+		ImGui::PopStyleColor(13);
+	}
+}
 #endif
 
 namespace engine
@@ -918,6 +955,16 @@ namespace engine
 					const size_t lineCount = std::min(hudState.combatLogLines.size(), kHudLogMaxLines);
 					const float lineH = ImGui::GetTextLineHeight() + 2.0f;
 					float ly = dh - 140.0f - lineH * static_cast<float>(lineCount);
+					// Playtest HUD-15 (18/12/2026) : texte clair illisible sur le sable de jour ;
+					// fond sombre translucide derrière le bloc (largeur = ligne la plus longue).
+					{
+						float widest = 0.0f;
+						for (size_t li = hudState.combatLogLines.size() - lineCount; li < hudState.combatLogLines.size(); ++li)
+							widest = std::max(widest, ImGui::CalcTextSize(hudState.combatLogLines[li].text.c_str()).x);
+						fg->AddRectFilled(ImVec2(dw - widest - 32.0f, ly - 4.0f),
+							ImVec2(dw - 16.0f, ly + lineH * static_cast<float>(lineCount) + 2.0f),
+							IM_COL32(10, 10, 14, 165), 6.0f);
+					}
 					for (size_t li = hudState.combatLogLines.size() - lineCount; li < hudState.combatLogLines.size(); ++li)
 					{
 						const engine::client::HudCombatLogLine& logLine = hudState.combatLogLines[li];
@@ -1117,18 +1164,32 @@ namespace engine
 				// ABONDENT la même fenêtre (cumul par objet) ; « Fermer » la vide.
 				if (uiModel.lootWindow.visible)
 				{
+					// Playtest HUD-05 (18/12/2026) : la fenêtre ne se refermait pas (X et
+					// « Fermer » sans effet). Identifiant stable propre, fermeture par Échap
+					// (HandleEscapeForOpenWindows) et fermeture automatique 10 s après le
+					// dernier butin si la souris ne la survole pas (les objets sont déjà
+					// dans le sac : la fenêtre n'est qu'un récapitulatif).
+					const double nowSec = ImGui::GetTime();
+					if (m_lootWindowShownAt < 0.0 || uiModel.lootWindow.entries.size() != m_lootWindowEntryCount)
+					{
+						m_lootWindowShownAt = nowSec;
+						m_lootWindowEntryCount = uiModel.lootWindow.entries.size();
+					}
 					ImGui::SetNextWindowPos(ImVec2(dw - 320.0f, dh * 0.5f - 120.0f), ImGuiCond_FirstUseEver);
 					ImGui::SetNextWindowSize(ImVec2(280.0f, 0.0f), ImGuiCond_Always);
 					bool lootOpen = true;
-					if (ImGui::Begin("Butin", &lootOpen,
+					bool lootHovered = false;
+					PushParchmentPanelStyle(); // HUD-10
+					if (ImGui::Begin("Butin###ln_loot_window_v2", &lootOpen,
 						ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse))
 					{
+						lootHovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
 						for (const engine::server::ItemStack& lootEntry : uiModel.lootWindow.entries)
 						{
 							// Playtest du 17/12/2026 (soir) : nom français du catalogue d'abord.
 							const engine::items::ItemDefinition* lootDef = m_itemCatalog.Find(lootEntry.itemId);
 							const std::string lootLabel = (lootDef != nullptr && !lootDef->name.empty())
-								? lootDef->name + " x" + std::to_string(lootEntry.quantity)
+								? lootDef->name + " \xC3\x97" + std::to_string(lootEntry.quantity)
 								: m_invUi.ResolveItemLabel(lootEntry.itemId, lootEntry.quantity);
 							ImGui::TextUnformatted(lootLabel.c_str());
 						}
@@ -1139,10 +1200,22 @@ namespace engine
 						}
 					}
 					ImGui::End();
-					if (!lootOpen)
+					PopParchmentPanelStyle();
+					constexpr double kLootAutoCloseSec = 10.0;
+					if (lootHovered)
+						m_lootWindowShownAt = nowSec;
+					if (!lootOpen || nowSec - m_lootWindowShownAt > kLootAutoCloseSec)
 					{
+						LOG_INFO(Core, "[GameplayNet] Loot window closed ({})", lootOpen ? "auto" : "button");
 						m_uiModelBinding.CloseLootWindow();
+						m_lootWindowShownAt = -1.0;
+						m_lootWindowEntryCount = 0;
 					}
+				}
+				else
+				{
+					m_lootWindowShownAt = -1.0;
+					m_lootWindowEntryCount = 0;
 				}
 
 				// --- Métiers : atelier (M36.2/M36.3, refondu le 17/12/2026).
@@ -1223,7 +1296,7 @@ namespace engine
 					const float panelH = 210.0f;
 					ImGui::SetNextWindowPos(ImVec2((dw - panelW) * 0.5f, (dh - panelH) * 0.5f), ImGuiCond_Always);
 					ImGui::SetNextWindowSize(ImVec2(panelW, panelH), ImGuiCond_Always);
-					ImGui::SetNextWindowBgAlpha(0.95f);
+					PushParchmentPanelStyle(); // HUD-10
 					ImGui::Begin("##ln_death_overlay", nullptr,
 						ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove
 						| ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav);
@@ -1255,6 +1328,7 @@ namespace engine
 								engine::server::kRespawnDestinationInn);
 					}
 					ImGui::End();
+					PopParchmentPanelStyle();
 				}
 			}
 		}
@@ -2080,6 +2154,23 @@ namespace engine
 
 	void Engine::RenderInteractableMarkersImGui(engine::RenderState& out, const int& ivw, const int& ivh, ImDrawList* fg, const bool& worldOverlaysHidden)
 	{
+		m_overlayLabelRects.clear();
+		// Playtest HUD-07 (18/12/2026) : remonte (sy) une étiquette tant qu'elle recouvre une
+		// étiquette déjà posée cette frame, puis la mémorise pour les plaques répliquées.
+		auto placeOverlayRect = [this](float cx, float halfW, float& top, float& bottom) {
+			const float h = bottom - top;
+			for (int attempt = 0; attempt < 12; ++attempt)
+			{
+				bool overlap = false;
+				for (const std::array<float, 4>& r : m_overlayLabelRects)
+					if ((cx - halfW) < r[2] && (cx + halfW) > r[0] && top < r[3] && bottom > r[1])
+					{ overlap = true; break; }
+				if (!overlap) break;
+				top -= h + 3.0f;
+				bottom -= h + 3.0f;
+			}
+			m_overlayLabelRects.push_back({ cx - halfW, top, cx + halfW, bottom });
+		};
 		if (!worldOverlaysHidden)
 		for (std::size_t ii = 0; ii < m_interactables.size(); ++ii)
 		{
@@ -2114,6 +2205,12 @@ namespace engine
 			{
 				npcPlate = (e.isNpc && !e.role.empty()) ? (e.label + " - " + e.role) : e.label;
 				const ImVec2 ts = ImGui::CalcTextSize(npcPlate.c_str());
+				float plateTop = sy - ts.y - 2.0f, plateBottom = sy + 2.0f;
+				placeOverlayRect(sx, ts.x * 0.5f + 6.0f, plateTop, plateBottom);
+				sy = plateBottom - 2.0f;
+				// Halo sombre derrière le nom (lisibilité sur fond clair), comme les plaques répliquées.
+				fg->AddRectFilled(ImVec2(sx - ts.x * 0.5f - 4.0f, sy - ts.y - 2.0f),
+					ImVec2(sx + ts.x * 0.5f + 4.0f, sy + 2.0f), IM_COL32(0, 0, 0, 140), 3.0f);
 				fg->AddText(ImVec2(sx - ts.x * 0.5f, sy - ts.y), col, npcPlate.c_str());
 			}
 			// Repere d'interaction : badge "touche E" sous le label quand a portee.
@@ -2200,6 +2297,12 @@ namespace engine
 									? IM_COL32(230, 245, 255, 255)
 									: IM_COL32(255, 240, 190, 255);
 								const float runeR = 18.0f; // agrandie (retour joueur : trop petite a 11)
+								{
+									// HUD-07 : la rune ne recouvre plus une autre plaque.
+									float runeTop = rsy - runeR - 4.0f, runeBottom = rsy + runeR + 4.0f;
+									placeOverlayRect(rsx, runeR + 4.0f, runeTop, runeBottom);
+									rsy = runeTop + runeR + 4.0f;
+								}
 								// Losange (4 sommets) rempli.
 								const ImVec2 diamond[4] = {
 									ImVec2(rsx, rsy - runeR),
@@ -2230,6 +2333,9 @@ namespace engine
 				// (x,y,z,w = gauche,haut,droite,bas). Une nouvelle plaque qui en
 				// recouvre une est remontee d'une hauteur de plaque (empilement).
 				std::vector<ImVec4> placedLabelRects;
+				// HUD-07 : étiquettes de PNJ fixes et runes de quête déjà posées cette frame.
+				for (const std::array<float, 4>& r : m_overlayLabelRects)
+					placedLabelRects.emplace_back(r[0], r[1], r[2], r[3]);
 			// Le Journal de quêtes (coin haut-gauche, toujours visible) est une
 			// fenêtre ImGui ; les plaques de mob passent par le foreground draw
 			// list, donc AU-DESSUS. On récupère son rectangle pour sauter toute
@@ -2597,6 +2703,8 @@ namespace engine
 			const float combatPanelY = combatRadar.enabled ? combatRadar.y0 : 90.0f;
 			ImGui::SetNextWindowPos(ImVec2(combatPanelX, combatPanelY), ImGuiCond_FirstUseEver);
 			ImGui::SetNextWindowSize(ImVec2(380.0f, 420.0f), ImGuiCond_FirstUseEver);
+			{ static int s_lastDrawnFrame = -10; engine::client::FocusWindowOnOpen(s_lastDrawnFrame); } // HUD-09
+			PushParchmentPanelStyle(); // HUD-10
 			if (ImGui::Begin("Combat avanc\xC3\xA9###combat_avance_v2", &m_advancedCombatVisible))
 			{
 				// Playtest CMB-05/TXT-05/TXT-06 (18/12/2026) : textes français, virgule décimale.
@@ -2620,10 +2728,10 @@ namespace engine
 					for (const engine::client::ThreatMeterEntry& threatRow : acs.threatMeter)
 					{
 						const ImVec4 rowColor = (threatRow.color == engine::client::ThreatColor::Red)
-							? ImVec4(0.9f, 0.3f, 0.25f, 1.0f)
+							? ImVec4(0.60f, 0.16f, 0.10f, 1.0f)   // HUD-10 : teintes foncées, lisibles sur parchemin
 							: (threatRow.color == engine::client::ThreatColor::Yellow)
-								? ImVec4(0.9f, 0.8f, 0.3f, 1.0f)
-								: ImVec4(0.4f, 0.8f, 0.4f, 1.0f);
+								? ImVec4(0.58f, 0.42f, 0.05f, 1.0f)
+								: ImVec4(0.18f, 0.40f, 0.16f, 1.0f);
 						ImGui::TextColored(rowColor, "%s", threatRow.displayName.c_str());
 						ImGui::SameLine(200.0f);
 						ImGui::TextColored(rowColor, "%.0f %%", threatRow.threatPercent);
@@ -2656,6 +2764,7 @@ namespace engine
 				ImGui::EndChild();
 			}
 			ImGui::End();
+			PopParchmentPanelStyle();
 		}
 	}
 
@@ -2802,12 +2911,18 @@ namespace engine
 						IM_COL32(0, 0, 0, 150), 6.0f);
 					char cooldownText[16];
 					std::snprintf(cooldownText, sizeof(cooldownText), "%.0f", cooldownRemaining);
-					const ImVec2 cdTs = ImGui::CalcTextSize(cooldownText);
-					fg->AddText(ImVec2(sx0 + (slotSize - cdTs.x) * 0.5f, barY + (slotSize - cdTs.y) * 0.5f),
-						IM_COL32(255, 255, 255, 255), cooldownText);
+					// Playtest HUD-14 (18/12/2026) : le décompte, centré, recouvrait le nom de la
+					// technique (bas de case) ; placé dans le tiers haut, plus grand, avec ombre.
+					const float cdSize = ImGui::GetFontSize() * 1.25f;
+					const ImVec2 cdTs = ImGui::GetFont()->CalcTextSizeA(cdSize, FLT_MAX, 0.0f, cooldownText);
+					const ImVec2 cdPos(sx0 + (slotSize - cdTs.x) * 0.5f, barY + slotSize * 0.30f - cdTs.y * 0.5f);
+					fg->AddText(ImGui::GetFont(), cdSize, ImVec2(cdPos.x + 1.0f, cdPos.y + 1.0f), IM_COL32(0, 0, 0, 220), cooldownText);
+					fg->AddText(ImGui::GetFont(), cdSize, cdPos, IM_COL32(255, 255, 255, 255), cooldownText);
 				}
 				// Touche remappable du slot : envoi du CastRequest.
-				if (keysAllowed && m_input.WasPressed(slotKey))
+				// Playtest CTL-02 (18/12/2026) : pendant un dialogue, les chiffres choisissent
+				// une réponse et ne lancent plus la technique du même chiffre.
+				if (keysAllowed && !m_dialogueActive && m_input.WasPressed(slotKey))
 				{
 					const bool targetOk = !spell.needsEnemyTarget
 						|| (uiModel.targetStats.hasTarget
@@ -2905,7 +3020,9 @@ namespace engine
 			{
 				const std::vector<std::string>& beltLayout = uiModel.playerStats.beltLayout;
 				const size_t beltCount = beltLayout.size();
-				if (beltCount > 0u)
+				// Playtest HUD-11 (18/12/2026) : la ceinture (fenêtre ImGui) se dessinait par-dessus
+				// le menu Pause et les Options ; masquée tant qu'ils sont ouverts.
+				if (beltCount > 0u && !m_inGameOptionsPanelVisible && !m_inGamePauseMenuVisible)
 				{
 					const float beltSlotSz = 48.0f;
 					const float beltGap = 6.0f;
@@ -2993,10 +3110,14 @@ namespace engine
 							hovered ? 2.5f : 2.0f);
 						if (bi < 9u)
 						{
+							// Playtest HUD-12 (18/12/2026) : « M+1 » (raccourci Maj+chiffre) se
+							// superposait aux initiales de l'objet : libellé « Maj+N » en petit,
+							// dans le coin haut-gauche, et initiales décalées vers le bas.
 							char beltKeyLabel[12];
-							std::snprintf(beltKeyLabel, sizeof(beltKeyLabel), "M+%d",
+							std::snprintf(beltKeyLabel, sizeof(beltKeyLabel), "Maj+%d",
 								static_cast<int>(bi) + 1);
-							bdl->AddText(ImVec2(bx0 + 3.0f, by0 + 2.0f),
+							bdl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.72f,
+								ImVec2(bx0 + 3.0f, by0 + 2.0f),
 								IM_COL32(200, 230, 205, 190), beltKeyLabel);
 						}
 						if (occupied)
@@ -3007,7 +3128,7 @@ namespace engine
 							char initials[3] = { bname[0], bname[1] != '\0' ? bname[1] : ' ', '\0' };
 							const ImVec2 initSz = ImGui::CalcTextSize(initials);
 							bdl->AddText(ImVec2(bx0 + (beltSlotSz - initSz.x) * 0.5f,
-								by0 + (beltSlotSz - initSz.y) * 0.5f),
+								by0 + (beltSlotSz - initSz.y) * 0.5f + 4.0f),
 								IM_COL32(240, 250, 240, 255), initials);
 							char beltQtyTxt[12];
 							std::snprintf(beltQtyTxt, sizeof(beltQtyTxt), "%u", beltQty);
@@ -3494,7 +3615,15 @@ namespace engine
 	{
 		if (m_inGamePauseMenuVisible)
 		{
-			const LnTheme::Palette& th = LnTheme::Active();
+			// Playtest HUD-10 (18/12/2026) : menu Pause au style parchemin des autres fenêtres
+			// (même disposition ; seules les couleurs changent, l'erreur garde celle du thème).
+			LnTheme::Palette th = LnTheme::Active();
+			th.panel = LnTheme::Parchment::kBg;
+			th.accent = LnTheme::Parchment::kGold;
+			th.surface = LnTheme::Parchment::kRow;
+			th.border = LnTheme::Parchment::kGold;
+			th.text = LnTheme::Parchment::kInk;
+			th.errorCol = LnTheme::Parchment::kDanger;
 			// Conversion couleur thème -> ImVec4 ImGui, locale au menu pause.
 			auto iv = [](const LnTheme::Rgba& c, float a) -> ImVec4 {
 				return ImVec4(c.r, c.g, c.b, a);

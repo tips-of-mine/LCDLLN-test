@@ -15,6 +15,7 @@
 
 #if defined(_WIN32)
 #	include "imgui.h"
+#	include "src/client/render/ImGuiWindowFocus.h"
 #	include "src/client/render/LnParchment.h"
 
 #include <algorithm>
@@ -169,6 +170,7 @@ namespace engine::render
 		parch::PushStyle();
 		parch::Push(Type::Body);
 		// Identifiant « v2 » : la taille mémorisée de l'ancienne fenêtre (1120 x 740) n'est pas reprise.
+		{ static int s_lastDrawnFrame = -10; engine::client::FocusWindowOnOpen(s_lastDrawnFrame); } // HUD-09
 		if (ImGui::Begin("Personnage###ln_character_window_v2", &m_visible,
 			ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
 		{

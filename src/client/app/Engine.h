@@ -2180,7 +2180,16 @@ namespace engine
 		/// répéter l'invite dans le chat à chaque frame.
 		uint32_t m_ambientNpcInRange = 0u;
 		/// Entité du PNJ d'ambiance en conversation (0 = dialogue statique/aucun).
+		/// Playtest HUD-07 (18/12/2026) : rectangles écran (gauche, haut, droite, bas) des
+		/// étiquettes de PNJ fixes et des runes de quête posées cette frame ; les plaques
+		/// des entités répliquées les évitent (elles se superposaient : Marn, garde, villageois).
+		std::vector<std::array<float, 4>> m_overlayLabelRects;
 		uint32_t m_dialogueRemoteEntityId = 0u;
+		/// Playtest PNJ-03 (18/12/2026) : position du joueur à l'ouverture d'un dialogue avec
+		/// un PNJ d'ambiance ; la conversation tient tant que le joueur reste à portée de ce
+		/// point (le PNJ qui reprend sa marche ne la coupe plus).
+		float m_dialogueAnchorX = 0.0f;
+		float m_dialogueAnchorZ = 0.0f;
 		/// Arbres de dialogue des PNJ d'ambiance déjà chargés (par dialogue id).
 		std::unordered_map<std::string, engine::client::DialogueTree> m_ambientDialogueCache;
 		/// Bit de tête des ids d'occulteurs du décor instancié (≠ indices de m_props).
@@ -2665,6 +2674,11 @@ namespace engine
 		/// (toggle via slash command \c /loot ou touche L). Faux par defaut.
 		/// Le toast 5s sur dernier RollResult reçu est rendu independamment.
 		bool                                  m_lootRollVisible = false;
+		/// Playtest HUD-05 (18/12/2026) : instant (s, horloge ImGui) d'apparition de la
+		/// fenêtre Butin automatique ; elle se referme seule après 10 s sans survol.
+		double                                m_lootWindowShownAt = -1.0;
+		/// Nombre d'objets affichés au dernier affichage (un nouveau butin relance le délai).
+		size_t                                m_lootWindowEntryCount = 0;
 		/// Butin des gros coffres (08/12/2026) — vrai si la fenêtre a été ouverte par
 		/// l'arrivée d'un tirage (et non par le joueur) : elle se referme alors seule.
 		bool                                  m_lootRollAutoOpened = false;
@@ -2865,6 +2879,9 @@ namespace engine
 		/// La souris lui est alors réservée : molette et clic règlent le zoom, sans frapper,
 		/// cibler ni zoomer la caméra.
 		bool IsMouseOverMinimap() const;
+		/// Espace écran du radar (taille de vue et souris) : celui d'ImGui sous Windows (même
+		/// espace que le rendu du radar), sinon framebuffer et souris fenêtre.
+		void MinimapPointerSpace(float& viewW, float& viewH, float& mouseX, float& mouseY) const;
 
 		/// Charge les marqueurs de réapparition depuis le fichier data partagé.
 		/// Tolérant : fichier absent/ligne invalide = marqueurs vides + WARN

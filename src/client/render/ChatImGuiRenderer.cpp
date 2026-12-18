@@ -221,7 +221,14 @@ namespace engine::render
 
 			// Auto-scroll bottom uniquement si l'utilisateur n'a pas remonté manuellement
 			// (ChatUiPresenter::m_scrollLinesFromEnd > 0 = remonté ; 0 = en bas).
-			if (m_chat->ScrollLinesFromEnd() == 0u)
+			// Playtest CHT-03 (18/12/2026) : la molette remontait l'historique, mais le
+			// recollage en bas de chaque image l'annulait aussitôt. La molette vers le haut
+			// suspend le recollage ; revenir tout en bas le rétablit.
+			if (ImGui::IsWindowHovered() && ImGui::GetIO().MouseWheel > 0.0f)
+				m_stickToBottom = false;
+			else if (!m_stickToBottom && ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - 2.0f)
+				m_stickToBottom = true;
+			if (m_stickToBottom && m_chat->ScrollLinesFromEnd() == 0u)
 			{
 				ImGui::SetScrollHereY(1.f);
 			}

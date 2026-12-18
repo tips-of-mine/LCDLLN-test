@@ -15,7 +15,7 @@
     },
     {
       "id": "voleur_lame_empoisonnee",
-      "name": "Lame empoisonnee",
+      "name": "Lame empoisonnée",
       "slot": 2,
       "castTimeMs": 0,
       "cooldownMs": 12000,
@@ -27,7 +27,7 @@
     },
     {
       "id": "voleur_derobade",
-      "name": "Derobade",
+      "name": "Dérobade",
       "slot": 3,
       "castTimeMs": 0,
       "cooldownMs": 25000,

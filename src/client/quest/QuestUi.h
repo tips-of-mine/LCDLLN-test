@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 
 namespace engine::client
@@ -309,6 +310,9 @@ namespace engine::client
 		void UpdatePlayerWorldPosition(float worldX, float worldZ);
 
 	private:
+		/// Zones déjà signalées sans métadonnées de mini-carte (avertissement unique, 18/12/2026).
+		std::unordered_set<uint32_t> m_warnedMissingMinimapZones;
+
 		/// Load minimap zone metadata from the configured content-relative file.
 		bool LoadZoneMetadata(const engine::core::Config& config);
 

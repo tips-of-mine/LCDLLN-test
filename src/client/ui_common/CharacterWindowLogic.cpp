@@ -19,6 +19,20 @@ namespace engine::client
 			kit = *profileKit;
 		if (classId.empty() || classSkills == nullptr)
 			return kit;
+		// Playtest HUD-13 (18/12/2026) : les techniques de départ n'ont pas d'icône livrée et
+		// s'affichaient en initiales (« FB », « CD ») à côté des icônes peintes de l'Arbre.
+		// Repli : icône du premier palier de la branche de classe de même nature (zone → aoe,
+		// cible ennemie → single, soi ou allié → def). Affichage seul.
+		for (SpellDisplay& spell : kit)
+		{
+			if (!spell.iconPath.empty())
+				continue;
+			const char* branch = spell.areaEffect ? "aoe" : (spell.needsEnemyTarget ? "single" : "def");
+			const auto it = std::find_if(classSkills->begin(), classSkills->end(),
+				[&](const ClassSkillDisplay& cs) { return cs.branch == branch && cs.tier == 1u && !cs.iconFile.empty(); });
+			if (it != classSkills->end())
+				spell.iconPath = ToSpellDisplay(*it, classId).iconPath;
+		}
 		kit.reserve(kit.size() + knownSkillIds.size());
 		for (const std::string& skillId : knownSkillIds)
 		{

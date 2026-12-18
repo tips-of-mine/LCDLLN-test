@@ -651,7 +651,10 @@ namespace engine::client
 		m_state.minimapTexturePath = zoneMetadata ? zoneMetadata->texturePath : std::string();
 		if (!zoneMetadata)
 		{
-			LOG_WARN(Core, "[QuestUiPresenter] Minimap zone missing metadata (zone_id={})", model.playerStats.zoneId);
+			// Playtest du 18/12/2026 : 11 479 lignes identiques dans le journal d'une partie de
+			// 30 min. Avertissement écrit une seule fois par zone (le cas est sans gravité).
+			if (m_warnedMissingMinimapZones.insert(model.playerStats.zoneId).second)
+				LOG_WARN(Core, "[QuestUiPresenter] Minimap zone missing metadata (zone_id={}, avertissement unique)", model.playerStats.zoneId);
 			// Pas de texture de fond connue, mais le radar SP3 est centré sur
 			// le joueur (indépendant de la texture de zone) : on continue.
 		}

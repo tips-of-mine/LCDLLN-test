@@ -18,6 +18,7 @@
 
 #if defined(_WIN32)
 #	include "imgui.h"
+#	include "src/client/render/ImGuiWindowFocus.h"
 #	include "src/client/render/LnThemeImGui.h"
 
 namespace engine::render
@@ -202,6 +203,7 @@ namespace engine::render
 		const ImGuiWindowFlags flags = ImGuiWindowFlags_NoFocusOnAppearing;
 		// FIX.24 — croix de fermeture (p_open) : le journal se masque ; touche F2 ou menu
 		// « Panneaux » pour le rouvrir. Le repli par la flèche reste possible.
+		{ static int s_lastDrawnFrame = -10; engine::client::FocusWindowOnOpen(s_lastDrawnFrame); } // HUD-09
 		if (ImGui::Begin("Journal de quêtes###ln_quest_journal_v2", &m_journalVisible, flags))
 		{
 			const float contentW = ImGui::GetContentRegionAvail().x;

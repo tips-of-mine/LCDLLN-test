@@ -143,7 +143,7 @@ namespace engine::render
 			return x;
 		}
 
-		constexpr int kOptionsRes[][2] = {{1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3840, 2160}};
+		constexpr int kOptionsRes[][2] = {{1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3840, 2160}, {3440, 1440}, {5120, 1440}, {5760, 1080}};
 		constexpr int kOptionsResCount = sizeof(kOptionsRes) / sizeof(kOptionsRes[0]);
 
 		int OptionsResolutionIndex(int w, int h)

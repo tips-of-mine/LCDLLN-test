@@ -39,8 +39,10 @@ def slug(texte: str) -> str:
 
 
 def cle_motif(competence: dict) -> str:
-    """Cle du motif partage : <branche>_<slug(partie du nom avant le double espace)>."""
-    return f"{competence['branch']}_{slug(competence['name'].split('  ')[0].strip())}"
+    """Cle du motif partage : <branche>_<slug(nom de base, avant le palier)>.
+    Le palier suit un tiret cadratin « — » depuis le 18/12/2026 (avant : un double espace)."""
+    base = competence['name'].split(' \u2014 ')[0].split('  ')[0].strip()
+    return f"{competence['branch']}_{slug(base)}"
 
 
 def valider_classe(fichier: Path) -> tuple[list[str], list[str]]:

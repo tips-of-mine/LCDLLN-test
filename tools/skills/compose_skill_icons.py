@@ -66,7 +66,8 @@ def slug(texte: str) -> str:
 
 def nom_de_base(nom: str) -> str:
     """Retourne la competence de base : partie du nom avant le double espace."""
-    return nom.split("  ")[0].strip()
+    # Palier après « — » depuis le 18/12/2026 (avant : un double espace).
+    return nom.split(" \u2014 ")[0].split("  ")[0].strip()
 
 
 def cle_motif(competence: dict) -> str:

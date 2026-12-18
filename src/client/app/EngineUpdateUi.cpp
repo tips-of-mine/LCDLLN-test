@@ -55,6 +55,7 @@
 #include <cstdio>
 #include <cstring>
 #include <list>
+#include <unordered_map>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -320,6 +321,46 @@ namespace engine
 						m_invUi.MergeCatalogEntry(catalogId, def.name, def.description, def.iconPath);
 				}
 				m_characterWindowImGui->SetItemCatalog(&m_itemCatalog);
+				// Maquette F1 du 18/12/2026 : « Se vend chez » et prix de revente dans la fiche
+				// d'objet, lus dans config/vendors.json (même table que le shard ; affichage seul).
+				// Config aplatit les tableaux JSON en « cle[i] ».
+				{
+					engine::core::Config vendorsCfg;
+					std::unordered_map<uint32_t, std::vector<engine::render::CharacterWindowImGuiRenderer::SellBackOffer>> offers;
+					const std::string vendorsPath = m_cfg.GetString("paths.content", "game/data") + "/config/vendors.json";
+					if (vendorsCfg.LoadFromFile(vendorsPath))
+					{
+						for (int v = 0; v < 64; ++v)
+						{
+							const std::string vb = "vendors[" + std::to_string(v) + "].";
+							if (!vendorsCfg.Has(vb + "vendor_id"))
+								break;
+							const std::string vname = vendorsCfg.GetString(vb + "display_name", "");
+							std::unordered_map<uint32_t, uint32_t> prices;
+							for (int i = 0; i < 256; ++i)
+							{
+								const std::string ib = vb + "items[" + std::to_string(i) + "].";
+								if (!vendorsCfg.Has(ib + "item_id")) break;
+								const int64_t buy = vendorsCfg.GetInt(ib + "buy_price", 0);
+								// Même règle que VendorCatalog::ComputeSellPrice (25 %, au moins 1).
+								prices[static_cast<uint32_t>(vendorsCfg.GetInt(ib + "item_id", 0))] =
+									buy > 0 ? std::max<uint32_t>(1u, static_cast<uint32_t>(buy / 4)) : 0u;
+							}
+							for (int i = 0; i < 256; ++i)
+							{
+								const std::string bb = vb + "buys[" + std::to_string(i) + "].";
+								if (!vendorsCfg.Has(bb + "item_id")) break;
+								prices[static_cast<uint32_t>(vendorsCfg.GetInt(bb + "item_id", 0))] =
+									static_cast<uint32_t>(std::max<int64_t>(0, vendorsCfg.GetInt(bb + "sell_price", 0)));
+							}
+							for (const auto& [itemId, price] : prices)
+								offers[itemId].push_back({ vname, price });
+						}
+					}
+					else
+						LOG_WARN(Net, "[Engine] config/vendors.json illisible : fiche d'objet sans prix de revente");
+					m_characterWindowImGui->SetSellBackOffers(std::move(offers));
+				}
 				if (m_shopImGui)
 				{
 					m_shopImGui->SetItemCatalog(&m_itemCatalog);
@@ -903,10 +944,14 @@ namespace engine
 
 				// --- F2 : journal de quêtes (17/12/2026 ; avant : L, qui sert aussi à mettre en
 				// vente à l'hôtel des ventes). Remappable : controls.keybind.journal.
-				if (keysAllowed && m_questImGui && m_input.WasPressed(
-					KeyFromName(m_cfg.GetString("controls.keybind.journal", "F2"), engine::platform::Key::F_2)))
+				// Atelier du 18/12/2026 (choix du propriétaire : F2 exclusivement) : une ancienne
+				// configuration qui gardait « L » (défaut d'avant le 17/12) est lue comme F2.
 				{
-					m_questImGui->ToggleJournal();
+					std::string journalKey = m_cfg.GetString("controls.keybind.journal", "F2");
+					if (journalKey == "L")
+						journalKey = "F2";
+					if (keysAllowed && m_questImGui && m_input.WasPressed(KeyFromName(journalKey, engine::platform::Key::F_2)))
+						m_questImGui->ToggleJournal();
 				}
 
 				// --- J : panneau combat avance (DPS meter + log filtrable).
@@ -1996,6 +2041,21 @@ namespace engine
 		if (m_characterWindowImGui)
 		{
 			m_characterWindowImGui->SetViewportSize(static_cast<uint32_t>(dw), static_cast<uint32_t>(dh));
+			// Maquette F1 du 18/12/2026 : nom et « Classe · Race · Faction » dans l'en-tête.
+			if (m_characterWindowImGui->IsVisible())
+			{
+				std::string raceLabel;
+				if (m_localRaceId == "humains") raceLabel = "Humain";
+				else if (m_localRaceId == "elfes") raceLabel = "Elfe";
+				else if (m_localRaceId == "nains") raceLabel = "Nain";
+				else if (m_localRaceId == "orcs") raceLabel = "Orc";
+				else if (m_localRaceId == "demons") raceLabel = "D\xC3\xA9mon";
+				std::string factionLabel;
+				if (const engine::client::CharacterCreationPresenter* cc = m_authUi.GetCharacterCreationPresenter())
+					for (const engine::client::FactionDefinition& f : cc->GetFactions())
+						if (f.id == m_localFactionId) { factionLabel = f.displayName; break; }
+				m_characterWindowImGui->SetIdentity(m_localCharacterNameForAudio, raceLabel, factionLabel);
+			}
 			m_characterWindowImGui->Render(m_uiModelBinding.GetModel());
 			// Chantier 2 SP-A — draine l'intention equip/unequip signalée au clic et
 			// l'envoie au serveur (le renderer n'a pas accès au socket). Le serveur

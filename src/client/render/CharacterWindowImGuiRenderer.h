@@ -11,6 +11,7 @@
 
 #include <cstdint>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace engine::client { class InventoryUiPresenter; class SkillIconCache; class ClassSkillTreeUiPresenter; struct UIModel; }
@@ -38,6 +39,25 @@ namespace engine::render
 		/// Chantier 2 SP-A — catalogue d'objets client (résolution itemId → nom/slot/
 		/// bonus pour le panneau équipement et les tooltips enrichis). Nul -> noms bruts.
 		void SetItemCatalog(const engine::items::ItemCatalog* catalog) { m_itemCatalog = catalog; }
+		/// Maquette F1 du 18/12/2026 : où un objet se revend et à quel prix (bronze). Une entrée
+		/// par marchand qui l'achète (rachat « buys » de config/vendors.json, sinon 25 % de son prix).
+		struct SellBackOffer
+		{
+			std::string vendorName;
+			uint32_t price = 0;
+		};
+		void SetSellBackOffers(std::unordered_map<uint32_t, std::vector<SellBackOffer>> offers)
+		{
+			m_sellBack = std::move(offers);
+		}
+		/// Atelier du 18/12/2026 (maquette F1 validée) : identité affichée dans l'en-tête —
+		/// nom du personnage et ligne « Classe · Race · Faction » (libellés déjà traduits).
+		void SetIdentity(std::string characterName, std::string raceLabel, std::string factionLabel)
+		{
+			m_characterName = std::move(characterName);
+			m_raceLabel = std::move(raceLabel);
+			m_factionLabel = std::move(factionLabel);
+		}
 
 		/// Chantier 2 SP-A — action d'équipement demandée par l'utilisateur au clic,
 		/// drainée par Engine après Render() pour l'envoyer au serveur (le renderer
@@ -133,6 +153,10 @@ namespace engine::render
 		uint32_t m_viewportW = 0;
 		uint32_t m_viewportH = 0;
 		bool m_visible = false;
+		std::unordered_map<uint32_t, std::vector<SellBackOffer>> m_sellBack; ///< fiche d'objet (maquette 18/12)
+		std::string m_characterName; ///< en-tête F1 (maquette du 18/12/2026)
+		std::string m_raceLabel;
+		std::string m_factionLabel;
 		Tab m_activeTab = Tab::Personnage;
 		float m_previewYaw = 0.0f;            ///< Angle orbit du perso 3D (drag souris).
 		engine::client::BagFilter m_bagFilter = engine::client::BagFilter::All;

@@ -2873,6 +2873,16 @@ namespace engine
 			float x = 0.0f, baseY = 0.0f, z = 0.0f; ///< fond du puits (repère de rendu, m)
 		};
 		std::vector<SmokeColumn> m_smokeColumns;
+		/// Playtest ORA-40 (18/12/2026) : foyers des lumières de type « fire » (bûchers du camp de
+		/// l'Oracle) : une flamme y est dessinée (VortexDraw mode 2 orangé) ; \c autoNight : la nuit seulement.
+		struct FireSpot
+		{
+			float x = 0.0f, y = 0.0f, z = 0.0f; ///< hauteur de la lumière (repère de rendu, m)
+			bool autoNight = true;
+		};
+		std::vector<FireSpot> m_fireSpots;
+		/// Ajoute à \p out les flammes des foyers à moins de 150 m de la caméra. Main thread.
+		void AppendFireDraws(RenderState& out) const;
 		/// Ajoute à \p out les couches de fumée des colonnes à moins de 400 m de la caméra
 		/// (VortexDraw mode 2, tournées vers la caméra). Main thread.
 		void AppendSmokeColumnDraws(RenderState& out) const;

@@ -2070,6 +2070,28 @@ namespace engine
 		{
 			std::vector<engine::render::ActivePointLight> vortexLights;
 			UpdatePortalVortices(static_cast<float>(dt), out, vortexLights);
+			// Playtest RND-01 (18/12/2026) : le personnage était une silhouette noire la nuit et
+			// dans la salle de l'Oracle (aucune source proche, ambiante nocturne presque nulle).
+			// Lumière d'appoint douce et froide, centrée au-dessus du joueur, qui croît quand le
+			// jour baisse ou dans une zone d'ambiance sombre ; nulle en plein jour.
+			// Réglable : lighting.player_fill.{intensity, radius_m} (0 = désactivée).
+			{
+				const float fillMax = static_cast<float>(m_cfg.GetDouble("lighting.player_fill.intensity", 0.9));
+				const float night = 1.0f - std::clamp(m_dayNight.GetState().dayFactor * 4.0f, 0.0f, 1.0f);
+				const float k = std::max(night, std::clamp(m_ambianceDarkness, 0.0f, 1.0f) * 0.6f);
+				if (fillMax > 0.0f && k > 0.01f && m_authUi.IsInWorldShard())
+				{
+					const engine::math::Vec3 pp = m_characterController.GetPosition();
+					engine::render::ActivePointLight fill{};
+					fill.position[0] = pp.x;
+					fill.position[1] = pp.y + 2.4f;
+					fill.position[2] = pp.z;
+					fill.radius = static_cast<float>(m_cfg.GetDouble("lighting.player_fill.radius_m", 7.0));
+					fill.color[0] = 0.72f; fill.color[1] = 0.78f; fill.color[2] = 0.95f;
+					fill.intensity = fillMax * k;
+					vortexLights.push_back(fill);
+				}
+			}
 			if (vortexLights.empty())
 				out.pointLights = engine::render::DynamicLightSystem::SelectNearest(m_dynamicLights.GetActiveLights(),
 					out.camera.position.x, out.camera.position.y, out.camera.position.z, 64);

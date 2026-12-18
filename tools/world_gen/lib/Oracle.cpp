@@ -1161,7 +1161,9 @@ namespace tools::world_gen
 							// lumières les plus proches de la caméra).
 							if (pick == 0 && fireLights < 90 && rng.Chance(0.5))
 							{
-								Light(w, c.id + "_feu_" + std::to_string(fireLights), q, w.HeightAt(q) + 1.1, 11.0, 1.5, 1.0, 0.55, 0.2, "torch");
+								// Playtest ORA-40/ORA-14 (18/12/2026) : type « fire » = le client dessine aussi la flamme
+								// (les bûchers restaient des tas de rondins sans feu la nuit).
+								Light(w, c.id + "_feu_" + std::to_string(fireLights), q, w.HeightAt(q) + 1.1, 11.0, 1.5, 1.0, 0.55, 0.2, "fire");
 								w.pointLights.back().autoNight = true; // feux visibles la nuit seulement
 								++fireLights;
 							}

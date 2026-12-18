@@ -33,6 +33,7 @@ namespace engine::render
 		/// Playtest du 17/12/2026 — 0 = vortex (disque), 2 = colonne de fumée (vortex.frag) :
 		/// center = pied de la colonne, radius = demi-largeur (m), right = axe droit de la caméra
 		/// (horizontal), height = hauteur de la colonne (m), color = teinte de la fumée.
+		/// Playtest ORA-40 (18/12/2026) — 3 = flamme (mêmes champs que la fumée ; color = teinte de la pointe).
 		uint8_t mode    = 0;
 		float height    = 0.0f;                 ///< fumée : hauteur de la colonne (m)
 		float timeOffset = 0.0f;                ///< décalage de l'animation (s) : couches distinctes

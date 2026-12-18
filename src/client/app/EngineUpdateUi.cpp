@@ -3218,7 +3218,16 @@ namespace engine
 						if (occupied && (beltKeyPressed || beltClickCompleted)
 							&& beltClientId != 0u)
 						{
-							(void)m_gameplayUdp.SendCastRequest(beltClientId, 0ull, beltTok);
+							// Playtest ECO-08 (18/12/2026) : une potion de soin était bue à PV pleins
+							// (souvent Maj tenu pour courir + chiffre de technique). Les potions de
+							// soin (2002, 2003) ne partent pas à PV pleins ; raison affichée.
+							const bool healingPotion = beltItemId == 2002u || beltItemId == 2003u;
+							const bool hpFull = uiModel.playerStats.maxHealth > 0u
+								&& uiModel.playerStats.currentHealth >= uiModel.playerStats.maxHealth;
+							if (healingPotion && hpFull)
+								ShowCombatHint("Vos points de vie sont d\xC3\xA9j\xC3\xA0 au maximum");
+							else
+								(void)m_gameplayUdp.SendCastRequest(beltClientId, 0ull, beltTok);
 						}
 					}
 					ImGui::End();

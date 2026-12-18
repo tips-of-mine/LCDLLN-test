@@ -1389,11 +1389,32 @@ namespace engine
 						const float dx = e.position.x - ppos.x;
 						const float dz = e.position.z - ppos.z;
 						const float d2 = dx * dx + dz * dz;
-						if (d2 <= e.radius * e.radius && (nearestI < 0 || d2 < bestD2))
+						// Playtest QST-03 (18/12/2026) : Marn (rayon 1,8 m) ne répondait pas à E alors
+						// que le joueur se tenait contre lui. Un PNJ fixe se parle jusqu'à 3 m au moins
+						// (son corps et la caméra empêchaient d'atteindre le point central).
+						const float reach = e.isNpc ? std::max(e.radius, kNpcInteractMinRadiusM) : e.radius;
+						if (d2 <= reach * reach && (nearestI < 0 || d2 < bestD2))
 						{
 							nearestI = static_cast<int>(i);
 							bestD2 = d2;
 						}
+					}
+					// Diagnostic QST-03 : E pressé sans interactible à portée → distance au PNJ fixe
+					// le plus proche (à vérifier au prochain playtest).
+					if (interactPressed && nearestI < 0)
+					{
+						float bestNpcD2 = -1.0f;
+						const InteractableEntity* bestNpc = nullptr;
+						for (const InteractableEntity& e : m_interactables)
+						{
+							if (!e.isNpc) continue;
+							const float dx = e.position.x - ppos.x, dz = e.position.z - ppos.z;
+							const float d2 = dx * dx + dz * dz;
+							if (bestNpc == nullptr || d2 < bestNpcD2) { bestNpc = &e; bestNpcD2 = d2; }
+						}
+						if (bestNpc != nullptr && bestNpcD2 < 30.0f * 30.0f)
+							LOG_INFO(Core, "[Interact] E sans cible : PNJ fixe le plus proche '{}' à {:.1f} m (portée {:.1f} m)",
+								bestNpc->label, std::sqrt(bestNpcD2), std::max(bestNpc->radius, kNpcInteractMinRadiusM));
 					}
 					auto pushInteractChat = [&](const std::string& sender, const std::string& text)
 					{
@@ -1575,7 +1596,7 @@ namespace engine
 								npc.label       = e.label;
 								npc.role        = e.role;
 								npc.entityIndex = nearestI; // index de l'interactable courant
-								npc.interactRadiusM = e.radius; // FIX.23 : rupture alignée sur la portée d'ouverture
+								npc.interactRadiusM = std::max(e.radius, kNpcInteractMinRadiusM); // FIX.23 + QST-03 : rupture alignée sur la portée d'ouverture
 								m_dialogue.OpenDialogue(e.dialogueTree, npc);
 								m_dialogueActive = true;
 								// SP2 (Task 4b) — mémorise le PNJ courant pour l'accept/turn-in

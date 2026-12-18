@@ -2176,6 +2176,8 @@ namespace engine
 
 		/// Monde vivant — rayon (m) pour parler à un PNJ d'ambiance avec E.
 		static constexpr float kAmbientTalkRadiusM = 2.6f;
+		/// Playtest QST-03 (18/12/2026) : portée minimale d'interaction d'un PNJ fixe (m).
+		static constexpr float kNpcInteractMinRadiusM = 3.0f;
 		/// Entité du PNJ d'ambiance à portée de parole (0 = aucun) : évite de
 		/// répéter l'invite dans le chat à chaque frame.
 		uint32_t m_ambientNpcInRange = 0u;

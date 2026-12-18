@@ -184,18 +184,20 @@ namespace engine::server
 			return;
 		}
 
-		const VendorItemDefinition* row = m_vendorCatalog.FindVendorItem(message.vendorId, message.itemId);
-		if (row == nullptr)
+		// Playtest ECO-07 (18/12/2026, décision Q3 b) : un marchand rachète aussi le butin de
+		// son métier (clé « buys » de vendors.json), pas seulement ce qu'il vend.
+		const std::optional<uint32_t> sellBack = m_vendorCatalog.FindSellBackPrice(message.vendorId, message.itemId);
+		if (!sellBack.has_value())
 		{
 			LOG_WARN(Net,
-				"[ServerApp] ShopSell ignored: item not in vendor table (vendor_id={}, item_id={})",
+				"[ServerApp] ShopSell ignored: item not bought by vendor (vendor_id={}, item_id={})",
 				message.vendorId,
 				message.itemId);
-			SendChatSystemNotice(*client, "Vous ne pouvez pas vendre cet objet ici.");
+			SendChatSystemNotice(*client, "Ce marchand n'achète pas cet objet.");
 			return;
 		}
 
-		const uint32_t unitSell = VendorCatalog::ComputeSellPrice(row->buyPrice);
+		const uint32_t unitSell = *sellBack;
 		if (unitSell > 0u && message.quantity > (std::numeric_limits<uint32_t>::max() / unitSell))
 		{
 			LOG_WARN(Net, "[ServerApp] ShopSell blocked: gold overflow");

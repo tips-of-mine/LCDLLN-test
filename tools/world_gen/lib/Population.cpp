@@ -909,6 +909,39 @@ namespace tools::world_gen
 					}
 				}
 
+		// ---- Playtest QST-06 (18/12/2026, décision du propriétaire Q5) : les loups gris de la
+		//      quête « Les loups de l'ouest » (mob:101) n'existaient qu'autour du hameau importé
+		//      (hameau_marn, à 28 km d'Orhendal). Chaque ville de départ humaine autre que le
+		//      hameau importé reçoit ses loups À L'OUEST, entre 300 et 600 m du centre. Ids
+		//      « quete_ » : repris par quest_poi.json (guidage de la mini-carte vers le plus proche).
+		for (const CityDef& c : w.cities)
+		{
+			if (c.startFor.empty() || c.race != "humains" || c.id == w.master.importAnchorCity
+				|| c.faction == "lune_noire")
+				continue;
+			Rng qr(Hash(seed, HashString(c.id.c_str()), 4242));
+			int made = 0;
+			for (int attempt = 0; attempt < 120 && made < 4; ++attempt)
+			{
+				// Ouest = -X ; ±30° autour de l'ouest.
+				const double a = 3.141592653589793 + qr.Range(-0.52, 0.52);
+				const double d = qr.Range(300.0, 600.0);
+				const Vec2 p = c.center + Vec2{ std::cos(a), std::sin(a) } * d;
+				if (!w.InPlayableBounds(p, 60.0) || w.IsWater(p) || w.SlopeDegAt(p) > 26.0 || w.IsOccupied(p, 3.0)) continue;
+				const int ri = w.roadDist.IndexX(p.x), rj = w.roadDist.IndexZ(p.z);
+				if (w.roadDist.InBounds(ri, rj) && w.roadDist.At(ri, rj) < 10.0f) continue;
+				SpawnerDef s;
+				s.id = "quete_" + c.id + "_loups_" + std::to_string(made);
+				s.archetypeId = 101; // Loup gris (quête wolf_cull : 6 à abattre)
+				s.position = p;
+				s.count = 3u;
+				s.respawnSec = 60; s.leashM = 24.0;
+				addSpawner(s);
+				++made;
+				++w.report.creatures;
+			}
+		}
+
 		// ---- Respawns : importés + cimetière et auberge de chaque agglomération.
 		for (const SettlementLayout& L : w.layouts)
 		{

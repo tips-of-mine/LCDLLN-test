@@ -527,6 +527,25 @@ namespace engine::server
 				}
 				def.items.push_back(row);
 			}
+			// Playtest ECO-07 : table de rachat du butin selon le métier (facultative).
+			if (const JsonValue* buysV = FindObjectMember(ven, "buys"); buysV != nullptr && buysV->type == JsonType::Array)
+			{
+				for (const JsonValue& entry : buysV->arrayValue)
+				{
+					if (entry.type != JsonType::Object)
+						continue;
+					const JsonValue* iid = FindObjectMember(entry, "item_id");
+					const JsonValue* sp = FindObjectMember(entry, "sell_price");
+					uint64_t iid64 = 0, sp64 = 0;
+					if (iid == nullptr || sp == nullptr || !TryGetUint(*iid, iid64) || !TryGetUint(*sp, sp64)
+						|| iid64 == 0u || iid64 > 0xFFFFFFFFull)
+						continue;
+					VendorBuybackDefinition b{};
+					b.itemId = static_cast<uint32_t>(iid64);
+					b.sellPrice = static_cast<uint32_t>(std::min<uint64_t>(sp64, std::numeric_limits<uint32_t>::max()));
+					def.buys.push_back(b);
+				}
+			}
 			if (!def.items.empty())
 			{
 				loaded.push_back(std::move(def));
@@ -573,5 +592,18 @@ namespace engine::server
 			}
 		}
 		return nullptr;
+	}
+
+	std::optional<uint32_t> VendorCatalog::FindSellBackPrice(uint32_t vendorId, uint32_t itemId) const
+	{
+		const VendorDefinition* v = FindVendor(vendorId);
+		if (v == nullptr)
+			return std::nullopt;
+		for (const VendorBuybackDefinition& b : v->buys)
+			if (b.itemId == itemId)
+				return b.sellPrice;
+		if (const VendorItemDefinition* row = FindVendorItem(vendorId, itemId))
+			return ComputeSellPrice(row->buyPrice);
+		return std::nullopt;
 	}
 }

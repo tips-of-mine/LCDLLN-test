@@ -20,6 +20,15 @@ namespace engine::server
 		int32_t stock = -1;
 	};
 
+	/// Playtest ECO-07 (18/12/2026, décision Q3 b) : objet que le marchand RACHÈTE sans le
+	/// vendre (butin lié à son métier : peaux à l'armurier-tanneur, défenses à l'artisan…).
+	struct VendorBuybackDefinition
+	{
+		uint32_t itemId = 0;
+		/// Prix payé au joueur par unité (bronze).
+		uint32_t sellPrice = 0;
+	};
+
 	/// One vendor NPC shop table loaded from `config/vendors.json` (paths.content).
 	struct VendorDefinition
 	{
@@ -27,6 +36,8 @@ namespace engine::server
 		std::string displayName;
 		std::string kind;
 		std::vector<VendorItemDefinition> items;
+		/// Clé facultative « buys » : rachat du butin selon le métier de la boutique.
+		std::vector<VendorBuybackDefinition> buys;
 	};
 
 	/// Runtime stock for finite-quantity offers: key = (vendorId << 32) | itemId.
@@ -60,6 +71,10 @@ namespace engine::server
 
 		/// Find item row for a vendor+item pair.
 		const VendorItemDefinition* FindVendorItem(uint32_t vendorId, uint32_t itemId) const;
+
+		/// Prix de rachat d'un objet par ce marchand : ligne « buys » si présente, sinon
+		/// ComputeSellPrice de sa ligne de vente ; nullopt si le marchand ne le prend pas.
+		std::optional<uint32_t> FindSellBackPrice(uint32_t vendorId, uint32_t itemId) const;
 
 		/// Default sell-back price: floor(25% of buy price); minimum 1 gold when buy_price > 0.
 		static uint32_t ComputeSellPrice(uint32_t buyPrice);

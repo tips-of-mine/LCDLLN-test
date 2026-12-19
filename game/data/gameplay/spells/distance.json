@@ -3,7 +3,7 @@
   "spells": [
     {
       "id": "distance_tir_vise",
-      "name": "Tir vise",
+      "name": "Tir visé",
       "slot": 1,
       "castTimeMs": 1500,
       "cooldownMs": 8000,
@@ -15,7 +15,7 @@
     },
     {
       "id": "distance_fleche_barbelee",
-      "name": "Fleche barbelee",
+      "name": "Flèche barbelée",
       "slot": 2,
       "castTimeMs": 0,
       "cooldownMs": 12000,

@@ -27,7 +27,7 @@
     },
     {
       "id": "pisteur_morsure_du_piege",
-      "name": "Morsure du piege",
+      "name": "Morsure du piège",
       "slot": 3,
       "castTimeMs": 0,
       "cooldownMs": 15000,

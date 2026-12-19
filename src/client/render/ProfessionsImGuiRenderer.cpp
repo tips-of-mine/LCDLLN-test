@@ -1,6 +1,7 @@
 // ProfessionsImGuiRenderer — implémentation. Voir le header.
 
 #include "src/client/render/ProfessionsImGuiRenderer.h"
+#include "src/client/ui_common/NumberFormat.h"
 
 #include "src/client/render/SkillIconCache.h"
 #include "src/client/ui_common/UIModel.h"
@@ -9,6 +10,7 @@
 
 #if defined(_WIN32)
 #	include "imgui.h"
+#	include "src/client/render/ImGuiWindowFocus.h"
 #	include "src/client/render/LnParchment.h"
 
 #include <algorithm>
@@ -340,7 +342,7 @@ namespace engine::render
 		else
 		{
 			char t[64];
-			std::snprintf(t, sizeof(t), "%.1f s de travail.", static_cast<double>(sel->craftTimeSec));
+			std::snprintf(t, sizeof(t), "%s s de travail.", engine::client::FormatDecimalFr(sel->craftTimeSec, 1).c_str());
 			hint = t;
 			const size_t dot = hint.find('.'); // virgule décimale
 			if (dot != std::string::npos)
@@ -368,6 +370,7 @@ namespace engine::render
 		ImGui::SetNextWindowSizeConstraints(ImVec2(std::min(820.0f, winW), std::min(520.0f, winH)), ImVec2(vpW, vpH));
 		parch::PushStyle();
 		parch::Push(Type::Body);
+		{ static int s_lastDrawnFrame = -10; engine::client::FocusWindowOnOpen(s_lastDrawnFrame); } // HUD-09
 		if (ImGui::Begin("Atelier###ln_atelier", &open, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse
 			| ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
 		{

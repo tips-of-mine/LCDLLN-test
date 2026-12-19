@@ -3,7 +3,7 @@
   "spells": [
     {
       "id": "sacre_marteau_sacre",
-      "name": "Marteau sacre",
+      "name": "Marteau sacré",
       "slot": 1,
       "castTimeMs": 0,
       "cooldownMs": 6000,
@@ -27,7 +27,7 @@
     },
     {
       "id": "sacre_aura_de_zele",
-      "name": "Aura de zele",
+      "name": "Aura de zèle",
       "slot": 3,
       "castTimeMs": 0,
       "cooldownMs": 24000,

@@ -195,6 +195,7 @@ namespace engine
 		m_ambianceZones.clear();
 		m_portalVortices.clear();
 		m_smokeColumns.clear();
+		m_fireSpots.clear();
 		m_ambianceDarkness = 0.0f;
 		m_cellsWithStaticContent.clear();
 		m_failedCells.clear();
@@ -968,6 +969,11 @@ namespace engine
 			sc.x += dx;
 			sc.z += dz;
 		}
+		for (FireSpot& fs : m_fireSpots)
+		{
+			fs.x += dx;
+			fs.z += dz;
+		}
 
 		// Eau (scène reconstruite depuis les positions globales), terrains et collisions.
 		// Le buffer d'eau est réécrit : la frame précédente ne doit plus le lire
@@ -1007,6 +1013,10 @@ namespace engine
 			d.color[1] = static_cast<float>(std::clamp(cfg.GetDouble(b + "color_g", 0.85), 0.0, 1.0));
 			d.color[2] = static_cast<float>(std::clamp(cfg.GetDouble(b + "color_b", 0.4), 0.0, 1.0));
 			d.autoNightLight = cfg.GetBool(b + "auto_night_light", false);
+			// Playtest ORA-40 : une lumière « fire » (bûcher) éclaire comme une torche et
+			// porte en plus une flamme dessinée.
+			if (type == "fire")
+				m_fireSpots.push_back(FireSpot{ d.position[0], d.position[1], d.position[2], d.autoNightLight });
 			// Conditions lunaires (12/12/2026) : allumée pendant cette phase du cycle des portes.
 			const int64_t lunar = cfg.GetInt(b + "lunar_phase", -1);
 			d.lunarPhase = (lunar >= 0 && lunar <= 7) ? static_cast<int8_t>(lunar) : int8_t{ -1 };
@@ -1144,6 +1154,7 @@ namespace engine
 	{
 		out.vortices.clear();
 		AppendSmokeColumnDraws(out); // playtest du 17/12/2026 : fumée du puits de l'Oracle
+		AppendFireDraws(out);        // playtest ORA-40 du 18/12/2026 : flammes des bûchers
 		if (m_portalVortices.empty())
 			return;
 		// Quêtes du joueur : acceptée (2), prête à rendre (3) ou terminée (4) — même règle que
@@ -1258,6 +1269,51 @@ namespace engine
 				d.color[0] = 0.40f; d.color[1] = 0.55f; d.color[2] = 0.80f;
 				d.glow = layer.density;
 				d.timeOffset = layer.timeOffset;
+				out.vortices.push_back(d);
+			}
+		}
+	}
+
+	void Engine::AppendFireDraws(RenderState& out) const
+	{
+		if (m_fireSpots.empty())
+			return;
+		// Même règle horaire que les lumières « auto_night_light » (DynamicLightSystem : 18 h – 6 h).
+		const float hour = m_dayNight.GetState().timeOfDay;
+		const bool night = hour >= 18.0f || hour < 6.0f;
+		constexpr float kDrawRangeM = 150.0f;
+		const float camX = out.camera.position.x, camY = out.camera.position.y, camZ = out.camera.position.z;
+		for (size_t i = 0; i < m_fireSpots.size(); ++i)
+		{
+			const FireSpot& fs = m_fireSpots[i];
+			if (fs.autoNight && !night)
+				continue;
+			const float dx = fs.x - camX, dy = fs.y - camY, dz = fs.z - camZ;
+			if (dx * dx + dy * dy + dz * dz > kDrawRangeM * kDrawRangeM)
+				continue;
+			const float len = std::sqrt(dx * dx + dz * dz);
+			const float rx = len > 1e-3f ? -dz / len : 1.0f;
+			const float rz = len > 1e-3f ? dx / len : 0.0f;
+			// Deux couches : flamme principale et langue secondaire décalée ; pied au niveau des
+			// bûches (lumière posée 1,1 m au-dessus du sol). Décalage temporel propre à chaque foyer.
+			struct Layer { float halfWidth, height, glow, lateral, timeOffset; };
+			static constexpr Layer kLayers[] = {
+				{ 0.55f, 1.7f, 2.2f, 0.0f, 0.0f },
+				{ 0.40f, 1.2f, 1.6f, 0.25f, 3.1f },
+			};
+			for (const Layer& layer : kLayers)
+			{
+				engine::render::VortexDraw d{};
+				d.mode = 3u;
+				d.center[0] = fs.x + rx * layer.lateral;
+				d.center[1] = fs.y - 1.05f;
+				d.center[2] = fs.z + rz * layer.lateral;
+				d.radius = layer.halfWidth;
+				d.height = layer.height;
+				d.right[0] = rx; d.right[1] = 0.0f; d.right[2] = rz;
+				d.color[0] = 1.0f; d.color[1] = 0.42f; d.color[2] = 0.10f;
+				d.glow = layer.glow;
+				d.timeOffset = layer.timeOffset + 7.3f * static_cast<float>(i % 13u);
 				out.vortices.push_back(d);
 			}
 		}

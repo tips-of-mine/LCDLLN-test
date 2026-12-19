@@ -836,7 +836,7 @@ int main(int argc, char** argv)
 	worldClockHandler.SetConnectionSessionMap(&connSessionMap);
 
 	// Parametres boot lus depuis config.json (cles game.worldclock.*). Defaults
-	// identiques aux defaults WorldClockParams (epoch 2026-01-01 UTC, 60 min
+	// identiques aux defaults WorldClockParams (epoch 2026-01-01 UTC, 120 min
 	// reelles/jour de jeu, periode lunaire 16 jours de jeu). Doit etre appele
 	// AVANT le premier HandlePacket.
 	{
@@ -844,7 +844,7 @@ int main(int argc, char** argv)
 		wcParams.epochRefUnixMs = static_cast<uint64_t>(
 			config.GetInt("game.worldclock.epoch_ms", 1767225600000ll));
 		wcParams.timeScaleRealMinPerDay = static_cast<float>(
-			config.GetDouble("game.worldclock.timescale_real_min_per_day", 60.0));
+			config.GetDouble("game.worldclock.timescale_real_min_per_day", 120.0));
 		wcParams.lunarPeriodGameSec =
 			config.GetDouble("game.worldclock.lunar_period_game_days", 16.0) * 86400.0;
 		worldClockHandler.Configure(wcParams);

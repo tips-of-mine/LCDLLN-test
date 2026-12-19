@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -223,6 +224,14 @@ namespace engine::client
 		/// Returns true on success.
 		bool ExportLogToCsv(const std::string& filePath) const;
 
+		/// Playtest CMB-05 (18/12/2026) : résout le nom affiché d'une créature à partir de
+		/// son archétype (catalogue client), comme CombatHudPresenter. Sans résolveur, les
+		/// créatures sans nom s'affichent « Créature ».
+		void SetCreatureNameResolver(std::function<std::string(uint32_t archetypeId)> resolver)
+		{
+			m_creatureNameResolver = std::move(resolver);
+		}
+
 		// ---- State accessor ----
 
 		const AdvancedCombatState& GetState() const { return m_state; }
@@ -234,9 +243,15 @@ namespace engine::client
 		/// Rebuild the public DPS meter list from internal damage accumulators.
 		void RebuildDpsMeter();
 
-		/// Return a display name for an entity (falls back to "Entity_<id>").
-		static std::string MakeDisplayName(engine::server::EntityId entityId,
-		                                   std::string_view         knownName = {});
+		/// Return a display name for an entity : \p knownName if given, else the name
+		/// remembered from the snapshot (or the creature catalogue), else « Créature ».
+		/// Playtest CMB-05 : plus d'identifiant brut « Entity_<id> » à l'écran.
+		std::string MakeDisplayName(engine::server::EntityId entityId,
+		                            std::string_view         knownName = {}) const;
+
+		/// Remember the display names of the entities of the current snapshot
+		/// (players by name, creatures through the catalogue resolver).
+		void RememberEntityNames(const UIModel& model);
 
 		// ---- Threat helpers ----
 
@@ -279,6 +294,12 @@ namespace engine::client
 		std::deque<CombatLogLine> m_logBuffer;
 		/// Wall-clock seconds since Init() (used for log timestamps).
 		float m_wallClockSec = 0.0f;
+		/// Wall-clock time of the last damage event (end of fight detection, CMB-05).
+		float m_lastDamageWallSec = 0.0f;
+		/// Display names by entity id, refreshed from each snapshot (bounded, CMB-05).
+		std::unordered_map<uint64_t, std::string> m_entityNames;
+		/// Creature name resolver (archetype id → name), injected by the engine.
+		std::function<std::string(uint32_t)> m_creatureNameResolver;
 
 		bool m_initialized = false;
 	};

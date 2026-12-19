@@ -18,6 +18,7 @@
 
 #if defined(_WIN32)
 #	include "imgui.h"
+#	include "src/client/render/ImGuiWindowFocus.h"
 #	include "src/client/render/LnThemeImGui.h"
 
 namespace engine::render
@@ -202,6 +203,7 @@ namespace engine::render
 		const ImGuiWindowFlags flags = ImGuiWindowFlags_NoFocusOnAppearing;
 		// FIX.24 — croix de fermeture (p_open) : le journal se masque ; touche F2 ou menu
 		// « Panneaux » pour le rouvrir. Le repli par la flèche reste possible.
+		{ static int s_lastDrawnFrame = -10; engine::client::FocusWindowOnOpen(s_lastDrawnFrame); } // HUD-09
 		if (ImGui::Begin("Journal de quêtes###ln_quest_journal_v2", &m_journalVisible, flags))
 		{
 			const float contentW = ImGui::GetContentRegionAvail().x;
@@ -229,7 +231,20 @@ namespace engine::render
 				if (ready)
 					std::snprintf(tag, sizeof(tag), "à rendre");
 				else
-					std::snprintf(tag, sizeof(tag), "%u/%u", entry.completedSteps, entry.totalSteps);
+				{
+					// Playtest QST-07 (18/12/2026) : « 0/1 » dans la liste, « 0/6 » dans le détail.
+					// Quête à une seule étape : la liste montre le même compteur que l'objectif.
+					const engine::client::UIQuestEntry* modelQuest = nullptr;
+					if (m_uiModelBinding != nullptr)
+						for (const engine::client::UIQuestEntry& q : m_uiModelBinding->GetModel().quests)
+							if (q.questId == entry.questId) { modelQuest = &q; break; }
+					if (modelQuest != nullptr && modelQuest->steps.size() == 1u && modelQuest->steps[0].requiredCount > 1u)
+						std::snprintf(tag, sizeof(tag), "%u/%u",
+							std::min(modelQuest->steps[0].currentCount, modelQuest->steps[0].requiredCount),
+							modelQuest->steps[0].requiredCount);
+					else
+						std::snprintf(tag, sizeof(tag), "%u/%u", entry.completedSteps, entry.totalSteps);
+				}
 				const std::string rowId = "jq_" + entry.questId;
 				if (JournalRow(rowId.c_str(), entry.selected, ready, m_textCatalog->Title(entry.questId), tag,
 					ImGui::GetContentRegionAvail().x))
@@ -383,7 +398,7 @@ namespace engine::render
 				ImGui::PushStyleColor(ImGuiCol_Text, LnTheme::ToImVec4(kInkSoft));
 				ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + detailW);
 				ImGui::TextUnformatted(shown > 0 ? "Choisissez une quête dans la liste."
-					: "Parlez aux personnages marqués d'un « ! » pour recevoir une quête.");
+					: "Parlez aux personnages surmontés d'une rune pour recevoir une quête.");
 				ImGui::PopTextWrapPos();
 				ImGui::PopStyleColor();
 			}

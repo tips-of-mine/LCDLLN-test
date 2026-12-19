@@ -38,6 +38,9 @@ namespace engine::render
 		/// Mémorise le focus de la frame précédente pour détecter la transition
 		/// non-focus → focus (et faire ImGui::SetKeyboardFocusHere sur l'input).
 		bool m_lastFocus = false;
+		/// Playtest CHT-03 (18/12/2026) : faux dès que le joueur remonte l'historique à la
+		/// molette (le chat ne se recolle plus en bas à chaque image), vrai quand il revient en bas.
+		bool m_stickToBottom = true;
 
 		/// Phase 3.11.3 — Buffer mutable consommé par \c ImGui::InputText.
 		/// Synchronisé avec \c ChatUiPresenter::InputLine chaque frame.

@@ -505,7 +505,7 @@
     },
     {
       "id": "foret_elfique",
-      "name": "Foret elfique",
+      "name": "Forêt elfique",
       "e_min": 3,
       "e_max": 12,
       "n_min": 5,
@@ -576,7 +576,7 @@
     },
     {
       "id": "terres_desolees",
-      "name": "Terres desolees de Tsaroth",
+      "name": "Terres désolées de Tsaroth",
       "e_min": 8,
       "e_max": 15,
       "n_min": -11,
@@ -594,7 +594,7 @@
     },
     {
       "id": "desert_central",
-      "name": "Desert de l'Oracle",
+      "name": "Désert de l'Oracle",
       "e_min": -6,
       "e_max": 4,
       "n_min": -2,
@@ -603,7 +603,7 @@
     },
     {
       "id": "terres_des_gigantomorphes",
-      "name": "Terres des Gigantomorphes (extreme nord)",
+      "name": "Terres des Gigantomorphes (extrême nord)",
       "e_min": 8,
       "e_max": 24,
       "n_min": 19,
@@ -11217,15 +11217,15 @@
       "npc_target_id": "npc:elder_marn"
     },
     {
-      "_comment": "Playtest QST-01 (15/12/2026) : capitaine du guet d'Orhendal ; quêtes de npc:guard_captain (loups, bandits).",
+      "_comment": "Playtest QST-01 (15/12/2026) : capitaine du guet d'Orhendal ; quêtes de npc:guard_captain (loups, bandits). Playtest 18/12/2026 : nom propre Ysmar Hautvent (choix du propriétaire).",
       "city": "hameau_dawnmere",
       "x": 5,
       "z": -5,
       "radius": 1.8,
       "npc": true,
-      "label": "Capitaine du guet",
-      "role": "Garde d'Orhendal",
-      "message": "Capitaine : Le guet a toujours besoin de lames.",
+      "label": "Ysmar Hautvent",
+      "role": "Capitaine du guet d'Orhendal",
+      "message": "Ysmar Hautvent : Le guet a toujours besoin de lames.",
       "mesh": "models/characters/humains/Male_Ranger/Male_Ranger.glb",
       "scale": 95.0,
       "rot_x_deg": -90.0,

@@ -37,6 +37,18 @@ namespace
 		REQUIRE(kit.size() == 3u && kit[0].spellId == "garde" && kit[2].spellId == "t2");
 		REQUIRE(BuildEffectiveSpellKit("", {}, nullptr, &profile).size() == 2u);
 		REQUIRE(BuildEffectiveSpellKit("guerrier", { "t1" }, nullptr, nullptr).empty());
+
+		// Playtest HUD-13 (18/12/2026) : icône de repli des techniques de départ.
+		std::vector<ClassSkillDisplay> branchSkills{ Skill("s1", 1u), Skill("a1", 1u) };
+		branchSkills[0].branch = "single"; branchSkills[0].tier = 1u; branchSkills[0].iconFile = "Single.png";
+		branchSkills[1].branch = "aoe"; branchSkills[1].tier = 1u; branchSkills[1].iconFile = "Aoe.png";
+		std::vector<SpellDisplay> start(3);
+		start[0].needsEnemyTarget = true;
+		start[1].areaEffect = true;
+		const auto withIcons = BuildEffectiveSpellKit("guerrier", {}, &branchSkills, &start);
+		REQUIRE(withIcons.size() == 3u && withIcons[0].iconPath == "icons/skills/guerrier/Single.png");
+		REQUIRE(withIcons.size() == 3u && withIcons[1].iconPath == "icons/skills/guerrier/Aoe.png");
+		REQUIRE(withIcons.size() == 3u && withIcons[2].iconPath.empty()); // aucune branche « def » fournie
 	}
 
 	void TestTree()

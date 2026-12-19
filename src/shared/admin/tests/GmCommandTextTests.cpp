@@ -80,5 +80,9 @@ int main()
 
 	if (s_failCount == 0)
 		std::cout << "gm_command_text_tests : tout est vert" << std::endl;
+	// Playtest TXT-06 (18/12/2026) : virgule décimale française.
+	Check(FormatFixed(1250.44, 1) == "1250,4", "FormatFixed virgule");
+	Check(FormatFixed(3.0, 0) == "3", "FormatFixed sans décimale");
+
 	return s_failCount == 0 ? 0 : 1;
 }

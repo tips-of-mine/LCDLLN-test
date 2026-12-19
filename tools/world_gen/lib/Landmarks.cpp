@@ -1249,6 +1249,32 @@ namespace tools::world_gen
 		// Enfers, Intérieurs : rien (cartes nues, explicite) ; Lune (v1.0.149) : ses petits lieux
 		// propres sont posés par BuildLunarLandmarks (Lune.cpp).
 		if (IsInfernalMap(w.master) || IsInteriorMap(w.master) || IsLunarMap(w.master)) return;
+		// Playtest MAP-03 (18/12/2026) : les lieux de l'annuaire de genre « camp » (Halte des
+		// muletiers du col…) et « sanctuaire » (Calvaire des pèlerins…) n'avaient rien sur place.
+		// Camp : même décor que les petits camps ; sanctuaire : autel de pierre, cierges et
+		// pierres d'agenouillement. Posés avant les petits lieux (qui évitent la zone occupée).
+		for (const PoiDef& p : w.pois)
+		{
+			if ((p.kind != "camp" && p.kind != "sanctuaire") || !w.OwnsPoint(p.center) || w.IsWater(p.center))
+				continue;
+			LandmarkRng rng{ Hash(w.master.seed, HashString(p.id.c_str()), 9241) };
+			if (p.kind == "camp")
+				BuildCamp(w, p.center, rng);
+			else
+			{
+				const double a = rng.Next() * 360.0;
+				const Vec2 d{ std::cos(a * kPi / 180.0), std::sin(a * kPi / 180.0) };
+				const Vec2 side{ -d.z, d.x };
+				Piece(w, "Shrine_Stone_1", p.center, 0.0, a, 1.0, true);
+				Piece(w, "CandleStick_Stand", p.center + d * 1.8 + side * 1.4, 0.0, a, 1.0, false);
+				Piece(w, "CandleStick_Stand", p.center + d * 1.8 - side * 1.4, 0.0, a, 1.0, false);
+				for (int k = -1; k <= 1; ++k)
+					Piece(w, "RockPath_Round_Small_1", p.center + d * 3.2 + side * (k * 0.9), -0.05, rng.Next() * 360.0, 1.0, false);
+				Piece(w, "Gravestone_1", p.center - d * 4.5 + side * 2.5, 0.0, a, 1.0, true);
+			}
+			w.Occupy(p.center, 12.0);
+			++w.report.microLandmarks;
+		}
 		const double step = 1100.0;
 		const double sea = w.master.scale.seaLevelM;
 		const int gi0 = static_cast<int>(std::floor(w.terrainOriginX / step)) - 1;

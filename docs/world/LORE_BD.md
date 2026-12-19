@@ -6246,6 +6246,25 @@ surface), p.5 case 1 (l'Oracle sorti).
 **Lore** : v1.0.158 → v1.0.159 ; note de `ville_oracle_camp` ; 1 entrée au registre des décisions ; décors n° 225 et 227
 renommés.
 
+### 16.86 Playtest et atelier du 18/12/2026 : Orhendal, butin, horloge, techniques (v1.0.160)
+
+**Session de jeu du 18/12/2026 au soir** (personnage Claude18122026v2, carnet `claude/playtest.md` du Project) et
+**réponses du propriétaire** à l'atelier qui a suivi.
+
+- **Capitaine du guet d'Orhendal** : nom propre **Ysmar Hautvent** (choix du propriétaire, question 8). Il confie les
+  quêtes « Les loups de l'ouest » et « Le camp du sud » ; les textes de quête ne citent plus le capitaine Rendal, qui
+  reste celui de l'ancien hameau importé.
+- **Loups gris** (quête « Les loups de l'ouest ») : à l'ouest d'Orhendal, entre 300 et 600 m du hameau (question 5) ;
+  ils n'existaient qu'autour du hameau importé, à 28 km.
+- **Revente du butin selon le métier de la boutique** (question 3) : peau de loup à l'armurerie et cuirs et au comptoir
+  des artisans ; défense de sanglier, soie d'araignée et bois de cerf au comptoir des artisans ; bourse volée et patte de
+  lapin au marchand général (la patte aussi à l'herboristerie). Prix fixés dans `config/vendors.json` (clé `buys`).
+- **Durée d'une journée du monde** : 2 heures réelles (question 6), au lieu d'1 heure.
+- **Typographie des techniques** : une seule majuscule (« Frappe précise »), sauf les noms propres (la Lune Noire,
+  Haazheel) ; le palier est séparé par un tiret cadratin (« Frappe précise — Implacable »).
+
+**Lore** : v1.0.159 → v1.0.160 ; noms et descriptions des techniques des 24 classes ; 1 note de version.
+
 ## 17. Questions ouvertes
 
 - **Liste consolidée (v1.0.108)** de tous les points encore ouverts ou à valider, branche carte comprise : [`CHANGELOG_CARTE_v1.0.72-v1.0.108.md`](CHANGELOG_CARTE_v1.0.72-v1.0.108.md) §4.

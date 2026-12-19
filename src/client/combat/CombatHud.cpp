@@ -51,16 +51,23 @@ namespace engine::client
 			const char* critSuffix = entry.wasCrit ? " (critique)" : "";
 			if (entry.playerWasAttacker)
 			{
+				// Playtest TXT-07 (18/12/2026) : « Vous ratez Sanglier des collines » manquait
+				// d'article ; le genre des créatures n'est pas connu, d'où une tournure neutre.
 				const std::string target = EntityLabel(names, entry.targetEntityId, "la cible");
 				if (entry.wasMiss)
 				{
-					return "Vous ratez " + target;
+					return "Rat\xC3\xA9 sur " + target;
 				}
-				return "Vous frappez " + target + " : " + std::to_string(entry.damage) + " d\xC3\xA9g\xC3\xA2ts" + critSuffix;
+				return "Frappe sur " + target + " : " + std::to_string(entry.damage) + " d\xC3\xA9g\xC3\xA2ts" + critSuffix;
 			}
 
 			if (entry.playerWasTarget)
 			{
+				// Playtest TXT-07 : une chute (pas d'attaquant) n'est pas « Un ennemi ».
+				if (static_cast<uint64_t>(entry.attackerEntityId) == 0u)
+				{
+					return "Vous subissez " + std::to_string(entry.damage) + " d\xC3\xA9g\xC3\xA2ts" + critSuffix;
+				}
 				const std::string attacker = EntityLabel(names, entry.attackerEntityId, "Un ennemi");
 				if (entry.wasMiss)
 				{

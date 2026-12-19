@@ -1,5 +1,6 @@
 // Monde jouable (chantier « Royaumes ») — carte du monde + bannière de lieu.
 #include "src/client/render/WorldMapImGuiRenderer.h"
+#include "src/client/ui_common/NumberFormat.h"
 #include "src/client/world/places/WorldMapPresentation.h"
 #include "src/client/world/places/WorldMapZoom.h"
 
@@ -264,7 +265,23 @@ namespace engine::render
 			const float visibleM = wx1 - wx0;
 			const bool showStreets = visibleM <= 6000.0f;
 			const bool showBuildings = visibleM <= 8000.0f;
-			std::vector<ImVec2> pts;
+			// Playtest PRF-01 (18/12/2026) : la vue d'ensemble faisait tomber le jeu à 17 i/s
+			// (Update 66-72 ms) : chaque sommet de chaque route et rivière du monde était
+			// envoyé à ImGui, souvent plusieurs par pixel. Les sommets à moins de 1,5 px du
+			// précédent sont sautés (même tracé à l'écran) ; les chemins disparaissent
+			// au-delà de 60 km visibles (moins d'un pixel de large, illisibles).
+			const bool showPaths = visibleM <= 60000.0f;
+			static thread_local std::vector<ImVec2> pts;
+			pts.clear();
+			const auto pushDecimated = [](std::vector<ImVec2>& out, ImVec2 p, bool force) {
+				if (!out.empty() && !force)
+				{
+					const float dx = p.x - out.back().x, dy = p.y - out.back().y;
+					if (dx * dx + dy * dy < 1.5f * 1.5f)
+						return;
+				}
+				out.push_back(p);
+			};
 			// FIX.15 — plans d'eau d'abord (routes et ponts par-dessus) : lacs en
 			// éventail depuis leur centre (contours étoilés), rivières en
 			// polylignes, d'au moins 1,5 px pour rester visibles en vue large.
@@ -277,7 +294,9 @@ namespace engine::render
 					continue;
 				pts.clear();
 				for (size_t i = 0; i < w.PointCount(); ++i)
-					pts.push_back(worldToScreen(w.xz[2 * i], w.xz[2 * i + 1]));
+					pushDecimated(pts, worldToScreen(w.xz[2 * i], w.xz[2 * i + 1]), i + 1 == w.PointCount());
+				if (pts.size() < 2u)
+					continue;
 				if (w.kind == mf::MapWaterKind::Lake && pts.size() >= 3u)
 				{
 					float cx = 0.0f, cz = 0.0f;
@@ -300,6 +319,8 @@ namespace engine::render
 			{
 				if (kind == mf::MapRoadKind::Street && !showStreets)
 					continue;
+				if (kind == mf::MapRoadKind::Path && !showPaths)
+					continue;
 				ImU32 col = IM_COL32(176, 140, 92, 255);
 				float minPx = 1.5f;
 				switch (kind)
@@ -317,7 +338,9 @@ namespace engine::render
 						continue;
 					pts.clear();
 					for (size_t i = 0; i < r.PointCount(); ++i)
-						pts.push_back(worldToScreen(r.xz[2 * i], r.xz[2 * i + 1]));
+						pushDecimated(pts, worldToScreen(r.xz[2 * i], r.xz[2 * i + 1]), i + 1 == r.PointCount());
+					if (pts.size() < 2u)
+						continue;
 					const float thick = std::clamp(r.widthM * pxPerM, minPx, 14.0f);
 					dl->AddPolyline(pts.data(), static_cast<int>(pts.size()), col, ImDrawFlags_None, thick);
 				}
@@ -722,7 +745,10 @@ namespace engine::render
 			avail.y += std::max(0.0f, view.fullH - ImGui::GetWindowSize().y);
 		// Playtest MAP-01 (15/12/2026) : l'aide du bas était coupée (une seule ligne, sous le
 		// rouleau de bois) ; deux lignes de pied + marge pour le rouleau.
-		const float footerH = ImGui::GetTextLineHeightWithSpacing() * 2.8f;
+		// Playtest MAP-02 (18/12/2026) : l'aide débordait encore du cadre — la 1re ligne porte
+		// des boutons (plus hauts qu'une ligne de texte) et le rouleau couvre le bas.
+		const float footerH = ImGui::GetFrameHeightWithSpacing() + ImGui::GetTextLineHeightWithSpacing()
+			+ RollH() * 0.75f + 6.0f;
 		const float canvasW = std::max(64.0f, avail.x);
 		const float canvasH = std::max(64.0f, avail.y - footerH);
 		const float pxPerUv = std::min(canvasW, canvasH) * view.zoom;
@@ -929,6 +955,19 @@ namespace engine::render
 				// Ville en reconstruction : un seul trait (demi-croix des ruines).
 				dl->AddLine(ImVec2(s.x - r, s.y + r), ImVec2(s.x + r, s.y - r), IM_COL32(40, 30, 30, 255), 1.5f);
 			}
+			// Playtest MAP-02 (18/12/2026) : vue d'ensemble « sans nom de ville ni capitale ».
+			// Nom sous le marqueur : capitales toujours, villes importantes et départ du joueur
+			// dès que la carte est un peu zoomée, autres lieux en zoom rapproché.
+			{
+				const bool major = c.kind == "capitale" || myStart;
+				const bool medium = c.kind == "grande_ville" || c.kind == "forteresse" || c.kind == "ville";
+				if (!c.name.empty() && (major || (medium && markerZoom >= 2.5f) || markerZoom >= 5.0f))
+				{
+					const ImVec2 nts = ImGui::CalcTextSize(c.name.c_str());
+					ShadowText(dl, ImVec2(s.x - nts.x * 0.5f, s.y + r + 4.0f),
+						major ? IM_COL32(255, 236, 190, 255) : IM_COL32(236, 226, 206, 235), c.name.c_str());
+				}
+			}
 			const float d2 = (io.MousePos.x - s.x) * (io.MousePos.x - s.x) + (io.MousePos.y - s.y) * (io.MousePos.y - s.y);
 			if (hovered && d2 < std::max(bestHover, (r + 3.0f) * (r + 3.0f))) { bestHover = d2; hoveredCity = &c; hoveredPoi = nullptr; }
 		}
@@ -1055,7 +1094,7 @@ namespace engine::render
 		{
 			const float visibleM = engine::client::WorldMapVisibleMeters(places.SizeM(), view.zoom);
 			if (visibleM >= 1000.0f)
-				ImGui::TextDisabled("~%.1f km visibles", visibleM / 1000.0f);
+				ImGui::TextDisabled("~%s km visibles", engine::client::FormatDecimalFr(visibleM / 1000.0f, 1).c_str()); // TXT-06 : virgule
 			else
 				ImGui::TextDisabled("~%.0f m visibles", visibleM);
 		}

@@ -15,7 +15,7 @@
     },
     {
       "id": "lanceur_brulure",
-      "name": "Brulure",
+      "name": "Brûlure",
       "slot": 2,
       "castTimeMs": 0,
       "cooldownMs": 10000,

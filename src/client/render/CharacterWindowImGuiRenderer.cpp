@@ -15,6 +15,7 @@
 
 #if defined(_WIN32)
 #	include "imgui.h"
+#	include "src/client/render/ImGuiWindowFocus.h"
 #	include "src/client/render/LnParchment.h"
 
 #include <algorithm>
@@ -169,6 +170,7 @@ namespace engine::render
 		parch::PushStyle();
 		parch::Push(Type::Body);
 		// Identifiant « v2 » : la taille mémorisée de l'ancienne fenêtre (1120 x 740) n'est pas reprise.
+		{ static int s_lastDrawnFrame = -10; engine::client::FocusWindowOnOpen(s_lastDrawnFrame); } // HUD-09
 		if (ImGui::Begin("Personnage###ln_character_window_v2", &m_visible,
 			ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
 		{
@@ -228,6 +230,22 @@ namespace engine::render
 				break;
 			}
 			ImGui::EndChild();
+
+			// Maquette du 18/12/2026 : rappel des raccourcis dans le cadre de cuir, sous la page.
+			{
+				const char* hint = "F1 fermer \xC2\xB7 Ctrl+Tab onglet suivant";
+				const ImVec2 hs = parch::Measure(Type::Small, hint);
+				parch::Text(dl, Type::Small, ImVec2(p1.x - hs.x - 6.0f, p1.y + (kFrame - hs.y) * 0.5f - 1.0f),
+					parch::kOnLeather, hint);
+			}
+			// Ctrl+Tab : onglet suivant (Maj+Ctrl+Tab : précédent), fenêtre au premier plan seulement.
+			if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::GetIO().KeyCtrl
+				&& ImGui::IsKeyPressed(ImGuiKey_Tab, false))
+			{
+				const int count = (m_exploits != nullptr) ? 5 : 4;
+				const int step = ImGui::GetIO().KeyShift ? count - 1 : 1;
+				m_activeTab = static_cast<Tab>((static_cast<int>(m_activeTab) + step) % count);
+			}
 		}
 		ImGui::End();
 		ImGui::PopFont();
@@ -241,14 +259,28 @@ namespace engine::render
 		const float midY = p.y + height * 0.5f;
 		const engine::client::UIPlayerStats& ps = model.playerStats;
 
-		const ImVec2 titleSz = parch::Measure(Type::TitleLarge, "Personnage");
-		parch::Text(dl, Type::TitleLarge, ImVec2(p.x + 8.0f, midY - titleSz.y * 0.5f), parch::kGoldLight, "Personnage", true);
+		// Atelier du 18/12/2026 (maquette F1 validée) : médaillon du niveau, nom du personnage
+		// et ligne « Classe · Race · Faction » (avant : « Personnage » et « Guerrier, niveau 2 »).
+		const float medR = std::min(22.0f, height * 0.42f);
+		const ImVec2 medC(p.x + 8.0f + medR, midY);
+		dl->AddCircleFilled(medC, medR, parch::kSealDark, 32);
+		dl->AddCircle(medC, medR, parch::Gold(), 32, 2.0f);
+		dl->AddCircle(medC, medR - 4.0f, IM_COL32(227, 194, 122, 110), 32, 1.0f);
+		const std::string levelTxt = ps.level > 0u ? std::to_string(ps.level) : std::string("-");
+		parch::TextCenter(dl, Type::Title, medC.x, medC.y - parch::Measure(Type::Title, levelTxt.c_str()).y * 0.5f,
+			parch::kSealText, levelTxt.c_str(), true);
 
+		const float textX = medC.x + medR + 14.0f;
+		const std::string name = m_characterName.empty() ? std::string("Personnage") : m_characterName;
 		std::string who = engine::client::ClassDisplayName(model.classId);
-		if (ps.level > 0u)
-			who += (who.empty() ? "Niveau " : ", niveau ") + std::to_string(ps.level);
-		parch::Text(dl, Type::Body, ImVec2(p.x + 8.0f + titleSz.x + 20.0f, midY - parch::Measure(Type::Body, "N").y * 0.5f + 2.0f),
-			parch::kOnLeather, who.c_str());
+		for (const std::string* part : { &m_raceLabel, &m_factionLabel })
+			if (!part->empty())
+				who += (who.empty() ? "" : " \xC2\xB7 ") + *part;
+		const ImVec2 nameSz = parch::Measure(Type::Title, name.c_str());
+		const ImVec2 whoSz = parch::Measure(Type::Small, who.c_str());
+		const float blockH = nameSz.y + 2.0f + whoSz.y;
+		parch::Text(dl, Type::Title, ImVec2(textX, midY - blockH * 0.5f), parch::kGoldLight, name.c_str(), true);
+		parch::Text(dl, Type::Small, ImVec2(textX, midY - blockH * 0.5f + nameSz.y + 2.0f), parch::kOnLeather, who.c_str());
 
 		// Croix de fermeture.
 		constexpr float kClose = 40.0f;
@@ -628,7 +660,7 @@ namespace engine::render
 		if (ps.range > 0.0f)
 			row("Portée", num(ps.range, 1, " m"));
 		row("Coup critique", num(ps.critRate, 1, " %"));
-		row("Multiplicateur", num(ps.critMult, 2, ""));
+		row("Multiplicateur critique", "\xC3\x97" + num(ps.critMult, 2, "")); // maquette du 18/12/2026
 		group("Déplacement");
 		row("Marche", num(ps.speedWalk, 1, " m/s"));
 		row("Course", num(ps.speedRun, 1, " m/s"));
@@ -636,6 +668,14 @@ namespace engine::render
 		group("Sens");
 		row("Perception", num(ps.perception, 0, ""));
 		row("Discrétion", num(ps.stealth, 0, ""));
+		// Maquette du 18/12/2026 : rappel de la comparaison (fiche de l'objet survolé, sous le sac).
+		group("Comparaison");
+		{
+			const ImVec2 p = ImGui::GetCursorScreenPos();
+			const char* note = "Survolez un objet du sac : la fiche sous le sac indique ce que vous gagnez ou perdez en l'équipant.";
+			parch::Text(dl, Type::Small, p, parch::InkSoft(), note, false, width - 4.0f);
+			ImGui::Dummy(ImVec2(width, parch::Measure(Type::Small, note, width - 4.0f).y + 4.0f));
+		}
 	}
 
 	void CharacterWindowImGuiRenderer::RenderBag(const engine::client::UIModel& model, float width, float height)
@@ -832,7 +872,29 @@ namespace engine::render
 		}
 		else
 		{
-			parch::Text(dl, Type::Small, ImVec2(tx, ly), parch::InkSoft(), parch::Fit(Type::Small, focus->description, textW).c_str());
+			// Maquette du 18/12/2026 : objet non équipable (butin, consommable) — description,
+			// marchands qui le rachètent et prix de revente (po/pa/pb, prix le plus élevé).
+			const auto offersIt = m_sellBack.find(m_focusItemId);
+			if (offersIt == m_sellBack.end() || offersIt->second.empty())
+			{
+				parch::Text(dl, Type::Small, ImVec2(tx, ly), parch::InkSoft(), parch::Fit(Type::Small, focus->description, textW).c_str());
+			}
+			else
+			{
+				parch::Text(dl, Type::Small, ImVec2(tx, ly - 6.0f), parch::InkSoft(), parch::Fit(Type::Small, focus->description, textW).c_str());
+				std::string where = "Se vend chez : ";
+				uint32_t best = 0u;
+				for (size_t k = 0; k < offersIt->second.size(); ++k)
+				{
+					where += (k ? ", " : "") + offersIt->second[k].vendorName;
+					best = std::max(best, offersIt->second[k].price);
+				}
+				const std::string resale = "Revente : " + engine::client::FormatCoinsText(best);
+				const float rw = parch::Measure(Type::Small, resale.c_str()).x;
+				const float lineY = ly + parch::Measure(Type::Small, "Ag").y - 2.0f;
+				parch::Text(dl, Type::Small, ImVec2(tx, lineY), parch::Ink(), parch::Fit(Type::Small, where, textW - rw - 16.0f).c_str());
+				parch::TextRight(dl, Type::Small, tx + textW, lineY, parch::Ink(), resale.c_str(), true);
+			}
 		}
 	}
 }

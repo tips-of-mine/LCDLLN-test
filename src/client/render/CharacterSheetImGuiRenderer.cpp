@@ -1,6 +1,7 @@
 // R1-B (Task 4) — CharacterSheetImGuiRenderer implementation.
 
 #include "src/client/render/CharacterSheetImGuiRenderer.h"
+#include "src/client/ui_common/NumberFormat.h"
 
 #include "src/client/ui_common/UIModel.h"
 #include "src/client/render/LnTheme.h"
@@ -113,34 +114,34 @@ namespace engine::render
 					if (melee)
 						ImGui::TextUnformatted(kDash);
 					else
-						ImGui::Text("%.1f %%", s.accuracy);
+						ImGui::Text("%s %%", engine::client::FormatDecimalFr(s.accuracy, 1).c_str());
 
 					BeginStatRow("Portee");
 					if (melee)
 						ImGui::TextUnformatted(kDash);
 					else
-						ImGui::Text("%.1f m", s.range);
+						ImGui::Text("%s m", engine::client::FormatDecimalFr(s.range, 1).c_str());
 
 					BeginStatRow("Taux crit");
-					ImGui::Text("%.1f %%", s.critRate);
+					ImGui::Text("%s %%", engine::client::FormatDecimalFr(s.critRate, 1).c_str());
 
 					BeginStatRow("Mult crit");
-					ImGui::Text("%.2f x", s.critMult);
+					ImGui::Text("%s x", engine::client::FormatDecimalFr(s.critMult, 2).c_str());
 
 					BeginStatRow("Vitesse marche");
-					ImGui::Text("%.1f", s.speedWalk);
+					ImGui::Text("%s", engine::client::FormatDecimalFr(s.speedWalk, 1).c_str());
 
 					BeginStatRow("Vitesse course");
-					ImGui::Text("%.1f", s.speedRun);
+					ImGui::Text("%s", engine::client::FormatDecimalFr(s.speedRun, 1).c_str());
 
 					BeginStatRow("Vitesse sprint");
-					ImGui::Text("%.1f", s.speedSprint);
+					ImGui::Text("%s", engine::client::FormatDecimalFr(s.speedSprint, 1).c_str());
 
 					BeginStatRow("Perception");
-					ImGui::Text("%.1f m", s.perception);
+					ImGui::Text("%s m", engine::client::FormatDecimalFr(s.perception, 1).c_str());
 
 					BeginStatRow("Discretion");
-					ImGui::Text("%.1f m", s.stealth);
+					ImGui::Text("%s m", engine::client::FormatDecimalFr(s.stealth, 1).c_str());
 
 					ImGui::EndTable();
 				}

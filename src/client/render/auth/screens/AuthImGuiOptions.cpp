@@ -24,7 +24,7 @@ namespace engine::render
 		using LnTheme::ToImVec4;
 		using LnTheme::ToU32;
 
-		constexpr int kOptionsRes[][2] = {{1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3840, 2160}}; ///< Table des resolutions video proposees dans le combo graphique.
+		constexpr int kOptionsRes[][2] = {{1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3840, 2160}, {3440, 1440}, {5120, 1440}, {5760, 1080}}; ///< Table des resolutions video proposees dans le combo graphique.
 		constexpr int kOptionsResCount = sizeof(kOptionsRes) / sizeof(kOptionsRes[0]); ///< Nombre d'entrees dans kOptionsRes, calcule statiquement.
 
 		/// B2/ST6 — Une action gameplay remappable depuis l'onglet Controls.
@@ -147,11 +147,15 @@ namespace engine::render
 				return fallback && fallback[0] != '\0' ? std::string(fallback) : std::string(key);
 			}
 			std::string s = m_authPresenter->UiTranslate(key);
-			if (s.empty() && fallback != nullptr && fallback[0] != '\0')
+			// Playtest HUD-06 (18/12/2026) : UiTranslate rend la clé elle-même quand la
+			// traduction manque ; on considère alors le texte comme absent pour que le
+			// libellé de repli s'affiche au lieu de « options.keybind.… ».
+			const bool missing = s.empty() || s == key;
+			if (missing && fallback != nullptr && fallback[0] != '\0')
 			{
 				return std::string(fallback);
 			}
-			return s.empty() ? std::string(key) : s;
+			return missing ? std::string(key) : s;
 		};
 
 		// Sidebar : retour a 220 px (revert du bump 320 px : la sidebar etait OK
@@ -427,7 +431,8 @@ namespace engine::render
 			// Liste ImGui séparée par des NUL. Chaque item est un littéral distinct :
 			// sinon "\0" suivi d'un chiffre est lu comme échappement OCTAL (ex. "\016")
 			// et corrompt les séparateurs (bug C4125). La juxtaposition force un vrai NUL.
-			const char* resItems = "1280x720\0" "1600x900\0" "1920x1080\0" "2560x1440\0" "3840x2160\0";
+			// Playtest HUD-11 (18/12/2026) : écrans larges et triple écran (5760x1080) ajoutés en fin de liste.
+			const char* resItems = "1280x720\0" "1600x900\0" "1920x1080\0" "2560x1440\0" "3840x2160\0" "3440x1440\0" "5120x1440\0" "5760x1080\0";
 			const std::string resLab = tr("options.imgui.resolution");
 			if (ImGui::Combo(resLab.c_str(), &m_optResIdx, resItems))
 			{
@@ -544,7 +549,9 @@ namespace engine::render
 				ImGui::AlignTextToFramePadding();
 				ImGui::Text("%s : %s", label.c_str(), m_rebindKeys[actionIdx].c_str());
 				ImGui::PopStyleColor();
-				ImGui::SameLine(220.f);
+				// Playtest HUD-06 : colonne des libellés élargie (« Tourner la caméra à
+				// gauche : Suppr » dépassait 220 px et passait sous le bouton).
+				ImGui::SameLine(360.f);
 				ImGui::PushID(actionIdx);
 				if (m_rebindActionIdx == actionIdx)
 				{
@@ -576,6 +583,25 @@ namespace engine::render
 			for (int a = 0; a < kRebindActionCount; ++a)
 			{
 				rebindRow(a);
+			}
+			// Playtest HUD-09 (18/12/2026) : K ouvrait l'Atelier sans figurer dans les Options.
+			// Touches fixes (non modifiables) listées pour information, sans changer leur rôle.
+			{
+				struct FixedKey { const char* key; const char* labelKey; const char* fallback; };
+				static constexpr FixedKey kFixedKeys[] = {
+					{"I", "options.keybind.fixed.equipment", "Équipement"},
+					{"J", "options.keybind.fixed.combat", "Combat avancé"},
+					{"K", "options.keybind.fixed.workshop", "Atelier (comme F3)"},
+					{"Tab", "options.keybind.fixed.target", "Cible suivante"},
+					{"F", "options.keybind.fixed.loot", "Ramasser le butin"},
+					{"Échap", "options.keybind.fixed.menu", "Fermer la fenêtre / menu"},
+				};
+				ImGui::Spacing();
+				ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(LnTheme::kMuted));
+				ImGui::TextUnformatted(tr("options.keybind.fixed_title", "Touches fixes").c_str());
+				for (const FixedKey& fk : kFixedKeys)
+					ImGui::Text("%s : %s", tr(fk.labelKey, fk.fallback).c_str(), fk.key);
+				ImGui::PopStyleColor();
 			}
 			if (!m_rebindWarning.empty())
 			{
@@ -789,13 +815,23 @@ namespace engine::render
 			m_authPresenter->ImGuiCloseLanguageOptionsWithoutApply();
 		}
 		ImGui::SameLine(0.f, 10.f);
-		if (drawSizedGhost(cancelStr.c_str(), btnW, !m_optDirty) && m_authPresenter != nullptr)
+		// Playtest HUD-11 (18/12/2026) : « Annuler » semblait sans effet (grisé tant que rien
+		// n'était modifié, puis restait dans la fenêtre). Il annule les modifications en
+		// cours ET referme les Options, comme dans la plupart des jeux.
+		if (drawSizedGhost(cancelStr.c_str(), btnW, false) && m_authPresenter != nullptr)
 		{
 			PullLanguageOptionsFromPresenter();
+			m_rebindActionIdx = -1;
+			m_authPresenter->ImGuiCloseLanguageOptionsWithoutApply();
 		}
 		{
-			const float applyPosX = ImGui::GetWindowContentRegionMax().x - btnW;
-			ImGui::SetCursorPosX(applyPosX);
+			// HUD-11 : « Appliquer » était coupé à droite (position calculée sur la région
+			// de contenu de la fenêtre, sans la barre de défilement) : placé sur la place
+			// réellement disponible de la ligne.
+			ImGui::SameLine(0.f, 10.f);
+			const float spare = ImGui::GetContentRegionAvail().x - btnW;
+			if (spare > 0.f)
+				ImGui::SetCursorPosX(ImGui::GetCursorPosX() + spare);
 		}
 		if (!m_optDirty)
 		{

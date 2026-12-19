@@ -124,6 +124,33 @@ void main()
     float intensity = mix(0.35, 4.0, glow);
     float t = pc.right.w * mix(0.18, 1.0, glow); // rotation lente quand il est terne
 
+    if (pc.params.z > 2.5)
+    {
+        // --- Flamme (playtest ORA-40 du 18/12/2026 : bûchers du camp de l'Oracle, la nuit).
+        // v : hauteur relative (0 pied, 1 pointe) ; u : écart à l'axe. Langues de feu qui montent
+        // vite (bruit défilant vers le haut), cœur clair au pied, pointe orangée qui s'effiloche.
+        float v = vLocal.y;
+        float u = vLocal.x;
+        float time = pc.right.w;
+        float halfW = mix(0.85, 0.18, pow(v, 0.8));
+        float flick = 0.06 * sin(time * 9.0 + v * 7.0) + 0.04 * sin(time * 13.0 - v * 11.0);
+        float du = (u - flick * v) / halfW;
+        if (abs(du) > 1.3) discard;
+        vec2 q = vec2(u * 2.2, v * 2.6 - time * 2.1);
+        float n1 = SmokeFbm(q * 2.0);
+        float n2 = SmokeFbm(q * 4.1 + vec2(n1, -time * 1.3));
+        float shape = 1.0 - smoothstep(0.45, 1.05, abs(du) + (n2 - 0.5) * 0.7);
+        float tip = 1.0 - smoothstep(0.35, 0.95, v + (n1 - 0.5) * 0.6);
+        float base = smoothstep(0.0, 0.08, v);
+        float soft = clamp((LinearViewDepth(sceneZ) - LinearViewDepth(gl_FragCoord.z)) / 0.6, 0.0, 1.0);
+        float density = shape * tip * base * soft;
+        vec3 core = vec3(1.0, 0.92, 0.70);
+        vec3 col = mix(core, pc.color.rgb, smoothstep(0.05, 0.6, v + (1.0 - shape) * 0.3));
+        // Quasi additif (alpha faible) : la flamme éclaire au lieu de masquer.
+        outColor = vec4(SanitizeHdr(col * density * pc.color.w), clamp(density * 0.12, 0.0, 0.2));
+        return;
+    }
+
     if (pc.params.z > 1.5)
     {
         // --- Colonne de fumée. v : hauteur relative (0 pied, 1 sommet) ; u : écart à l'axe.

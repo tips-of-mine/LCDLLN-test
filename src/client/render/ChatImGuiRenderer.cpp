@@ -193,9 +193,18 @@ namespace engine::render
 				// canaux -> tag entre crochets (l'info canal reste, en plus de la couleur).
 				// Playtest TRV-16 (15/12/2026) : l'expéditeur technique « system » / « System »
 				// (avis du serveur) s'affiche « Système » pour le joueur.
-				const char* senderLabel = (msg.sender == "system" || msg.sender == "System")
-					? "Syst\xC3\xA8me" : msg.sender.c_str();
-				if (msg.channel == engine::net::ChatChannel::Say)
+				// Playtest TXT-05 (18/12/2026) : les étiquettes techniques des échos de
+				// commandes MJ (« [Sky] », « [AdminCommand] ») s'affichent aussi « Système ».
+				const bool systemSender = msg.sender == "system" || msg.sender == "System"
+					|| msg.sender == "[Sky]" || msg.sender == "[AdminCommand]";
+				const char* senderLabel = systemSender ? "Syst\xC3\xA8me" : msg.sender.c_str();
+				if (msg.channel == engine::net::ChatChannel::Server)
+				{
+					// Playtest TXT-05 : « [SRV] Système : … » était redondant et en anglais ;
+					// le canal serveur garde sa couleur, sans étiquette.
+					ImGui::TextColored(color, "%s%s: %s", timePrefix.c_str(), senderLabel, msg.text.c_str());
+				}
+				else if (msg.channel == engine::net::ChatChannel::Say)
 				{
 					ImGui::TextColored(color, "%s%s%s: %s",
 						timePrefix.c_str(), showTimestamps ? "- " : "", senderLabel, msg.text.c_str());
@@ -212,7 +221,14 @@ namespace engine::render
 
 			// Auto-scroll bottom uniquement si l'utilisateur n'a pas remonté manuellement
 			// (ChatUiPresenter::m_scrollLinesFromEnd > 0 = remonté ; 0 = en bas).
-			if (m_chat->ScrollLinesFromEnd() == 0u)
+			// Playtest CHT-03 (18/12/2026) : la molette remontait l'historique, mais le
+			// recollage en bas de chaque image l'annulait aussitôt. La molette vers le haut
+			// suspend le recollage ; revenir tout en bas le rétablit.
+			if (ImGui::IsWindowHovered() && ImGui::GetIO().MouseWheel > 0.0f)
+				m_stickToBottom = false;
+			else if (!m_stickToBottom && ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - 2.0f)
+				m_stickToBottom = true;
+			if (m_stickToBottom && m_chat->ScrollLinesFromEnd() == 0u)
 			{
 				ImGui::SetScrollHereY(1.f);
 			}

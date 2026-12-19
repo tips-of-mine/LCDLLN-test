@@ -13,7 +13,7 @@
     {
       "id": 2002,
       "name": "Petite potion de soin",
-      "description": "Une potion mineure. Consommable — ne s'équipe pas.",
+      "description": "Une potion mineure qui referme les plaies légères. Consommable : à placer dans la ceinture.",
       "icon": "ui/icons/item_2002.png",
       "type": "consumable",
       "slot": "none"
@@ -328,7 +328,7 @@
       "_comment": "Contenu Feyhin lot 1 (2026-07-20) — 2003 consommable, 5134 arme (drop Varek), 6005/6006 materiaux de butin (cibles des quetes collect spider_silk / stag_offering).",
       "id": 2003,
       "name": "Potion de soin moyenne",
-      "description": "Un flacon ambré au goût d'herbes des sous-bois. Consommable — ne s'équipe pas.",
+      "description": "Un flacon ambré au goût d'herbes des sous-bois, qui rend des points de vie. Consommable : à placer dans la ceinture.",
       "icon": "ui/icons/item_2003.png",
       "type": "consumable",
       "slot": "none"

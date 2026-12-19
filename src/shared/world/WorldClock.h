@@ -11,7 +11,7 @@ namespace engine::world
     struct WorldClockParams
     {
         uint64_t epochRefUnixMs        = 1767225600000ull; ///< 2026-01-01 00:00 UTC.
-        float    timeScaleRealMinPerDay = 60.0f;           ///< minutes REELLES par jour de jeu (60 = 1 jour/h).
+        float    timeScaleRealMinPerDay = 120.0f;          ///< minutes REELLES par jour de jeu (120 = 1 jour en 2 h, décision du 18/12/2026).
         double   offsetGameSec          = 0.0;             ///< decalage runtime (/settime). Non persiste.
         bool     paused                 = false;           ///< /pausetime : fige l'horloge.
         double   pausedAtGameSec        = 0.0;             ///< valeur figee quand paused.

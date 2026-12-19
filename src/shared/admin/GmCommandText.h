@@ -225,12 +225,17 @@ namespace engine::admin
 		return buf;
 	}
 
-	/// Réel formaté avec \p decimals décimales (point décimal), ex. « 1250.4 ».
+	/// Réel formaté avec \p decimals décimales et virgule décimale (français), ex. « 1250,4 ».
+	/// Playtest TXT-06 (18/12/2026) : le point décimal anglais apparaissait dans /tp, /speed…
 	inline std::string FormatFixed(double value, int decimals)
 	{
 		char buf[64];
 		std::snprintf(buf, sizeof(buf), "%.*f", decimals < 0 ? 0 : (decimals > 6 ? 6 : decimals), value);
-		return buf;
+		std::string out(buf);
+		for (char& c : out)
+			if (c == '.')
+				c = ',';
+		return out;
 	}
 
 	/// Nom de commande normalisé : minuscules, sans « / » de tête, coupé au premier

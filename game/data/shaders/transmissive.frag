@@ -136,12 +136,15 @@ void main()
         // Playtest du 18/12/2026 (soir) : « aucune eau visible » dans les fontaines d'Altenberg et du
         // Palais — bassins peu profonds, donc eau presque parfaitement claire et invisible. La
         // clarté est plafonnée à 60 % : l'eau garde toujours une teinte propre.
-        float clarity = exp(-thickness * 1.6) * 0.60;
+        // Playtest du 19/12/2026 : toujours « vasque vide et sombre » à Altenberg — l'eau prenait la
+        // couleur assombrie du fond. Clarté plafonnée à 35 % et teinte d'eau plus claire et plus
+        // bleue, éclairée comme une surface (la vasque se lit remplie, même à l'ombre).
+        float clarity = exp(-thickness * 1.6) * 0.35;
         // Teinte d'eau verte-bleue (l'albédo du matériau peut être gris) mêlée à l'albédo.
-        vec3 deep = mix(albedo, vec3(0.10, 0.24, 0.26), 0.6) * (pc.sunDir.w * 0.55 + pc.sunColor.rgb * 0.06);
+        vec3 deep = mix(albedo, vec3(0.18, 0.38, 0.46), 0.7) * (pc.sunDir.w * 0.85 + pc.sunColor.rgb * 0.10);
         vec3 through = mix(deep, bottom * mix(vec3(1.0), albedo * 1.6, 0.5), clarity);
         // Reflet du ciel : teinte de l'ambiance (pas de cubemap ici), Fresnel de Schlick (F0 = 0,02).
-        float fres = 0.10 + 0.90 * pow(1.0 - NdotVw, 5.0); // reflet minimal visible même de face
+        float fres = 0.22 + 0.78 * pow(1.0 - NdotVw, 5.0); // reflet visible même de face (19/12 : 0,10 → 0,22)
         vec3 skyTint = vec3(0.55, 0.64, 0.74) * (pc.sunDir.w * 1.1 + dot(pc.sunColor.rgb, vec3(0.33)) * 0.12);
         vec3 Lw = normalize(pc.sunDir.xyz);
         vec3 Hw = normalize(Lw + V);

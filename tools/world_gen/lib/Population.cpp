@@ -22,6 +22,7 @@
 #include <fstream>
 #include <map>
 #include <sstream>
+#include <vector>
 
 namespace tools::world_gen
 {
@@ -939,6 +940,60 @@ namespace tools::world_gen
 				addSpawner(s);
 				++made;
 				++w.report.creatures;
+			}
+		}
+
+		// ---- Playtest QST-10 / QST-09 (19/12/2026, décision du propriétaire) : la quête
+		//      « Sangliers en surnombre » (mob:100 ×10) ne trouvait autour d'Orhendal qu'un
+		//      groupe de faune de 2 à 4 sangliers, et la mini-carte guidait vers les sangliers
+		//      du hameau importé (28 km) faute de spawner « quete_ » proche. Chaque ville de
+		//      départ humaine autre que le hameau importé reçoit, dans UNE même zone à l'est
+		//      (250 à 450 m du centre, ±30°, à l'opposé des loups), 2 ou 3 groupes de 8 à 12
+		//      sangliers (tirage déterministe par ville), réapparition 60 s. Les groupes sont
+		//      à 25-45 m du centre de la zone, sans se chevaucher.
+		for (const CityDef& c : w.cities)
+		{
+			if (c.startFor.empty() || c.race != "humains" || c.id == w.master.importAnchorCity
+				|| c.faction == "lune_noire")
+				continue;
+			Rng br(Hash(seed, HashString(c.id.c_str()), 5151));
+			const int groups = 2 + static_cast<int>(br.Below(2)); // 2 ou 3 groupes
+			int made = 0;
+			for (int zoneTry = 0; zoneTry < 40 && made == 0; ++zoneTry)
+			{
+				// Est = +X ; ±30° autour de l'est.
+				const double a = br.Range(-0.52, 0.52);
+				const double d = br.Range(250.0, 450.0);
+				const Vec2 zone = c.center + Vec2{ std::cos(a), std::sin(a) } * d;
+				if (!w.InPlayableBounds(zone, 80.0) || w.IsWater(zone) || w.SlopeDegAt(zone) > 22.0) continue;
+				std::vector<Vec2> placed;
+				for (int attempt = 0; attempt < 60 && static_cast<int>(placed.size()) < groups; ++attempt)
+				{
+					const double ga = br.Range(0.0, 6.283185307179586);
+					const double gd = br.Range(25.0, 45.0);
+					const Vec2 p = zone + Vec2{ std::cos(ga), std::sin(ga) } * gd;
+					if (!w.InPlayableBounds(p, 60.0) || w.IsWater(p) || w.SlopeDegAt(p) > 26.0 || w.IsOccupied(p, 3.0)) continue;
+					const int ri = w.roadDist.IndexX(p.x), rj = w.roadDist.IndexZ(p.z);
+					if (w.roadDist.InBounds(ri, rj) && w.roadDist.At(ri, rj) < 10.0f) continue;
+					bool tooClose = false;
+					for (const Vec2& q : placed)
+						if (std::hypot(q.x - p.x, q.z - p.z) < 30.0) { tooClose = true; break; }
+					if (tooClose) continue;
+					placed.push_back(p);
+				}
+				if (static_cast<int>(placed.size()) < 2) continue; // zone trop encombrée : autre zone
+				for (const Vec2& p : placed)
+				{
+					SpawnerDef s;
+					s.id = "quete_" + c.id + "_sangliers_" + std::to_string(made);
+					s.archetypeId = 100; // Sanglier des collines (quête kill_10_boars : 10 à abattre)
+					s.position = p;
+					s.count = 8u + br.Below(5); // 8 à 12 sangliers par groupe
+					s.respawnSec = 60; s.leashM = 24.0;
+					addSpawner(s);
+					++made;
+					++w.report.creatures;
+				}
 			}
 		}
 

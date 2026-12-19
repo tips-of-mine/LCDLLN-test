@@ -352,6 +352,20 @@ namespace engine::server
 			client->stats.maxHealth);
 	}
 
+	void ServerApp::SendPlayerHealthSync(ConnectedClient& client, uint64_t nowMs)
+	{
+		CombatEventMessage sync{};
+		sync.attackerEntityId = 0;
+		sync.targetEntityId = client.entityId;
+		sync.damage = 0;
+		sync.targetCurrentHealth = client.stats.currentHealth;
+		sync.targetMaxHealth = client.stats.maxHealth;
+		sync.targetStateFlags = client.stateFlags;
+		sync.flags = kCombatEventFlagResurrection;
+		(void)SendCombatEvent(client, sync);
+		client.lastHealthSyncSentMs = nowMs;
+	}
+
 	void ServerApp::SendForcePosition(ConnectedClient& client, uint8_t reason)
 	{
 		// ETAPE3.3 — position imposée : l'état de mouvement officiel repart d'ici, dans
@@ -979,18 +993,7 @@ namespace engine::server
 						client.stats.currentHealth = std::min(client.stats.maxHealth, client.stats.currentHealth + heal);
 						const bool full = client.stats.currentHealth >= client.stats.maxHealth;
 						if (full || (nowMs - client.lastHealthSyncSentMs) >= 1000u)
-						{
-							CombatEventMessage sync{};
-							sync.attackerEntityId = 0;
-							sync.targetEntityId = client.entityId;
-							sync.damage = 0;
-							sync.targetCurrentHealth = client.stats.currentHealth;
-							sync.targetMaxHealth = client.stats.maxHealth;
-							sync.targetStateFlags = client.stateFlags;
-							sync.flags = kCombatEventFlagResurrection;
-							(void)SendCombatEvent(client, sync);
-							client.lastHealthSyncSentMs = nowMs;
-						}
+							SendPlayerHealthSync(client, nowMs);
 					}
 				}
 				else

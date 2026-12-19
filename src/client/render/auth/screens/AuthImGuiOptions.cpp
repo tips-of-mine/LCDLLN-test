@@ -541,6 +541,17 @@ namespace engine::render
 				}
 			}
 
+			// Playtest HUD-17 (19/12/2026) : à la taille de police du jeu, « Tourner la caméra à
+			// gauche : Suppr » dépassait encore la colonne fixe de 360 px et passait sous le bouton.
+			// Colonne des boutons calée sur le libellé le plus long (+ 24 px), 360 px au moins.
+			float rebindButtonX = 360.f;
+			for (int a = 0; a < kRebindActionCount; ++a)
+			{
+				const std::string rowText = tr(kRebindActions[a].labelKey, kRebindActions[a].labelFallback)
+					+ " : " + m_rebindKeys[a];
+				rebindButtonX = std::max(rebindButtonX, ImGui::GetCursorPosX() + ImGui::CalcTextSize(rowText.c_str()).x + 24.f);
+			}
+
 			// Ligne éditable par action : libellé + touche courante, bouton « Modifier ».
 			const auto rebindRow = [&](int actionIdx) {
 				const RebindAction& act = kRebindActions[actionIdx];
@@ -551,7 +562,7 @@ namespace engine::render
 				ImGui::PopStyleColor();
 				// Playtest HUD-06 : colonne des libellés élargie (« Tourner la caméra à
 				// gauche : Suppr » dépassait 220 px et passait sous le bouton).
-				ImGui::SameLine(360.f);
+				ImGui::SameLine(rebindButtonX);
 				ImGui::PushID(actionIdx);
 				if (m_rebindActionIdx == actionIdx)
 				{
@@ -783,10 +794,14 @@ namespace engine::render
 		ImGui::EndChild();
 
 		LnWidgets::Separator();
-		const float btnW = 128.f;
+		// Playtest HUD-17 (19/12/2026) : « Retour Échap » était coupé (« Retour éch ») : largeur
+		// des trois boutons calée sur le plus long libellé, 128 px au moins.
+		float btnW = 128.f;
 		const std::string backStr = tr("options.imgui.button.back");
 		const std::string cancelStr = tr("common.cancel");
 		const std::string applyStr = tr("common.apply");
+		for (const std::string* lbl : { &backStr, &cancelStr, &applyStr })
+			btnW = std::max(btnW, ImGui::CalcTextSize(lbl->c_str()).x + 2.f * ImGui::GetStyle().FramePadding.x + 16.f);
 
 		const auto drawSizedGhost = [&](const char* label, float w, bool disabled) -> bool {
 			if (disabled)

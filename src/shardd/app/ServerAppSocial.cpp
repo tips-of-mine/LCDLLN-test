@@ -661,6 +661,7 @@ namespace engine::server
 		client.stats.currentHealth = client.stats.maxHealth;   // soin complet au level-up.
 		client.currentResource = client.maxResource;           // refill complet.
 		(void)SendPlayerStats(client);
+		SendPlayerHealthSync(client, NowMonotonicMs()); // HUD-08 (19/12) : nouveau max et soin complet au HUD
 		SaveConnectedClient(client, "level_up");
 		LOG_INFO(Net, "[ServerApp] LEVEL UP (client_id={}, +{} niveaux -> level={}, maxHp={})",
 			client.clientId, r.levelsGained, client.level, client.stats.maxHealth);

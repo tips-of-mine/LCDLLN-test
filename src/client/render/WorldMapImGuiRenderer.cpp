@@ -651,7 +651,9 @@ namespace engine::render
 		// Fenêtre carrée centrée au premier affichage (~80 % de la hauteur).
 		const float side0 = std::max(320.0f, std::min(in.viewportW, in.viewportH) * 0.8f);
 		ImGui::SetNextWindowSize(ImVec2(side0, side0 + 56.0f), ImGuiCond_FirstUseEver);
-		ImGui::SetNextWindowPos(ImVec2(in.viewportW * 0.5f, in.viewportH * 0.5f), ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
+		// Playtest HUD-17 (19/12/2026) : la carte s'ouvrait à droite de l'écran (position gardée
+		// dans imgui.ini d'une session précédente, autre résolution) : recentrée à chaque ouverture.
+		ImGui::SetNextWindowPos(ImVec2(in.viewportW * 0.5f, in.viewportH * 0.5f), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
 		const std::string title = places.DisplayName().empty() ? std::string("Carte du monde") : places.DisplayName();
 		ParchmentSkin skin;
 		skin.roll = static_cast<ImTextureID>(in.rollTexture);

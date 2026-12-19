@@ -1163,7 +1163,7 @@ namespace tools::world_gen
 							{
 								// Playtest ORA-40/ORA-14 (18/12/2026) : type « fire » = le client dessine aussi la flamme
 								// (les bûchers restaient des tas de rondins sans feu la nuit).
-								Light(w, c.id + "_feu_" + std::to_string(fireLights), q, w.HeightAt(q) + 1.1, 11.0, 1.5, 1.0, 0.55, 0.2, "fire");
+								Light(w, c.id + "_feu_" + std::to_string(fireLights), q, w.HeightAt(q) + 1.1, 14.0, 2.5, 1.0, 0.55, 0.2, "fire"); // 19/12 : plus lumineux
 								w.pointLights.back().autoNight = true; // feux visibles la nuit seulement
 								++fireLights;
 							}

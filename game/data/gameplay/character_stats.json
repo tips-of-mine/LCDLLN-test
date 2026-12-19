@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "level_max": 100,
-  "xp": { "formula": "base * level^factor", "factor": 2.6, "base": 6.185, "xp_per_hour_ref": 10000, "calibration": "niveau 60 ~= 420h de jeu" },
+  "xp": { "formula": "base * level^factor", "factor": 2.6, "base": 309.25, "hours_per_level_target": 1.25, "calibration": "QST-11 (19/12/2026) : courbe x50, recompenses des quetes et des creatures derivees de la feuille XP & Quetes / Recompenses ; 1 h a 1 h 30 par niveau" },
   "bases": {
     "hp":        { "lvl1": 100, "lvl100": 4000 },
     "resource":  { "lvl1": 50,  "lvl100": 2000 },

@@ -14,7 +14,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 2000
       },
-      "xpReward": 10,
+      "xpReward": 12,
       "model": {"mesh": "orcs", "scale": 1.0, "prop": "sanglier"}
     },
     {
@@ -31,7 +31,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 1600
       },
-      "xpReward": 7,
+      "xpReward": 2,
       "model": {"mesh": "orcs", "scale": 1.0, "prop": "loup"}
     },
     {
@@ -48,7 +48,7 @@
         "critMult": 1.2,
         "attackPeriodMs": 2500
       },
-      "xpReward": 2,
+      "xpReward": 1,
       "model": {"mesh": "orcs", "scale": 1.0, "prop": "lapin"}
     },
     {
@@ -64,7 +64,7 @@
         "critMult": 1.6,
         "attackPeriodMs": 1800
       },
-      "xpReward": 18,
+      "xpReward": 76,
       "model": {"mesh": "orcs", "scale": 1.0}
     },
     {
@@ -81,7 +81,7 @@
         "critMult": 1.7,
         "attackPeriodMs": 2100
       },
-      "xpReward": 30,
+      "xpReward": 135,
       "model": {"mesh": "orcs", "scale": 1.3, "prop": "sanglier"}
     },
     {
@@ -99,7 +99,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 1400
       },
-      "xpReward": 14,
+      "xpReward": 36,
       "model": {"mesh": "orcs", "scale": 0.6}
     },
     {
@@ -116,7 +116,7 @@
         "critMult": 1.8,
         "attackPeriodMs": 2200
       },
-      "xpReward": 45,
+      "xpReward": 217,
       "model": {"mesh": "orcs", "scale": 1.15}
     },
     {
@@ -134,7 +134,7 @@
         "critMult": 1.3,
         "attackPeriodMs": 2400
       },
-      "xpReward": 8,
+      "xpReward": 12,
       "model": {"mesh": "orcs", "scale": 0.85}
     },
     {
@@ -167,7 +167,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 2200
       },
-      "xpReward": 22,
+      "xpReward": 36,
       "model": {"mesh": "humains", "scale": 0.95}
     },
     {
@@ -200,7 +200,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 2100
       },
-      "xpReward": 24,
+      "xpReward": 36,
       "model": {"mesh": "orcs", "scale": 1.0}
     },
     {
@@ -217,7 +217,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 1500
       },
-      "xpReward": 11,
+      "xpReward": 6,
       "model": {"mesh": "nains", "scale": 0.55}
     },
     {
@@ -233,7 +233,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 2600
       },
-      "xpReward": 26,
+      "xpReward": 36,
       "model": {"mesh": "nains", "scale": 1.25}
     },
     {
@@ -266,7 +266,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 1800
       },
-      "xpReward": 24,
+      "xpReward": 36,
       "model": {"mesh": "orcs", "scale": 0.95, "prop": "loup"}
     },
     {
@@ -283,7 +283,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 2400
       },
-      "xpReward": 55,
+      "xpReward": 217,
       "model": {"mesh": "orcs", "scale": 1.2}
     },
     {
@@ -299,7 +299,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 3000
       },
-      "xpReward": 120,
+      "xpReward": 821,
       "model": {"mesh": "orcs", "scale": 1.6}
     },
     {
@@ -315,7 +315,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 1700
       },
-      "xpReward": 50,
+      "xpReward": 217,
       "model": {"mesh": "orcs", "scale": 0.65}
     },
     {
@@ -331,7 +331,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 2200
       },
-      "xpReward": 95,
+      "xpReward": 624,
       "model": {"mesh": "humains", "scale": 1.05}
     },
     {
@@ -347,7 +347,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 2600
       },
-      "xpReward": 150,
+      "xpReward": 1319,
       "model": {"mesh": "orcs", "scale": 1.3}
     },
     {
@@ -364,7 +364,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 2000
       },
-      "xpReward": 80,
+      "xpReward": 459,
       "model": {"mesh": "orcs", "scale": 0.9}
     },
     {
@@ -381,7 +381,7 @@
         "critMult": 1.8,
         "attackPeriodMs": 2600
       },
-      "xpReward": 900,
+      "xpReward": 24880,
       "model": {"mesh": "nains", "scale": 2.4}
     },
     {
@@ -398,7 +398,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 2000
       },
-      "xpReward": 160,
+      "xpReward": 3784,
       "model": {"mesh": "nains", "scale": 1.1}
     },
     {
@@ -415,7 +415,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 2000
       },
-      "xpReward": 120,
+      "xpReward": 3784,
       "model": {"mesh": "nains", "scale": 1.0}
     },
     {
@@ -432,7 +432,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 2000
       },
-      "xpReward": 140,
+      "xpReward": 4355,
       "model": {"mesh": "nains", "scale": 1.15}
     },
     {
@@ -449,7 +449,7 @@
         "critMult": 1.7,
         "attackPeriodMs": 2400
       },
-      "xpReward": 500,
+      "xpReward": 14928,
       "model": {"mesh": "nains", "scale": 1.8}
     },
     {
@@ -466,7 +466,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 2000
       },
-      "xpReward": 90,
+      "xpReward": 1892,
       "model": {"mesh": "nains", "scale": 0.95}
     },
     {
@@ -483,7 +483,7 @@
         "critMult": 1.6,
         "attackPeriodMs": 2200
       },
-      "xpReward": 260,
+      "xpReward": 4355,
       "model": {"mesh": "nains", "scale": 1.35}
     },
     {
@@ -500,7 +500,7 @@
         "critMult": 1.6,
         "attackPeriodMs": 2400
       },
-      "xpReward": 220,
+      "xpReward": 4355,
       "model": {"mesh": "nains", "scale": 1.3}
     },
     {
@@ -518,7 +518,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 4000
       },
-      "xpReward": 0,
+      "xpReward": 11775,
       "model": {"mesh": "orcs", "scale": 2.6},
       "behavior": {
         "kind": "ambient",
@@ -542,7 +542,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 1900
       },
-      "xpReward": 22,
+      "xpReward": 36,
       "model": {"mesh": "orcs", "scale": 0.7}
     },
     {
@@ -559,7 +559,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 2600
       },
-      "xpReward": 650,
+      "xpReward": 5276,
       "model": {"mesh": "orcs", "scale": 2.2}
     },
     {
@@ -1219,7 +1219,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 2800
       },
-      "xpReward": 0,
+      "xpReward": 3938,
       "model": {"mesh": "humains", "scale": 1.1, "gender": "male"},
       "behavior": {
         "kind": "ambient",
@@ -1292,7 +1292,7 @@
         "critMult": 1.5,
         "attackPeriodMs": 2000
       },
-      "xpReward": 40,
+      "xpReward": 325,
       "model": {"mesh": "humains", "scale": 1.05}
     },
     {

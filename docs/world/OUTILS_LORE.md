@@ -138,6 +138,17 @@ Lancement : `python3 tools/lore/sync_apparence.py [--check]` (Python standard).
 
 Lancement : `python3 tools/lore/check_secrets.py` (Python standard, aucune écriture). Voir LORE_BD §16.37.
 
+### `check_quest_rewards.py` — barème d'expérience et d'or (QST-11, 19/12/2026)
+
+| | |
+|---|---|
+| Rôle | recalcule l'XP et l'or de chaque quête (`quest_definitions.json`) et l'XP de chaque créature qui en rapporte (`archetypes.json`) à partir de la courbe de `character_stats.json`, et signale tout écart. |
+| Barème | feuille du propriétaire, onglets « XP & Quêtes », « Quêtes par niveau » et « Récompenses ». Quête : 80 % de l'XP du niveau × poids (principale 3, secondaire 2, ambiance 1) ÷ 34,5 × multiplicateur (donjon 3, groupe 1,5, journalière 0,5). Or : bronze au début, 1 pa pour une principale au niveau 15, 1 po au niveau 50. Créature : 20 % de l'XP du niveau ÷ 30 victimes × rang (PV rapportés à 40 × niveau + 20). |
+| Niveau d'une quête | son `minLevel` (1 si absent) : une quête n'est proposée qu'à son niveau. |
+| Correction | ajouter une quête dans la table `QUESTS` du script (type, multiplicateur) et reporter les valeurs de l'onglet « Récompenses ». |
+
+Lancement : `python3 tools/lore/check_quest_rewards.py` (Python standard, aucune écriture).
+
 ### `check_references.py` — références orphelines
 
 | | |
@@ -196,6 +207,7 @@ vers `develop` et `main` quand changent `legacy/world-builder-html/lune-noire-da
 | Registre des décors recopié dans le lore | `python tools/lore/sync_decors.py --check` | oui |
 | Type des quêtes du lore recopié aux quêtes jouables (v1.0.152) | `python tools/lore/sync_quests.py --check` | oui |
 | Lieux secrets concordants (lore ↔ master) | `python tools/lore/check_secrets.py` | oui |
+| Barème d'expérience et d'or (QST-11) | `python tools/lore/check_quest_rewards.py` | oui |
 | Aucune référence orpheline | `python tools/lore/check_references.py --strict` | oui (depuis v1.0.115) |
 
 La CI **ne réécrit rien** : un `--check` en échec signifie qu'il fallait lancer le script sans

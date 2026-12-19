@@ -2249,6 +2249,49 @@ namespace tools::world_gen
 		return ok;
 	}
 
+	bool CityTeleportArrival(const CityDef& c, Vec2& out)
+	{
+		if (c.layout == "oracle") { out = OracleHallArrival(c.center); return true; }
+		if (c.layout == "ville_tour" && c.tower.enabled)
+		{
+			// Même point que la place du socle de BuildTowerCity (Settlements.cpp).
+			const TowerShape& t = c.tower;
+			out = t.center + Vec2{ std::cos(t.entryRad), std::sin(t.entryRad) } * (0.5 * (t.baseRadiusM + 1.0 + t.SocleR()) + 2.0);
+			return true;
+		}
+		if (c.acropole.enabled) { out = AcropoleArrival(c.acropole); return true; }
+		// Playtest ORH-20 (15/12/2026) : le centre des autres villes porte le chaudron
+		// (hameau, village) ou la fontaine (ville) de la place ; on arrivait dedans.
+		// Arrivée 3,5 m à l'est du centre, sur la place (rayon du décor ≤ 1,35 m).
+		if (c.layout.empty()) { out = c.center + Vec2{ 3.5, 0.0 }; return true; }
+		return false;
+	}
+
+	void ComputeFreeArrivals(World& w)
+	{
+		for (const CityDef& c : w.cities)
+		{
+			// L'Oracle et la ville-tour gardent leur point (intérieur voulu, paliers en altitude).
+			if (!c.acropole.enabled && !c.layout.empty()) continue;
+			Vec2 a;
+			if (!CityTeleportArrival(c, a) || !w.OwnsPoint(a)) continue;
+			if (!w.IsOccupied(a, 3.0)) { w.freeArrivals[c.id] = a; continue; }
+			bool found = false;
+			for (double r = 2.0; r <= 40.0 && !found; r += 2.0)
+				for (int k = 0; k < 16; ++k)
+				{
+					const double ang = 6.283185307179586 * static_cast<double>(k) / 16.0;
+					const Vec2 q = a + Vec2{ std::cos(ang), std::sin(ang) } * r;
+					if (w.OwnsPoint(q) && !w.IsOccupied(q, 3.0) && !w.IsWater(q) && w.SlopeDegAt(q) < 28.0)
+					{
+						w.freeArrivals[c.id] = q;
+						found = true;
+						break;
+					}
+				}
+		}
+	}
+
 	bool WriteGlobalOutputs(GlobalWorld& g, const std::vector<World*>& cells, std::string& err)
 	{
 		const std::string wid = g.master.worldId;
@@ -2282,40 +2325,17 @@ namespace tools::world_gen
 			// ordinaires, un point d'arrivée occupé (bâtiment, décor) est déplacé vers le sol
 			// libre le plus proche (spirale de 2 m en 2 m jusqu'à 40 m), hors eau et pente forte.
 			// L'Oracle et la ville-tour gardent leur point (intérieur voulu, paliers en altitude).
-			auto freeArrival = [&cells](Vec2 a) -> Vec2 {
+			// 19/12/2026 (même constat, LHY-02 toujours présent) : la grille d'occupation et le
+			// relief sont libérés à la fin de chaque cellule, avant ces sorties : la recherche de sol
+			// libre se fait désormais dans la cellule (ComputeFreeArrivals, World::freeArrivals).
+			auto arrival = [&cells](const CityDef& c) -> std::string {
+				Vec2 a;
+				if (!CityTeleportArrival(c, a)) return {};
 				for (const World* w : cells)
 				{
-					if (!w->OwnsPoint(a)) continue;
-					if (!w->IsOccupied(a, 1.2)) return a;
-					for (double r = 2.0; r <= 40.0; r += 2.0)
-						for (int k = 0; k < 16; ++k)
-						{
-							const double ang = 6.283185307179586 * static_cast<double>(k) / 16.0;
-							const Vec2 q = a + Vec2{ std::cos(ang), std::sin(ang) } * r;
-							if (w->OwnsPoint(q) && !w->IsOccupied(q, 1.2) && !w->IsWater(q) && w->SlopeDegAt(q) < 28.0)
-								return q;
-						}
-					return a;
+					const auto it = w->freeArrivals.find(c.id);
+					if (it != w->freeArrivals.end()) { a = it->second; break; }
 				}
-				return a;
-			};
-			auto arrival = [&freeArrival](const CityDef& c) -> std::string {
-				Vec2 a;
-				if (c.layout == "oracle") a = OracleHallArrival(c.center);
-				else if (c.layout == "ville_tour" && c.tower.enabled)
-				{
-					// Même point que la place du socle de BuildTowerCity (Settlements.cpp).
-					const TowerShape& t = c.tower;
-					a = t.center + Vec2{ std::cos(t.entryRad), std::sin(t.entryRad) } * (0.5 * (t.baseRadiusM + 1.0 + t.SocleR()) + 2.0);
-				}
-				else if (c.acropole.enabled)
-					a = freeArrival(AcropoleArrival(c.acropole));
-				// Playtest ORH-20 (15/12/2026) : le centre des autres villes porte le chaudron
-				// (hameau, village) ou la fontaine (ville) de la place ; on arrivait dedans.
-				// Arrivée 3,5 m à l'est du centre, sur la place (rayon du décor ≤ 1,35 m).
-				else if (c.layout.empty())
-					a = freeArrival(c.center + Vec2{ 3.5, 0.0 });
-				else return {};
 				return ", \"tp_x\": " + Num(a.x) + ", \"tp_z\": " + Num(a.z);
 			};
 			// Une ville (forme commune à places.json et secret_places.json).

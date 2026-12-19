@@ -1281,7 +1281,9 @@ namespace engine
 		// Même règle horaire que les lumières « auto_night_light » (DynamicLightSystem : 18 h – 6 h).
 		const float hour = m_dayNight.GetState().timeOfDay;
 		const bool night = hour >= 18.0f || hour < 6.0f;
-		constexpr float kDrawRangeM = 150.0f;
+		// Playtest ORA-40 (19/12/2026) : à 150 m, les bûchers du camp (anneau autour du rocher)
+		// n'apparaissaient presque jamais ; une flamme se voit de loin la nuit → 400 m.
+		constexpr float kDrawRangeM = 400.0f;
 		const float camX = out.camera.position.x, camY = out.camera.position.y, camZ = out.camera.position.z;
 		for (size_t i = 0; i < m_fireSpots.size(); ++i)
 		{
@@ -1297,9 +1299,10 @@ namespace engine
 			// Deux couches : flamme principale et langue secondaire décalée ; pied au niveau des
 			// bûches (lumière posée 1,1 m au-dessus du sol). Décalage temporel propre à chaque foyer.
 			struct Layer { float halfWidth, height, glow, lateral, timeOffset; };
+			// 19/12/2026 : flammes agrandies (bûcher de camp, ≈ 2,4 m) et plus lumineuses.
 			static constexpr Layer kLayers[] = {
-				{ 0.55f, 1.7f, 2.2f, 0.0f, 0.0f },
-				{ 0.40f, 1.2f, 1.6f, 0.25f, 3.1f },
+				{ 0.80f, 2.4f, 2.8f, 0.0f, 0.0f },
+				{ 0.55f, 1.7f, 2.2f, 0.35f, 3.1f },
 			};
 			for (const Layer& layer : kLayers)
 			{

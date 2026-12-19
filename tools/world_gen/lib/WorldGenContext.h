@@ -810,6 +810,11 @@ namespace tools::world_gen
 		std::vector<BuildingPlacementDef> buildings;
 		/// TRV-03 — devants des bâtiments de service, par identifiant de ville (Settlements → Population).
 		std::map<std::string, std::vector<ServiceFront>> serviceFronts;
+		/// Playtest LHY-02 (19/12/2026) — point d'arrivée des téléportations (`tp_x`, `tp_z` de
+		/// places.json) déplacé sur un sol libre, par identifiant de ville. Calculé par
+		/// ComputeFreeArrivals tant que la grille d'occupation et le relief existent (ils sont
+		/// libérés avant les sorties globales, qui ne voyaient donc plus les maisons).
+		std::map<std::string, Vec2> freeArrivals;
 		std::vector<ScatterDef> scatter;
 		std::vector<SettlementLayout> layouts;
 		std::vector<SpawnerDef> spawners;
@@ -1192,6 +1197,16 @@ namespace tools::world_gen
 	/// `secret_cities` dans places.json ; le fichier est supprimé s'il n'y a aucun
 	/// secret. Effet de bord : écrit world/<monde>/ (sauf dryRun).
 	/// \return false + \p err si une écriture échoue.
+	/// Playtest LHY-02 (19/12/2026) — point d'arrivée brut d'une téléportation vers la ville \p c
+	/// (Oracle : dallage de la salle ; ville-tour : place du socle ; ville en gradins : replat
+	/// au-delà du pied de l'escalier ; ville ordinaire : 3,5 m à l'est du centre). Faux si la ville
+	/// n'a pas de point dédié (on arrive alors à son centre).
+	bool CityTeleportArrival(const CityDef& c, Vec2& out);
+	/// Playtest LHY-02 (19/12/2026) — pour chaque ville en gradins ou ordinaire de la cellule,
+	/// déplace son point d'arrivée brut vers le sol libre le plus proche (3 m dégagés autour : hors bâtiment et décor,
+	/// eau et pente > 28°, spirale de 2 m en 2 m jusqu'à 40 m) et le range dans w.freeArrivals.
+	/// À appeler après BuildPopulation, avant la libération de la grille d'occupation.
+	void ComputeFreeArrivals(World& w);
 	bool WriteGlobalOutputs(GlobalWorld& g, const std::vector<World*>& cells, std::string& err);
 
 	/// Aperçu rapide du continent (option --preview-map, lot carte v1.0.128) : rend la couche

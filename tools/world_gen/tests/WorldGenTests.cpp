@@ -3617,6 +3617,25 @@ namespace
 			Check(!hamlet && !w->hasIsolatedGraveyard && std::count(v.begin(), v.end(), std::string("town_0118")) == 1,
 				"routes lots v1.0.121 : S014_E013 garde le cimetiere de Saelvik, aucun hameau n'en a");
 		}
+		{
+			// Playtest QST-10 (19/12/2026) : Orhendal (hameau_dawnmere, départ des Chevaliers de la
+			// Lumière) a 2 ou 3 groupes de 8 à 12 sangliers dans une même zone à l'est, 60 s.
+			auto w = cell("N005_W011");
+			const CityDef* orh = w->FindCity("hameau_dawnmere");
+			std::vector<const SpawnerDef*> boars;
+			for (const SpawnerDef& s : w->spawners)
+				if (s.id.rfind("quete_hameau_dawnmere_sangliers_", 0) == 0) boars.push_back(&s);
+			bool groupsOk = orh != nullptr && boars.size() >= 2 && boars.size() <= 3;
+			for (const SpawnerDef* s : boars)
+			{
+				const double d = std::hypot(s->position.x - orh->center.x, s->position.z - orh->center.z);
+				groupsOk = groupsOk && s->archetypeId == 100u && s->count >= 8u && s->count <= 12u && s->respawnSec == 60u
+					&& d > 180.0 && d < 520.0 && s->position.x > orh->center.x;
+				for (const SpawnerDef* o : boars)
+					groupsOk = groupsOk && std::hypot(s->position.x - o->position.x, s->position.z - o->position.z) < 100.0;
+			}
+			Check(groupsOk, "QST-10 : Orhendal, 2 ou 3 groupes de 8 a 12 sangliers dans une meme zone a l'est (60 s)");
+		}
 		fs::remove_all(tmp, ec);
 	}
 

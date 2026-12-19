@@ -206,6 +206,7 @@ namespace engine::server
 
 		SaveConnectedClient(*client, "equip");
 		RefreshLiveDerivedStats(*client); // combat/PV/ressource refletent le nouvel equipement
+		SendPlayerHealthSync(*client, NowMonotonicMs()); // HUD-08 (19/12) : PV max du HUD apres equipement
 		(void)SendInventoryDelta(*client, client->inventory); // snapshot complet
 		(void)SendEquipmentUpdate(*client);
 		(void)SendPlayerStats(*client);
@@ -276,6 +277,7 @@ namespace engine::server
 
 		SaveConnectedClient(*client, "unequip");
 		RefreshLiveDerivedStats(*client); // combat/PV/ressource refletent le nouvel equipement
+		SendPlayerHealthSync(*client, NowMonotonicMs()); // HUD-08 (19/12) : PV max du HUD apres equipement
 		(void)SendInventoryDelta(*client, client->inventory); // snapshot complet
 		(void)SendEquipmentUpdate(*client);
 		(void)SendPlayerStats(*client);

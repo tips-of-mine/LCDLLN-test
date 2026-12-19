@@ -1491,6 +1491,13 @@ namespace engine::server
 		/// equip/unequip. Sans effet si les tables de stats ou l'identité RPG manquent.
 		void RefreshLiveDerivedStats(ConnectedClient& client);
 
+		/// Playtest HUD-08 (19/12/2026) — envoie au seul joueur ses PV courants et max par un
+		/// CombatEvent de synchronisation (drapeau « résurrection » : aucune ligne de journal, pas
+		/// de remise « en combat »). Le HUD des PV n'est alimenté que par les CombatEvent : sans cet
+		/// envoi, un passage de niveau ou un changement d'équipement hors combat laissait l'ancien
+		/// maximum affiché (191 au lieu de 233 au niveau 4). Utilisé aussi par la régénération.
+		void SendPlayerHealthSync(ConnectedClient& client, uint64_t nowMs);
+
 		/// Validate one talk request and forward it to the quest runtime.
 		void HandleTalkRequest(const Endpoint& endpoint, uint32_t clientId, std::string_view targetId);
 

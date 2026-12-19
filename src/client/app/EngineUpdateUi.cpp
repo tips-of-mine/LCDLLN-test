@@ -2263,15 +2263,27 @@ namespace engine
 			}
 			if (showLabel)
 			{
-				npcPlate = (e.isNpc && !e.role.empty()) ? (e.label + " - " + e.role) : e.label;
-				const ImVec2 ts = ImGui::CalcTextSize(npcPlate.c_str());
+				// Playtest du 19/12/2026 (décision du propriétaire) : le titre d'un PNJ (« Capitaine du
+				// guet d'Orhendal », « Doyen d'Orhendal ») passe toujours sur une seconde ligne, plus
+				// petite, sous le nom (« Marn - Doyen d'Orhendal » tenait sur une seule ligne).
+				npcPlate = e.label;
+				const std::string npcTitle = (e.isNpc && !e.role.empty()) ? e.role : std::string();
+				ImFont* npcFont = ImGui::GetFont();
+				const float npcTitleSize = ImGui::GetFontSize() * 0.82f;
+				const ImVec2 nameTs = ImGui::CalcTextSize(npcPlate.c_str());
+				const ImVec2 titleTs = npcTitle.empty() ? ImVec2(0.0f, 0.0f)
+					: npcFont->CalcTextSizeA(npcTitleSize, FLT_MAX, 0.0f, npcTitle.c_str());
+				const ImVec2 ts(std::max(nameTs.x, titleTs.x), nameTs.y + (npcTitle.empty() ? 0.0f : titleTs.y + 1.0f));
 				float plateTop = sy - ts.y - 2.0f, plateBottom = sy + 2.0f;
 				placeOverlayRect(sx, ts.x * 0.5f + 6.0f, plateTop, plateBottom);
 				sy = plateBottom - 2.0f;
 				// Halo sombre derrière le nom (lisibilité sur fond clair), comme les plaques répliquées.
 				fg->AddRectFilled(ImVec2(sx - ts.x * 0.5f - 4.0f, sy - ts.y - 2.0f),
 					ImVec2(sx + ts.x * 0.5f + 4.0f, sy + 2.0f), IM_COL32(0, 0, 0, 140), 3.0f);
-				fg->AddText(ImVec2(sx - ts.x * 0.5f, sy - ts.y), col, npcPlate.c_str());
+				fg->AddText(ImVec2(sx - nameTs.x * 0.5f, sy - ts.y), col, npcPlate.c_str());
+				if (!npcTitle.empty())
+					fg->AddText(npcFont, npcTitleSize, ImVec2(sx - titleTs.x * 0.5f, sy - titleTs.y),
+						IM_COL32(205, 200, 180, 235), npcTitle.c_str());
 			}
 			// Repere d'interaction : badge "touche E" sous le label quand a portee.
 			if (inRange)
@@ -2474,6 +2486,7 @@ namespace engine
 				// SP — suffixe « (niv. N) » des mobs, rendu en plus petit a droite
 				// du nom. Vide pour joueurs/nodes/butin (pas de niveau affiche).
 				std::string levelSuffix;
+				std::string roleLine; // 19/12/2026 : titre d'un PNJ d'ambiance, seconde ligne de la plaque
 				// Validation v12 — armé par la branche mob ci-dessous : dessine la
 				// barre de vie sous la plaque (jamais pour joueurs/nodes).
 				bool drawMobHealthBar = false;
@@ -2536,7 +2549,8 @@ namespace engine
 					// Monde vivant — PNJ d'ambiance : nom + rôle, sans PV ni niveau ;
 					// « [E] » quand il est assez près pour lui parler.
 					label = amb->name;
-					if (!amb->role.empty()) levelSuffix = " - " + amb->role;
+					// 19/12/2026 : titre (rôle) sur une seconde ligne, comme les PNJ fixes.
+					if (!amb->role.empty()) roleLine = amb->role;
 					if (!amb->dialogueId.empty() || !amb->talkTarget.empty())
 					{
 						const engine::math::Vec3 pp = m_characterController.GetPosition();
@@ -2572,7 +2586,10 @@ namespace engine
 				const ImVec2 nivTs = levelSuffix.empty()
 					? ImVec2(0.0f, 0.0f)
 					: plateFont->CalcTextSizeA(nivFontSize, FLT_MAX, 0.0f, levelSuffix.c_str());
-				const ImVec2 ts(nameTs.x + nivTs.x, nameTs.y);
+				const ImVec2 roleTs = roleLine.empty()
+					? ImVec2(0.0f, 0.0f)
+					: plateFont->CalcTextSizeA(ImGui::GetFontSize() * 0.82f, FLT_MAX, 0.0f, roleLine.c_str());
+				const ImVec2 ts(std::max(nameTs.x + nivTs.x, roleTs.x), nameTs.y + (roleLine.empty() ? 0.0f : roleTs.y + 1.0f));
 				// Empilement vertical : remonte la plaque tant qu'elle recouvre une
 				// plaque deja posee cette frame (mobs superposes -> textes lisibles).
 				const float plateHalfW = ts.x * 0.5f + 6.0f;
@@ -2623,14 +2640,22 @@ namespace engine
 							IM_COL32(235, 190, 60, 255), 3.0f, 0, 2.0f);
 					}
 				}
-				// Nom a taille normale, puis suffixe niveau plus petit, aligne en bas.
-				const float labelLeft = sxp - ts.x * 0.5f;
-				fg->AddText(ImVec2(labelLeft, syp - ts.y), IM_COL32(220, 230, 255, 255), label.c_str());
+				// Nom a taille normale, puis suffixe niveau plus petit, aligne en bas de la ligne du nom ;
+				// titre (rôle) centré sur une seconde ligne (19/12/2026).
+				const float labelLeft = sxp - (nameTs.x + nivTs.x) * 0.5f;
+				const float nameBottom = syp - (roleLine.empty() ? 0.0f : roleTs.y + 1.0f);
+				fg->AddText(ImVec2(labelLeft, nameBottom - nameTs.y), IM_COL32(220, 230, 255, 255), label.c_str());
 				if (!levelSuffix.empty())
 				{
 					fg->AddText(plateFont, nivFontSize,
-						ImVec2(labelLeft + nameTs.x, syp - nivTs.y),
+						ImVec2(labelLeft + nameTs.x, nameBottom - nivTs.y),
 						IM_COL32(180, 195, 225, 230), levelSuffix.c_str());
+				}
+				if (!roleLine.empty())
+				{
+					fg->AddText(plateFont, ImGui::GetFontSize() * 0.82f,
+						ImVec2(sxp - roleTs.x * 0.5f, syp - roleTs.y),
+						IM_COL32(205, 200, 180, 235), roleLine.c_str());
 				}
 				// Validation v12 — barre de vie du mob sous la plaque, alimentée
 				// par currentHealth/maxHealth du snapshot (10 Hz) : elle descend
@@ -3182,14 +3207,29 @@ namespace engine
 						}
 						if (occupied)
 						{
-							// Initiale (2 lettres) au centre — lisible sans atlas d'icônes.
-							const char* bname = (bdef != nullptr && !bdef->name.empty())
-								? bdef->name.c_str() : "?";
-							char initials[3] = { bname[0], bname[1] != '\0' ? bname[1] : ' ', '\0' };
-							const ImVec2 initSz = ImGui::CalcTextSize(initials);
-							bdl->AddText(ImVec2(bx0 + (beltSlotSz - initSz.x) * 0.5f,
-								by0 + (beltSlotSz - initSz.y) * 0.5f + 4.0f),
-								IM_COL32(240, 250, 240, 255), initials);
+							// Playtest ECO-09 (19/12/2026) : la case affichait « PE » (initiales) au lieu de
+							// l'icône peinte de l'objet, montrée dans le sac. Icône du catalogue si elle se
+							// charge (même cache que les techniques) ; initiales en repli.
+							const uint64_t beltIconTex = (bdef != nullptr && !bdef->iconPath.empty())
+								? m_skillIconCache.GetOrLoad(bdef->iconPath) : 0u;
+							if (beltIconTex != 0u)
+							{
+								bdl->AddImageRounded(static_cast<ImTextureID>(beltIconTex),
+									ImVec2(bx0 + 3.0f, by0 + 3.0f),
+									ImVec2(bx0 + beltSlotSz - 3.0f, by0 + beltSlotSz - 3.0f),
+									ImVec2(0, 0), ImVec2(1, 1), IM_COL32_WHITE, 5.0f);
+							}
+							else
+							{
+								// Initiale (2 lettres) au centre — repli sans icône.
+								const char* bname = (bdef != nullptr && !bdef->name.empty())
+									? bdef->name.c_str() : "?";
+								char initials[3] = { bname[0], bname[1] != '\0' ? bname[1] : ' ', '\0' };
+								const ImVec2 initSz = ImGui::CalcTextSize(initials);
+								bdl->AddText(ImVec2(bx0 + (beltSlotSz - initSz.x) * 0.5f,
+									by0 + (beltSlotSz - initSz.y) * 0.5f + 4.0f),
+									IM_COL32(240, 250, 240, 255), initials);
+							}
 							char beltQtyTxt[12];
 							std::snprintf(beltQtyTxt, sizeof(beltQtyTxt), "%u", beltQty);
 							const ImVec2 qtySz = ImGui::CalcTextSize(beltQtyTxt);
@@ -3282,10 +3322,24 @@ namespace engine
 							// (souvent Maj tenu pour courir + chiffre de technique). Les potions de
 							// soin (2002, 2003) ne partent pas à PV pleins ; raison affichée.
 							const bool healingPotion = beltItemId == 2002u || beltItemId == 2003u;
-							const bool hpFull = uiModel.playerStats.maxHealth > 0u
-								&& uiModel.playerStats.currentHealth >= uiModel.playerStats.maxHealth;
+							// Playtest ECO-09 (19/12/2026) : avant le premier coup reçu, maxHealth vaut 0 et le
+							// HUD montre la feuille pleine : c'est aussi « PV pleins ». Raison affichée à
+							// l'écran ET dans le chat (l'indication seule passait inaperçue).
+							const bool hpFull = (uiModel.playerStats.maxHealth > 0u)
+								? uiModel.playerStats.currentHealth >= uiModel.playerStats.maxHealth
+								: uiModel.playerStats.sheetMaxHealth > 0u;
 							if (healingPotion && hpFull)
+							{
 								ShowCombatHint("Vos points de vie sont d\xC3\xA9j\xC3\xA0 au maximum");
+								engine::net::ChatMessage potionMsg;
+								potionMsg.timestampUnixMs = static_cast<uint64_t>(
+									std::chrono::duration_cast<std::chrono::milliseconds>(
+										std::chrono::system_clock::now().time_since_epoch()).count());
+								potionMsg.channel = engine::net::ChatChannel::Server;
+								potionMsg.sender = "system"; // affiché « Système » (TRV-16)
+								potionMsg.text = "Vos points de vie sont d\xC3\xA9j\xC3\xA0 au maximum : potion conserv\xC3\xA9" "e.";
+								m_chatUi.PushNetworkLine(potionMsg);
+							}
 							else
 								(void)m_gameplayUdp.SendCastRequest(beltClientId, 0ull, beltTok);
 						}

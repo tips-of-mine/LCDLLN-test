@@ -342,6 +342,7 @@ namespace tools::world_gen
 			timed("cellule : vegetation", [&] { BuildVegetation(*w); });
 			timed("cellule : rives", [&] { BuildShoreVegetation(*w); });           // roseaux, nénuphars      // décor naturel (respecte l'occupation)
 			timed("cellule : population", [&] { BuildPopulation(*w); });      // spawners, respawns, départs
+			ComputeFreeArrivals(*w); // LHY-02 (19/12/2026) : arrivées /tp hors des maisons, avant la libération de l'occupation
 			w->report.scatterInstances = w->scatter.size();
 			w->report.buildings = w->buildings.size();
 			w->report.spawners = w->spawners.size();

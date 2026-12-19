@@ -85,7 +85,9 @@ namespace engine::server::sa_detail
 		inline constexpr float kDefaultLootPickupRangeMeters = 3.0f;
 
 		/// M32.2 — Base XP granted per mob kill (shared among party members in range).
-		inline constexpr uint32_t kBaseXpPerMobKill = 10;
+		/// QST-11 (19/12/2026) : repli pour un mob sans xpReward, aligné sur le barème de
+		/// l'onglet « Récompenses » au niveau 1 (20 % de l'XP du niveau ÷ 30 victimes = 2).
+		inline constexpr uint32_t kBaseXpPerMobKill = 2;
 
 		/// M32.2 — Maximum range (metres) for party XP and loot sharing.
 		inline constexpr float kPartyShareRangeMeters = 40.0f;

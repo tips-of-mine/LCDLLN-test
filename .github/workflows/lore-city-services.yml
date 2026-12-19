@@ -44,6 +44,8 @@ on:
       - 'game/data/world/enfers/world_master.json'
       - 'game/data/races/factions.json'
       - 'game/data/quests/quest_definitions.json'
+      - 'game/data/creatures/archetypes.json'
+      - 'game/data/gameplay/character_stats.json'
       - '.github/workflows/lore-city-services.yml'
   pull_request:
     branches: [develop, main]
@@ -57,6 +59,8 @@ on:
       - 'game/data/world/enfers/world_master.json'
       - 'game/data/races/factions.json'
       - 'game/data/quests/quest_definitions.json'
+      - 'game/data/creatures/archetypes.json'
+      - 'game/data/gameplay/character_stats.json'
       - '.github/workflows/lore-city-services.yml'
 
 permissions:
@@ -110,6 +114,9 @@ jobs:
 
       - name: Lieux secrets concordants (lore ↔ master)
         run: python tools/lore/check_secrets.py
+
+      - name: Barème d'expérience et d'or (QST-11)
+        run: python tools/lore/check_quest_rewards.py
 
       - name: Aucune référence orpheline
         run: python tools/lore/check_references.py --strict

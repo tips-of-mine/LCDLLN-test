@@ -47,6 +47,11 @@ namespace engine::helpers
 	[[maybe_unused]] bool WorldToScreenPx(const float vp[16], float wx, float wy, float wz,
 		int vw, int vh, float& sx, float& sy);
 
+	/// Playtest HUD-18 (20/12/2026) — vrai si le titre \p title d'un PNJ répète son nom
+	/// \p name (« Marchand » / « Marchand ») : comparaison sans casse (ASCII) ni espaces de bord.
+	/// La plaque n'affiche alors pas de seconde ligne.
+	bool SameDisplayTitle(const std::string& title, const std::string& name);
+
 	/// Sous-projet B.1 (Task 9) — Projette l'input clavier WASD/ZQSD dans
 	/// le repere camera courant pour produire la `MoveInput` passee au
 	/// `CharacterController::Update`. Touche les directions XZ (Y ignore),

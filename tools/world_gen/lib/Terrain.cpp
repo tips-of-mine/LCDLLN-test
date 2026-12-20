@@ -1419,6 +1419,60 @@ namespace tools::world_gen
 					p.center.x += 400.0;
 			}
 		}
+		// Playtest MAP-07 (20/12/2026) : « /tp Port de Brenhaval » arrivait en pleine forêt et la
+		// « Plage d'échouage des barques » dans une prairie, loin de toute mer : leur décalage du
+		// master ne tombe pas sur la côte. Un port, un ponton ou une plage (genre « port », ou nom
+		// qui commence par « Port », « Ponton » ou « Plage ») non posé à la main est amené sur la
+		// côte la plus proche de sa case (à 6 km au plus), hors du plateau d'une ville.
+		{
+			auto coastal = [](const PoiDef& p) {
+				return p.kind == "port" || p.name.rfind("Port ", 0) == 0 || p.name.rfind("Ponton", 0) == 0
+					|| p.name.rfind("Plage", 0) == 0;
+			};
+			// Rivage franc : terre basse et mer d'au moins 3 m de fond à moins de 120 m dans
+			// trois directions au moins sur seize (une cuvette isolée n'est pas une côte).
+			auto isShore = [&](Vec2 q) {
+				const double h = MacroHeight(m, q.x, q.z);
+				if (h < sea + 0.5 || h > sea + 5.0) return false;
+				int wet = 0;
+				for (int k = 0; k < 16; ++k)
+				{
+					const double a = k * 0.39269908169872414;
+					for (double r : { 60.0, 120.0 })
+						if (MacroHeight(m, q.x + std::cos(a) * r, q.z + std::sin(a) * r) < sea - 3.0) { ++wet; break; }
+				}
+				return wet >= 3;
+			};
+			for (PoiDef& p : g.pois)
+			{
+				if (p.hasPosition || !coastal(p) || isShore(p.center)) continue;
+				bool found = false;
+				for (double r = 125.0; r <= 6000.0 && !found; r += 125.0)
+				{
+					const int steps = std::max(16, static_cast<int>(r / 60.0));
+					double bestD = 1e18;
+					Vec2 bestP{};
+					for (int k = 0; k < steps; ++k)
+					{
+						const double a = k * 6.283185307179586 / steps;
+						const Vec2 q = p.center + Vec2{ std::cos(a), std::sin(a) } * r;
+						// Reste dans sa case (la cellule de la case génère le lieu).
+						const engine::world::cells::CellPoint mn = engine::world::cells::CellMinCorner({ p.n, p.e });
+						const double cs = engine::world::cells::kCellSizeMeters;
+						if (q.x < mn.x + 200.0 || q.z < mn.z + 200.0 || q.x > mn.x + cs - 200.0 || q.z > mn.z + cs - 200.0) continue;
+						if (!isShore(q)) continue;
+						bool onPlateau = false;
+						for (const CityDef& c : g.cities)
+							if (std::hypot(q.x - c.center.x, q.z - c.center.z) < c.radiusM + 120.0) onPlateau = true;
+						if (onPlateau) continue;
+						const double d = std::hypot(q.x - p.center.x, q.z - p.center.z);
+						if (d < bestD) { bestD = d; bestP = q; }
+					}
+					if (bestD < 1e17) { p.center = bestP; found = true; }
+				}
+				if (!found) g.Warn("lieu cotier " + p.id + " : aucune cote a moins de 6 km, position du master gardee");
+			}
+		}
 		for (const CityDef& c : g.cities)
 			if (!c.startFor.empty()) g.startCenters.push_back(c.center);
 

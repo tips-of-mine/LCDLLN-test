@@ -48,7 +48,7 @@ namespace engine::server
 			// Un PNJ d'ambiance qui rentre chez lui (fin de son horaire) compte aussi :
 			// endormi en route, il ne serait jamais retiré ni replacé à sa porte.
 			const bool busy = mob_activity::IsBusy(mob.aggroTargetEntityId != 0, !mob.threatTable.empty(),
-				mob.aiState == MobAiState::Aggro || mob.aiState == MobAiState::Return
+				mob.aiState == MobAiState::Aggro || mob.aiState == MobAiState::Return || mob.aiState == MobAiState::Flee
 					|| (mob.ambient && mob.routine.goingHome && !mob.scheduleRetired));
 			if (mob_activity::WakeIfBusy(mob.sleep, busy))
 			{
@@ -111,6 +111,12 @@ namespace engine::server
 		if (mob.ambient && (!mob.raceHostile || !EngageHostileRaces(mob)))
 		{
 			UpdateAmbientMob(mob);
+			return;
+		}
+		// Playtest MOB-01 (20/12/2026) : un animal en fuite ne combat pas.
+		if (mob.aiState == MobAiState::Flee)
+		{
+			StepMobFlee(mob);
 			return;
 		}
 		RefreshMobAggroTarget(mob);
@@ -220,7 +226,96 @@ namespace engine::server
 				SetMobAiState(mob, MobAiState::Idle);
 			}
 			break;
+
+		case MobAiState::Flee: // traité plus haut (StepMobFlee)
+			break;
 		}
+	}
+
+	void ServerApp::OnMobAttackedByPlayer(MobEntity& mob, const ConnectedClient& attacker)
+	{
+		if (mob.ambient || mob.questScripted || (mob.stateFlags & kEntityStateDead) != 0u)
+			return;
+		const CreatureArchetype* arch = m_archetypeLibrary.Find(mob.archetypeId);
+		if (arch == nullptr)
+			return;
+		const bool pack = !arch->packGroup.empty();
+		if (!pack && !arch->alwaysFlee)
+			return; // créature sans comportement de groupe : IA historique
+		// « Il s'enfuit en fonction de la force » : joueur d'au moins kFleeLevelGap niveaux de plus.
+		const bool outmatched = attacker.level >= arch->level + CreatureArchetype::kFleeLevelGap;
+		const bool flee = arch->alwaysFlee || outmatched;
+		if (flee)
+			StartMobFlee(mob, attacker);
+		if (!pack)
+			return;
+		// Entraide : les congénères du même groupe, dans le rayon, aident ou fuient.
+		const float r2 = arch->assistRadiusMeters * arch->assistRadiusMeters;
+		for (MobEntity& other : m_mobs)
+		{
+			if (&other == &mob || other.ambient || other.questScripted || other.zoneId != mob.zoneId
+				|| (other.stateFlags & kEntityStateDead) != 0u || other.pendingDespawn)
+				continue;
+			if (other.aiState == MobAiState::Flee || other.aiState == MobAiState::Aggro)
+				continue; // déjà occupé
+			const CreatureArchetype* oa = other.archetypeId == mob.archetypeId ? arch : m_archetypeLibrary.Find(other.archetypeId);
+			if (oa == nullptr || oa->packGroup != arch->packGroup)
+				continue;
+			const float dx = other.positionMetersX - mob.positionMetersX;
+			const float dz = other.positionMetersZ - mob.positionMetersZ;
+			if (dx * dx + dz * dz > r2)
+				continue;
+			const bool otherFlees = oa->alwaysFlee || attacker.level >= oa->level + CreatureArchetype::kFleeLevelGap;
+			if (otherFlees)
+			{
+				StartMobFlee(other, attacker);
+				continue;
+			}
+			other.threatTable.push_back(ThreatEntry{ attacker.entityId, 1u });
+			RefreshMobAggroTarget(other);
+			if (other.aggroTargetEntityId != 0)
+				SetMobAiState(other, MobAiState::Aggro);
+			LOG_DEBUG(Net, "[ServerApp] Mob pack assist (mob_entity_id={}, helper_entity_id={}, attacker_entity_id={})",
+				mob.entityId, other.entityId, attacker.entityId);
+		}
+	}
+
+	void ServerApp::StartMobFlee(MobEntity& mob, const ConnectedClient& attacker)
+	{
+		mob.threatTable.clear();
+		mob.aggroTargetEntityId = 0;
+		mob.fleeFromEntityId = attacker.entityId;
+		// ≈ 6 s de fuite (pause d'errance : 20 ticks d'IA ≈ 2 s, cf. Patrol).
+		mob.fleeUntilTick = m_currentTick + ResolveMobAiIntervalTicks() * 60u;
+		SetMobAiState(mob, MobAiState::Flee);
+	}
+
+	void ServerApp::StepMobFlee(MobEntity& mob)
+	{
+		const ConnectedClient* from = FindClientByEntityId(mob.fleeFromEntityId);
+		if (m_currentTick >= mob.fleeUntilTick || from == nullptr || !engine::world::cells::SameMap(from->zoneId, mob.zoneId))
+		{
+			mob.fleeFromEntityId = 0;
+			ResetMobThreat(mob);
+			SetMobAiState(mob, MobAiState::Return);
+			return;
+		}
+		float ax = mob.positionMetersX - from->positionMetersX;
+		float az = mob.positionMetersZ - from->positionMetersZ;
+		const float len = std::sqrt(ax * ax + az * az);
+		if (len < 1e-3f) { ax = 1.0f; az = 0.0f; } else { ax /= len; az /= len; }
+		const float tx = mob.positionMetersX + ax * 6.0f;
+		const float tz = mob.positionMetersZ + az * 6.0f;
+		// Pas au-delà de 1,6 × la laisse : l'animal s'arrête au bord de son territoire.
+		const float hx = tx - mob.homePositionMetersX, hz = tz - mob.homePositionMetersZ;
+		const float maxR = std::max(8.0f, mob.leashDistanceMeters * 1.6f);
+		if (hx * hx + hz * hz > maxR * maxR)
+		{
+			mob.velocityMetersPerSecondX = 0.0f;
+			mob.velocityMetersPerSecondZ = 0.0f;
+			return;
+		}
+		(void)MoveMobTowards(mob, tx, tz);
 	}
 
 	bool ServerApp::EngageHostileRaces(MobEntity& mob)

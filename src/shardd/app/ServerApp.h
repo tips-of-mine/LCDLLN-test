@@ -102,7 +102,10 @@ namespace engine::server
 		Idle = 0,
 		Patrol = 1,
 		Aggro = 2,
-		Return = 3
+		Return = 3,
+		/// Playtest MOB-01 (20/12/2026) : l'animal s'enfuit (craintif, ou joueur bien plus fort),
+		/// sans riposter, puis regagne son point d'attache.
+		Flee = 4
 	};
 
 	/// One threat contribution stored on the mob authoritative table.
@@ -454,6 +457,9 @@ namespace engine::server
 		float moveSpeedMetersPerSecond = 0.0f;
 		MobAiState aiState = MobAiState::Idle;
 		EntityId aggroTargetEntityId = 0;
+		/// Playtest MOB-01 (20/12/2026) — fuite : joueur fui et fin de la fuite (tick serveur).
+		EntityId fleeFromEntityId = 0;
+		uint32_t fleeUntilTick = 0;
 		uint32_t nextAiTick = 0;
 		uint32_t nextPatrolTick = 0;
 		uint32_t owningSpawnerIndex = 0;
@@ -1496,7 +1502,9 @@ namespace engine::server
 		/// de remise « en combat »). Le HUD des PV n'est alimenté que par les CombatEvent : sans cet
 		/// envoi, un passage de niveau ou un changement d'équipement hors combat laissait l'ancien
 		/// maximum affiché (191 au lieu de 233 au niveau 4). Utilisé aussi par la régénération.
-		void SendPlayerHealthSync(ConnectedClient& client, uint64_t nowMs);
+		/// \param healAmount playtest FX-01 (20/12/2026) : PV rendus par un soin (potion) ; non nul,
+		///        l'événement porte aussi kCombatEventFlagHeal (le client joue le halo de soin).
+		void SendPlayerHealthSync(ConnectedClient& client, uint64_t nowMs, uint32_t healAmount = 0u);
 
 		/// Validate one talk request and forward it to the quest runtime.
 		void HandleTalkRequest(const Endpoint& endpoint, uint32_t clientId, std::string_view targetId);
@@ -1528,6 +1536,16 @@ namespace engine::server
 
 		/// Transition one mob to a new authoritative AI state.
 		void SetMobAiState(MobEntity& mob, MobAiState newState);
+		/// Playtest MOB-01 (20/12/2026) — l'animal \p mob vient d'être frappé par \p attacker :
+		/// il s'enfuit s'il est craintif ou si le joueur a kFleeLevelGap niveaux de plus que lui ;
+		/// ses congénères du même groupe (`behavior.pack`) dans le rayon d'entraide viennent
+		/// l'aider (menace sur l'attaquant) ou fuient avec lui. Sans effet pour un PNJ d'ambiance.
+		void OnMobAttackedByPlayer(MobEntity& mob, const ConnectedClient& attacker);
+		/// Met \p mob en fuite devant \p attacker pendant ≈ 6 s (menace effacée).
+		void StartMobFlee(MobEntity& mob, const ConnectedClient& attacker);
+		/// Un pas de fuite (s'éloigne du joueur fui, sans dépasser 1,6 × la laisse) ; à la fin de
+		/// la fuite, regagne son point d'attache. Appelé par UpdateMobAi.
+		void StepMobFlee(MobEntity& mob);
 
 		/// Clear one mob threat table and active aggro target.
 		void ResetMobThreat(MobEntity& mob);

@@ -43,6 +43,7 @@ namespace engine::server
 			case MobAiState::Patrol: return "en patrouille";
 			case MobAiState::Aggro: return "en combat";
 			case MobAiState::Return: return "retour au poste";
+			case MobAiState::Flee: return "en fuite"; // playtest MOB-01 (20/12/2026)
 			}
 			return "?";
 		}

@@ -696,6 +696,37 @@ namespace engine::server
 						return false;
 					}
 				}
+				// Playtest MOB-01 (20/12/2026) — groupe d'entraide et animaux craintifs.
+				if (const JsonValue* pack = FindObjectMember(*behavior, "pack"); pack != nullptr)
+				{
+					if (pack->type != JsonType::String || pack->stringValue.empty())
+					{
+						outError = entryLabel + ": behavior.pack must be a non-empty string";
+						m_archetypes.clear();
+						return false;
+					}
+					archetype.packGroup = pack->stringValue;
+				}
+				if (const JsonValue* assist = FindObjectMember(*behavior, "assistRadius"); assist != nullptr)
+				{
+					if (!TryGetFloat(*assist, archetype.assistRadiusMeters) || archetype.assistRadiusMeters < 1.0f
+						|| archetype.assistRadiusMeters > 60.0f)
+					{
+						outError = entryLabel + ": behavior.assistRadius must be within [1, 60]";
+						m_archetypes.clear();
+						return false;
+					}
+				}
+				if (const JsonValue* flee = FindObjectMember(*behavior, "flee"); flee != nullptr)
+				{
+					if (flee->type != JsonType::Bool)
+					{
+						outError = entryLabel + ": behavior.flee must be a boolean";
+						m_archetypes.clear();
+						return false;
+					}
+					archetype.alwaysFlee = flee->boolValue;
+				}
 			}
 
 			const uint32_t archetypeId = archetype.archetypeId;

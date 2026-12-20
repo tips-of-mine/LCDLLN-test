@@ -1,0 +1,35 @@
+{
+  "_comment": "GÉNÉRÉ par tools/asset_pipeline/entity_props/build_entity_props.py à partir du décor meshes/props/Animal_Chicken.gltf — ne pas modifier à la main. Textures de chaque matériau du .glb voisin, chemins relatifs à game/data ; bounds = sphère englobante (m) au-dessus de l'origine de l'objet (lu par le client : src/client/world/EntityPropCatalog.h).",
+  "schema_version": 1,
+  "source": "meshes/props/Animal_Chicken.gltf",
+  "bounds": {
+    "center_y": 0.23,
+    "radius": 0.37
+  },
+  "materials": [
+    {
+      "name": "MI_Decor_Fur",
+      "base_color": "meshes/props/T_Decor_Fur_BaseColor.png",
+      "normal": "meshes/props/T_Decor_Fur_Normal.png",
+      "orm": "meshes/props/T_Decor_Fur_ORM.png"
+    },
+    {
+      "name": "MI_Decor_Cloth_Red",
+      "base_color": "meshes/props/T_Decor_Cloth_Red_BaseColor.png",
+      "normal": "meshes/props/T_Decor_Cloth_Red_Normal.png",
+      "orm": "meshes/props/T_Decor_Cloth_Red_ORM.png"
+    },
+    {
+      "name": "MI_Decor_Cloth_Ochre",
+      "base_color": "meshes/props/T_Decor_Cloth_Ochre_BaseColor.png",
+      "normal": "meshes/props/T_Decor_Cloth_Ochre_Normal.png",
+      "orm": "meshes/props/T_Decor_Cloth_Ochre_ORM.png"
+    },
+    {
+      "name": "MI_Decor_Iron",
+      "base_color": "meshes/props/T_Decor_Iron_BaseColor.png",
+      "normal": "meshes/props/T_Decor_Iron_Normal.png",
+      "orm": "meshes/props/T_Decor_Iron_ORM.png"
+    }
+  ]
+}

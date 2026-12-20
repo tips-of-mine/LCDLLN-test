@@ -934,6 +934,12 @@ namespace engine::client
 			m_model.playerStats.maxHealth = m_combatEventMessage.targetMaxHealth;
 			m_model.playerStats.stateFlags = m_combatEventMessage.targetStateFlags;
 			changeMask |= UIModelChangeStats;
+			// Playtest FX-01 (20/12/2026) : soin reçu (potion) → halo et « +XX PV » côté moteur.
+			if ((m_combatEventMessage.flags & engine::server::kCombatEventFlagHeal) != 0u && m_combatEventMessage.damage > 0u)
+			{
+				++m_model.playerStats.healSerial;
+				m_model.playerStats.lastHealAmount = m_combatEventMessage.damage;
+			}
 		}
 
 		if (playerWasAttacker && m_combatEventMessage.targetEntityId != playerEntityId)

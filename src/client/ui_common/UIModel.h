@@ -194,6 +194,10 @@ namespace engine::client
 		uint32_t sentPackets = 0;
 		uint32_t currentHealth = 0;
 		uint32_t maxHealth = 0;
+		/// Playtest FX-01 (20/12/2026) — compteur des soins reçus (kCombatEventFlagHeal) et PV
+		/// rendus par le dernier : le moteur joue le halo de soin quand le compteur change.
+		uint32_t healSerial = 0;
+		uint32_t lastHealAmount = 0;
 		uint32_t currentMana = 0;
 		uint32_t maxMana = 0;
 		uint32_t comboPoints = 0;

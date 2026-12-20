@@ -160,6 +160,38 @@ namespace
 		return true;
 	}
 
+	/// Playtest MOB-01 (20/12/2026) — groupe d'entraide (`behavior.pack`, `assistRadius`) et
+	/// animaux craintifs (`behavior.flee`) ; valeurs invalides refusées.
+	bool TestPackAndFlee()
+	{
+		std::string error;
+		const char* text = R"({ "archetypes": [
+    { "id": 100, "name": "Sanglier", "level": 2, "stats": { "hp": 60, "damage": 5, "accuracy": 80, "rangeMeters": 2.5, "critRate": 2, "critMult": 1.5, "attackPeriodMs": 2000 },
+      "xpReward": 12, "model": { "mesh": "orcs" }, "behavior": { "pack": "sanglier", "assistRadius": 18 } },
+    { "id": 102, "name": "Lapin", "level": 1, "stats": { "hp": 12, "damage": 1, "accuracy": 60, "rangeMeters": 1.5, "critRate": 0.5, "critMult": 1.2, "attackPeriodMs": 2500 },
+      "xpReward": 1, "model": { "mesh": "orcs" }, "behavior": { "flee": true } },
+    { "id": 103, "name": "Bandit", "level": 4, "stats": { "hp": 90, "damage": 8, "accuracy": 80, "rangeMeters": 2, "critRate": 2, "critMult": 1.5, "attackPeriodMs": 2000 },
+      "xpReward": 1, "model": { "mesh": "humains" } } ] })";
+		CreatureArchetypeLibrary lib = MakeLibrary();
+		if (!lib.LoadFromText(text, error)) return false;
+		const CreatureArchetype* boar = lib.Find(100);
+		const CreatureArchetype* rabbit = lib.Find(102);
+		const CreatureArchetype* bandit = lib.Find(103);
+		if (!boar || boar->packGroup != "sanglier" || boar->assistRadiusMeters != 18.0f || boar->alwaysFlee) return false;
+		if (!rabbit || !rabbit->alwaysFlee || !rabbit->packGroup.empty() || rabbit->assistRadiusMeters != 15.0f) return false;
+		if (!bandit || !bandit->packGroup.empty() || bandit->alwaysFlee) return false;
+		for (const char* bad : {
+				R"({ "archetypes": [ { "id": 1, "name": "X", "level": 1, "stats": { "hp": 5, "damage": 0, "accuracy": 0, "rangeMeters": 1, "critRate": 0, "critMult": 1, "attackPeriodMs": 1000 }, "xpReward": 0, "model": { "mesh": "orcs" }, "behavior": { "pack": "" } } ] })",
+				R"({ "archetypes": [ { "id": 1, "name": "X", "level": 1, "stats": { "hp": 5, "damage": 0, "accuracy": 0, "rangeMeters": 1, "critRate": 0, "critMult": 1, "attackPeriodMs": 1000 }, "xpReward": 0, "model": { "mesh": "orcs" }, "behavior": { "flee": "oui" } } ] })",
+				R"({ "archetypes": [ { "id": 1, "name": "X", "level": 1, "stats": { "hp": 5, "damage": 0, "accuracy": 0, "rangeMeters": 1, "critRate": 0, "critMult": 1, "attackPeriodMs": 1000 }, "xpReward": 0, "model": { "mesh": "orcs" }, "behavior": { "assistRadius": 0 } } ] })" })
+		{
+			CreatureArchetypeLibrary lib2 = MakeLibrary();
+			if (lib2.LoadFromText(bad, error)) return false;
+		}
+		LOG_INFO(Core, "[CreatureArchetypeLibraryTests] pack and flee OK");
+		return true;
+	}
+
 	bool TestMissingArchetypesArray()
 	{
 		CreatureArchetypeLibrary library = MakeLibrary();
@@ -261,7 +293,8 @@ int main(int argc, char** argv)
 		&& TestZeroAttackPeriodRejected()
 		&& TestMissingModelRejected()
 		&& TestBehavior()
-		&& TestRaceHostility();
+		&& TestRaceHostility()
+		&& TestPackAndFlee();
 
 	if (ok) LOG_INFO(Core, "[CreatureArchetypeLibraryTests] ALL OK");
 	else LOG_ERROR(Core, "[CreatureArchetypeLibraryTests] FAIL");

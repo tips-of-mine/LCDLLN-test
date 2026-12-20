@@ -57,6 +57,18 @@ namespace engine::server
 		/// Rayon (m) d'agression à vue des races hostiles (`behavior.aggroRadius`,
 		/// défaut kDefaultAggroRadiusMeters, borné à [1, 60]).
 		float aggroRadiusMeters = 12.0f;
+		/// Playtest MOB-01 (20/12/2026, décision de Hubert) — comportement de groupe des animaux.
+		/// \c packGroup (`behavior.pack`, ex. "sanglier") : attaqué, l'animal alerte ses congénères
+		/// du même groupe dans \c assistRadiusMeters (`behavior.assistRadius`, défaut 15 m) : ils
+		/// viennent l'aider. Vide = combat seul (comportement historique).
+		std::string packGroup;
+		float assistRadiusMeters = 15.0f;
+		/// `behavior.flee` : animal craintif (lapin, cerf, poule) qui s'enfuit toujours quand on
+		/// l'attaque, sans riposter.
+		bool alwaysFlee = false;
+		/// Un animal de groupe s'enfuit (avec ses congénères) devant un joueur qui a au moins ce
+		/// nombre de niveaux de plus que lui (« il s'enfuit en fonction de la force »).
+		static constexpr uint32_t kFleeLevelGap = 5u;
 
 		/// Rayon d'agression par défaut (m) d'un PNJ hostile à une race.
 		static constexpr float kDefaultAggroRadiusMeters = 12.0f;

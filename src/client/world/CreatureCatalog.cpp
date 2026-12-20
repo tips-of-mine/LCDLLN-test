@@ -548,6 +548,10 @@ namespace engine::client
 			{
 				if (const JsonValue* kind = FindObjectMember(*behavior, "kind"); kind != nullptr && kind->type == JsonType::String)
 					appearance.ambient = kind->stringValue == "ambient";
+				// Même règle que le shard : attaquable par défaut sauf PNJ d'ambiance.
+				appearance.attackable = !appearance.ambient;
+				if (const JsonValue* att = FindObjectMember(*behavior, "attackable"); att != nullptr && att->type == JsonType::Bool)
+					appearance.attackable = att->boolValue;
 				if (const JsonValue* role = FindObjectMember(*behavior, "role"); role != nullptr && role->type == JsonType::String)
 					appearance.role = role->stringValue;
 				if (const JsonValue* dlg = FindObjectMember(*behavior, "dialogueId"); dlg != nullptr && dlg->type == JsonType::String)

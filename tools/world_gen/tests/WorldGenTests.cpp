@@ -3597,7 +3597,7 @@ namespace
 			BuildPlaces(*w); BuildCellTerrain(*w); FlattenSettlements(*w); CarveWater(*w); ApplyRoads(*w); FillSeaPockets(*w);
 			std::string e2;
 			ImportLegacyContent(*w, e2);
-			BuildSettlements(*w); BuildLandmarks(*w); BuildBridges(*w); BuildMicroLandmarks(*w); BuildForestMask(*w); BuildVegetation(*w); BuildPopulation(*w);
+			BuildSettlements(*w); BuildLandmarks(*w); BuildBridges(*w); PlaceSignposts(*w); LightSettlements(*w); BuildMicroLandmarks(*w); BuildForestMask(*w); BuildVegetation(*w); BuildPopulation(*w);
 			return w;
 		};
 		auto graves = [](const World& w) {
@@ -3635,6 +3635,31 @@ namespace
 					groupsOk = groupsOk && std::hypot(s->position.x - o->position.x, s->position.z - o->position.z) < 100.0;
 			}
 			Check(groupsOk, "QST-10 : Orhendal, 2 ou 3 groupes de 8 a 12 sangliers dans une meme zone a l'est (60 s)");
+			// Playtest LUM-01 / PAN-01 / ORH-22 (20/12/2026) : Orhendal éclairé la nuit (torches aux
+			// portes, braseros sur la place, torches sur perche aux abords), feu sous le chaudron
+			// allumé jour et nuit, poteaux avec lanterne et flèches nommées.
+			int doorTorches = 0, braziers = 0, approach = 0, lanterns = 0;
+			bool cauldronFire = false;
+			for (const PointLightDef& l : w->pointLights)
+			{
+				if (l.id.rfind("hameau_dawnmere_porte_", 0) == 0 && l.type == "torch_flame" && l.autoNight) ++doorTorches;
+				if (l.id.rfind("hameau_dawnmere_brasero_", 0) == 0 && l.type == "fire_small" && l.autoNight) ++braziers;
+				if (l.id.rfind("hameau_dawnmere_abords_", 0) == 0 && l.type == "torch_flame" && l.autoNight) ++approach;
+				if (l.id == "hameau_dawnmere_feu_chaudron" && l.type == "fire_small" && !l.autoNight) cauldronFire = true;
+				if (l.type == "lantern" && l.autoNight) ++lanterns;
+			}
+			bool namedArrow = false;
+			for (const SignpostDef& sp : w->signposts)
+				for (const SignpostArrow& a : sp.arrows) namedArrow = namedArrow || a.name == "Lhumbrecht";
+			Check(doorTorches >= 5 && braziers >= 3 && approach >= 4 && cauldronFire,
+				"LUM-01 : Orhendal a des torches aux portes, des braseros, des torches aux abords et un feu sous le chaudron");
+			Check(lanterns >= 2 && namedArrow, "PAN-01 : poteaux d'Orhendal avec lanterne et fleche nommee (Lhumbrecht)");
+			// Playtest ORH-23 (20/12/2026) : le poulailler d'Orhendal a ses poules (archétype 277).
+			bool hens = false;
+			for (const SpawnerDef& sp : w->spawners)
+				hens = hens || (sp.id.rfind("poules_", 0) == 0 && sp.archetypeId == 277u && sp.count >= 3u && sp.count <= 5u
+					&& orh != nullptr && std::hypot(sp.position.x - orh->center.x, sp.position.z - orh->center.z) < orh->radiusM + 10.0);
+			Check(hens, "ORH-23 : des poules autour du poulailler d'Orhendal");
 		}
 		fs::remove_all(tmp, ec);
 	}

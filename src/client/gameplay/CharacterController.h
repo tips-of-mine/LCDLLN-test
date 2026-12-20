@@ -139,7 +139,12 @@ namespace engine::gameplay
 			float waterHorizontalDamping = 6.0f; ///< horizontal velocity damping (1/s)
 			float waterVerticalControlAccel = 20.0f; ///< m/s^2 toward vertical intent
 			float waterSurfaceBreachingAccel = 18.0f; ///< upward force near surface
-			float waterSurfaceBreachingDepth = 0.25f; ///< meters depth considered "near surface"
+			/// Profondeur (m, centre de capsule sous la surface) de la zone « près de la surface ».
+			/// Playtest AVA-03 (20/12/2026, « nage bras écartés, comme en T ») : 0,25 m laissait la
+			/// poitrine et les bras hors de l'eau ; à 0,75 m l'équilibre (poussée 18·(1 − d/0,75)
+			/// contre 6 m/s² de pesanteur dans l'eau) tient le centre à ≈ 0,5 m sous la surface :
+			/// épaules au ras de l'eau, bras de la nage dans l'eau, tête dehors.
+			float waterSurfaceBreachingDepth = 0.75f;
 			/// Poussée d'Archimède (m/s²) : sans « plonger » enfoncé, le nageur remonte
 			/// vers la surface depuis n'importe quelle profondeur (avant : il coulait au
 			/// fond des eaux profondes — mer, grands lacs). Doit dépasser

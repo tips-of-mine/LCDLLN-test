@@ -172,6 +172,24 @@ namespace tools::world_gen
 		int lunarPhase = -1;
 	};
 
+	/// Playtest PAN-01 (20/12/2026) — poteau indicateur dont les flèches portent un nom :
+	/// position du poteau et, par flèche, la destination (ville ou lieu au bout de la route),
+	/// sa direction (vecteur unitaire, repère global) et la distance à vol d'oiseau. Écrit dans
+	/// zone.json (`world.signposts`) ; le client affiche les noms près du poteau, et une
+	/// lanterne (lumière de cellule) l'éclaire la nuit.
+	struct SignpostArrow
+	{
+		std::string name;     ///< nom affiché (ville ou lieu du master)
+		Vec2 dir;             ///< direction de la route vers la destination (unitaire)
+		double distanceM = 0.0; ///< distance du poteau à la destination (m, à vol d'oiseau)
+	};
+	struct SignpostDef
+	{
+		Vec2 position;        ///< pied du poteau (m, global)
+		double y = 0.0;       ///< altitude du pied (m)
+		std::vector<SignpostArrow> arrows;
+	};
+
 	/// Zone d'ambiance locale (v1.0.107 : « sombre » au fond du gouffre), écrite dans
 	/// zone.json (`world.ambiance_zones`) ; lue par le client depuis v1.0.118 (soleil,
 	/// ambiant et plafond d'exposition atténués dans le cylindre).
@@ -854,6 +872,7 @@ namespace tools::world_gen
 		std::vector<StartLocationDef> starts;
 		std::vector<InteractableDef> interactables; ///< résolus (positions absolues)
 		std::vector<PointLightDef> pointLights;     ///< lumières ponctuelles (v1.0.107, données)
+		std::vector<SignpostDef> signposts;         ///< PAN-01 (20/12/2026) : flèches nommées des poteaux
 		std::vector<AmbianceZoneDef> ambianceZones; ///< zones d'ambiance locales (v1.0.107, données)
 		std::vector<PassageDef> passages;           ///< passages conditionnels (v1.0.141, shard)
 		std::vector<VortexDef> vortices;            ///< vortex de portail (06/12/2026, client)
@@ -1020,6 +1039,12 @@ namespace tools::world_gen
 	void BuildBridges(World& w);
 	/// Poteaux indicateurs aux carrefours (atelier décors T2). Cf. Roads.cpp.
 	void PlaceSignposts(World& w);
+	/// Playtest LUM-01 / PAN-01 (20/12/2026) — ÉCLAIRAGE DES LOCALITÉS : torches murales à la porte
+	/// des maisons, braseros autour de la place, feu sous le chaudron des hameaux et villages,
+	/// torches sur perche le long des routes aux abords (150 m), lanterne et flèches nommées sur
+	/// chaque poteau indicateur. Toutes les flammes, sauf celle du chaudron, ne brûlent que la
+	/// nuit. À appeler après PlaceSignposts (les poteaux existent). Cf. Lighting.cpp.
+	void LightSettlements(World& w);
 
 	/// Lot carte v1.0.132 — LIEUX BÂTIS : forme générée des POI de genre tour (ronde ; Tour
 	/// Carrée de la Lune Noire : carrée, 24 étages), phare (tour + feu), chateau (enceinte,

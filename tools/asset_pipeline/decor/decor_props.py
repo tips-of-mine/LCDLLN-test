@@ -9007,6 +9007,51 @@ def p_animal_rabbit(spec, lod):
     return _face_minus_y(m).out()
 
 
+def p_animal_chicken(spec, lod):
+    """Poule de basse-cour (≈ 0,4 m de haut, 0,4 m de long) : corps rond roux, queue relevée,
+    crête et barbillons rouges, bec et pattes jaunes. Playtest ORH-23 (20/12/2026) : poulailler
+    sans poules. Tête vers +Y puis retournée (_face_minus_y), comme les quadrupèdes."""
+    m = M()
+    feather = m.p("Fur")          # plumage roux-brun
+    red = m.p("Cloth_Red")        # crête, barbillons
+    horn = m.p("Cloth_Ochre")     # bec, pattes
+    sides = S(lod, 10)
+    # Corps : tube ventru le long de Y, posé sur les pattes (dessous à 0,16 m).
+    body = [Vector((0, -0.17, 0.27)), Vector((0, -0.08, 0.25)), Vector((0, 0.05, 0.25)), Vector((0, 0.13, 0.28))]
+    API["tube"](feather, body, [0.06, 0.11, 0.11, 0.07], sides, 0.5)
+    # Queue relevée : deux plumes en éventail.
+    for sx in (-0.03, 0.03):
+        cyl(feather, (sx, -0.16, 0.29), (sx * 1.6, -0.24, 0.42), 0.045, 0.012, S(lod, 6), True, 0.5)
+    # Cou et tête.
+    neck = Vector((0, 0.13, 0.29))
+    head = Vector((0, 0.17, 0.39))
+    API["tube"](feather, [neck, head], [0.055, 0.045], sides, 0.5)
+    cyl(feather, tuple(head), tuple(head + Vector((0, 0.03, 0.03))), 0.045, 0.02, sides, True, 0.5)
+    # Bec.
+    cyl(horn, tuple(head + Vector((0, 0.035, 0.0))), tuple(head + Vector((0, 0.075, -0.012))), 0.016, 0.002, S(lod, 6), True)
+    # Crête et barbillons.
+    if lod < 2:
+        for k in range(3):
+            y = -0.02 + 0.02 * k
+            cyl(red, tuple(head + Vector((0, y, 0.035))), tuple(head + Vector((0, y + 0.004, 0.065 - abs(k - 1) * 0.012))), 0.012, 0.004, 4, True)
+    cyl(red, tuple(head + Vector((0, 0.03, -0.02))), tuple(head + Vector((0, 0.034, -0.05))), 0.012, 0.006, 4, True)
+    # Ailes repliées sur les flancs.
+    for sx in (-1, 1):
+        cyl(feather, (sx * 0.095, 0.06, 0.27), (sx * 0.1, -0.12, 0.25), 0.05, 0.02, S(lod, 6), True, 0.5)
+    # Pattes.
+    for sx in (-0.04, 0.04):
+        cyl(horn, (sx, 0.0, 0.17), (sx, 0.01, 0.0), 0.012, 0.009, S(lod, 5), True)
+        if lod < 2:
+            for a in (-0.5, 0.0, 0.5):
+                cyl(horn, (sx, 0.01, 0.005), (sx + math.sin(a) * 0.04, 0.01 + math.cos(a) * 0.04, 0.003), 0.006, 0.004, 4, True)
+    # Yeux.
+    eye = m.p("Iron")
+    for sx in (-1, 1):
+        e = head + Vector((sx * 0.04, 0.02, 0.01))
+        cyl(eye, tuple(e - Vector((0, 0.005, 0))), tuple(e + Vector((0, 0.01, 0))), 0.008, 0.003, 5, True)
+    return _face_minus_y(m).out()
+
+
 def register(api):
     API.update(api)
     out = {}

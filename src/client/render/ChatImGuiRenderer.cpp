@@ -60,6 +60,35 @@ namespace engine::render
 		m_cfg = cfg;
 	}
 
+	int ChatImGuiRenderer::InputCallback(void* data)
+	{
+		ImGuiInputTextCallbackData* d = static_cast<ImGuiInputTextCallbackData*>(data);
+		ChatImGuiRenderer* self = static_cast<ChatImGuiRenderer*>(d->UserData);
+		if (self == nullptr || d->EventFlag != ImGuiInputTextFlags_CallbackAlways)
+			return 0;
+		if (!self->m_pendingChars.empty())
+		{
+			// Place restante dans le tampon (terminateur compris).
+			const int room = d->BufSize - 1 - d->BufTextLen;
+			if (room > 0)
+			{
+				std::string add = self->m_pendingChars.substr(0, static_cast<size_t>(room));
+				// Ne pas couper un caractère UTF-8 en deux.
+				while (!add.empty() && (static_cast<unsigned char>(add.back()) & 0xC0u) == 0x80u
+					&& add.size() == static_cast<size_t>(room)) add.pop_back();
+				d->InsertChars(d->BufTextLen, add.c_str());
+			}
+			self->m_pendingChars.clear();
+		}
+		if (self->m_needCursorAtEnd)
+		{
+			d->CursorPos = d->BufTextLen;
+			d->SelectionStart = d->SelectionEnd = d->BufTextLen;
+			self->m_needCursorAtEnd = false;
+		}
+		return 0;
+	}
+
 	void ChatImGuiRenderer::Render(float viewportW, float viewportH, bool inWorldShard)
 	{
 		if (m_chat == nullptr || !m_chat->IsInitialized())
@@ -258,7 +287,30 @@ namespace engine::render
 				// Première frame de focus : pousser le focus clavier sur l'InputText.
 				if (!m_lastFocus)
 				{
+					// CHT-05 / CHT-06 : ligne neuve à chaque ouverture (un reste de saisie
+					// précédente se retrouvait devant la commande).
+					m_inputBuf[0] = '\0';
+					m_chat->SetInputLine("");
+					m_pendingChars.clear();
 					ImGui::SetKeyboardFocusHere();
+				}
+				// CHT-05 / CHT-06 : tant que le champ n'est pas actif, les caractères tapés ne lui
+				// parviendraient pas (perdus en fin de frame) : on les garde pour les insérer.
+				if (!m_inputWasActive)
+				{
+					ImGuiIO& io = ImGui::GetIO();
+					for (int qi = 0; qi < io.InputQueueCharacters.Size; ++qi)
+					{
+						const unsigned int c = static_cast<unsigned int>(io.InputQueueCharacters[qi]);
+						if (c < 32u || c == 127u) continue; // Entrée qui ouvre le chat, contrôles
+						char utf8[5] = {};
+						if (c < 0x80u) { utf8[0] = static_cast<char>(c); }
+						else if (c < 0x800u) { utf8[0] = static_cast<char>(0xC0u | (c >> 6)); utf8[1] = static_cast<char>(0x80u | (c & 0x3Fu)); }
+						else { utf8[0] = static_cast<char>(0xE0u | (c >> 12)); utf8[1] = static_cast<char>(0x80u | ((c >> 6) & 0x3Fu)); utf8[2] = static_cast<char>(0x80u | (c & 0x3Fu)); }
+						m_pendingChars += utf8;
+					}
+					io.InputQueueCharacters.resize(0);
+					m_needCursorAtEnd = true;
 				}
 
 				ImGui::PushStyleColor(ImGuiCol_Text,    ToImVec4(LnTheme::kAccent));
@@ -267,13 +319,19 @@ namespace engine::render
 				ImGui::Text("> ");
 				ImGui::SameLine(0.f, 4.f);
 				ImGui::SetNextItemWidth(-FLT_MIN); // remplit la ligne restante
+				// CHT-05 / CHT-06 : plus de sélection de toute la ligne à l'activation (le
+				// caractère suivant la remplaçait) ; rappel qui insère les caractères en attente.
 				const ImGuiInputTextFlags inputFlags = ImGuiInputTextFlags_EnterReturnsTrue
-					| ImGuiInputTextFlags_AutoSelectAll;
-				if (ImGui::InputText("##ln_chat_input", m_inputBuf, sizeof(m_inputBuf), inputFlags))
+					| ImGuiInputTextFlags_CallbackAlways;
+				const bool submitted = ImGui::InputText("##ln_chat_input", m_inputBuf, sizeof(m_inputBuf), inputFlags,
+					[](ImGuiInputTextCallbackData* d) { return ChatImGuiRenderer::InputCallback(d); }, this);
+				m_inputWasActive = ImGui::IsItemActive();
+				if (submitted)
 				{
 					m_chat->SetInputLine(m_inputBuf);
 					m_chat->SubmitFromUi();
 					m_inputBuf[0] = '\0';
+					m_inputWasActive = false;
 				}
 				else
 				{
@@ -289,6 +347,11 @@ namespace engine::render
 				ImGui::PopStyleColor();
 			}
 
+			if (!focused)
+			{
+				m_inputWasActive = false;
+				m_pendingChars.clear();
+			}
 			m_lastFocus = focused;
 		}
 		ImGui::End();

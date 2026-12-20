@@ -14169,6 +14169,26 @@
       "billboard": false,
       "replaces": null,
       "ref": "Playtest ORH-15 (15/12/2026) : les animaux s'affichaient en humanoïdes ; silhouette low-poly rendue comme objet mobile (models/props/entities)"
+    },
+    {
+      "id": "Animal_Chicken",
+      "num": 401,
+      "family": "objets",
+      "builder": "animal_chicken",
+      "seed": 27104,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.18,
+        0.3
+      ],
+      "height_m": [
+        0.38,
+        0.5
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "Playtest ORH-23 (20/12/2026) : poulailler d'Orhendal sans poules ; poule de basse-cour rendue comme objet mobile (models/props/entities)"
     }
   ]
 }

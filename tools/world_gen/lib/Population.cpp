@@ -579,7 +579,19 @@ namespace tools::world_gen
 			Rng ar(Hash(seed, HashString(c.id.c_str()), 4404));
 			std::vector<Vec2> squarePts;
 			for (int r : L->plazaRing) squarePts.push_back(L->nodes[static_cast<size_t>(r)].p);
-			if (squarePts.empty()) squarePts.push_back(c.center);
+			// Playtest ORA-48 (20/12/2026 soir) : sans boucle de place, le « soir sur la place »
+			// envoyait les marchands du camp de l'Oracle au CENTRE du lieu, c'est-à-dire dans la
+			// salle de l'Oracle (centre du rocher). Repli : le parvis du lieu (départ joueur) puis
+			// les nœuds de son graphe de rues, jamais le centre d'un lieu à plan propre.
+			if (squarePts.empty())
+			{
+				if (std::hypot(L->startSpot.x - c.center.x, L->startSpot.z - c.center.z) > 1.0)
+					squarePts.push_back(L->startSpot);
+				else if (c.layout == "oracle" || c.layout == "salle_echos")
+					squarePts.push_back(L->nodes[0].p);
+				else
+					squarePts.push_back(c.center);
+			}
 			const bool hasInn = std::hypot(L->innDoor.x - c.center.x, L->innDoor.z - c.center.z) > 1.0;
 			// TRV-04 (playtest 13/12/2026) — les villageois qui vont « à l'auberge » se répartissent
 			// autour de la porte (4 points à 3,5 m) au lieu de s'entasser tous sur le seuil, qui

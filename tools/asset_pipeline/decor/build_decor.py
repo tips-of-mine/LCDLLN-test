@@ -1073,7 +1073,7 @@ def reset():
     _MATS.clear()
 
 
-def export(ob, path, alpha_mats):
+def export(ob, path, alpha_mats, emissive_over=None):
     for o in bpy.context.scene.objects:
         o.select_set(o == ob)
     bpy.context.view_layer.objects.active = ob
@@ -1094,8 +1094,11 @@ def export(ob, path, alpha_mats):
             m["alphaCutoff"] = 0.5
         m["doubleSided"] = True
         tex = m.get("name", "").replace("MI_Decor_", "")
-        if tex in EMISSIVE:
-            k = EMISSIVE[tex]
+        # Playtest PAN-03 (20/12/2026 soir) : `emissive` d'une fiche (texture -> intensité)
+        # allume un matériau pour ce seul prop (vitre de la lanterne des poteaux), sans
+        # toucher les autres objets qui partagent la texture (fioles, vitraux…).
+        k = (emissive_over or {}).get(tex, EMISSIVE.get(tex))
+        if k is not None:
             m["emissiveFactor"] = [k, k, k]
         if tex in TRANSMISSION:
             m.setdefault("extensions", {})["KHR_materials_transmission"] = {"transmissionFactor": TRANSMISSION[tex]}
@@ -1386,7 +1389,7 @@ def build(spec, do_bb=True):
     report = {"id": spec["id"], "lods": []}
     for lod, ob in enumerate(objs):
         name = spec["id"] + ("" if lod == 0 else f"_LOD{lod}")
-        export(ob, os.path.join(PROPS, name + ".gltf"), alpha)
+        export(ob, os.path.join(PROPS, name + ".gltf"), alpha, spec.get("emissive"))
         report["lods"].append(sum(len(p.vertices) - 2 for p in ob.data.polygons))
     if do_bb and spec.get("billboard"):
         tex, c, qw, qh = render_billboard(objs[0], spec["id"])

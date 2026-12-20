@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <vector>
 
 namespace tools::world_gen
 {
@@ -1322,6 +1323,61 @@ namespace tools::world_gen
 				w.Occupy(c, 24.0);
 				++w.report.microLandmarks;
 			}
+	}
+	void BuildCliffScree(World& w)
+	{
+		// Playtest FAL-02 (20/12/2026 soir, « pas de rochers au pied, la plage de sable remonte
+		// directement contre la paroi ») : blocs éboulés au pied des falaises de craie, en grappes
+		// irrégulières, sur une grille de 6 m tirée au hasard (graine de la case). Hors de l'eau,
+		// des routes et des places déjà prises.
+		// Blocs de 96 m qui touchent la bande de la paroi (élargie de 40 m) : seuls ceux-là sont
+		// parcourus finement (la plupart des cellules n'ont aucune falaise).
+		const double block = 96.0, step = 6.0;
+		const int nb = static_cast<int>(std::ceil(w.terrainSizeM / block));
+		std::vector<uint8_t> hit(static_cast<size_t>(nb) * nb, 0);
+		bool any = false;
+		for (int bj = 0; bj < nb; ++bj)
+			for (int bi = 0; bi < nb; ++bi)
+			{
+				bool touch = false;
+				for (int sj = 0; sj <= 2 && !touch; ++sj)
+					for (int si = 0; si <= 2 && !touch; ++si)
+					{
+						const double sx = w.terrainOriginX + (bi + 0.5 * si) * block, sz = w.terrainOriginZ + (bj + 0.5 * sj) * block;
+						touch = FalaiseWallAt(w.master, sx, sz, 60.0) > 0.0 || FalaiseFootAt(w.master, sx, sz) > 0.0;
+					}
+				if (touch)
+				{
+					hit[static_cast<size_t>(bj) * nb + bi] = 1;
+					any = true;
+				}
+			}
+		if (!any) return;
+		const int perBlock = static_cast<int>(block / step);
+		const int n = nb * perBlock;
+		static const char* kRocks[] = { "Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3", "Rock_Mossy_1" };
+		int placed = 0;
+		for (int j = 0; j < n; ++j)
+			for (int i = 0; i < n; ++i)
+			{
+				if (!hit[static_cast<size_t>(j / perBlock) * nb + static_cast<size_t>(i / perBlock)]) continue;
+				const uint64_t h = Hash(w.master.seed, 0xFA1202ull, static_cast<uint64_t>(static_cast<int64_t>(i) + (static_cast<int64_t>(w.cell.e) << 20)),
+					static_cast<uint64_t>(static_cast<int64_t>(j) + (static_cast<int64_t>(w.cell.n) << 20)));
+				const Vec2 p{ w.terrainOriginX + (i + ToUnit(Mix64(h + 1))) * step, w.terrainOriginZ + (j + ToUnit(Mix64(h + 2))) * step };
+				if (!w.OwnsPoint(p)) continue;
+				const double foot = FalaiseFootAt(w.master, p.x, p.z);
+				if (foot < 0.35 || ToUnit(h) > 0.55 * foot) continue;
+				if (w.IsWater(p) || w.IsOccupied(p, 1.5)) continue;
+				const int ri = w.roadDist.IndexX(p.x), rj = w.roadDist.IndexZ(p.z);
+				if (w.roadDist.InBounds(ri, rj) && w.roadDist.At(ri, rj) < 4.0f) continue;
+				const double scale = 1.2 + 2.6 * ToUnit(Mix64(h + 3)) * ToUnit(Mix64(h + 4)); // surtout petits, quelques gros
+				const char* mesh = kRocks[static_cast<int>(ToUnit(Mix64(h + 5)) * 4.0) % 4];
+				toolbox::PlaceProp(w, mesh, p, ToUnit(Mix64(h + 6)) * 360.0, scale, toolbox::kSolid, toolbox::kCullMedium,
+					0.45 * scale, -0.25 * scale, (ToUnit(Mix64(h + 7)) - 0.5) * 24.0);
+				w.Occupy(p, 0.8 * scale);
+				++placed;
+			}
+		(void)placed;
 	}
 }
 

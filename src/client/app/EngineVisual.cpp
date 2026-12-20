@@ -115,8 +115,10 @@ namespace engine
 		const std::string curve = m_cfg.GetString("render.tonemap.curve", "agx");
 		const bool agx = (curve != "aces");
 		tp.curve = agx ? 1.0f : 0.0f;
-		const float power = std::clamp(static_cast<float>(m_cfg.GetDouble("render.tonemap.agx_power", 1.1)), 0.5f, 2.0f);
-		const float sat   = std::clamp(static_cast<float>(m_cfg.GetDouble("render.tonemap.agx_saturation", 1.2)), 0.0f, 2.0f);
+		// Playtest RND-03 / ORH-12 (20/12/2026 soir, image délavée de jour) : look AgX un peu plus
+		// contrasté (1,1 -> 1,2) et saturé (1,2 -> 1,3) ; le gris moyen reste recalé (agxMatch).
+		const float power = std::clamp(static_cast<float>(m_cfg.GetDouble("render.tonemap.agx_power", 1.2)), 0.5f, 2.0f);
+		const float sat   = std::clamp(static_cast<float>(m_cfg.GetDouble("render.tonemap.agx_saturation", 1.3)), 0.0f, 2.0f);
 		if (agx && (power != m_agxMatchPower || sat != m_agxMatchSat))
 		{
 			m_agxMatchPower = power;

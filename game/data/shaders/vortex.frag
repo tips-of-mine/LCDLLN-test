@@ -124,6 +124,28 @@ void main()
     float intensity = mix(0.35, 4.0, glow);
     float t = pc.right.w * mix(0.18, 1.0, glow); // rotation lente quand il est terne
 
+    if (pc.params.z > 3.5)
+    {
+        // --- Halo de soin (playtest FX-02 du 20/12/2026 soir : « il n'est pas vert, et il
+        // commence à la hauteur des genoux ») : voile entièrement teinté par color.rgb (aucun
+        // cœur blanc), posé au sol sous les pieds et qui monte jusqu'au-dessus de la tête ;
+        // filets verticaux et étincelles qui défilent vers le haut. v : hauteur relative (0 sol,
+        // 1 sommet) ; u : écart à l'axe ; color.w = intensité (fondu d'entrée et de sortie).
+        float v = vLocal.y;
+        float u = vLocal.x;
+        float time = pc.right.w;
+        float edge = 1.0 - smoothstep(0.55, 1.0, abs(u));
+        float ground = smoothstep(0.0, 0.05, v);
+        float top = 1.0 - smoothstep(0.55, 1.0, v);
+        float streaks = SmokeFbm(vec2(u * 6.0, v * 1.5 - time * 1.8));
+        float sparkle = smoothstep(0.78, 0.95, SmokeFbm(vec2(u * 14.0, v * 9.0 - time * 3.2)));
+        float soft = clamp((LinearViewDepth(sceneZ) - LinearViewDepth(gl_FragCoord.z)) / 0.4, 0.0, 1.0);
+        float density = edge * ground * top * (0.35 + 0.65 * streaks) * soft;
+        vec3 col = pc.color.rgb * (density * 1.6 + sparkle * edge * top * 2.5);
+        outColor = vec4(SanitizeHdr(col * pc.color.w), clamp(density * 0.10, 0.0, 0.2));
+        return;
+    }
+
     if (pc.params.z > 2.5)
     {
         // --- Flamme (playtest ORA-40 du 18/12/2026 : bûchers du camp de l'Oracle, la nuit).

@@ -702,6 +702,28 @@ namespace tools::world_gen
 		}
 	}
 
+	namespace
+	{
+		/// Playtest FAL-02 (20/12/2026 soir, « parois en V lisse comme les berges d'un canal,
+		/// sommet arrondi, pas de rochers au pied ») : distance à la côte DÉFORMÉE pour la paroi
+		/// seule (la côte et la plage ne bougent pas) : anses et éperons de 10 à 15 m sur ≈ 140 m,
+		/// redents de 3 à 4 m sur ≈ 40 m, le pied et le bord de la paroi ne suivent plus la côte.
+		double FalaiseWallDist(const ReliefDef& r, double x, double z, double dist)
+		{
+			return dist + 9.0 * Fbm(x, z, 140.0, 2, r.noiseSeed + 7u) + 3.5 * Fbm(x, z, 40.0, 2, r.noiseSeed + 11u);
+		}
+
+		/// Profil de la paroi, \p q = position relative dans la paroi (0 pied, 1 bord). Éboulis
+		/// en pente douce au pied (12 % de la hauteur), paroi qui se redresse vers le haut et
+		/// arête NETTE au bord (pente encore forte en q = 1, puis plateau) : plus de sommet arrondi
+		/// ni de profil en S symétrique (ancien SmoothStep).
+		double FalaiseProfile(double q)
+		{
+			q = Clamp(q, 0.0, 1.0);
+			return 0.12 * SmoothStep(0.0, 0.3, q) + 0.88 * std::pow(q, 1.8);
+		}
+	}
+
 	double FalaiseOffset(const WorldMaster& m, const ReliefDef& r, double x, double z, double baseH)
 	{
 		if (g_falaiseBuilding || !r.falaise) return 0.0;
@@ -719,9 +741,12 @@ namespace tools::world_gen
 		}
 		// Côté terre : plage comblée au niveau du rivage (mares comprises), puis la paroi.
 		const double fill = (baseH < sea + 0.5) ? (sea + 0.5 - baseH) * SmoothStep(0.0, 4.0, dist) : 0.0;
-		const double prof = SmoothStep(r.beachM, r.beachM + r.wallM, dist);
-		// Hauteur variable le long de la côte (± 15 %, ondulation de ≈ 1,8 km).
-		const double var = 1.0 + 0.3 * Clamp(Fbm(x, z, 1800.0, 2, r.noiseSeed), -0.5, 0.5);
+		const double wallDist = std::max(FalaiseWallDist(r, x, z, dist), 0.0);
+		const double prof = FalaiseProfile((wallDist - r.beachM) / r.wallM);
+		// Hauteur variable le long de la côte (± 15 %, ondulation de ≈ 1,8 km) ; FAL-02 : plus
+		// ± 4 % sur ≈ 300 m (le bord ne court plus à hauteur constante).
+		const double var = 1.0 + 0.3 * Clamp(Fbm(x, z, 1800.0, 2, r.noiseSeed), -0.5, 0.5)
+			+ 0.08 * Clamp(Fbm(x, z, 300.0, 2, r.noiseSeed + 3u), -0.5, 0.5);
 		return w * coverage * (fill + r.heightM * var * prof);
 	}
 
@@ -736,8 +761,27 @@ namespace tools::world_gen
 			double coverage = 0.0;
 			const double dist = FalaiseDistToSea(m, r, x, z, coverage);
 			if (dist >= 1e8) continue;
-			const double band = SmoothStep(r.beachM - 6.0, r.beachM + 4.0, dist)
-				* (1.0 - SmoothStep(r.beachM + r.wallM + 4.0 + extraM, r.beachM + r.wallM + 20.0 + extraM, dist));
+			const double wd = FalaiseWallDist(r, x, z, dist); // FAL-02 : même tracé que la paroi
+			const double band = SmoothStep(r.beachM - 6.0, r.beachM + 4.0, wd)
+				* (1.0 - SmoothStep(r.beachM + r.wallM + 4.0 + extraM, r.beachM + r.wallM + 20.0 + extraM, wd));
+			best = std::max(best, w * coverage * band);
+		}
+		return best;
+	}
+
+	double FalaiseFootAt(const WorldMaster& m, double x, double z)
+	{
+		double best = 0.0;
+		for (const ReliefDef& r : m.reliefs)
+		{
+			if (r.type != "falaise" || !r.falaise) continue;
+			const double w = FalaiseCellWeight(r, x, z);
+			if (w <= 0.0) continue;
+			double coverage = 0.0;
+			const double dist = FalaiseDistToSea(m, r, x, z, coverage);
+			if (dist >= 1e8 || dist <= 2.0) continue; // hors de toute côte, ou dans l'eau
+			const double q = (FalaiseWallDist(r, x, z, dist) - r.beachM) / r.wallM;
+			const double band = SmoothStep(-0.25, -0.02, q) * (1.0 - SmoothStep(0.12, 0.22, q));
 			best = std::max(best, w * coverage * band);
 		}
 		return best;
@@ -1425,53 +1469,67 @@ namespace tools::world_gen
 		// qui commence par « Port », « Ponton » ou « Plage ») non posé à la main est amené sur la
 		// côte la plus proche de sa case (à 6 km au plus), hors du plateau d'une ville.
 		{
+			// Playtest MAP-08 (20/12/2026 soir) : la « Pêcherie d'Altenberg » (camp) était au milieu
+			// d'une plaine sans eau : les pêcheries de côte suivent la même règle (pas celles « de
+			// la rivière », dont l'eau est une rivière).
 			auto coastal = [](const PoiDef& p) {
+				const bool seaFishery = p.name.rfind("P\xC3\xAA" "cherie", 0) == 0 && p.name.find("rivi\xC3\xA8re") == std::string::npos;
 				return p.kind == "port" || p.name.rfind("Port ", 0) == 0 || p.name.rfind("Ponton", 0) == 0
-					|| p.name.rfind("Plage", 0) == 0;
+					|| p.name.rfind("Plage", 0) == 0 || seaFishery;
 			};
 			// Rivage franc : terre au sec (plus de 5 m au-dessus de la mer, règle des lieux du
 			// master : leur plateau ne doit pas noyer le décor) sans dominer de haut (15 m au plus),
 			// et mer d'au moins 3 m de fond à moins de 200 m dans trois directions au moins sur
 			// seize (une cuvette isolée n'est pas une côte).
-			auto isShore = [&](Vec2 q) {
+			auto isShore = [&](Vec2 q, double maxAboveSea, double minDepth = 3.0) {
 				const double h = MacroHeight(m, q.x, q.z);
-				if (h <= sea + 5.0 || h > sea + 15.0) return false;
+				if (h <= sea + 5.0 || h > sea + maxAboveSea) return false;
 				int wet = 0;
 				for (int k = 0; k < 16; ++k)
 				{
 					const double a = k * 0.39269908169872414;
 					for (double r : { 70.0, 140.0, 200.0 })
-						if (MacroHeight(m, q.x + std::cos(a) * r, q.z + std::sin(a) * r) < sea - 3.0) { ++wet; break; }
+						if (MacroHeight(m, q.x + std::cos(a) * r, q.z + std::sin(a) * r) < sea - minDepth) { ++wet; break; }
 				}
 				return wet >= 3;
 			};
 			for (PoiDef& p : g.pois)
 			{
-				if (p.hasPosition || !coastal(p) || isShore(p.center)) continue;
-				bool found = false;
-				for (double r = 125.0; r <= 6000.0 && !found; r += 125.0)
-				{
-					const int steps = std::max(16, static_cast<int>(r / 60.0));
-					double bestD = 1e18;
-					Vec2 bestP{};
-					for (int k = 0; k < steps; ++k)
+				if (p.hasPosition || !coastal(p) || isShore(p.center, 15.0)) continue;
+				// Côte la plus proche (pas de 125 m, 6 km au plus) dont le rivage domine la mer
+				// de \p maxAboveSea mètres au plus, la mer ayant au moins \p minDepth m de fond.
+				auto search = [&](double maxAboveSea, double minDepth) {
+					for (double r = 125.0; r <= 6000.0; r += 125.0)
 					{
-						const double a = k * 6.283185307179586 / steps;
-						const Vec2 q = p.center + Vec2{ std::cos(a), std::sin(a) } * r;
-						// Reste dans sa case (la cellule de la case génère le lieu).
-						const engine::world::cells::CellPoint mn = engine::world::cells::CellMinCorner({ p.n, p.e });
-						const double cs = engine::world::cells::kCellSizeMeters;
-						if (q.x < mn.x + 200.0 || q.z < mn.z + 200.0 || q.x > mn.x + cs - 200.0 || q.z > mn.z + cs - 200.0) continue;
-						if (!isShore(q)) continue;
-						bool onPlateau = false;
-						for (const CityDef& c : g.cities)
-							if (std::hypot(q.x - c.center.x, q.z - c.center.z) < c.radiusM + 120.0) onPlateau = true;
-						if (onPlateau) continue;
-						const double d = std::hypot(q.x - p.center.x, q.z - p.center.z);
-						if (d < bestD) { bestD = d; bestP = q; }
+						const int steps = std::max(16, static_cast<int>(r / 60.0));
+						double bestD = 1e18;
+						Vec2 bestP{};
+						for (int k = 0; k < steps; ++k)
+						{
+							const double a = k * 6.283185307179586 / steps;
+							const Vec2 q = p.center + Vec2{ std::cos(a), std::sin(a) } * r;
+							// Reste dans sa case (la cellule de la case génère le lieu).
+							const engine::world::cells::CellPoint mn = engine::world::cells::CellMinCorner({ p.n, p.e });
+							const double cs = engine::world::cells::kCellSizeMeters;
+							if (q.x < mn.x + 200.0 || q.z < mn.z + 200.0 || q.x > mn.x + cs - 200.0 || q.z > mn.z + cs - 200.0) continue;
+							if (!isShore(q, maxAboveSea, minDepth)) continue;
+							bool onPlateau = false;
+							for (const CityDef& c : g.cities)
+								if (std::hypot(q.x - c.center.x, q.z - c.center.z) < c.radiusM + 120.0) onPlateau = true;
+							if (onPlateau) continue;
+							const double d = std::hypot(q.x - p.center.x, q.z - p.center.z);
+							if (d < bestD) { bestD = d; bestP = q; }
+						}
+						if (bestD < 1e17) { p.center = bestP; return true; }
 					}
-					if (bestD < 1e17) { p.center = bestP; found = true; }
-				}
+					return false;
+				};
+				bool found = search(15.0, 3.0);
+				// MAP-08 : une pêcherie d'une côte haute (Altenberg : rivage à pic de 85 m au-dessus
+				// d'une mer de 2 à 6 m de fond) se pose au bord du plateau, au-dessus de l'eau, faute
+				// de rivage bas.
+				if (!found && p.name.rfind("P\xC3\xAA" "cherie", 0) == 0)
+					found = search(130.0, 1.0);
 				if (!found) g.Warn("lieu cotier " + p.id + " : aucune cote a moins de 6 km, position du master gardee");
 			}
 		}

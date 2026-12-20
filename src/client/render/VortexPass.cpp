@@ -367,8 +367,9 @@ namespace engine::render
 			// il n'avait aucun rôle de jeu. Le mode 1 du shader (lueur au sol) est conservé mais
 			// n'est plus appelé. Playtest du 17/12/2026 : mode 2 = colonne de fumée (params.w = hauteur).
 			// Playtest ORA-40 (18/12/2026) : mode 3 = flamme (même géométrie que la fumée).
-			const bool smoke = d.mode == 2u || d.mode == 3u;
-			pc.params[2] = d.mode == 3u ? 3.0f : (smoke ? 2.0f : 0.0f);
+			// Playtest FX-02 (20/12/2026 soir) : mode 4 = halo de soin (même géométrie).
+			const bool smoke = d.mode == 2u || d.mode == 3u || d.mode == 4u;
+			pc.params[2] = d.mode == 4u ? 4.0f : (d.mode == 3u ? 3.0f : (smoke ? 2.0f : 0.0f));
 			pc.params[3] = smoke ? d.height : d.groundY;
 			vkCmdPushConstants(cmd, m_pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
 				sizeof(VortexPushConstants), &pc);

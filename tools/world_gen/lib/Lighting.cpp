@@ -20,7 +20,10 @@
 //  4. des torches sur perche (Torch_Pole_1) le long de chaque route qui part de la localité,
 //     tous les 24 m, en quinconce, de la sortie jusqu'à 150 m au-delà du bord ;
 //  5. une lanterne (Lantern_Globe_1) en haut de chaque poteau indicateur de la cellule, et les
-//     noms des destinations de ses flèches (World::signposts → zone.json `world.signposts`).
+//     noms des destinations de ses flèches (World::signposts → zone.json `world.signposts`) ;
+//     playtest PAN-02 (20/12/2026 soir) : le poteau à trois planches fixes (Signpost_1) devient
+//     un poteau nu (Signpost_Pole_1) avec une planche (Signpost_Arrow_1) par destination nommée.
+// Playtest LUM-03 (20/12/2026 soir) : portées et intensités relevées (voir kTorchRadiusM…).
 //
 // Les flammes visibles sont dessinées par le client (lumières de type « fire_small »,
 // « torch_flame », « lantern » : Engine::AppendFireDraws), les meshes n'en portent pas.
@@ -57,6 +60,20 @@ namespace tools::world_gen
 		constexpr double kFlameScaleSmallFire = 0.35; // « fire_small » : brasero, feu du chaudron
 		constexpr double kFlameScaleTorch = 0.18;     // « torch_flame » : torche murale ou sur perche
 		constexpr double kFlameScaleLantern = 0.08;   // « lantern » : lanterne de poteau
+
+		// Portée et intensité des lumières (playtest LUM-03, 20/12/2026 soir : « le rayonnement
+		// des torches n'est pas assez fort »). L'atténuation du shader (1 - (d/r)^4)² / (d² + 1)
+		// fait tomber une torche à 8 m / 1,6 presque à rien au-delà de 3 m : portée et intensité
+		// relevées pour qu'une torche de façade éclaire le pas de porte et la rue devant.
+		constexpr double kTorchRadiusM = 15.0, kTorchIntensity = 7.0;      // façade et abords
+		constexpr double kBrazierRadiusM = 20.0, kBrazierIntensity = 11.0; // braseros de place
+		constexpr double kCauldronRadiusM = 13.0, kCauldronIntensity = 6.0; // feu du chaudron
+		constexpr double kLanternRadiusM = 9.0, kLanternIntensity = 5.0;   // lanterne de poteau
+
+		/// Hauteur (m, au-dessus du sol) du milieu de la planche de rang \p rank d'un poteau :
+		/// 2,25 m pour la première puis 0,30 m plus bas à chaque rang (même règle que le client,
+		/// Engine::RenderSignpostAndHealLabelsImGui, qui y ancre le nom de la destination).
+		double SignpostBoardHeightM(size_t rank) { return 2.25 - 0.30 * static_cast<double>(rank); }
 
 		/// Abords éclairés au-delà du bord de la localité (décision du 20/12/2026).
 		constexpr double kRoadLightReachM = 150.0;
@@ -126,7 +143,7 @@ namespace tools::world_gen
 				baseY - w.HeightAt(p));
 			const Vec2 flame = wallPoint + f * (halfDepth * 2.0);
 			const double flameBase = baseY + (box.maxY - box.minY) * 0.92;
-			toolbox::PlaceLight(w, id, flame, LightYForFlame(flameBase, kFlameScaleTorch), 8.0, 1.6,
+			toolbox::PlaceLight(w, id, flame, LightYForFlame(flameBase, kFlameScaleTorch), kTorchRadiusM, kTorchIntensity,
 				kFlameR, kFlameG, kFlameB, "torch_flame", /*autoNight*/ true);
 		}
 
@@ -140,7 +157,7 @@ namespace tools::world_gen
 			toolbox::PlaceProp(w, "Brazier_Pole_1", p, 0.0, 1.0, kSolid, kCullMedium, 0.35);
 			w.Occupy(p, 0.8);
 			const double top = w.HeightAt(p) + (box.maxY - box.minY);
-			toolbox::PlaceLight(w, id, p, LightYForFlame(top - 0.15, kFlameScaleSmallFire), 11.0, 1.9,
+			toolbox::PlaceLight(w, id, p, LightYForFlame(top - 0.15, kFlameScaleSmallFire), kBrazierRadiusM, kBrazierIntensity,
 				kFlameR, kFlameG, kFlameB, "fire_small", /*autoNight*/ true);
 			return true;
 		}
@@ -174,7 +191,7 @@ namespace tools::world_gen
 			{
 				const double g = w.HeightAt(c.center);
 				toolbox::PlaceLight(w, c.id + "_feu_chaudron", c.center, LightYForFlame(g + 0.02, kFlameScaleSmallFire),
-					7.0, 1.5, kFlameR, kFlameG, kFlameB, "fire_small", /*autoNight*/ false);
+					kCauldronRadiusM, kCauldronIntensity, kFlameR, kFlameG, kFlameB, "fire_small", /*autoNight*/ false);
 				++lights;
 			}
 		}
@@ -213,7 +230,7 @@ namespace tools::world_gen
 					w.Occupy(p, 0.5);
 					const double flameBase = w.HeightAt(p) + poleH - 0.05;
 					toolbox::PlaceLight(w, c.id + "_abords_" + std::to_string(n++), p, LightYForFlame(flameBase, kFlameScaleTorch),
-						8.0, 1.6, kFlameR, kFlameG, kFlameB, "torch_flame", /*autoNight*/ true);
+						kTorchRadiusM, kTorchIntensity, kFlameR, kFlameG, kFlameB, "torch_flame", /*autoNight*/ true);
 					++lights;
 				}
 				(void)along;
@@ -391,30 +408,43 @@ namespace tools::world_gen
 
 		void LightSignposts(World& w, int& lights)
 		{
+			// Playtest PAN-02 (20/12/2026 soir) : Signpost_1 portait trois planches fixes, dont
+			// une ou deux restaient sans nom. Chaque poteau devient un poteau nu (Signpost_Pole_1)
+			// portant UNE planche (Signpost_Arrow_1) par destination nommée, tournée vers elle et
+			// étagée de haut en bas (rang 0 = la plus proche, en haut). Un poteau sans destination
+			// nommée garde sa lanterne : il sert de lampadaire.
 			const std::string mesh = "meshes/props/Signpost_1.gltf";
-			const toolbox::MeshBoxYZ post = toolbox::MeshLocalYZ(w, "Signpost_1");
+			const std::string poleMesh = "meshes/props/Signpost_Pole_1.gltf";
+			const toolbox::MeshBoxYZ post = toolbox::MeshLocalYZ(w, "Signpost_Pole_1");
+			const toolbox::MeshBoxYZ board = toolbox::MeshLocalYZ(w, "Signpost_Arrow_1");
 			const toolbox::MeshBoxYZ lantern = toolbox::MeshLocalYZ(w, "Lantern_Globe_1");
 			const double postH = post.maxY - post.minY;
+			const double boardHalfH = (board.maxY - board.minY) * 0.5;
 			const double lanternScale = 0.6;
 			const double lanternH = (lantern.maxY - lantern.minY) * lanternScale;
-			std::vector<Vec2> posts;
-			for (const ScatterDef& sd : w.scatter)
-				if (sd.mesh == mesh) posts.push_back(sd.position);
+			std::vector<size_t> posts;
+			for (size_t i = 0; i < w.scatter.size(); ++i)
+				if (w.scatter[i].mesh == mesh) posts.push_back(i);
 			int n = 0;
-			for (const Vec2& s : posts)
+			for (const size_t idx : posts)
 			{
+				w.scatter[idx].mesh = poleMesh; // PlaceProp ci-dessous peut réallouer w.scatter
+				const Vec2 s = w.scatter[idx].position;
 				const double ground = w.HeightAt(s);
 				// Lanterne posée sur le sommet du poteau (le client pose le bas du mesh sur le
 				// sol puis ajoute yOffset).
 				toolbox::PlaceProp(w, "Lantern_Globe_1", s, 0.0, lanternScale, 0, kCullNear, 0.0, postH);
 				const double glassMid = ground + postH + lanternH * 0.45;
 				toolbox::PlaceLight(w, "poteau_lanterne_" + std::to_string(n++), s,
-					LightYForFlame(glassMid - 0.1, kFlameScaleLantern), 7.0, 1.5, 1.0, 0.68, 0.32, "lantern", /*autoNight*/ true);
+					LightYForFlame(glassMid - 0.1, kFlameScaleLantern), kLanternRadiusM, kLanternIntensity, 1.0, 0.68, 0.32, "lantern", /*autoNight*/ true);
 				++lights;
 				SignpostDef def;
 				def.position = s;
 				def.y = ground;
 				def.arrows = ArrowsAt(w, s);
+				for (size_t a = 0; a < def.arrows.size(); ++a)
+					toolbox::PlaceProp(w, "Signpost_Arrow_1", s, toolbox::YawAlong(def.arrows[a].dir), 1.0, 0, kCullNear, 0.0,
+						SignpostBoardHeightM(a) - boardHalfH);
 				if (!def.arrows.empty()) w.signposts.push_back(std::move(def));
 			}
 		}
@@ -452,7 +482,7 @@ namespace tools::world_gen
 			if (!HasCampCauldron(c)) continue;
 			const double g = w.HeightAt(c.center);
 			toolbox::PlaceLight(w, c.id + "_feu_chaudron", c.center, LightYForFlame(g + 0.02, kFlameScaleSmallFire),
-				7.0, 1.5, kFlameR, kFlameG, kFlameB, "fire_small", /*autoNight*/ false);
+				kCauldronRadiusM, kCauldronIntensity, kFlameR, kFlameG, kFlameB, "fire_small", /*autoNight*/ false);
 			++lights;
 		}
 		// 5. Poteaux indicateurs (sortie des localités et carrefours).

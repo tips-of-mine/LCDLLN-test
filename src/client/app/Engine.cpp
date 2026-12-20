@@ -1177,6 +1177,17 @@ namespace engine
 		// FIX.14 — touches dont le WM_KEYUP s'est perdu (personnage qui avançait seul).
 		m_input.SyncWithOs();
 
+		// Playtest CTL-09 (20/12/2026 soir) : Entrée envoie la ligne et referme le chat ; un Échap
+		// qui suit de près (le joueur croit le chat encore ouvert) ouvrait le menu Pause. Instant
+		// où le chat a perdu le clavier, pour ignorer cet Échap pendant 0,5 s.
+		{
+			const bool chatFocus = m_chatUi.IsInitialized() && m_chatUi.IsChatFocusActive();
+			if (m_chatFocusLastFrame && !chatFocus)
+				m_chatFocusLostSec = EngineNowSec();
+			m_chatFocusLastFrame = chatFocus;
+		}
+		const bool escapeJustAfterChat = m_chatFocusLostSec >= 0.0f && (EngineNowSec() - m_chatFocusLostSec) < 0.5f;
+
 		if (m_authUi.IsInitialized() && !m_authUi.IsFlowComplete())
 		{
 			if (m_input.WasPressed(engine::platform::Key::Escape))
@@ -1219,7 +1230,7 @@ namespace engine
 			LOG_INFO(Core, "[GameplayNet] Shop closed (Escape)");
 		}
 		else if (!m_editorEnabled && m_input.WasPressed(engine::platform::Key::Escape)
-			&& HandleEscapeForOpenWindows())
+			&& (escapeJustAfterChat || HandleEscapeForOpenWindows()))
 		{
 			// TRV-01 — l'appui a fermé la fenêtre de premier plan : pas de menu pause.
 		}

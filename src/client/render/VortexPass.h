@@ -34,6 +34,8 @@ namespace engine::render
 		/// center = pied de la colonne, radius = demi-largeur (m), right = axe droit de la caméra
 		/// (horizontal), height = hauteur de la colonne (m), color = teinte de la fumée.
 		/// Playtest ORA-40 (18/12/2026) — 3 = flamme (mêmes champs que la fumée ; color = teinte de la pointe).
+		/// Playtest FX-02 (20/12/2026 soir) — 4 = halo de soin (mêmes champs ; color = teinte du halo,
+		/// glow = intensité).
 		uint8_t mode    = 0;
 		float height    = 0.0f;                 ///< fumée : hauteur de la colonne (m)
 		float timeOffset = 0.0f;                ///< décalage de l'animation (s) : couches distinctes

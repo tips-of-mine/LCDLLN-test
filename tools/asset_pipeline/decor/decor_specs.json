@@ -3422,6 +3422,48 @@
       "ref": "T4-P041-C1,C3 (rayures neutres)"
     },
     {
+      "id": "Tent_Round_Green_1",
+      "num": 404,
+      "family": "objets",
+      "builder": "tent_striped",
+      "cloth": "Cloth_Green",
+      "seed": 3078,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        5.5,
+        6.5
+      ],
+      "height_m": [
+        4.8,
+        5.6
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T4-P041-C1,C3 (toile unie, playtest ORA-50)"
+    },
+    {
+      "id": "Tent_Round_Blue_1",
+      "num": 405,
+      "family": "objets",
+      "builder": "tent_striped",
+      "cloth": "Cloth_Blue",
+      "seed": 3078,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        5.5,
+        6.5
+      ],
+      "height_m": [
+        4.8,
+        5.6
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T4-P041-C1,C3 (toile unie, playtest ORA-50)"
+    },
+    {
       "id": "Trough_Stone_1",
       "num": 35,
       "family": "objets",
@@ -5648,6 +5690,47 @@
       "billboard": false,
       "replaces": null,
       "ref": "T2-P019-C1 (sans inscription)"
+    },
+    {
+      "id": "Signpost_Pole_1",
+      "num": 402,
+      "family": "objets",
+      "builder": "signpost_pole",
+      "seed": 40201,
+      "budget": "prop",
+      "exact": true,
+      "width_m": [
+        0.15,
+        0.17
+      ],
+      "height_m": [
+        2.5,
+        2.6
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P019-C1 (poteau seul, playtest PAN-02)"
+    },
+    {
+      "id": "Signpost_Arrow_1",
+      "num": 403,
+      "family": "objets",
+      "builder": "signpost_arrow",
+      "seed": 40301,
+      "budget": "prop",
+      "exact": true,
+      "keep_origin": true,
+      "width_m": [
+        0.95,
+        1.0
+      ],
+      "height_m": [
+        0.25,
+        0.27
+      ],
+      "billboard": false,
+      "replaces": null,
+      "ref": "T2-P019-C1 (planche fléchée seule, playtest PAN-02)"
     },
     {
       "id": "Gallows_1",
@@ -9040,6 +9123,9 @@
       "family": "objets",
       "builder": "lantern_globe",
       "seed": 17115,
+      "emissive": {
+        "Glass_Amber": 0.45
+      },
       "budget": "prop",
       "exact": true,
       "bbox_ref": [

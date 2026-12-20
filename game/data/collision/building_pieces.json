@@ -971,26 +971,46 @@
       "box_count": 1,
       "box_0": { "cx": 0, "cy": 0.45, "cz": 0, "hx": 1.75, "hy": 0.45, "hz": 0.2 }
     },
-    "_comment_tents": "15/12/2026 (playtest ORA-31) : tentes du camp de l'Oracle. Le cylindre de collision (rayon 2 a 3,1 m) laissait traverser les bouts des tentes rectangulaires et les coins des pavillons. Une boite pleine de 2 m de haut couvrant 85 % de l'emprise (le bas des toiles en pente reste visuellement atteignable) ; l'auvent (Tent_Awning_1) reste ouvert dessous.",
+    "_comment_tents": "15/12/2026 (playtest ORA-31) : tentes du camp de l'Oracle, boite pleine de 2 m de haut au lieu du cylindre. 20/12/2026 soir (playtest ORA-51, Hubert : les personnages ne doivent pas passer n'importe ou entre les tentes serrees) : la boite couvre toute l'emprise de la toile (moins 5 cm), pour que le jour de 0,35 m entre deux tentes voisines reste infranchissable (capsule de 0,6 m). Les boites suivent l'echelle de la tente (x1,5, pavillons x1,8).",
     "tent_pilgrim_1": {
       "box_count": 1,
-      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 3.12, "hy": 1.0, "hz": 1.75 }
+      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 3.62, "hy": 1.0, "hz": 2.01 }
     },
     "tent_pilgrim_2": {
       "box_count": 1,
-      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 3.25, "hy": 1.0, "hz": 1.81 }
+      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 3.77, "hy": 1.0, "hz": 2.08 }
     },
     "tent_pilgrim_3": {
       "box_count": 1,
-      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 2.86, "hy": 1.0, "hz": 1.61 }
+      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 3.32, "hy": 1.0, "hz": 1.85 }
+    },
+    "tent_pilgrim_4": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 3.62, "hy": 1.0, "hz": 2.01 }
+    },
+    "tent_pilgrim_5": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 3.92, "hy": 1.0, "hz": 2.15 }
+    },
+    "tent_pilgrim_long_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 4.77, "hy": 1.0, "hz": 2.29 }
     },
     "tent_pavilion_1": {
       "box_count": 1,
-      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 2.56, "hy": 1.0, "hz": 2.56 }
+      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 2.95, "hy": 1.0, "hz": 2.95 }
     },
     "tent_striped_1": {
       "box_count": 1,
-      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 2.55, "hy": 1.0, "hz": 2.48 }
+      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 2.95, "hy": 1.0, "hz": 2.87 }
+    },
+    "tent_round_green_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 2.95, "hy": 1.0, "hz": 2.87 }
+    },
+    "tent_round_blue_1": {
+      "box_count": 1,
+      "box_0": { "cx": 0, "cy": 1.0, "cz": 0, "hx": 2.95, "hy": 1.0, "hz": 2.87 }
     }
   }
 }

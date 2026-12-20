@@ -313,9 +313,11 @@ namespace engine::render
 		// Blend between night → dawn/dusk → noon based on sun elevation.
 		if (isSunUp)
 		{
-			// Map elevation 0→0.2 as sunrise/sunset zone (dawn colours).
-			// Map elevation 0.2→1.0 as daytime zone (noon colours).
-			const float noonT = Clamp((sunElevation - 0.2f) / 0.8f, 0.0f, 1.0f);
+			// Playtest RND-03 (20/12/2026 soir, « bande jaune en haut du ciel ») : les couleurs
+			// d'aube (horizon orangé) se mêlaient au ciel de midi sur toute la journée (élévation
+			// 0,2 → 1,0 : encore 37 % d'orangé à 15 h). Aube et crépuscule sur l'élévation 0 → 0,1
+			// (dernière heure avant le coucher), ciel de jour complet dès 0,5 (8 h → 16 h).
+			const float noonT = Clamp((sunElevation - 0.1f) / 0.4f, 0.0f, 1.0f);
 			LerpColor3(kSkyZenithDawn,  kSkyZenithNoon,  noonT, m_state.skyZenith);
 			LerpColor3(kSkyHorizonDawn, kSkyHorizonNoon, noonT, m_state.skyHorizon);
 		}

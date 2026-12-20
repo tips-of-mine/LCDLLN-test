@@ -395,10 +395,16 @@ void main()
     // large ou les terres — noyé dans la brume. L'ancienne bande à 30 % de l'horizon faisait un
     // trait gris sombre entre le bout de la mer et le ciel ; désormais horizon voilé et
     // légèrement bleuté (reflet du ciel en incidence rasante), qui s'assombrit vers le bas.
+    // Playtest MER-06 (20/12/2026 soir, « à l'horizon, la mer s'arrête net sur une bande
+    // gris-blanc ») : ce lointain était à 86-92 % de la couleur de l'horizon, bien plus clair que
+    // le bout de la mer affichée (bleu profond + reflet du ciel atténué, ≈ 45-60 % de l'horizon
+    // en incidence rasante, water.frag). Il prend désormais cette teinte de mer lointaine, et la
+    // transition sous l'horizon est resserrée (plus de dégradé pâle visible) : la mer se poursuit
+    // jusqu'à une ligne d'horizon nette sous le ciel clair.
     if (viewDir.y < 0.0 && !lunarSky)
     {
-        float belowT  = clamp(-viewDir.y / 0.1, 0.0, 1.0);
-        vec3 farHaze  = pc.horizonColor * vec3(0.86, 0.93, 1.0) * mix(0.92, 0.55, smoothstep(0.0, 0.25, -viewDir.y));
+        float belowT  = clamp(-viewDir.y / 0.012, 0.0, 1.0);
+        vec3 farHaze  = pc.horizonColor * vec3(0.48, 0.56, 0.68) * mix(1.0, 0.72, smoothstep(0.0, 0.25, -viewDir.y));
         skyColor = mix(skyColor, farHaze, belowT);
     }
     else if (viewDir.y < 0.0)

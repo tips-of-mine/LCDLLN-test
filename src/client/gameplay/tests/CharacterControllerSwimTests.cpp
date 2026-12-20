@@ -82,7 +82,7 @@ namespace
 	{
 		const float y = Simulate(/*dive*/ false, 10.0f, 33.0f + 0.9f);
 		std::fprintf(stderr, "[INFO] centre apres 10 s sans plonger : %.2f (surface 40)\n", y);
-		// Le centre se stabilise juste sous la surface (bande de remontée de 0,25 m).
+		// Le centre se stabilise sous la surface (bande de remontée de 0,75 m : ≈ 0,5 m dessous).
 		REQUIRE(y > 39.0f);
 		REQUIRE(y < 40.6f);
 	}

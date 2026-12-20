@@ -2875,14 +2875,42 @@ namespace engine
 		std::vector<SmokeColumn> m_smokeColumns;
 		/// Playtest ORA-40 (18/12/2026) : foyers des lumières de type « fire » (bûchers du camp de
 		/// l'Oracle) : une flamme y est dessinée (VortexDraw mode 2 orangé) ; \c autoNight : la nuit seulement.
+		/// Playtest LUM-01 (20/12/2026) : aussi les torches, braseros, feux de chaudron et lanternes
+		/// des localités (types « torch_flame », « fire_small », « lantern ») : \c scale réduit la
+		/// flamme (1 = bûcher de 2,4 m), son pied est à 40 % de sa hauteur sous la lumière.
 		struct FireSpot
 		{
 			float x = 0.0f, y = 0.0f, z = 0.0f; ///< hauteur de la lumière (repère de rendu, m)
 			bool autoNight = true;
+			float scale = 1.0f;                 ///< taille de la flamme (1 = bûcher)
 		};
 		std::vector<FireSpot> m_fireSpots;
-		/// Ajoute à \p out les flammes des foyers à moins de 150 m de la caméra. Main thread.
+		/// Ajoute à \p out les flammes des foyers proches de la caméra (bûchers jusqu'à 400 m,
+		/// petites flammes moins loin), 96 au plus, les plus proches. Main thread.
 		void AppendFireDraws(RenderState& out) const;
+		/// Playtest PAN-01 (20/12/2026) — poteau indicateur aux flèches nommées (zone.json
+		/// `world.signposts`) : pied du poteau (repère de rendu) et, par flèche, le texte affiché
+		/// (« Lhumbrecht · 8,7 km ») et la direction (unitaire, XZ). Lu avec les lumières de cellule.
+		struct SignpostLabel
+		{
+			float x = 0.0f, y = 0.0f, z = 0.0f;
+			struct Arrow { std::string text; float dx = 1.0f, dz = 0.0f; };
+			std::vector<Arrow> arrows;
+		};
+		std::vector<SignpostLabel> m_signposts;
+		/// Dessine les noms des flèches des poteaux à moins de 14 m du personnage sur \p dl (liste
+		/// d'arrière-plan ImGui), et « +XX PV » au-dessus du personnage après un soin (FX-01).
+		/// \param ivw, ivh taille de la vue en pixels (même espace que WorldToScreenPx).
+		/// \param hidden panneau ou menu ouvert : rien n'est dessiné (le soin reçu est quand même relevé).
+		/// Main thread, dans la frame ImGui du jeu.
+		void RenderSignpostAndHealLabelsImGui(engine::RenderState& out, int ivw, int ivh, ImDrawList* dl, bool hidden);
+		/// Playtest FX-01 (20/12/2026) — soin reçu (potion) : début de l'effet (s, horloge
+		/// EngineNowSec ; < 0 = aucun) et PV rendus, pour le halo vert et « +XX PV ».
+		float m_healFxStartSec = -1.0f;
+		uint32_t m_healFxAmount = 0;
+		uint32_t m_healFxSerialSeen = 0;
+		/// Ajoute à \p out le halo vert qui monte autour du personnage après un soin (≈ 1,2 s).
+		void AppendHealFxDraws(RenderState& out) const;
 		/// Ajoute à \p out les couches de fumée des colonnes à moins de 400 m de la caméra
 		/// (VortexDraw mode 2, tournées vers la caméra). Main thread.
 		void AppendSmokeColumnDraws(RenderState& out) const;

@@ -997,6 +997,33 @@ namespace tools::world_gen
 			}
 		}
 
+		// ---- Playtest ORH-23 (20/12/2026, « je vois un poulailler, mais sans poule ») : chaque
+		//      poulailler (Coop_1, basse-cour des hameaux et villages) a ses 3 à 5 poules, qui
+		//      picorent autour (laisse de 7 m). Animaux domestiques : seule exception à la règle
+		//      ANI-02 (pas d'animaux dans les localités) ; ni attaquables ni hostiles (archétype 277).
+		{
+			int coops = 0;
+			const std::string coopMesh = "meshes/props/Coop_1.gltf";
+			std::vector<Vec2> coopPositions;
+			for (const ScatterDef& sd : w.scatter)
+				if (sd.mesh == coopMesh) coopPositions.push_back(sd.position);
+			for (const Vec2& cp : coopPositions)
+			{
+				Rng cr(Hash(seed, static_cast<uint64_t>(std::llround(cp.x * 10.0)), static_cast<uint64_t>(std::llround(cp.z * 10.0)), 2771));
+				const double a = cr.Range(0.0, 6.283185307179586);
+				SpawnerDef s;
+				s.id = "poules_" + w.cellName + "_" + std::to_string(coops++);
+				s.archetypeId = 277u;
+				s.position = cp + Vec2{ std::cos(a), std::sin(a) } * 2.6; // devant le poulailler (rayon 1,05 m)
+				if (w.IsWater(s.position)) continue;
+				s.count = 3u + cr.Below(3);
+				s.respawnSec = 120u;
+				s.leashM = 7.0;
+				addSpawner(std::move(s));
+				++w.report.creatures;
+			}
+		}
+
 		// ---- Respawns : importés + cimetière et auberge de chaque agglomération.
 		for (const SettlementLayout& L : w.layouts)
 		{

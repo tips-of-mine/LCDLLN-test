@@ -264,7 +264,7 @@ void main()
         rippleStrength = 1.6;
     }
     else if (isSea)
-        rippleStrength = 0.8;
+        rippleStrength = 1.1;                     // MER-02 (20/12/2026) : clapot plus marqué (0,8 avant)
     vec3 nRip = rippleNormal(ripP, flow, t, rippleStrength * distFade);
     vec2 slope = vec2(nRip.x, nRip.z) + nTex.xz * 0.5;
 
@@ -280,7 +280,11 @@ void main()
     {
         // Houle : direction du vent, force = amplitude relative.
         vec2 windDir = length(pc.flowDirection) > 0.001 ? normalize(pc.flowDirection) : vec2(1.0, 0.0);
-        vec2 sw = swellSlope(vWorldPos.xz, windDir, t, onSeaGrid ? 1.0 - vSea.y : 1.0, crest);
+        // Playtest MER-02 (20/12/2026, « des rayures régulières » vues du haut des falaises) : la
+        // grille près du joueur gardait des fronts droits (variety 0). L'éclairage tord désormais
+        // les fronts partout (variety ≥ 0,7) ; la houle soulevée par water.vert est faible
+        // (0,35 m), l'écart avec la géométrie ne se voit pas.
+        vec2 sw = swellSlope(vWorldPos.xz, windDir, t, onSeaGrid ? max(0.7, 1.0 - vSea.y) : 1.0, crest);
         slope -= sw * swellAmp * shoalK * mix(0.35, 1.0, distFade);
         crest *= shoalK;
     }
@@ -305,15 +309,25 @@ void main()
     // l'eau profonde tourne au bleu sombre. Valeurs LINÉAIRES (tonemap après).
     vec3 absorb      = vec3(0.45, 0.10, 0.07);            // par mètre
     vec3 transmitted = refr * exp(-absorb * waterThickness);
-    vec3 shallowTint = vec3(0.04, 0.32, 0.34);            // turquoise (lagon)
-    vec3 deepTint    = vec3(0.010, 0.060, 0.140);         // bleu profond
-    float depthMix   = 1.0 - exp(-waterThickness * 0.18); // 0 bord .. 1 large
+    // Playtest MER-01 (20/12/2026, « eau cyan uni, comme une piscine ») : turquoise moins vif,
+    // bleu du large plus sombre, et la teinte suit aussi la PROFONDEUR VERTICALE du fond (vue
+    // d'en haut, l'épaisseur traversée restait faible et toute l'eau restait turquoise).
+    vec3 shallowTint = vec3(0.03, 0.22, 0.24);            // turquoise (lagon)
+    vec3 deepTint    = vec3(0.004, 0.030, 0.085);         // bleu profond
+    float depthMix   = 1.0 - exp(-max(waterThickness * 0.18, depthV * 0.35)); // 0 bord .. 1 large
     // Playtest du 17/12/2026 (soir, « la mer a partout la même couleur ») : au large, la mer
     // vire au bleu profond avec la distance, même là où le fond mesuré reste proche (pente
     // douce, fond hors de l'écran) ; le turquoise reste près du rivage.
     if (isSea)
         depthMix = max(depthMix, smoothstep(25.0, 350.0, surfaceDist) * 0.9);
     vec3 scatterCol  = mix(shallowTint, deepTint, depthMix);
+    // MER-01 : taches de fond (herbiers, sable, roche) qui rompent l'aplat, en eau peu profonde
+    // surtout ; motif monde, stable quand la caméra bouge.
+    if (!isRiver)
+    {
+        float bedPatch = valueNoise(vWorldPos.xz * 0.012) * 0.6 + valueNoise(vWorldPos.xz * 0.05 + 13.7) * 0.4;
+        scatterCol *= mix(1.0, mix(0.72, 1.15, bedPatch), 1.0 - depthMix * 0.6);
+    }
     // ── EAU.3 — éclairage ambiant du ciel ────────────────────────────────────
     // u_skybox = ciel capturé et préfiltré (SpecularPrefilterPass), mis à jour
     // avec l'heure : sa mip la plus floue vers le zénith donne la lumière
@@ -342,14 +356,26 @@ void main()
     vec3 reflN       = normalize(mix(vec3(0.0, 1.0, 0.0), surfaceN, 0.5));
     vec3 reflectDir  = reflect(-viewDir, reflN);
     reflectDir.y = abs(reflectDir.y);                     // jamais « sous » l'horizon
-    vec3 skyRefl = textureLod(u_skybox, reflectDir, min(0.6, skyMaxLod)).rgb;
+    // Playtest MER-04 (20/12/2026, « aucun reflet du ciel ni du soleil ») : sur la mer, le ciel
+    // se reflète par la normale complète (vagues comprises) et sans flou (mip 0) : le disque
+    // solaire du ciel (HDR) éclate en scintillements sur la houle.
+    vec3 skyDir = isSea ? reflect(-viewDir, surfaceN) : reflectDir;
+    skyDir.y = abs(skyDir.y);
+    vec3 skyRefl = textureLod(u_skybox, skyDir, isSea ? 0.0 : min(0.6, skyMaxLod)).rgb;
     vec4 ssr  = ssrTrace(vWorldPos, reflectDir);
     vec3 refl = mix(skyRefl, ssr.rgb, ssr.a);             // fondu continu ciel ↔ scène
     float f = pow(1.0 - NdotV, pc.fresnelPower);
     // Fresnel de l'eau (F0 ≈ 0,02) : même vue d'aplomb, un léger reflet.
     // EAU.4 : plafond 0,65 (miroir moins dur, l'eau garde sa couleur).
-    float reflAmt = clamp(0.02 + f * pc.reflectionStrength * 1.4, 0.0, 0.65);
+    float reflAmt = clamp(0.02 + f * pc.reflectionStrength * 1.4, 0.0, isSea ? 0.75 : 0.65);
+    // Playtest MER-03 (20/12/2026, « pas d'horizon, le large se fond dans le ciel ») : au loin, le
+    // reflet du ciel pâle est atténué : la mer reste plus sombre que le ciel et l'horizon se lit.
+    if (isSea)
+        refl *= mix(1.0, 0.72, smoothstep(150.0, 900.0, surfaceDist));
     color = mix(color, refl, reflAmt);
+    // MER-04 : éclats du soleil (part HDR du reflet du ciel) sur la houle.
+    if (isSea)
+        color += max(skyRefl - vec3(1.0), vec3(0.0)) * 0.6 * distFade;
     float fres = clamp(pow(1.0 - NdotV, 3.0), 0.0, 1.0);
     color += vec3(0.05, 0.08, 0.10) * fres * skyLight;    // lisere clair rasant
     // EAU.6 — de nuit, la houle ne se lisait plus (ciel noir = reflets noirs) :

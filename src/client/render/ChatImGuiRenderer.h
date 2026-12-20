@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 #include <cstdint>
 
 namespace engine::client { class ChatUiPresenter; }
@@ -46,5 +48,18 @@ namespace engine::render
 		/// Synchronisé avec \c ChatUiPresenter::InputLine chaque frame.
 		/// 257 octets = \c ChatUiPresenter::kMaxInputUtf8Bytes (256) + terminateur NUL.
 		char m_inputBuf[257]{};
+
+		/// Playtest CHT-05 / CHT-06 (20/12/2026) — caractères tapés entre l'ouverture du chat et
+		/// l'activation réelle du champ (« /pos » partait en « pos », « /places » en « falaised ») :
+		/// recueillis ici puis insérés au bout du champ dès qu'il est actif, curseur en fin de
+		/// ligne (l'activation par le code sélectionnait tout, et le caractère suivant remplaçait
+		/// la sélection).
+		std::string m_pendingChars;
+		/// Vrai si le champ de saisie était actif à la frame précédente.
+		bool m_inputWasActive = false;
+		/// Vrai tant que le curseur doit être remis en fin de ligne (première frame active).
+		bool m_needCursorAtEnd = false;
+		/// Rappel ImGui (CallbackAlways) : insère m_pendingChars et place le curseur en fin de ligne.
+		static int InputCallback(void* data);
 	};
 }

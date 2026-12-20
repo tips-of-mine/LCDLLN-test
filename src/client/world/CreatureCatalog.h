@@ -33,6 +33,9 @@ namespace engine::client
 		/// PNJ d'ambiance (behavior.kind = ambient) : plaque neutre (sans PV ni
 		/// niveau), non ciblable en combat, parlable si dialogue/talkTarget.
 		bool ambient = false;
+		/// Playtest ORH-23 (20/12/2026) — `behavior.attackable` (défaut : !ambient). Faux pour les
+		/// poules : jamais ciblées au Tab (le serveur refuse l'attaque).
+		bool attackable = true;
 		/// FIX.10 — créature de catégorie « animal » (archetypes.json : "category":
 		/// "animal") : plaque masquée sauf sélection, visible sans sélection pour les
 		/// classes qui sentent les animaux (chasseur). Faux pour les autres mobs.

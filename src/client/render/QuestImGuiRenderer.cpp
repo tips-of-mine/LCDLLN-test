@@ -550,11 +550,38 @@ namespace engine::render
 		dl->AddLine(ImVec2(center.x - 6.0f, center.y), ImVec2(center.x + 6.0f, center.y), LnTheme::ToU32(LnTheme::kMuted), 1.0f);
 		dl->AddLine(ImVec2(center.x, center.y - 6.0f), ImVec2(center.x, center.y + 6.0f), LnTheme::ToU32(LnTheme::kMuted), 1.0f);
 
+		// Playtest MMP-01 (20/12/2026, « le pictogramme représentant le joueur ne bouge pas et c'est
+		// le reste qui bouge en fonction de la rotation du personnage, un peu comme la boussole ») :
+		// la mini-carte tourne avec le regard, l'avant est toujours en haut. Repère des données :
+		// u = +X (droite), v = +Z (bas), joueur en (0,5 ; 0,5) ; \c rotUv les place à l'écran.
+		float headX = m_minimapHeadingX, headZ = m_minimapHeadingZ;
+		{
+			const float hl = std::sqrt(headX * headX + headZ * headZ);
+			if (hl > 1e-4f) { headX /= hl; headZ /= hl; } else { headX = 0.0f; headZ = -1.0f; }
+		}
+		const float rightX = -headZ, rightZ = headX; // droite du regard (nord en haut : +X)
+		auto rotDir = [&](float du, float dv) -> ImVec2 {
+			// Composantes droite / avant du décalage, puis écran (avant = haut).
+			return ImVec2(du * rightX + dv * rightZ, -(du * headX + dv * headZ));
+		};
+		auto rotUv = [&](float u, float v) -> ImVec2 {
+			const ImVec2 r = rotDir(u - 0.5f, v - 0.5f);
+			return ImVec2(center.x + r.x * sizePx, center.y + r.y * sizePx);
+		};
+		// Repère du nord sur le bord (« N »), qui tourne avec la carte.
+		{
+			const ImVec2 n = rotDir(0.0f, -1.0f);
+			const ImVec2 np(center.x + n.x * (radiusPx - 9.0f), center.y + n.y * (radiusPx - 9.0f));
+			const ImVec2 nts = ImGui::CalcTextSize("N");
+			dl->AddCircleFilled(np, 8.0f, IM_COL32(15, 12, 8, 200), 16);
+			dl->AddText(ImVec2(np.x - nts.x * 0.5f, np.y - nts.y * 0.5f), IM_COL32(235, 90, 70, 245), "N");
+		}
+
 		// Playtest du 17/12/2026 (soir) — entités vivantes proches, sous les marqueurs de quête :
 		// autres joueurs en bleu, créatures et PNJ en beige (petits points).
 		for (const engine::client::MinimapEntityDot& dot : state.entityDots)
 		{
-			const ImVec2 p(x0 + dot.u * sizePx, y0 + dot.v * sizePx);
+			const ImVec2 p = rotUv(dot.u, dot.v);
 			const ImU32 fill = dot.kind == 1u ? IM_COL32(110, 170, 255, 235) : IM_COL32(225, 205, 160, 210);
 			dl->AddCircleFilled(p, dot.kind == 1u ? 3.2f : 2.4f, fill, 10);
 		}
@@ -596,7 +623,7 @@ namespace engine::render
 			// Hors du disque : seule la cible de guidage est montrée (sur le bord, plus bas).
 			if (!poi.visible || poi.offRadar)
 				continue;
-			drawMarker(poi, ImVec2(x0 + poi.u * sizePx, y0 + poi.v * sizePx), 8.0f);
+			drawMarker(poi, rotUv(poi.u, poi.v), 8.0f);
 		}
 
 		const engine::client::MinimapPoiView& guide = state.questGuide;
@@ -614,23 +641,24 @@ namespace engine::render
 				const float near01 = 1.0f - std::clamp(beyond, 0.0f, 1.0f);
 				const float halfArc = (12.0f + 28.0f * near01) * 3.14159265f / 180.0f; // 12° → 40°
 				const float thick = 4.0f + 3.0f * near01;                                // 4 → 7 px
-				const float a = std::atan2(guide.dirV, guide.dirU);
+				const ImVec2 gd = rotDir(guide.dirU, guide.dirV); // MMP-01 : direction tournée
+				const float a = std::atan2(gd.y, gd.x);
 				const ImU32 glow = (guideCol & 0x00FFFFFFu) | (static_cast<ImU32>(50 + 40 * near01) << 24);
 				dl->PathArcTo(center, radiusPx, a - halfArc * 1.35f, a + halfArc * 1.35f, 32);
 				dl->PathStroke(glow, ImDrawFlags_None, thick * 2.4f);
 				dl->PathArcTo(center, radiusPx, a - halfArc, a + halfArc, 32);
 				dl->PathStroke(guideCol, ImDrawFlags_None, thick);
 				// Pastille de la cible sur le bord, distance juste à l'intérieur.
-				const ImVec2 edge(center.x + guide.dirU * radiusPx, center.y + guide.dirV * radiusPx);
+				const ImVec2 edge(center.x + gd.x * radiusPx, center.y + gd.y * radiusPx);
 				drawMarker(guide, edge, 10.0f);
-				const ImVec2 inner(center.x + guide.dirU * (radiusPx - 30.0f), center.y + guide.dirV * (radiusPx - 30.0f));
+				const ImVec2 inner(center.x + gd.x * (radiusPx - 30.0f), center.y + gd.y * (radiusPx - 30.0f));
 				dl->AddText(ImVec2(inner.x - ds.x * 0.5f, inner.y - ds.y * 0.5f), IM_COL32(233, 223, 200, 240), distText);
 			}
 			else
 			{
 				// Dans le rayon : halo discret autour du radar, distance sous l'icône.
 				dl->AddCircle(center, radiusPx + 3.0f, (guideCol & 0x00FFFFFFu) | (140u << 24), 48, 3.0f);
-				const ImVec2 p(x0 + guide.u * sizePx, y0 + guide.v * sizePx);
+				const ImVec2 p = rotUv(guide.u, guide.v);
 				dl->AddText(ImVec2(p.x - ds.x * 0.5f, p.y + 11.0f), IM_COL32(233, 223, 200, 240), distText);
 			}
 		}
@@ -639,14 +667,11 @@ namespace engine::render
 		// (0.5, 0.5), cf. QuestUiPresenter::RebuildMinimap).
 		if (state.playerMarker.visible)
 		{
-			// Playtest du 18/12/2026 (« la mini-carte ne s'actualise plus ») : la flèche suit la
-			// direction du regard (le radar reste orienté nord en haut, comme la carte) ; liseré
-			// sombre pour la lire sur tous les fonds.
-			const ImVec2 p(x0 + state.playerMarker.u * sizePx, y0 + state.playerMarker.v * sizePx);
+			// Playtest MMP-01 (20/12/2026) : la carte tourne autour du joueur ; sa flèche reste
+			// fixe, pointée vers le haut (avant du regard). Liseré sombre lisible sur tous les fonds.
+			const ImVec2 p = rotUv(state.playerMarker.u, state.playerMarker.v);
 			const ImU32 playerColor = LnTheme::ToU32(LnTheme::kAccent);
-			float fx = m_minimapHeadingX, fz = m_minimapHeadingZ;
-			const float flen = std::sqrt(fx * fx + fz * fz);
-			if (flen > 1e-4f) { fx /= flen; fz /= flen; } else { fx = 0.0f; fz = -1.0f; }
+			const float fx = 0.0f, fz = -1.0f;
 			// Repère écran du radar : u = +X (droite), v = +Z (bas).
 			const ImVec2 tip(p.x + fx * 8.0f, p.y + fz * 8.0f);
 			const ImVec2 left(p.x - fx * 5.0f + fz * 5.5f, p.y - fz * 5.0f - fx * 5.5f);

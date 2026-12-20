@@ -1481,6 +1481,33 @@ namespace tools::world_gen
 					pl.objectValue[std::to_string(k)] = e;
 				}
 			}
+			// Playtest PAN-01 (20/12/2026) — flèches nommées des poteaux indicateurs : DONNÉES
+			// pour le client (noms affichés près du poteau). Clé absente sans poteau nommé.
+			if (!w.signposts.empty())
+			{
+				JsonValue& sp = Child(world, "signposts");
+				sp.objectValue["_comment"] = JStr("Playtest PAN-01 (20/12/2026) — poteaux indicateurs : position GLOBALE du pied (x, y, z) et, par fleche, nom de la destination, direction (dx, dz unitaire) et distance a vol d'oiseau (m). Lue par le client (noms affiches pres du poteau).");
+				sp.objectValue["count"] = JNum(static_cast<double>(w.signposts.size()));
+				for (size_t k = 0; k < w.signposts.size(); ++k)
+				{
+					const SignpostDef& d = w.signposts[k];
+					JsonValue e = JObj();
+					e.objectValue["x"] = JNum(d.position.x); e.objectValue["y"] = JNum(d.y); e.objectValue["z"] = JNum(d.position.z);
+					JsonValue arr = JObj();
+					arr.objectValue["count"] = JNum(static_cast<double>(d.arrows.size()));
+					for (size_t a = 0; a < d.arrows.size(); ++a)
+					{
+						JsonValue ae = JObj();
+						ae.objectValue["name"] = JStr(d.arrows[a].name);
+						ae.objectValue["dx"] = JNum(d.arrows[a].dir.x);
+						ae.objectValue["dz"] = JNum(d.arrows[a].dir.z);
+						ae.objectValue["distance"] = JNum(std::round(d.arrows[a].distanceM));
+						arr.objectValue[std::to_string(a)] = ae;
+					}
+					e.objectValue["arrows"] = arr;
+					sp.objectValue[std::to_string(k)] = e;
+				}
+			}
 			if (!w.ambianceZones.empty())
 			{
 				JsonValue& az = Child(world, "ambiance_zones");

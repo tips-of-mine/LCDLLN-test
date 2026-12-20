@@ -255,6 +255,13 @@ void main()
     // et la roche du kit y sont désaturées vers un gris ocre (pas de rouge-brun terrestre).
     bool  lunarMode = ubo.terrainOrigin.z > 2.5;
     float crystalK = crystalMode ? clamp((w.b - 0.1) * 4.0, 0.0, 1.0) : 0.0;
+    // Playtest FAL-01 (20/12/2026, « falaises blanches à facettes, sans texture de roche, presque
+    // aussi claires que le ciel ») : le générateur peint les parois de craie dans la couche neige
+    // (seule couche claire) ; sur une pente raide et sous la limite des neiges, cette couche est
+    // rendue en CRAIE : grain et relief de la roche, crème moins éclatant, strates horizontales et
+    // lits de silex sombres.
+    float chalkK = (!lavaMode && !lunarMode && !crystalMode)
+        ? (1.0 - smoothstep(0.72, 0.92, macroN.y)) * (1.0 - smoothstep(1800.0, 2300.0, vWorldPos.y)) : 0.0;
     vec3  crystalAlb = crystalK > 0.0 ? crystalColor(vWorldPos) : vec3(0.0);
     float molten   = 0.0;
     vec3  lavaAlb  = lavaMode ? lavaColor(vWorldPos.xz, ubo.terrainOrigin.w, molten) : vec3(0.0);
@@ -276,9 +283,20 @@ void main()
         float rn = lavaNoise(vWorldPos.xz * 0.21) * 0.6 + lavaNoise(vWorldPos.xz * 1.7) * 0.4;
         regolith = vec3(0.66, 0.63, 0.58) * (0.82 + 0.32 * rn);
     }
+    vec3 chalkAlb = vec3(0.0);
+    if (chalkK > 0.0 && w.a > 0.0)
+    {
+        vec3 rockAlb = triplanarSample(uAlbedoArray, 2.0, vWorldPos + vec3(ubo.texOffsetX.z, 0.0, ubo.texOffsetZ.z), macroN, tilingRock).rgb;
+        float lumR = dot(rockAlb, vec3(0.299, 0.587, 0.114));
+        float warpY = vWorldPos.y + (lavaNoise(vWorldPos.xz * 0.05) - 0.5) * 3.0;
+        float strata = 0.90 + 0.10 * sin(warpY * 2.3);
+        float flint = 1.0 - 0.32 * smoothstep(0.93, 0.995, sin(warpY * 0.85 + 1.3));
+        chalkAlb = vec3(0.78, 0.76, 0.69) * (0.55 + 0.55 * lumR) * strata * flint;
+    }
     albedo += (lavaMode ? lavaAlb
                         : (lunarMode ? regolith
-                                     : mix(triplanarSample(uAlbedoArray, 3.0, vWorldPos + vec3(ubo.texOffsetX.w, 0.0, ubo.texOffsetZ.w), macroN, tilingSnow).rgb,
+                                     : mix(mix(triplanarSample(uAlbedoArray, 3.0, vWorldPos + vec3(ubo.texOffsetX.w, 0.0, ubo.texOffsetZ.w), macroN, tilingSnow).rgb,
+                                               chalkAlb, chalkK),
                                            crystalAlb, crystalK))) * w.a;
     float grassAmt = texture(uGrassMask, vUV).r * ubo.terrainParams.w;
     vec3 grassHue = vec3(0.88, 1.04, 0.82);
@@ -308,8 +326,11 @@ void main()
     detailN += triplanarSample(uNormalArray, 0.0, vWorldPos + vec3(ubo.texOffsetX.x, 0.0, ubo.texOffsetZ.x), macroN, tilingGrass).rgb * w.r;
     detailN += triplanarSample(uNormalArray, 1.0, vWorldPos + vec3(ubo.texOffsetX.y, 0.0, ubo.texOffsetZ.y), macroN, tilingDirt ).rgb * w.g;
     detailN += triplanarSample(uNormalArray, 2.0, vWorldPos + vec3(ubo.texOffsetX.z, 0.0, ubo.texOffsetZ.z), macroN, tilingRock ).rgb * w.b;
+    // FAL-01 : la craie prend le relief de la roche (les facettes de la heightmap se lisent moins).
     detailN += ((lavaMode || lunarMode) ? macroN * 0.5 + 0.5
-                         : triplanarSample(uNormalArray, 3.0, vWorldPos + vec3(ubo.texOffsetX.w, 0.0, ubo.texOffsetZ.w), macroN, tilingSnow).rgb) * w.a;
+                         : mix(triplanarSample(uNormalArray, 3.0, vWorldPos + vec3(ubo.texOffsetX.w, 0.0, ubo.texOffsetZ.w), macroN, tilingSnow).rgb,
+                               triplanarSample(uNormalArray, 2.0, vWorldPos + vec3(ubo.texOffsetX.z, 0.0, ubo.texOffsetZ.z), macroN, tilingRock).rgb,
+                               chalkK)) * w.a;
     // Decode blended detail normal and combine with macro normal
     vec3 detailNWorld = normalize(detailN * 2.0 - 1.0);
     vec3 blendedN     = normalize(macroN + detailNWorld);
@@ -325,7 +346,9 @@ void main()
     orm += triplanarSample(uORMArray, 2.0, vWorldPos + vec3(ubo.texOffsetX.z, 0.0, ubo.texOffsetZ.z), macroN, tilingRock ) * w.b;
     orm += (lavaMode ? vec4(1.0, mix(0.85, 0.45, molten), 0.0, 1.0)
                      : lunarMode ? vec4(1.0, 0.95, 0.0, 1.0)
-                     : mix(triplanarSample(uORMArray, 3.0, vWorldPos + vec3(ubo.texOffsetX.w, 0.0, ubo.texOffsetZ.w), macroN, tilingSnow),
+                     : mix(mix(triplanarSample(uORMArray, 3.0, vWorldPos + vec3(ubo.texOffsetX.w, 0.0, ubo.texOffsetZ.w), macroN, tilingSnow),
+                               triplanarSample(uORMArray, 2.0, vWorldPos + vec3(ubo.texOffsetX.z, 0.0, ubo.texOffsetZ.z), macroN, tilingRock),
+                               chalkK),
                            vec4(0.9, 0.32, 0.0, 1.0), crystalK)) * w.a;
     // GBufferC.a = 1 − émission (1 partout sauf la lave en fusion, v1.0.123), avec une
     // lente pulsation de la lueur.

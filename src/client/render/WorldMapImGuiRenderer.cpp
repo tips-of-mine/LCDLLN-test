@@ -654,6 +654,11 @@ namespace engine::render
 		// Playtest HUD-17 (19/12/2026) : la carte s'ouvrait à droite de l'écran (position gardée
 		// dans imgui.ini d'une session précédente, autre résolution) : recentrée à chaque ouverture.
 		ImGui::SetNextWindowPos(ImVec2(in.viewportW * 0.5f, in.viewportH * 0.5f), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+		// Playtest MAP-06 (20/12/2026) : sur un écran très large et peu haut, la carte (taille
+		// gardée dans imgui.ini ou carré de 80 % du petit côté + en-tête) dépassait sous le bas
+		// de l'écran. Taille bornée à 95 % de la vue dans les deux sens.
+		ImGui::SetNextWindowSizeConstraints(ImVec2(std::min(320.0f, in.viewportW * 0.95f), std::min(200.0f, in.viewportH * 0.95f)),
+			ImVec2(std::max(200.0f, in.viewportW * 0.95f), std::max(200.0f, in.viewportH * 0.95f)));
 		const std::string title = places.DisplayName().empty() ? std::string("Carte du monde") : places.DisplayName();
 		ParchmentSkin skin;
 		skin.roll = static_cast<ImTextureID>(in.rollTexture);

@@ -88,6 +88,28 @@ namespace engine::helpers
 		return KeyName(k);
 	}
 
+	bool SameDisplayTitle(const std::string& title, const std::string& name)
+	{
+		auto trimmed = [](const std::string& v) {
+			size_t a = 0, b = v.size();
+			while (a < b && (v[a] == ' ' || v[a] == '\t')) ++a;
+			while (b > a && (v[b - 1] == ' ' || v[b - 1] == '\t')) --b;
+			return std::string_view(v).substr(a, b - a);
+		};
+		const std::string_view t = trimmed(title), n = trimmed(name);
+		if (t.size() != n.size() || t.empty())
+			return false;
+		for (size_t i = 0; i < t.size(); ++i)
+		{
+			const unsigned char a = static_cast<unsigned char>(t[i]), b = static_cast<unsigned char>(n[i]);
+			const unsigned char la = (a >= 'A' && a <= 'Z') ? static_cast<unsigned char>(a + 32) : a;
+			const unsigned char lb = (b >= 'A' && b <= 'Z') ? static_cast<unsigned char>(b + 32) : b;
+			if (la != lb)
+				return false;
+		}
+		return true;
+	}
+
 	[[maybe_unused]] bool WorldToScreenPx(const float vp[16], float wx, float wy, float wz,
 		int vw, int vh, float& sx, float& sy)
 	{

@@ -546,6 +546,11 @@ namespace engine::server
 	/// depuis le playtest du 18/12/2026, PV régénérés (envoyés au seul joueur, ≤ 1/s) ; le
 	/// client ne joue alors aucun effet d'impact.
 	inline constexpr uint32_t kCombatEventFlagResurrection = 1u << 2;
+	/// Playtest FX-01 (20/12/2026) — accompagne une synchronisation des PV (avec
+	/// kCombatEventFlagResurrection) quand ils viennent d'un SOIN reçu (potion de la ceinture) :
+	/// `damage` porte alors les PV rendus. Le client joue le halo de soin et affiche « +XX PV ».
+	/// Bit ignoré par un client plus ancien (champ inchangé, aucun changement de format).
+	inline constexpr uint32_t kCombatEventFlagHeal = 1u << 3;
 
 	/// Authoritative combat result broadcast to interested clients.
 	/// Combat SP2 (wire v10) — `flags` porte critique/raté (cf. kCombatEventFlag*) ;

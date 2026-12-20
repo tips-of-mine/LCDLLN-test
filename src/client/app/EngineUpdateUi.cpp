@@ -638,6 +638,7 @@ namespace engine
 				|| m_weatherVisible;
 			RenderInteractableMarkersImGui(out, ivw, ivh, fg, worldOverlaysHidden);
 			RenderServiceSignTooltipImGui(out, ivw, ivh, fg, worldOverlaysHidden);
+			RenderSignpostAndHealLabelsImGui(out, ivw, ivh, fg, worldOverlaysHidden); // playtest PAN-01 / FX-01 (20/12/2026)
 			if (m_showBlockerDebug)
 				RenderBlockerDebugImGui(out, ivw, ivh, fg);
 			// TD.4 — Plaques de nom au-dessus des avatars joueurs distants.
@@ -1657,8 +1658,8 @@ namespace engine
 				// pas des ennemis — jamais ciblés au Tab (le serveur refuse l'attaque).
 				// Seconde carte : sauf ceux hostiles à la race du joueur (Légion / humains).
 				if (const engine::client::CreatureAppearance* tabApp = m_creatureCatalog.Find(re.archetypeId);
-					tabApp != nullptr && tabApp->ambient && !tabApp->IsHostileTo(m_localRaceId, m_localFactionId))
-					continue;
+					tabApp != nullptr && (tabApp->ambient || !tabApp->attackable) && !tabApp->IsHostileTo(m_localRaceId, m_localFactionId))
+					continue; // ORH-23 : ni les poules (non attaquables)
 				// Rejet des ennemis non visibles (hors frustum / dans le dos).
 				if (!isOnScreen(re.positionX, re.positionY + 1.0f, re.positionZ))
 					continue;
@@ -2212,6 +2213,80 @@ namespace engine
 		}
 	}
 
+	void Engine::RenderSignpostAndHealLabelsImGui(engine::RenderState& out, int ivw, int ivh, ImDrawList* dl, bool hidden)
+	{
+		// Playtest FX-01 (20/12/2026) — soin reçu : départ du halo et du « +XX PV », relevé même
+		// quand un panneau masque les textes du monde.
+		const engine::client::UIPlayerStats& ps = m_uiModelBinding.GetModel().playerStats;
+		if (ps.healSerial != m_healFxSerialSeen)
+		{
+			m_healFxSerialSeen = ps.healSerial;
+			m_healFxStartSec = EngineNowSec();
+			m_healFxAmount = ps.lastHealAmount;
+		}
+		if (hidden)
+			return;
+		const engine::math::Vec3 pp = m_characterController.GetPosition();
+		ImFont* font = ImGui::GetFont();
+		const float fontSize = ImGui::GetFontSize();
+
+		// Playtest PAN-01 (20/12/2026, « on ne peut rien lire sur les panneaux de direction ») :
+		// près d'un poteau (14 m), chaque flèche porte son nom et la distance, placés du côté de
+		// la destination (point à 0,9 m du poteau dans la direction de la route), sur un cartouche
+		// sombre lisible de jour comme de nuit.
+		constexpr float kSignReadRangeM = 14.0f;
+		for (const SignpostLabel& sp : m_signposts)
+		{
+			const float dxp = sp.x - pp.x, dzp = sp.z - pp.z;
+			const float d2 = dxp * dxp + dzp * dzp;
+			if (d2 > kSignReadRangeM * kSignReadRangeM)
+				continue;
+			// Fondu sur les 4 derniers mètres.
+			const float fade = std::clamp((kSignReadRangeM - std::sqrt(d2)) / 4.0f, 0.0f, 1.0f);
+			const int a8 = static_cast<int>(235.0f * fade);
+			for (size_t a = 0; a < sp.arrows.size(); ++a)
+			{
+				const SignpostLabel::Arrow& arrow = sp.arrows[a];
+				// Flèches étagées de haut en bas (le poteau porte ses flèches vers 2 m).
+				const float wy = sp.y + 2.35f - 0.32f * static_cast<float>(a);
+				float sx = 0.0f, sy = 0.0f;
+				if (!WorldToScreenPx(out.viewProjMatrix.m, sp.x + arrow.dx * 0.9f, wy, sp.z + arrow.dz * 0.9f, ivw, ivh, sx, sy))
+					continue;
+				// Flèche du texte : du côté de la destination à l'écran.
+				float tx = 0.0f, ty = 0.0f;
+				const bool tipOk = WorldToScreenPx(out.viewProjMatrix.m, sp.x + arrow.dx * 2.0f, wy, sp.z + arrow.dz * 2.0f, ivw, ivh, tx, ty);
+				const bool right = !tipOk || tx >= sx;
+				const std::string text = right ? arrow.text + "  \xC2\xBB" : "\xC2\xAB  " + arrow.text; // « » : glyphes de la police du jeu
+				const ImVec2 ts = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, text.c_str());
+				const ImVec2 p0(sx - ts.x * 0.5f - 6.0f, sy - ts.y * 0.5f - 3.0f);
+				const ImVec2 p1(sx + ts.x * 0.5f + 6.0f, sy + ts.y * 0.5f + 3.0f);
+				dl->AddRectFilled(p0, p1, IM_COL32(28, 20, 12, a8 * 200 / 235), 4.0f);
+				dl->AddRect(p0, p1, IM_COL32(190, 150, 90, a8), 4.0f, 0, 1.2f);
+				dl->AddText(font, fontSize, ImVec2(sx - ts.x * 0.5f, sy - ts.y * 0.5f), IM_COL32(240, 226, 190, a8), text.c_str());
+			}
+		}
+
+		// « +XX PV » en vert, qui monte au-dessus de la tête et s'efface en 1,6 s (le halo est
+		// dessiné par AppendHealFxDraws).
+		if (m_healFxStartSec >= 0.0f && m_healFxAmount > 0u)
+		{
+			const float t = (EngineNowSec() - m_healFxStartSec) / 1.6f;
+			if (t >= 0.0f && t <= 1.0f)
+			{
+				float sx = 0.0f, sy = 0.0f;
+				if (WorldToScreenPx(out.viewProjMatrix.m, pp.x, pp.y + 1.3f + 0.8f * t, pp.z, ivw, ivh, sx, sy))
+				{
+					const std::string text = "+" + std::to_string(m_healFxAmount) + " PV";
+					const float size = fontSize * 1.35f;
+					const ImVec2 ts = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text.c_str());
+					const int a8 = static_cast<int>(255.0f * std::clamp((1.0f - t) * 2.5f, 0.0f, 1.0f));
+					dl->AddText(font, size, ImVec2(sx - ts.x * 0.5f + 1.5f, sy + 1.5f), IM_COL32(8, 24, 8, a8), text.c_str());
+					dl->AddText(font, size, ImVec2(sx - ts.x * 0.5f, sy), IM_COL32(120, 255, 130, a8), text.c_str());
+				}
+			}
+		}
+	}
+
 	void Engine::RenderInteractableMarkersImGui(engine::RenderState& out, const int& ivw, const int& ivh, ImDrawList* fg, const bool& worldOverlaysHidden)
 	{
 		m_overlayLabelRects.clear();
@@ -2267,7 +2342,7 @@ namespace engine
 				// guet d'Orhendal », « Doyen d'Orhendal ») passe toujours sur une seconde ligne, plus
 				// petite, sous le nom (« Marn - Doyen d'Orhendal » tenait sur une seule ligne).
 				npcPlate = e.label;
-				const std::string npcTitle = (e.isNpc && !e.role.empty()) ? e.role : std::string();
+				const std::string npcTitle = (e.isNpc && !e.role.empty() && !SameDisplayTitle(e.role, e.label)) ? e.role : std::string();
 				ImFont* npcFont = ImGui::GetFont();
 				const float npcTitleSize = ImGui::GetFontSize() * 0.82f;
 				const ImVec2 nameTs = ImGui::CalcTextSize(npcPlate.c_str());
@@ -2550,7 +2625,9 @@ namespace engine
 					// « [E] » quand il est assez près pour lui parler.
 					label = amb->name;
 					// 19/12/2026 : titre (rôle) sur une seconde ligne, comme les PNJ fixes.
-					if (!amb->role.empty()) roleLine = amb->role;
+					// Playtest HUD-18 (20/12/2026) : pas de seconde ligne qui répète le nom
+					// (« Marchand / Marchand »).
+					if (!amb->role.empty() && !SameDisplayTitle(amb->role, amb->name)) roleLine = amb->role;
 					if (!amb->dialogueId.empty() || !amb->talkTarget.empty())
 					{
 						const engine::math::Vec3 pp = m_characterController.GetPosition();

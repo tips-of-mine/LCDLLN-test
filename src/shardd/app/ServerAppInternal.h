@@ -352,6 +352,8 @@ namespace engine::server::sa_detail
 				return "Aggro";
 			case MobAiState::Return:
 				return "Return";
+			case MobAiState::Flee:
+				return "Flee";
 			}
 
 			return "Idle";

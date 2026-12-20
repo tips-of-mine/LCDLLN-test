@@ -41,6 +41,8 @@ ENTITY_PROPS = {
     "sanglier": "Animal_Boar",
     "loup": "Animal_Wolf",
     "lapin": "Animal_Rabbit",
+    # Playtest ORH-23 (20/12/2026) : poules de la basse-cour des hameaux et villages.
+    "poule": "Animal_Chicken",
 }
 
 

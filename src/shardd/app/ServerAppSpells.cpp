@@ -533,13 +533,16 @@ namespace engine::server
 		}
 
 		// Effet : soin instantané (% PV max) et/ou aura de buff.
+		uint32_t healed = 0u;
 		if (def->healPercentMaxHp > 0.0f)
 		{
 			const uint32_t healAmount = static_cast<uint32_t>(std::llround(
 				static_cast<double>(client.stats.maxHealth)
 				* static_cast<double>(def->healPercentMaxHp) / 100.0));
+			const uint32_t before = client.stats.currentHealth;
 			client.stats.currentHealth = std::min(
 				client.stats.maxHealth, client.stats.currentHealth + healAmount);
+			healed = client.stats.currentHealth - before;
 		}
 		// Métiers (17/12/2026) — potion de ressource.
 		if (def->resourcePercentMax > 0.0f)
@@ -575,6 +578,11 @@ namespace engine::server
 			for (std::string& slot : client.beltLayout)
 				if (slot == token) { slot.clear(); beltChanged = true; }
 		}
+
+		// Playtest FX-01 (20/12/2026) : PV rendus envoyés tout de suite (le HUD attendait la
+		// synchronisation de la régénération) avec le drapeau de soin : halo et « +XX PV ».
+		if (healed > 0u)
+			SendPlayerHealthSync(client, NowMonotonicMs(), healed);
 
 		SaveConnectedClient(client, "consumable_use");
 		(void)SendInventoryDelta(client,

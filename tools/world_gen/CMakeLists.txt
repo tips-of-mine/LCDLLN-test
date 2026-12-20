@@ -20,6 +20,7 @@ add_library(world_gen_lib STATIC
   lib/OracleTrials.cpp   # champ des épreuves du camp de l'Oracle (quêtes du lot 3)
   lib/Lune.cpp       # v1.0.149 : carte de la Lune (arche, palais, lieux lunaires)
   lib/Roads.cpp
+  lib/Lighting.cpp   # playtest du 20/12/2026 : torches, braseros, lanternes, poteaux nommés
   lib/Settlements.cpp
   lib/Vegetation.cpp
   lib/Population.cpp

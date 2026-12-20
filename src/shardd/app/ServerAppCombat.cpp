@@ -352,16 +352,16 @@ namespace engine::server
 			client->stats.maxHealth);
 	}
 
-	void ServerApp::SendPlayerHealthSync(ConnectedClient& client, uint64_t nowMs)
+	void ServerApp::SendPlayerHealthSync(ConnectedClient& client, uint64_t nowMs, uint32_t healAmount)
 	{
 		CombatEventMessage sync{};
 		sync.attackerEntityId = 0;
 		sync.targetEntityId = client.entityId;
-		sync.damage = 0;
+		sync.damage = healAmount; // playtest FX-01 : PV rendus par un soin (0 = simple synchronisation)
 		sync.targetCurrentHealth = client.stats.currentHealth;
 		sync.targetMaxHealth = client.stats.maxHealth;
 		sync.targetStateFlags = client.stateFlags;
-		sync.flags = kCombatEventFlagResurrection;
+		sync.flags = kCombatEventFlagResurrection | (healAmount > 0u ? kCombatEventFlagHeal : 0u);
 		(void)SendCombatEvent(client, sync);
 		client.lastHealthSyncSentMs = nowMs;
 	}
@@ -676,6 +676,7 @@ namespace engine::server
 				{
 					SetMobAiState(*targetMob, MobAiState::Aggro);
 				}
+				OnMobAttackedByPlayer(*targetMob, *attacker); // MOB-01 : fuite, entraide
 				return;
 			}
 		}
@@ -693,6 +694,7 @@ namespace engine::server
 		{
 			SetMobAiState(*targetMob, MobAiState::Aggro);
 		}
+		OnMobAttackedByPlayer(*targetMob, *attacker); // MOB-01 : fuite, entraide
 	}
 
 	void ServerApp::RefreshMobAggroTarget(MobEntity& mob)

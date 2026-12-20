@@ -18,6 +18,7 @@
 // position et EnterWorld.
 
 #include "src/client/app/Engine.h"
+#include "src/client/app/EngineHelpers.h"
 
 #include "src/client/dialogue/DialogueConfigLoader.h"
 #include "src/client/render/terrain/HeightmapLoader.h"
@@ -196,6 +197,7 @@ namespace engine
 		m_portalVortices.clear();
 		m_smokeColumns.clear();
 		m_fireSpots.clear();
+		m_signposts.clear();
 		m_ambianceDarkness = 0.0f;
 		m_cellsWithStaticContent.clear();
 		m_failedCells.clear();
@@ -974,6 +976,11 @@ namespace engine
 			fs.x += dx;
 			fs.z += dz;
 		}
+		for (SignpostLabel& sp : m_signposts)
+		{
+			sp.x += dx;
+			sp.z += dz;
+		}
 
 		// Eau (scène reconstruite depuis les positions globales), terrains et collisions.
 		// Le buffer d'eau est réécrit : la frame précédente ne doit plus le lire
@@ -1014,15 +1021,63 @@ namespace engine
 			d.color[2] = static_cast<float>(std::clamp(cfg.GetDouble(b + "color_b", 0.4), 0.0, 1.0));
 			d.autoNightLight = cfg.GetBool(b + "auto_night_light", false);
 			// Playtest ORA-40 : une lumière « fire » (bûcher) éclaire comme une torche et
-			// porte en plus une flamme dessinée.
-			if (type == "fire")
-				m_fireSpots.push_back(FireSpot{ d.position[0], d.position[1], d.position[2], d.autoNightLight });
+			// porte en plus une flamme dessinée. Playtest LUM-01 (20/12/2026) : petites flammes
+			// des localités (braseros, chaudrons, torches, lanternes), mêmes échelles que le
+			// générateur (tools/world_gen/lib/Lighting.cpp).
+			const float flameScale = (type == "fire") ? 1.0f
+				: (type == "fire_small") ? 0.35f
+				: (type == "torch_flame") ? 0.18f
+				: (type == "lantern") ? 0.08f : 0.0f;
+			if (flameScale > 0.0f)
+				m_fireSpots.push_back(FireSpot{ d.position[0], d.position[1], d.position[2], d.autoNightLight, flameScale });
 			// Conditions lunaires (12/12/2026) : allumée pendant cette phase du cycle des portes.
 			const int64_t lunar = cfg.GetInt(b + "lunar_phase", -1);
 			d.lunarPhase = (lunar >= 0 && lunar <= 7) ? static_cast<int8_t>(lunar) : int8_t{ -1 };
 			lights.push_back(std::move(d));
 		}
 		m_dynamicLights.AddZoneLights(zoneId, lights);
+
+		// Playtest PAN-01 (20/12/2026) — poteaux indicateurs : world.signposts.<i>.{x, y, z,
+		// arrows.<j>.{name, dx, dz, distance}}, positions GLOBALES.
+		const int postCount = static_cast<int>(cfg.GetInt("world.signposts.count", 0));
+		for (int i = 0; i < postCount; ++i)
+		{
+			const std::string b = "world.signposts." + std::to_string(i) + ".";
+			if (!cfg.Has(b + "x"))
+				break;
+			SignpostLabel sp{};
+			sp.x = m_renderFrame.ToRenderX(cfg.GetDouble(b + "x", 0.0));
+			sp.y = static_cast<float>(cfg.GetDouble(b + "y", 0.0));
+			sp.z = m_renderFrame.ToRenderZ(cfg.GetDouble(b + "z", 0.0));
+			const int arrowCount = static_cast<int>(cfg.GetInt(b + "arrows.count", 0));
+			for (int a = 0; a < arrowCount && a < 6; ++a)
+			{
+				const std::string ab = b + "arrows." + std::to_string(a) + ".";
+				const std::string name = cfg.GetString(ab + "name", "");
+				if (name.empty())
+					continue;
+				const double distM = cfg.GetDouble(ab + "distance", 0.0);
+				char dist[32];
+				if (distM >= 1000.0)
+				{
+					// Virgule décimale française (« 8,7 km »).
+					std::snprintf(dist, sizeof(dist), "%.1f km", distM / 1000.0);
+					for (char* c = dist; *c; ++c) if (*c == '.') *c = ',';
+				}
+				else
+					std::snprintf(dist, sizeof(dist), "%.0f m", distM);
+				SignpostLabel::Arrow arrow;
+				arrow.text = name + " \xC2\xB7 " + dist;
+				const float dx = static_cast<float>(cfg.GetDouble(ab + "dx", 1.0));
+				const float dz = static_cast<float>(cfg.GetDouble(ab + "dz", 0.0));
+				const float len = std::sqrt(dx * dx + dz * dz);
+				arrow.dx = len > 1e-4f ? dx / len : 1.0f;
+				arrow.dz = len > 1e-4f ? dz / len : 0.0f;
+				sp.arrows.push_back(std::move(arrow));
+			}
+			if (!sp.arrows.empty())
+				m_signposts.push_back(std::move(sp));
+		}
 
 		// Fond sombre (générateur v1.0.107) : world.ambiance_zones.<i>.{x, z, radius_m,
 		// floor_y, top_y, darkness}, positions GLOBALES.
@@ -1155,6 +1210,7 @@ namespace engine
 		out.vortices.clear();
 		AppendSmokeColumnDraws(out); // playtest du 17/12/2026 : fumée du puits de l'Oracle
 		AppendFireDraws(out);        // playtest ORA-40 du 18/12/2026 : flammes des bûchers
+		AppendHealFxDraws(out);      // playtest FX-01 du 20/12/2026 : halo de soin
 		if (m_portalVortices.empty())
 			return;
 		// Quêtes du joueur : acceptée (2), prête à rendre (3) ou terminée (4) — même règle que
@@ -1283,16 +1339,36 @@ namespace engine
 		const bool night = hour >= 18.0f || hour < 6.0f;
 		// Playtest ORA-40 (19/12/2026) : à 150 m, les bûchers du camp (anneau autour du rocher)
 		// n'apparaissaient presque jamais ; une flamme se voit de loin la nuit → 400 m.
+		// Playtest LUM-01 (20/12/2026) : les petites flammes des localités (torches, braseros)
+		// se voient moins loin (portée proportionnelle à la taille, 120 m au moins) et seules les
+		// 96 plus proches sont dessinées (une ville en compte plusieurs centaines).
 		constexpr float kDrawRangeM = 400.0f;
+		constexpr size_t kMaxSpots = 96;
 		const float camX = out.camera.position.x, camY = out.camera.position.y, camZ = out.camera.position.z;
+		std::vector<std::pair<float, size_t>> visible;
+		visible.reserve(std::min<size_t>(m_fireSpots.size(), 512));
 		for (size_t i = 0; i < m_fireSpots.size(); ++i)
 		{
 			const FireSpot& fs = m_fireSpots[i];
 			if (fs.autoNight && !night)
 				continue;
 			const float dx = fs.x - camX, dy = fs.y - camY, dz = fs.z - camZ;
-			if (dx * dx + dy * dy + dz * dz > kDrawRangeM * kDrawRangeM)
+			const float d2 = dx * dx + dy * dy + dz * dz;
+			const float range = std::max(120.0f, kDrawRangeM * std::min(1.0f, fs.scale * 2.0f));
+			if (d2 > range * range)
 				continue;
+			visible.emplace_back(d2, i);
+		}
+		if (visible.size() > kMaxSpots)
+		{
+			std::nth_element(visible.begin(), visible.begin() + static_cast<std::ptrdiff_t>(kMaxSpots), visible.end());
+			visible.resize(kMaxSpots);
+		}
+		for (const auto& [d2, i] : visible)
+		{
+			(void)d2;
+			const FireSpot& fs = m_fireSpots[i];
+			const float dx = fs.x - camX, dz = fs.z - camZ;
 			const float len = std::sqrt(dx * dx + dz * dz);
 			const float rx = len > 1e-3f ? -dz / len : 1.0f;
 			const float rz = len > 1e-3f ? dx / len : 0.0f;
@@ -1304,21 +1380,71 @@ namespace engine
 				{ 0.80f, 2.4f, 2.8f, 0.0f, 0.0f },
 				{ 0.55f, 1.7f, 2.2f, 0.35f, 3.1f },
 			};
-			for (const Layer& layer : kLayers)
+			const bool bonfire = fs.scale >= 0.99f;
+			// Pied de la flamme : 1,05 m sous la lumière d'un bûcher ; 40 % de la hauteur sinon.
+			const float baseY = bonfire ? fs.y - 1.05f : fs.y - 0.4f * kLayers[0].height * fs.scale;
+			// Une petite flamme (torche, lanterne) n'a qu'une couche.
+			const size_t layerCount = fs.scale < 0.3f ? 1u : 2u;
+			for (size_t l = 0; l < layerCount; ++l)
 			{
+				const Layer& layer = kLayers[l];
 				engine::render::VortexDraw d{};
 				d.mode = 3u;
-				d.center[0] = fs.x + rx * layer.lateral;
-				d.center[1] = fs.y - 1.05f;
-				d.center[2] = fs.z + rz * layer.lateral;
-				d.radius = layer.halfWidth;
-				d.height = layer.height;
+				d.center[0] = fs.x + rx * layer.lateral * fs.scale;
+				d.center[1] = baseY;
+				d.center[2] = fs.z + rz * layer.lateral * fs.scale;
+				d.radius = layer.halfWidth * fs.scale;
+				d.height = layer.height * fs.scale;
 				d.right[0] = rx; d.right[1] = 0.0f; d.right[2] = rz;
 				d.color[0] = 1.0f; d.color[1] = 0.42f; d.color[2] = 0.10f;
 				d.glow = layer.glow;
 				d.timeOffset = layer.timeOffset + 7.3f * static_cast<float>(i % 13u);
 				out.vortices.push_back(d);
 			}
+		}
+	}
+
+	void Engine::AppendHealFxDraws(RenderState& out) const
+	{
+		// Playtest FX-01 (20/12/2026, « il faudrait un effet visuel pour voir que la potion a
+		// fonctionné ») : halo vert qui monte autour du personnage pendant 1,2 s après un soin
+		// (VortexDraw mode 3 : la flamme additive du shader, teintée de vert, tournée vers la caméra).
+		if (m_healFxStartSec < 0.0f)
+			return;
+		constexpr float kDurationS = 1.2f;
+		const float t = (engine::helpers::EngineNowSec() - m_healFxStartSec) / kDurationS;
+		if (t < 0.0f || t > 1.0f)
+			return;
+		const engine::math::Vec3 p = m_characterController.GetPosition();
+		const float feetY = p.y - 0.9f; // centre de capsule − demi-hauteur (rendu de l'avatar)
+		const float camX = out.camera.position.x, camZ = out.camera.position.z;
+		const float dx = p.x - camX, dz = p.z - camZ;
+		const float len = std::sqrt(dx * dx + dz * dz);
+		const float rx = len > 1e-3f ? -dz / len : 1.0f;
+		const float rz = len > 1e-3f ? dx / len : 0.0f;
+		// Montée (0 → 1,1 m), apparition rapide puis extinction douce.
+		const float fade = std::min(1.0f, t * 6.0f) * (1.0f - t * t);
+		struct Layer { float radius, height, glow, lateral; };
+		static constexpr Layer kLayers[] = {
+			{ 0.70f, 2.0f, 2.2f, 0.0f },
+			{ 0.45f, 1.5f, 1.6f, 0.30f },
+		};
+		for (const Layer& layer : kLayers)
+		{
+			engine::render::VortexDraw d{};
+			d.mode = 3u;
+			// Plan avancé de 0,45 m vers la caméra : le corps ne masque pas le halo.
+			const float tx = len > 1e-3f ? -dx / len : 0.0f, tz = len > 1e-3f ? -dz / len : 0.0f;
+			d.center[0] = p.x + rx * layer.lateral + tx * 0.45f;
+			d.center[1] = feetY + 1.1f * t;
+			d.center[2] = p.z + rz * layer.lateral + tz * 0.45f;
+			d.radius = layer.radius;
+			d.height = layer.height;
+			d.right[0] = rx; d.right[1] = 0.0f; d.right[2] = rz;
+			d.color[0] = 0.35f; d.color[1] = 1.0f; d.color[2] = 0.45f;
+			d.glow = layer.glow * fade;
+			d.timeOffset = layer.lateral * 5.0f;
+			out.vortices.push_back(d);
 		}
 	}
 

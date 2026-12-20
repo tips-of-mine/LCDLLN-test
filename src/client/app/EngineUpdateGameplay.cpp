@@ -1393,7 +1393,16 @@ namespace engine
 						// que le joueur se tenait contre lui. Un PNJ fixe se parle jusqu'à 3 m au moins
 						// (son corps et la caméra empêchaient d'atteindre le point central).
 						const float reach = e.isNpc ? std::max(e.radius, kNpcInteractMinRadiusM) : e.radius;
-						if (d2 <= reach * reach && (nearestI < 0 || d2 < bestD2))
+						if (d2 > reach * reach)
+							continue;
+						// Playtest CTL-06 (20/12/2026, « lorsqu'il y a un PNJ et un banc côte à côte, il ne
+						// faut pas faire n'importe quoi ») : E s'asseyait sur le banc à côté de Marn. Tout
+						// autre interactible à portée (PNJ, coffre, levier) passe avant un siège ; entre
+						// deux interactibles de même rang, le plus proche.
+						const bool better = nearestI < 0
+							|| (m_interactables[static_cast<size_t>(nearestI)].isSeat && !e.isSeat)
+							|| ((m_interactables[static_cast<size_t>(nearestI)].isSeat == e.isSeat) && d2 < bestD2);
+						if (better)
 						{
 							nearestI = static_cast<int>(i);
 							bestD2 = d2;
@@ -1455,7 +1464,9 @@ namespace engine
 					// kAmbientTalkRadiusM répond à E (dialogue et/ou Talk serveur).
 					const engine::client::UIRemoteEntity* ambientNpc = nullptr;
 					const engine::client::CreatureAppearance* ambientApp = nullptr;
-					if (nearestI < 0)
+					// CTL-06 : un PNJ d'ambiance parlant à portée passe aussi avant un siège.
+					const bool seatOnly = nearestI >= 0 && m_interactables[static_cast<size_t>(nearestI)].isSeat;
+					if (nearestI < 0 || seatOnly)
 					{
 						float bestAmb = kAmbientTalkRadiusM * kAmbientTalkRadiusM;
 						for (const engine::client::UIRemoteEntity& re : m_uiModelBinding.GetModel().remoteEntities)
@@ -1467,6 +1478,11 @@ namespace engine
 							const float d2a = dxa * dxa + dza * dza;
 							if (d2a <= bestAmb) { bestAmb = d2a; ambientNpc = &re; ambientApp = app; }
 						}
+					}
+					if (seatOnly && ambientNpc != nullptr)
+					{
+						nearestI = -1; // le PNJ parlant l'emporte sur le siège voisin (CTL-06)
+						m_interactableInRange = -1;
 					}
 					const uint32_t ambientId = ambientNpc ? static_cast<uint32_t>(ambientNpc->entityId) : 0u;
 					if (ambientId != m_ambientNpcInRange)

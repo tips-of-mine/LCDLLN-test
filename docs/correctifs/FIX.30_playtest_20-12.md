@@ -27,7 +27,7 @@ destination sur chaque flèche.
 | MER-04 — aucun reflet du ciel ni du soleil | Mer : reflet du ciel par la normale complète, sans flou (mip 0), plafond 0,75 ; éclats du soleil (part HDR du ciel) sur la houle. |
 | FAL-01 — falaises de craie blanches à facettes | `terrain.frag` : la couche « neige » des pentes raides sous 1 800 m est rendue en craie (grain, relief et rugosité de la roche, crème atténué, strates, lits de silex). |
 | AVA-03 — nage bras écartés | Flottaison plus basse (zone de surface 0,75 m au lieu de 0,25 m) : épaules au ras de l'eau, bras de la nage dans l'eau. |
-| MAP-07 — ports et plage loin de la mer | Un port, un ponton ou une plage non posé à la main est amené sur la côte franche la plus proche de sa case (6 km au plus) : Plage d'échouage des barques, Port Franc, Ponton de Thrival déplacés ; le Port de Brenhaval est déjà sur la côte (mer à ≈ 100 m). |
+| MAP-07 — ports et plage loin de la mer | Un port, un ponton ou une plage non posé à la main est amené sur la côte franche la plus proche de sa case (6 km au plus) : terre au sec (5 à 15 m au-dessus de la mer, règle des lieux du master) avec la mer à moins de 200 m dans trois directions sur seize. Plage d'échouage des barques, Port de Brenhaval (≈ 120 m vers la mer), Ponton de Thrival, Port d'Ostrevan et Port des contrebandiers déplacés ; Port Franc, Port de pêche abandonné et Hayfen gardés (pas de côte franche trouvée). |
 
 ## Non traité dans cette PR
 
@@ -37,7 +37,7 @@ destination sur chaque flèche.
 
 ## Vérification
 
-- Générateur compilé et sondé localement (Orhendal) ; `WorldGenTests` : nouveaux contrôles LUM-01,
-  PAN-01, ORH-23. Décors : `validate_decor.py`, `build_entity_props.py --check`, catalogue régénéré.
+- Générateur compilé et sondé localement (Orhendal) ; `WorldGenTests` complet en local (631 contrôles,
+  dont les nouveaux LUM-01, PAN-01, ORH-23). Décors : `validate_decor.py`, `build_entity_props.py --check`, catalogue régénéré.
 - Shaders `water.frag` et `terrain.frag` compilés avec glslangValidator.
 - Syntaxe vérifiée : client (MinGW), shard (g++) ; test `CreatureArchetypeLibraryTests::TestPackAndFlee`.

@@ -1429,16 +1429,18 @@ namespace tools::world_gen
 				return p.kind == "port" || p.name.rfind("Port ", 0) == 0 || p.name.rfind("Ponton", 0) == 0
 					|| p.name.rfind("Plage", 0) == 0;
 			};
-			// Rivage franc : terre basse et mer d'au moins 3 m de fond à moins de 120 m dans
-			// trois directions au moins sur seize (une cuvette isolée n'est pas une côte).
+			// Rivage franc : terre au sec (plus de 5 m au-dessus de la mer, règle des lieux du
+			// master : leur plateau ne doit pas noyer le décor) sans dominer de haut (15 m au plus),
+			// et mer d'au moins 3 m de fond à moins de 200 m dans trois directions au moins sur
+			// seize (une cuvette isolée n'est pas une côte).
 			auto isShore = [&](Vec2 q) {
 				const double h = MacroHeight(m, q.x, q.z);
-				if (h < sea + 0.5 || h > sea + 5.0) return false;
+				if (h <= sea + 5.0 || h > sea + 15.0) return false;
 				int wet = 0;
 				for (int k = 0; k < 16; ++k)
 				{
 					const double a = k * 0.39269908169872414;
-					for (double r : { 60.0, 120.0 })
+					for (double r : { 70.0, 140.0, 200.0 })
 						if (MacroHeight(m, q.x + std::cos(a) * r, q.z + std::sin(a) * r) < sea - 3.0) { ++wet; break; }
 				}
 				return wet >= 3;

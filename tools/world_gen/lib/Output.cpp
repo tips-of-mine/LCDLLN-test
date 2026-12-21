@@ -2281,9 +2281,8 @@ namespace tools::world_gen
 		if (c.layout == "oracle") { out = OracleHallArrival(c.center); return true; }
 		if (c.layout == "ville_tour" && c.tower.enabled)
 		{
-			// Même point que la place du socle de BuildTowerCity (Settlements.cpp).
-			const TowerShape& t = c.tower;
-			out = t.center + Vec2{ std::cos(t.entryRad), std::sin(t.entryRad) } * (0.5 * (t.baseRadiusM + 1.0 + t.SocleR()) + 2.0);
+			// Même point que la place du débarcadère de BuildTowerCity (Settlements.cpp).
+			out = TowerPlazaPoint(c.tower);
 			return true;
 		}
 		if (c.acropole.enabled) { out = AcropoleArrival(c.acropole); return true; }
@@ -2383,6 +2382,10 @@ namespace tools::world_gen
 				std::string tp;
 				if (p.kind == "camp" || p.kind == "sanctuaire")
 					tp = ", \"tp_x\": " + Num(p.center.x + 13.0) + ", \"tp_z\": " + Num(p.center.z);
+				// Playtest NPK-01 (21/12/2026) : un monolithe (Mont des Neuf Pics : grand menhir au
+				// centre de la clairière, cercle de pierres à 11 m) : arrivée 15 m à l'est, dans la clairière.
+				else if (p.kind == "monolithe")
+					tp = ", \"tp_x\": " + Num(p.center.x + 15.0) + ", \"tp_z\": " + Num(p.center.z);
 				return "    { \"id\": " + Q(p.id) + ", \"name\": " + Q(p.name) + ", \"kind\": " + Q(p.kind) + ", \"x\": " + Num(p.center.x) +
 					", \"z\": " + Num(p.center.z) + tp + ", \"description\": " + Q(p.description) + " }" + (last ? "\n" : ",\n");
 			};

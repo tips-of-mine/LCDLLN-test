@@ -89,6 +89,10 @@ namespace tools::world_gen
 		/// v1.0.144 — escalier de rue (clé `stair_style` = "rue") : volées Stairs_Street_1 de 2,5 m
 		/// côte à côte sur la largeur du couloir, au lieu de l'escalier monumental (Lhynn).
 		bool streetStairs = false;
+		/// Playtest FEY-09 (21/12/2026) — distance (m, depuis le centre de la ville) que les cours
+		/// d'eau gardent avec la ville (clé `river_clearance_m`, 0 = rayon de ville + 400 m) : la
+		/// ville agrandie tout autour de sa butte garde la boucle de sa rivière au pied.
+		double riverClearanceM = 0.0;
 		/// Rayon (m) du pied de la butte (fin du dernier talus).
 		double FootRadiusM() const { return topRadiusM + terraces * bankM + (terraces - 1) * terraceM; }
 	};
@@ -329,7 +333,7 @@ namespace tools::world_gen
 	struct ReliefDef
 	{
 		std::string id;
-		std::string type;          ///< colline|crevasse|massif|gouffre|falaise|acropole (v1.0.140)|pic (v1.0.143)
+		std::string type;          ///< colline|crevasse|massif|gouffre|falaise|acropole (v1.0.140)|pic (v1.0.143)|neuf_pics (NPK-01)
 		std::string cityId;        ///< ville ancrée (posée au centre de sa case) ; vide pour un massif
 		std::string cell;          ///< massif : case d'ancrage (identifiant N019_W013)
 		double offsetXM = 0.0;     ///< massif : décalage du centre vers l'est (m)
@@ -470,7 +474,9 @@ namespace tools::world_gen
 		/// Plaine basse optionnelle (`valley_m` > 0, `floor_y_m` altitude absolue) : le relief
 		/// macro descend vers floor_y_m sur la moitié de length_m autour du point, puis remonte
 		/// sur valley_m (la rivière ne coule plus en gorge ; route à niveau, long pont bas).
-		struct Widening { Vec2 center; double widthM = 0.0; double lengthM = 0.0; double valleyM = 0.0; double floorY = 0.0; };
+		/// Playtest FEY-08 (21/12/2026) : `islet` = îlot rocheux posé dans l'élargissement, en aval
+		/// du pont (Landmarks.cpp BuildRiverIslets).
+		struct Widening { Vec2 center; double widthM = 0.0; double lengthM = 0.0; double valleyM = 0.0; double floorY = 0.0; bool islet = false; };
 		std::vector<Widening> widenings;
 	};
 

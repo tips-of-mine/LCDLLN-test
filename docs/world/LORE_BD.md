@@ -5885,7 +5885,7 @@ trop grand ; les rambardes du ponton ne bloquent pas les joueurs, on tombe facil
 | Q4 a | Garde-corps du ponton **solides** (on ne tombe plus en marchant) mais **franchissables en sautant**. |
 | Q5 a | **Plongeoir** de pierre en saillie au sommet, derrière le laboratoire, côté lac. |
 | Q6 a | Exploit **caché** jusqu'au déblocage. |
-| Q7 b | Nom de l'exploit : **« Six Cents Mètres de Foi »** (`exploit_six_cents_metres_de_foi`). |
+| Q7 b | Nom de l'exploit : **« Six Cents Mètres de Foi »** (`exploit_six_cents_metres_de_foi`) ; renommé **« Quatre Cents Mètres de Foi »** le 21/12/2026 (tour de 400 m, 16.87). |
 | Q8 b | **Dégâts de chute** seulement quand le joueur touche la terre : l'eau amortit toutes les chutes. |
 | Q9 a | Trois bandes de commerces : bas (marché, herboriste), milieu (armes, armures, forge, infirmerie, auberge), haut sous le palais (banque, guilde, temple, école de magie). |
 
@@ -6265,6 +6265,30 @@ renommés.
 
 **Lore** : v1.0.159 → v1.0.160 ; noms et descriptions des techniques des 24 classes ; 1 note de version.
 
+### 16.87 Playtest du 21/12/2026 : Feyhin Lokcthat, Magistrya, Mont des Neuf Pics (v1.0.161)
+
+**Session de jeu du 21/12/2026** (Hubert en vol, cases de la BD fournies) et **réponses du propriétaire** (19:09-19:20).
+Éléments génériques réinterprétés, sans reproduction de case.
+
+- **Feyhin Lokcthat** (FEY-08, FEY-09) : **grande ville** (taille `grande_ville` : services et PNJ de service complétés
+  par `generate_city_services.py`) ; **le colisée au sommet de la butte** (choix « colisée au sommet ») et **la cathédrale
+  à côté** (plateforme élargie à 72 m, « s'il faut agrandir la ville en largeur, fais-le ») ; la ville **descend tout
+  autour** de la butte (revers rond, plus de ville basse au pied d'une falaise), rayon de ville 330 m ; la rivière des deux
+  lacs garde sa boucle au pied (`river_clearance_m` 550 m) et **s'étale en lac** (120 m sur 360 m) sous le long pont,
+  avec un **îlot rocheux** en aval (vue d'arrivée de la BD, choix « oui, maintenant »).
+- **Magistrya** (MAG-06) : aiguille de **400 m** (au lieu de 600 ; rayon 95 m au pied) ; **tour dans le marais** (choix
+  « tour dans le marais ») : plus de quai circulaire, les maisons du bas plongent dans un **marais peu profond** (îlots de
+  vase, roseaux, saules des marais) ramené à **240 m** de rayon ; galerie de bois sur pilotis au pied des façades,
+  débarcadère devant la cage 0, geôles sur un soubassement de pierre ; fosse d'eau profonde sous le plongeoir ; **pas
+  d'auberge sur pilotis** (« juste celle au milieu de la tour ») ; l'exploit du plongeoir devient **« Quatre Cents Mètres
+  de Foi »** (code inchangé, migration 0156).
+- **Mont des Neuf Pics** (NPK-01) : nouveau relief `neuf_pics` : **île hérissée de neuf pics noirs** boisés à leur pied
+  au milieu d'un lac (330 m de rayon), **monolithe des Grands Vents** et cercle de pierres dans la clairière centrale,
+  **pont de pierre à arches** depuis la rive (choix « pont à arches »), rochers dans l'eau ; la rivière d'Askhvir prend
+  sa source au bord du lac.
+
+**Lore** : v1.0.160 → v1.0.161 ; taille et services de Feyhin, positions de l'arène et du Mont des Neuf Pics ; 1 note de version.
+
 ## 17. Questions ouvertes
 
 - **Liste consolidée (v1.0.108)** de tous les points encore ouverts ou à valider, branche carte comprise : [`CHANGELOG_CARTE_v1.0.72-v1.0.108.md`](CHANGELOG_CARTE_v1.0.72-v1.0.108.md) §4.
@@ -6287,6 +6311,10 @@ renommés.
 - Lune (v1.0.149) : modèles des vers (créatures 180 à 182 sur un modèle provisoire), piliers d'ocre en pièces de grès
   (pas d'asset dédié), toit du donjon non praticable (le belvédère est sur un rebord de cratère), noms [GD] des
   quartiers et des PNJ (Vaeltharn, Morgwen, Orveth) à valider, Archimages toujours sans départ (16.75).
+- Playtest du 21/12/2026 (v1.0.161) : la vue d'arrivée de Feyhin montre la ville à droite de la rivière depuis la route
+  du nord-est seulement (la boucle de la rivière impose le côté) ; Porte 2 des enfers toujours en cercle de pierres
+  (grotte demandée, à trancher) ; aiguilles des Neuf Pics grises (pas de variante noire de Rock_Spire) ; aucun chemin
+  ne mène encore au pont des Neuf Pics (aucune route dans la case) (16.87).
 - Feyhin Lokcthat (v1.0.144) : intérieurs de la cathédrale non construits ; rue marchande en balcon, galeries et escaliers de bois des façades (p.8) non posés (les modèles de maisons sont paramétriques) ; tranchée de la route d'arrivée au-delà de la plaine basse ; noms [GD] de l'arène et de la cathédrale à valider (16.70).
 
 - ~~Départ des Démons~~ : traité par la seconde carte des Enfers (voir [`ENFERS.md`](ENFERS.md)).

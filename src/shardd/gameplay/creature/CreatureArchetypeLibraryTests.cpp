@@ -178,7 +178,7 @@ namespace
 		const CreatureArchetype* rabbit = lib.Find(102);
 		const CreatureArchetype* bandit = lib.Find(103);
 		if (!boar || boar->packGroup != "sanglier" || boar->assistRadiusMeters != 18.0f || boar->alwaysFlee) return false;
-		if (!rabbit || !rabbit->alwaysFlee || !rabbit->packGroup.empty() || rabbit->assistRadiusMeters != 15.0f) return false;
+		if (!rabbit || !rabbit->alwaysFlee || !rabbit->packGroup.empty() || rabbit->assistRadiusMeters != 8.0f) return false;
 		if (!bandit || !bandit->packGroup.empty() || bandit->alwaysFlee) return false;
 		for (const char* bad : {
 				R"({ "archetypes": [ { "id": 1, "name": "X", "level": 1, "stats": { "hp": 5, "damage": 0, "accuracy": 0, "rangeMeters": 1, "critRate": 0, "critMult": 1, "attackPeriodMs": 1000 }, "xpReward": 0, "model": { "mesh": "orcs" }, "behavior": { "pack": "" } } ] })",

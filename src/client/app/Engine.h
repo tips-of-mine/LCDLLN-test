@@ -2909,6 +2909,17 @@ namespace engine
 		float m_healFxStartSec = -1.0f;
 		uint32_t m_healFxAmount = 0;
 		uint32_t m_healFxSerialSeen = 0;
+		/// Playtest QST-14 (20/12/2026 soir, « aucun message à la remise d'une quête ») : écrit
+		/// « Quête terminée : <titre> (+XX XP · +YY pb) » dans le chat quand une quête vue en cours
+		/// ou prête à rendre passe à « terminée ». Une quête vue pour la première fois déjà
+		/// terminée (synchro de connexion) n'écrit rien. Main thread, chaque frame de jeu.
+		void UpdateQuestCompletionChat();
+		std::unordered_map<std::string, uint8_t> m_questStatusSeen;
+		/// Playtest CTL-09 (20/12/2026 soir) — le chat avait le clavier à la frame précédente ;
+		/// instant (EngineNowSec, < 0 = jamais) où il l'a perdu : un Échap dans les 0,5 s qui
+		/// suivent n'ouvre pas le menu Pause.
+		bool m_chatFocusLastFrame = false;
+		float m_chatFocusLostSec = -1.0f;
 		/// Ajoute à \p out le halo vert qui monte autour du personnage après un soin (≈ 1,2 s).
 		void AppendHealFxDraws(RenderState& out) const;
 		/// Ajoute à \p out les couches de fumée des colonnes à moins de 400 m de la caméra

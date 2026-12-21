@@ -2844,7 +2844,7 @@ namespace
 			"placement v1.0.127 : Lhynn posee au bord de la mer (N001_W011)");
 		// v1.0.127 : Altenberg (N005_W013) sur le plateau des falaises de craie, au-dessus de la mer.
 		Check(alt0 && alt0->hasPosition && near(alt0->center, -130000.0 - 2300.0, -50000.0 + 3050.0, 1e-4)
-				&& std::fabs(alt0->plateauY - 122.377462) < 1e-3,
+				&& std::fabs(alt0->plateauY - 123.750057) < 1e-3, // FAL-02 (20/12/2026 soir) : hauteur des falaises ±4 % sur 300 m
 			"placement v1.0.127 : Altenberg posee sur les falaises au bord de la mer (N005_W013)");
 		Check(ver && near(ver->center, -150000.0, -100000.0, 1e-4), "placement v1.0.95 : Vaerdhun (colline) au centre de sa case");
 		Check(orh && near(orh->center, -110000.0, -50000.0, 1e-4), "placement v1.0.95 : Orhendal (depart) au centre de sa case");
@@ -3654,6 +3654,21 @@ namespace
 			Check(doorTorches >= 5 && braziers >= 3 && approach >= 4 && cauldronFire,
 				"LUM-01 : Orhendal a des torches aux portes, des braseros, des torches aux abords et un feu sous le chaudron");
 			Check(lanterns >= 2 && namedArrow, "PAN-01 : poteaux d'Orhendal avec lanterne et fleche nommee (Lhumbrecht)");
+			// Playtest PAN-02 (20/12/2026 soir) : plus de poteau à planches fixes ; autant de planches
+			// fléchées que de destinations nommées, et la lumière des torches relevée (LUM-03).
+			size_t arrows = 0, boards = 0, oldPosts = 0;
+			for (const SignpostDef& sp : w->signposts) arrows += sp.arrows.size();
+			for (const ScatterDef& sd : w->scatter)
+			{
+				boards += sd.mesh == "meshes/props/Signpost_Arrow_1.gltf" ? 1u : 0u;
+				oldPosts += sd.mesh == "meshes/props/Signpost_1.gltf" ? 1u : 0u;
+			}
+			Check(arrows > 0 && boards == arrows && oldPosts == 0,
+				"PAN-02 : une planche flechee par destination nommee, aucun poteau a planches fixes");
+			bool strongTorch = false;
+			for (const PointLightDef& l : w->pointLights)
+				strongTorch = strongTorch || (l.id.rfind("hameau_dawnmere_porte_", 0) == 0 && l.radiusM >= 14.0 && l.intensity >= 6.0);
+			Check(strongTorch, "LUM-03 : torches de facade d'Orhendal a portee et intensite relevees");
 			// Playtest ORH-23 (20/12/2026) : le poulailler d'Orhendal a ses poules (archétype 277).
 			bool hens = false;
 			for (const SpawnerDef& sp : w->spawners)
@@ -4789,7 +4804,7 @@ namespace
 		// v1.0.148 : plus d'auberge au socle (auberge sur un palier, au milieu de la tour) ; lac de
 		// 320 m : ponton d'environ 170 m (trois dalles de front tous les 2 m).
 		Check(inns == 0 && houses == 0, "ville-tour v1.0.148 : aucun batiment au socle (auberge dans la tour)");
-		Check(count("Boardwalk_Deck_1") >= 200 && count("Boardwalk_Deck_1") <= 400 && count("Gallows_1") == 2 && count("Signpost_1") >= 1,
+		Check(count("Boardwalk_Deck_1") >= 200 && count("Boardwalk_Deck_1") <= 400 && count("Gallows_1") == 2 && count("Signpost_1") + count("Signpost_Pole_1") >= 1,
 			"ville-tour v1.0.148 : ponton de bois d'environ 170 m, gibets et poteau indicateur");
 		Check(count("Dungeon_Vault_1") == 5 && count("Dungeon_Grate_1") == 15 && count("Dungeon_Pillar_1") == 8 && count("Sign_Service_prison") == 1,
 			"ville-tour v1.0.143 : geoles voutees au socle (prison)");
@@ -5688,7 +5703,8 @@ namespace
 			const double d = dist(s.position);
 			// ORA-38 (13/12/2026) : une tente courte sur quatre est une tente haute (pavillon, rayée).
 			const bool tentMesh = s.mesh.find("Tent_Pilgrim_") != std::string::npos
-				|| s.mesh.find("Tent_Pavilion_1") != std::string::npos || s.mesh.find("Tent_Striped_1") != std::string::npos;
+				|| s.mesh.find("Tent_Pavilion_1") != std::string::npos || s.mesh.find("Tent_Striped_1") != std::string::npos
+				|| s.mesh.find("Tent_Round_") != std::string::npos; // ORA-50 (20/12/2026 soir)
 			if (tentMesh && (s.flags & 1u) && d > 220.0 && d < 432.0) ++tents;
 			// v1.0.146 : bloc arrondi plus long sur l'axe SE-NO (pied jusqu'à ≈ 178 m) : bas des
 			// escaliers jusqu'à ≈ 226 m du centre.
@@ -5914,6 +5930,7 @@ namespace
 		std::fprintf(stderr, "  oracle v1.0.146 : pourtour de la salle %.1f m, roche a l'est %.1f m\n", ring, east);
 		Check(ring > 25.0 && east > 20.0, "oracle v1.0.146 : salle fermee par le rocher, plus de salle des Echos dans le rocher");
 		int walls = 0, vaults = 0, dais = 0, pillar = 0, colored4 = 0, colored5 = 0, pennants = 0, troughs = 0, slabs = 0;
+		int roundGreen = 0, roundBlue = 0, bigTentsSeen = 0, bigTentsOk = 0, campFires = 0;
 		int daisColumns = 0, torches = 0;
 		for (const ScatterDef& s : w->scatter)
 		{
@@ -5941,6 +5958,13 @@ namespace
 			daisColumns += (s.mesh.find("Oracle_Hall_Column") != std::string::npos && std::fabs(d - 60.0) < 1.0) ? 1 : 0;
 			torches += (s.mesh.find("Wall_Torch_Bracket_1") != std::string::npos && d < 100.0) ? 1 : 0;
 			colored4 += s.mesh.find("Tent_Pilgrim_4") != std::string::npos ? 1 : 0;
+			// Playtest ORA-50 / ORA-52 (20/12/2026 soir) : pavillons ronds vert et bleu ; tentes
+			// agrandies (×1,5 et ×1,8) ; petites places des ruelles (un feu de camp chacune).
+			roundGreen += s.mesh.find("Tent_Round_Green_1") != std::string::npos ? 1 : 0;
+			roundBlue += s.mesh.find("Tent_Round_Blue_1") != std::string::npos ? 1 : 0;
+			if (s.mesh.find("Tent_Pilgrim_1") != std::string::npos && d > 220.0 && d < 432.0) { ++bigTentsSeen; bigTentsOk += s.scale >= 1.45 ? 1 : 0; }
+			if (s.mesh.find("Tent_Striped_1") != std::string::npos && d > 220.0 && d < 432.0) { ++bigTentsSeen; bigTentsOk += s.scale >= 1.74 ? 1 : 0; }
+			campFires += (s.mesh.find("Bonfire_Stack_1") != std::string::npos && d > 220.0 && d < 440.0) ? 1 : 0;
 			colored5 += s.mesh.find("Tent_Pilgrim_5") != std::string::npos ? 1 : 0;
 			pennants += s.mesh.find("Pennant_Pole_1") != std::string::npos ? 1 : 0;
 			troughs += s.mesh.find("Trough_Stone_1") != std::string::npos ? 1 : 0;
@@ -5998,6 +6022,9 @@ namespace
 				"oracle v1.0.145 : bloc arrondi allonge (grand axe SE-NO, dome plus haut au centre)");
 		}
 		Check(colored4 >= 100 && colored5 >= 100 && pennants >= 20, "oracle v1.0.141 : tentes de couleur et mats a fanion");
+		Check(roundGreen >= 50 && roundBlue >= 50, "ORA-50 : pavillons ronds vert uni et bleu uni dans le camp");
+		Check(bigTentsSeen > 0 && bigTentsOk == bigTentsSeen, "ORA-52 : tentes de pelerins x1,5 et pavillons ronds x1,8");
+		Check(campFires >= 20, "ORA-51 : petites places des ruelles (feu de camp)");
 		int ponds = 0;
 		for (const Lake& l : w->lakes) ponds += l.name.find(c->id + "_bassin_") == 0 ? 1 : 0;
 		Check(ponds >= 3 && troughs >= 10, "oracle v1.0.141 : bassins des pelerins et abreuvoirs");
@@ -6045,15 +6072,23 @@ namespace
 		for (const InteractableDef& d : w->interactables)
 			// v1.0.145 : le pied du bloc arrondi est plus proche au SO (≈ 136 m au lieu de 150) :
 			// le veilleur, au pied de l'escalier, est à ≈ 189 m du centre (dehors : > 170 m).
-			// Playtest du 18/12/2026 : la prêtresse se tient SUR le dais (rayon 50 m), hors du puits
-			// (10 m), pieds posés sur le dessus du dais (ground_offset > 0).
+			// Playtest ORA-49 (20/12/2026 soir) : la prêtresse n'est plus sur le dais (rayon 50 m)
+			// mais au pied d'une colonne de la couronne (60 m), sur le dallage.
 			npcs += (d.npcTargetId == "npc:oracle_veilleur" && dist({ d.x, d.z }) > 170.0 && d.groundOffsetM == 0.0)
-				|| (d.npcTargetId == "npc:oracle_pretresse" && dist({ d.x, d.z }) > 15.0 && dist({ d.x, d.z }) < 45.0
-					&& d.groundOffsetM > 0.0) ? 1 : 0;
+				|| (d.npcTargetId == "npc:oracle_pretresse" && dist({ d.x, d.z }) > 52.0 && dist({ d.x, d.z }) < 59.0
+					&& d.groundOffsetM == 0.0) ? 1 : 0;
 		for (const SpawnerDef& s : w->spawners) raid += (s.archetypeId == 170u || s.archetypeId == 171u) ? 1 : 0;
 		int dark = 0;
 		for (const AmbianceZoneDef& z : w->ambianceZones) dark += (z.id.find(c->id + "_salle_") == 0 && z.darkness > 0.5) ? 1 : 0;
-		Check(npcs == 2, "oracle 18/12/2026 : veilleur dehors, pretresse sur le dais");
+		Check(npcs == 2, "ORA-49 : veilleur dehors, pretresse au pied d'une colonne, hors du dais");
+		// Playtest ORA-48 (20/12/2026 soir) : aucun PNJ d'ambiance du camp n'a de lieu de journée
+		// dans le rocher (un marchand errait dans la salle de l'Oracle).
+		bool agendaOutside = true;
+		for (const SpawnerDef& s : w->spawners)
+			if (s.id.rfind("amb_" + c->id + "_", 0) == 0)
+				for (const auto& place : s.agendaPlaces)
+					for (const Vec2& p : place.second) agendaOutside = agendaOutside && dist(p) > 150.0;
+		Check(agendaOutside, "ORA-48 : aucun lieu de journee des PNJ du camp dans le rocher de l'Oracle");
 		Check(raid == 0, "oracle v1.0.146 : plus de raid dans le rocher (salle des Echos instanciee)");
 		Check(dark == 1, "oracle v1.0.146 : salle sombre (zone d'ambiance)");
 

@@ -2377,8 +2377,14 @@ namespace tools::world_gen
 			};
 			// Un lieu (forme commune aux deux fichiers).
 			auto poiJson = [&](const PoiDef& p, bool last) {
+				// Playtest du 20/12/2026 soir (« /tp » d'une pêcherie : arrivée DANS le chaudron du
+				// camp) : un camp ou un sanctuaire porte son décor au centre (BuildCamp, autel,
+				// Landmarks.cpp, emprise de 12 m) ; la téléportation par le nom arrive 13 m à l'est.
+				std::string tp;
+				if (p.kind == "camp" || p.kind == "sanctuaire")
+					tp = ", \"tp_x\": " + Num(p.center.x + 13.0) + ", \"tp_z\": " + Num(p.center.z);
 				return "    { \"id\": " + Q(p.id) + ", \"name\": " + Q(p.name) + ", \"kind\": " + Q(p.kind) + ", \"x\": " + Num(p.center.x) +
-					", \"z\": " + Num(p.center.z) + ", \"description\": " + Q(p.description) + " }" + (last ? "\n" : ",\n");
+					", \"z\": " + Num(p.center.z) + tp + ", \"description\": " + Q(p.description) + " }" + (last ? "\n" : ",\n");
 			};
 
 			// secret_places.json : même schéma que places.json (villes, lieux), lu par

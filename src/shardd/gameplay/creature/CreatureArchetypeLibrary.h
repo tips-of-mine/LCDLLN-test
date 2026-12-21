@@ -59,10 +59,14 @@ namespace engine::server
 		float aggroRadiusMeters = 12.0f;
 		/// Playtest MOB-01 (20/12/2026, décision de Hubert) — comportement de groupe des animaux.
 		/// \c packGroup (`behavior.pack`, ex. "sanglier") : attaqué, l'animal alerte ses congénères
-		/// du même groupe dans \c assistRadiusMeters (`behavior.assistRadius`, défaut 15 m) : ils
-		/// viennent l'aider. Vide = combat seul (comportement historique).
+		/// du même groupe dans \c assistRadiusMeters (`behavior.assistRadius`, défaut 8 m) : ils
+		/// viennent l'aider, \c kMaxPackHelpers au plus. Vide = combat seul (comportement historique).
+		/// Playtest MOB-02 (20/12/2026 soir) : 15 m et sans limite, toute la harde (8 à 10
+		/// sangliers) tombait sur un personnage de niveau 1, mort en quelques secondes.
 		std::string packGroup;
-		float assistRadiusMeters = 15.0f;
+		float assistRadiusMeters = 8.0f;
+		/// Congénères qui peuvent aider à la fois contre un même joueur (en plus de l'animal attaqué).
+		static constexpr uint32_t kMaxPackHelpers = 3u;
 		/// `behavior.flee` : animal craintif (lapin, cerf, poule) qui s'enfuit toujours quand on
 		/// l'attaque, sans riposter.
 		bool alwaysFlee = false;

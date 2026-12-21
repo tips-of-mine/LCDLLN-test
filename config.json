@@ -50,8 +50,8 @@
         "tonemap": {
             "_comment": "curve : agx (defaut, couleurs naturelles, hautes lumieres sans virage de teinte) ou aces (rendu d'avant). agx_power / agx_saturation : contraste et saturation du look (1 / 1 = AgX de base). La luminosite moyenne est recalee automatiquement.",
             "curve": "agx",
-            "agx_power": 1.1,
-            "agx_saturation": 1.2
+            "agx_power": 1.2,
+            "agx_saturation": 1.3
         },
         "mood": {
             "_comment": "Ambiance par biome (desert, foret, marais, montagne, neige, cote, Enfers, Lune, interieurs) : etalonnage et brume lointaine. strength 0 = neutre, 1 = normal, 2 = accentue. transition_s : fondu entre deux ambiances (s). force : nom d'ambiance pour essai (plaine, foret, desert, montagne, neige, marais, cote, enfers, lune, interieur), vide = automatique.",

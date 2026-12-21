@@ -12,8 +12,11 @@
 //      ronde, rosace) ; la porte du SO, au bout du chemin des échoppes, est « la » porte de la BD ;
 //   5. cinq TENTES PYRAMIDALES au pied du rocher (l'une est le temple ; v1.0.145 : les deux qui
 //      encadrent la grande porte du SO sont grandes, ≈ 20 m, fanion à la pointe, BD-T2 p.44) ;
-//   4. l'« océan de tentes » : quinze rangs de tentes de pèlerins (Tent_Pilgrim_*) en anneaux
-//      concentriques, du chemin de ronde jusqu'à ≈ 425 m, fanions, feux et bagages ;
+//   4. l'« océan de tentes » : rangs serrés de grandes tentes de pèlerins (Tent_Pilgrim_* ×1,5)
+//      et de pavillons ronds (blanc rayé, vert, bleu, pointu ×1,8) en anneaux concentriques, du
+//      chemin de ronde jusqu'à ≈ 430 m, traversés de ruelles étroites qui mènent à de petites
+//      places (feu, fanion ou bannière, bagages) ou finissent en cul-de-sac (playtest du
+//      20/12/2026 soir, ORA-50 à ORA-52) ;
 //   6. une vingtaine de MENHIRS bleus épars dans la plaine (v1.0.145 : 430-860 m, irréguliers ;
 //      avant : grand cercle de 440-540 m) ;
 //   3. au SUD-OUEST, le chemin d'arrivée (Passe des Dragons) bordé des échoppes des faux devins ;
@@ -1089,13 +1092,6 @@ namespace tools::world_gen
 		//     des panneaux de toit ; tentes longues de familles avec leur feu.
 		int tents = 0, pennants = 0, fireLights = 0;
 		{
-			// v1.0.141 : toiles de couleur (_4 rouge sombre, _5 bleu-gris, T2-P045) ; tentes
-			// agrandies ×1,5 (×1,4 la longue) : emprises recalculées en conséquence.
-			static const char* kTents[6] = { "Tent_Pilgrim_1", "Tent_Pilgrim_2", "Tent_Pilgrim_3", "Tent_Pilgrim_Long_1",
-				"Tent_Pilgrim_4", "Tent_Pilgrim_5" };
-			std::vector<double> rows;
-			for (double r = kRingR + 14.0; r <= kAlleyR - 9.0; r += 12.5) rows.push_back(r);
-			for (double r = kAlleyR + 9.0; r <= 425.0; r += 12.5) rows.push_back(r);
 			// Playtest ORA-39 (13/12/2026, BD-T3 p.9 cases 3-4 : les pèlerins se lavent à des
 			// bacs au lever du jour) : douze abreuvoirs de pierre au bord de l'allée, entre les
 			// deux anneaux de tentes, posés avant les tentes (qui les contournent). Positions
@@ -1110,66 +1106,156 @@ namespace tools::world_gen
 				const Vec2 q = p + Dir(a) * 2.4; // un seau à côté
 				if (!w.IsOccupied(q, 0.4)) { Prop(w, "Bucket_Wooden_1", q, a * 57.29578, 1.0, kSolid, 1, 0.3); w.Occupy(q, 0.4); }
 			}
+
+			// Playtest du 20/12/2026 soir (Hubert, au milieu du camp) :
+			//  - ORA-52 : « je les désire plus grandes de manière générale » : tentes de pèlerins
+			//    ×1,5, pavillons ronds ×1,8 ;
+			//  - ORA-50 : pavillons ronds vert uni et bleu uni (Tent_Round_Green_1 / _Blue_1) en
+			//    plus du pavillon blanc rayé de rouge ;
+			//  - ORA-51 : tentes serrées « pour que les personnages ne puissent pas passer
+			//    n'importe où », avec des ruelles étroites (≈ 1,5 m) qui serpentent jusqu'à de
+			//    petites places, et des culs-de-sac (validé à 18:57).
+			// Tirages propres aux tentes (graine dédiée) : la suite du générateur ne dépend plus
+			// du nombre de tentes posées.
+			Rng trng(Hash(w.master.seed, HashString(c.id.c_str()), 2012));
+			struct TentKind { const char* mesh; double halfX, halfZ, scale; bool round; };
+			// Demi-emprises des meshes (X : faîtage, Z : travers ; m, mesurées dans les glTF).
+			static const TentKind kPilgrim[5] = {
+				{ "Tent_Pilgrim_1", 3.67, 2.06, 1.5, false }, { "Tent_Pilgrim_2", 3.82, 2.13, 1.5, false },
+				{ "Tent_Pilgrim_3", 3.37, 1.90, 1.5, false }, { "Tent_Pilgrim_4", 3.67, 2.06, 1.5, false },
+				{ "Tent_Pilgrim_5", 3.97, 2.20, 1.43, false } };
+			static const TentKind kLong = { "Tent_Pilgrim_Long_1", 4.82, 2.34, 1.5, false };
+			static const TentKind kRound[4] = {
+				{ "Tent_Striped_1", 3.0, 3.0, 1.8, true }, { "Tent_Round_Green_1", 3.0, 3.0, 1.8, true },
+				{ "Tent_Round_Blue_1", 3.0, 3.0, 1.8, true }, { "Tent_Pavilion_1", 3.0, 3.0, 1.8, true } };
+			constexpr double kRowDepth = 11.4;   ///< profondeur radiale d'un rang (tente de pèlerin ×1,5)
+			constexpr double kTentGap = 0.35;    ///< jour entre deux tentes voisines d'un rang (< 0,6 m : infranchissable)
+			constexpr double kLaneClearR = 1.5;  ///< rayon réservé autour de l'axe d'une ruelle (≈ 1,5 m de passage visible)
+			constexpr double kPlazaR = 5.5;      ///< rayon d'une petite place
+
+			// 1. Ruelles et petites places, réservées AVANT les tentes (qui les contournent).
+			std::vector<Vec2> plazas;
+			auto reserve = [&](Vec2 p) { if (w.InPlayableBounds(p, 20.0)) w.Occupy(p, kLaneClearR); };
+			auto plaza = [&](Vec2 p) {
+				// Sur le tracé d'une ruelle (déjà réservé) : seules les routes l'excluent.
+				if (!w.InPlayableBounds(p, 30.0) || RoadGap(w, p) < kPlazaR + 2.0) return;
+				w.Occupy(p, kPlazaR);
+				plazas.push_back(p);
+			};
+			// Une ruelle serpente vers l'extérieur de r0 à r1 ; renvoie son tracé (pas de 1 m).
+			auto lane = [&](double a0, double r0, double r1, double amp, double wave, double phase) {
+				std::vector<Vec2> pts;
+				for (double r = r0; r <= r1; r += 1.0)
+				{
+					const double lateral = amp * std::sin((r - r0) / wave + phase);
+					pts.push_back(o + Dir(a0 + lateral / r) * r);
+				}
+				for (const Vec2& p : pts) reserve(p);
+				return pts;
+			};
+			// Branche latérale (tangentielle) depuis \p from, longueur \p len, sens \p sign.
+			auto branch = [&](Vec2 from, double len, double sign, bool endsInPlaza) {
+				const Vec2 rel = from - o;
+				const double r = std::hypot(rel.x, rel.z);
+				const double a = std::atan2(rel.z, rel.x);
+				Vec2 last = from;
+				for (double s = 1.0; s <= len; s += 1.0)
+				{
+					const double dr = 3.0 * std::sin(s / 7.0);
+					last = o + Dir(a + sign * s / r) * (r + dr);
+					reserve(last);
+				}
+				if (endsInPlaza) plaza(last); // sinon : cul-de-sac
+			};
+			const int kLanes = 14;
+			for (int k = 0; k < kLanes; ++k)
+			{
+				const double a0 = (k + trng.Range(0.2, 0.8)) * 2.0 * kPi / kLanes;
+				// Deux tronçons : chemin de ronde -> allée, puis allée -> bord extérieur.
+				const double spans[2][2] = { { kRingR + 4.0, kAlleyR - 3.0 }, { kAlleyR + 3.0, 432.0 } };
+				for (const auto& sp : spans)
+				{
+					const double phase = trng.Range(0.0, 2.0 * kPi);
+					const std::vector<Vec2> pts = lane(a0 + trng.Range(-0.05, 0.05), sp[0], sp[1], trng.Range(6.0, 12.0), trng.Range(9.0, 15.0), phase);
+					if (pts.size() < 12) continue;
+					plaza(pts[pts.size() / 2 + static_cast<size_t>(trng.Below(static_cast<uint32_t>(pts.size() / 4)))]);
+					for (int b = 0; b < 2; ++b)
+					{
+						const size_t at = 5 + static_cast<size_t>(trng.Below(static_cast<uint32_t>(pts.size() - 10)));
+						branch(pts[at], trng.Range(14.0, 34.0), b == 0 ? 1.0 : -1.0, trng.Chance(0.45));
+					}
+				}
+			}
+
+			// 2. Rangs de tentes, serrés le long de chaque anneau, entrées vers le rocher.
+			std::vector<double> rows;
+			for (double r = kRingR + 9.0; r <= kAlleyR - 8.0; r += kRowDepth) rows.push_back(r);
+			for (double r = kAlleyR + 8.0; r <= 430.0; r += kRowDepth) rows.push_back(r);
 			int rowIndex = 0;
 			for (double row : rows)
 			{
 				++rowIndex;
-				const int slots = static_cast<int>(2.0 * kPi * row / 7.5);
-				const double phase = rng.Range(0.0, 1.0);
-				for (int k = 0; k < slots; ++k)
+				double a = trng.Range(0.0, 2.0 * kPi);
+				const double aEnd = a + 2.0 * kPi;
+				int slot = 0;
+				while (a < aEnd)
 				{
-					if (!rng.Chance(0.82)) continue;
-					const double a = (k + phase + rng.Range(-0.25, 0.25)) * 2.0 * kPi / slots;
-					const Vec2 t = o + Dir(a) * (row + rng.Range(-2.0, 2.0));
-					const Vec2 u = Dir(a + rng.Range(-0.25, 0.25)); // faîtage radial (vers l'extérieur)
-					static const int kShort[5] = { 0, 1, 2, 4, 5 }; // 3 = tente longue (12 %)
-					const int kind = rng.Chance(0.12) ? 3 : kShort[rng.Below(5)];
-					// Playtest ORA-38 (13/12/2026, BD-T3 p.10 case 1 : tentes hautes, pointues,
-					// rayées) : une tente courte sur quatre devient une tente haute (pavillon pointu
-					// de 4 m ou tente rayée de 5 m), choisie par position : le tirage aléatoire
-					// reste inchangé.
-					const bool tall = kind != 3 && ((k * 7 + rowIndex * 3) % 4) == 0;
-					const bool striped = tall && ((k + rowIndex) % 2) == 0;
-					const double hz = kind == 3 ? 4.4 : (tall ? (striped ? 3.3 : 2.4) : 3.0);
-					const double hx = kind == 3 ? 2.6 : (tall ? (striped ? 3.3 : 2.4) : 2.4); // hz : le long du faîtage
-					if (!w.InPlayableBounds(t, 40.0) || RoadGap(w, t) < hz + 1.5 || w.IsOccupiedRect(t, hx, hz, YawFacing(u))) continue;
-					// X local du mesh le long de u : l'entrée (-X) regarde le rocher.
-					const char* tentMesh = tall ? (striped ? "Tent_Striped_1" : "Tent_Pavilion_1") : kTents[kind];
-					Prop(w, tentMesh, t, YawAlong(u), rng.Range(0.92, 1.08), kSolid, 0, kind == 3 ? 3.1 : (tall ? (striped ? 3.0 : 2.0) : 2.3));
-					w.OccupyRect(t, hx, hz, YawFacing(u));
-					L.homeDoors.push_back(t - u * (hz + 1.0));
+					++slot;
+					// Une tente sur huit est longue (posée en travers), une sur trois des autres
+					// est un pavillon rond (blanc rayé, vert, bleu ou blanc pointu).
+					const bool isLong = trng.Chance(0.12);
+					const bool isRound = !isLong && ((slot * 7 + rowIndex * 3) % 3) == 0;
+					const TentKind& kind = isLong ? kLong : (isRound ? kRound[trng.Below(4)] : kPilgrim[trng.Below(5)]);
+					// Largeur occupée le long de l'anneau (m) : le travers, sauf la tente longue.
+					const double along = (isLong ? kind.halfX : kind.halfZ) * kind.scale;
+					const double depth = (isLong ? kind.halfZ : kind.halfX) * kind.scale;
+					const double aMid = a + (along + kTentGap * 0.5) / row;
+					a = aMid + (along + kTentGap * 0.5) / row;
+					const Vec2 t = o + Dir(aMid) * row;
+					const Vec2 radial = Dir(aMid + trng.Range(-0.03, 0.03));
+					// X local du mesh le long du faîtage : radial (entrée -X vers le rocher) ou, pour
+					// la tente longue, le long de l'anneau.
+					const Vec2 u = isLong ? Vec2{ -radial.z, radial.x } : radial;
+					const double hx = kind.halfZ * kind.scale, hz = kind.halfX * kind.scale; // hz : le long de u
+					// Test d'emprise un peu réduit (grille d'occupation de 1 m) : deux voisines à
+					// 0,35 m ne se refusent pas, les ruelles et places restent libres.
+					if (!w.InPlayableBounds(t, 40.0) || RoadGap(w, t) < depth + 1.5
+						|| w.IsOccupiedRect(t, std::max(1.0, hx - 0.6), std::max(1.0, hz - 0.6), YawFacing(u)))
+						continue;
+					Prop(w, kind.mesh, t, YawAlong(u), kind.scale * trng.Range(0.97, 1.0), kSolid, 0, std::max(hx, hz) * 0.8);
+					w.OccupyRect(t, std::max(1.0, hx - 0.6), std::max(1.0, hz - 0.6), YawFacing(u));
 					++tents;
-					const Vec2 side{ -u.z, u.x };
-					if (rng.Chance(0.16)) // bannière sur mât derrière la tente (ORA-01 : avant, murale à 3,9 m sans support)
-						StandingBanner(w, rng.Chance(0.5) ? "Banner_Standing_1" : "Banner_Standing_2", t + u * (hz + 1.0), side);
-					else if (rng.Chance(0.07)) // v1.0.141 : mât à long fanion jaune (T2-P045)
-					{
-						Prop(w, "Pennant_Pole_1", t + u * (hz + 0.8), rng.Range(0.0, 360.0), 1.0, 0, 0);
-						++pennants;
-					}
-					if (rng.Chance(kind == 3 ? 0.6 : 0.14)) // feu (familles), bagages
-					{
-						static const char* kCamp[] = { "Bonfire_Stack_1", "Cauldron", "Barrel", "Crate_Wooden", "Bag", "Bucket_Wooden_1", "Pot_1", "PackSaddle_1" };
-						const Vec2 q = t + side * (rng.Chance(0.5) ? 4.2 : -4.2);
-						if (!w.IsOccupied(q, 0.6) && RoadGap(w, q) > 1.5)
-						{
-							const int pick = kind == 3 ? 0 : static_cast<int>(1 + rng.Below(7));
-							Prop(w, kCamp[pick], q, rng.Range(0.0, 360.0), 1.0, kSolid, 1, 0.45);
-							w.Occupy(q, 0.6);
-							// v1.0.141 : feux éclairés la nuit (T3-P005 : l'océan de tentes piqueté de
-							// feux) ; un feu de famille sur deux, au plus 90 (le client garde les 64
-							// lumières les plus proches de la caméra).
-							if (pick == 0 && fireLights < 90 && rng.Chance(0.5))
-							{
-								// Playtest ORA-40/ORA-14 (18/12/2026) : type « fire » = le client dessine aussi la flamme
-								// (les bûchers restaient des tas de rondins sans feu la nuit).
-								Light(w, c.id + "_feu_" + std::to_string(fireLights), q, w.HeightAt(q) + 1.1, 14.0, 2.5, 1.0, 0.55, 0.2, "fire"); // 19/12 : plus lumineux
-								w.pointLights.back().autoNight = true; // feux visibles la nuit seulement
-								++fireLights;
-							}
-						}
-					}
 				}
+			}
+
+			// 3. Vie des petites places : un feu (allumé la nuit), un mât à fanion ou une bannière,
+			//    quelques bagages ; les pèlerins y ont leurs points d'attache (homeDoors).
+			static const char* kCamp[] = { "Barrel", "Crate_Wooden", "Bag", "Bucket_Wooden_1", "Pot_1", "PackSaddle_1" };
+			for (size_t k = 0; k < plazas.size(); ++k)
+			{
+				const Vec2 p = plazas[k];
+				const double a0 = trng.Range(0.0, 2.0 * kPi);
+				Prop(w, "Bonfire_Stack_1", p, a0 * 57.29578, 1.0, kSolid, 1, 0.45);
+				if (fireLights < 90)
+				{
+					Light(w, c.id + "_feu_" + std::to_string(fireLights), p, w.HeightAt(p) + 1.1, 14.0, 2.5, 1.0, 0.55, 0.2, "fire");
+					w.pointLights.back().autoNight = true; // feux visibles la nuit seulement
+					++fireLights;
+				}
+				const Vec2 mast = p + Dir(a0) * (kPlazaR - 1.2);
+				if (k % 2 == 0)
+				{
+					Prop(w, "Pennant_Pole_1", mast, trng.Range(0.0, 360.0), 1.0, 0, 0);
+					++pennants;
+				}
+				else
+					StandingBanner(w, (k % 4 == 1) ? "Banner_Standing_1" : "Banner_Standing_2", mast, p - mast);
+				for (int b = 0; b < 2; ++b)
+				{
+					const Vec2 q = p + Dir(a0 + kPi * (0.6 + 0.5 * b)) * (kPlazaR - 1.4);
+					Prop(w, kCamp[trng.Below(6)], q, trng.Range(0.0, 360.0), 1.0, kSolid, 1, 0.45);
+				}
+				L.homeDoors.push_back(p + Dir(a0 + kPi) * 2.5);
 			}
 		}
 
@@ -1384,12 +1470,17 @@ namespace tools::world_gen
 			Npc(o + nSO * (S.r[kMainFacet] + kLandOut + kStairRun + 5.0) + tSO * 7.0, nSO,
 				"Veilleur de la grande porte", "Veilleur", "Veilleur : Des milliers attendent l'appel de l'Oracle.",
 				"models/characters/humains/Male_Peasant/Male_Peasant.glb", "oracle_veilleur", "npc:oracle_veilleur", 0.0);
-			// Playtest du 18/12/2026 : la prêtresse se tenait hors du dais (56 m du centre, sur le
-			// dallage, entre deux colonnes) ; elle se tient maintenant SUR le dais, à mi-chemin
-			// entre le puits (10 m) et le bord (50 m), face à la grande porte — c'est le seul PNJ
-			// de la salle (décision du propriétaire). Pieds au dessus du dais (kDaisTopH).
-			Npc(o + nSO * 26.0, nSO, "Prêtresse du dais", "Prêtresse de l'Oracle", "Prêtresse : Tu es entré. Écoute.",
-				"models/characters/humains/Female_Peasant/Female_Peasant.glb", "oracle_pretresse", "npc:oracle_pretresse", kDaisTopH);
+			// Playtest ORA-49 (20/12/2026 soir, Hubert : « la prêtresse du dais est bien là mais ne
+			// doit pas être sur le dais », « à côté d'une des colonnes ») : au pied de la colonne de
+			// la couronne la plus proche de l'axe de la grande porte (60 m du centre, décalée de
+			// 15°), côté dais, sur le dallage, tournée vers le puits. Seul PNJ de la salle.
+			{
+				const double aCol = std::atan2(nSO.z, nSO.x) + 0.5 * 2.0 * kPi / 12.0; // colonne k = 0 (voir ORA-34)
+				const Vec2 dCol = Dir(aCol);
+				const Vec2 pPriest = o + dCol * (60.0 - 2.6);
+				Npc(pPriest, dCol * -1.0, "Prêtresse du dais", "Prêtresse de l'Oracle", "Prêtresse : Tu es entré. Écoute.",
+					"models/characters/humains/Female_Peasant/Female_Peasant.glb", "oracle_pretresse", "npc:oracle_pretresse", 0.0);
+			}
 			// Rocher en cristal bleu au rendu (couche A du splat, client).
 			w.crystalLayer = true;
 		}

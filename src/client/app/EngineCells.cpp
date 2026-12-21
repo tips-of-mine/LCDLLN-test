@@ -1415,35 +1415,39 @@ namespace engine
 		const float t = (engine::helpers::EngineNowSec() - m_healFxStartSec) / kDurationS;
 		if (t < 0.0f || t > 1.0f)
 			return;
+		// Playtest FX-02 (20/12/2026 soir, « il n'est pas vert, et il a commencé à la hauteur des
+		// genoux ») : la position du contrôleur EST celle des pieds (l'avatar est posé dessus) —
+		// l'ancien « − 0,9 m » enterrait le pied de la flamme, qui montait ensuite de 1,1 m. Halo
+		// (mode 4) posé au sol, de 2,3 m, entièrement vert, qui ne monte plus : ce sont ses filets
+		// qui défilent vers le haut.
 		const engine::math::Vec3 p = m_characterController.GetPosition();
-		const float feetY = p.y - 0.9f; // centre de capsule − demi-hauteur (rendu de l'avatar)
+		const float feetY = p.y;
 		const float camX = out.camera.position.x, camZ = out.camera.position.z;
 		const float dx = p.x - camX, dz = p.z - camZ;
 		const float len = std::sqrt(dx * dx + dz * dz);
 		const float rx = len > 1e-3f ? -dz / len : 1.0f;
 		const float rz = len > 1e-3f ? dx / len : 0.0f;
-		// Montée (0 → 1,1 m), apparition rapide puis extinction douce.
+		// Apparition rapide puis extinction douce.
 		const float fade = std::min(1.0f, t * 6.0f) * (1.0f - t * t);
-		struct Layer { float radius, height, glow, lateral; };
+		struct Layer { float radius, height, glow, toCam; };
 		static constexpr Layer kLayers[] = {
-			{ 0.70f, 2.0f, 2.2f, 0.0f },
-			{ 0.45f, 1.5f, 1.6f, 0.30f },
+			{ 0.75f, 2.3f, 1.4f, 0.45f },  // devant le corps (le corps ne le masque pas)
+			{ 0.60f, 2.1f, 1.0f, -0.35f }, // derrière : enveloppe le personnage
 		};
+		const float tx = len > 1e-3f ? -dx / len : 0.0f, tz = len > 1e-3f ? -dz / len : 0.0f;
 		for (const Layer& layer : kLayers)
 		{
 			engine::render::VortexDraw d{};
-			d.mode = 3u;
-			// Plan avancé de 0,45 m vers la caméra : le corps ne masque pas le halo.
-			const float tx = len > 1e-3f ? -dx / len : 0.0f, tz = len > 1e-3f ? -dz / len : 0.0f;
-			d.center[0] = p.x + rx * layer.lateral + tx * 0.45f;
-			d.center[1] = feetY + 1.1f * t;
-			d.center[2] = p.z + rz * layer.lateral + tz * 0.45f;
+			d.mode = 4u;
+			d.center[0] = p.x + tx * layer.toCam;
+			d.center[1] = feetY;
+			d.center[2] = p.z + tz * layer.toCam;
 			d.radius = layer.radius;
 			d.height = layer.height;
 			d.right[0] = rx; d.right[1] = 0.0f; d.right[2] = rz;
-			d.color[0] = 0.35f; d.color[1] = 1.0f; d.color[2] = 0.45f;
+			d.color[0] = 0.25f; d.color[1] = 1.0f; d.color[2] = 0.35f;
 			d.glow = layer.glow * fade;
-			d.timeOffset = layer.lateral * 5.0f;
+			d.timeOffset = layer.toCam * 7.0f;
 			out.vortices.push_back(d);
 		}
 	}

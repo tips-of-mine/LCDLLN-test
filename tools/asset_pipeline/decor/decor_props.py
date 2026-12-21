@@ -1005,8 +1005,10 @@ def p_tent_pavilion(spec, lod):
 
 
 def p_tent_striped(spec, lod):
+    """Pavillon rond à toit conique (5 m). Playtest ORA-50 (20/12/2026 soir) : la fiche peut
+    choisir sa toile (`cloth`) : variantes vert uni et bleu uni du camp de l'Oracle."""
     m = M()
-    _tent(m, lod, 3.0, 5.0, "Cloth_Striped", wall=1.9)
+    _tent(m, lod, 3.0, 5.0, spec.get("cloth", "Cloth_Striped"), wall=1.9)
     return m.out()
 
 
@@ -1509,6 +1511,37 @@ def p_signpost(spec, lod):
             p.cn.append(None)
         for q in range(i, len(p.v)):
             p.v[q] = xf @ p.v[q]
+    return m.out()
+
+
+def p_signpost_pole(spec, lod):
+    """Poteau indicateur nu (playtest PAN-02, 20/12/2026 soir) : le générateur y fixe une
+    planche Signpost_Arrow_1 par destination nommée, orientée vers elle, au lieu des trois
+    planches fixes de Signpost_1 dont certaines restaient sans nom."""
+    m = M()
+    d = m.p("Wood_Dark")
+    box(d, (-0.06, -0.06, 0.0), (0.06, 0.06, 2.5))
+    if lod < 2:
+        box(d, (-0.08, -0.08, 2.5), (0.08, 0.08, 2.56))
+    return m.out()
+
+
+def p_signpost_arrow(spec, lod):
+    """Une planche fléchée de poteau indicateur (playtest PAN-02) : part de l'axe du poteau
+    vers +X (la pointe), centrée en hauteur sur l'origine (keep_origin). Le générateur la
+    tourne vers la destination et la pose à la hauteur de son rang."""
+    m = M()
+    w = m.p("Wood_Weathered")
+    L = 0.85
+    box(w, (0.05, -0.02, -0.1), (L, 0.02, 0.1))
+    tip = [Vector((L, -0.02, -0.13)), Vector((L + 0.18, -0.02, 0.0)), Vector((L, -0.02, 0.13)),
+           Vector((L, 0.02, -0.13)), Vector((L + 0.18, 0.02, 0.0)), Vector((L, 0.02, 0.13))]
+    j = len(w.v)
+    w.v += tip
+    for f in ((0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2)):
+        w.f.append(tuple(j + q for q in f))
+        w.uv.append([(0, 0), (1, 0), (1, 1), (0, 1)][:len(f)])
+        w.cn.append(None)
     return m.out()
 
 

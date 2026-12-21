@@ -572,6 +572,9 @@ namespace tools::world_gen
 	/// \param extraM élargit la bande vers l'intérieur des terres (m) : la carte du monde,
 	///        dont un pixel fait plus que la paroi, la dessine ainsi en liseré blanc. Terrain.cpp
 	double FalaiseWallAt(const WorldMaster& m, double x, double z, double extraM = 0.0);
+	/// Playtest FAL-02 (20/12/2026 soir) — poids [0, 1] du PIED des falaises de craie en (x, z) :
+	/// éboulis au bas de la paroi et haut de la plage (où le générateur pose des rochers). Terrain.cpp
+	double FalaiseFootAt(const WorldMaster& m, double x, double z);
 	/// Somme des reliefs locaux du master en (x, z) ; incluse dans MacroHeight.
 	/// \param baseH altitude (m) du relief sans les reliefs locaux : les massifs
 	///        (v1.0.77) ne s'appliquent que là où elle dépasse la mer (côte inchangée). Terrain.cpp
@@ -1045,6 +1048,9 @@ namespace tools::world_gen
 	/// chaque poteau indicateur. Toutes les flammes, sauf celle du chaudron, ne brûlent que la
 	/// nuit. À appeler après PlaceSignposts (les poteaux existent). Cf. Lighting.cpp.
 	void LightSettlements(World& w);
+	/// Playtest FAL-02 (20/12/2026 soir) — rochers et blocs éboulés au pied des falaises de
+	/// craie de la cellule (FalaiseFootAt). Landmarks.cpp
+	void BuildCliffScree(World& w);
 
 	/// Lot carte v1.0.132 — LIEUX BÂTIS : forme générée des POI de genre tour (ronde ; Tour
 	/// Carrée de la Lune Noire : carrée, 24 étages), phare (tour + feu), chateau (enceinte,

@@ -8,6 +8,10 @@
 #include "src/shardd/app/ServerAppInternal.h"
 #include "src/shared/world/LunarCalendar.h"
 
+#include <algorithm>
+#include <utility>
+#include <vector>
+
 namespace engine::server
 {
 	using namespace engine::server::sa_detail;
@@ -249,21 +253,30 @@ namespace engine::server
 			StartMobFlee(mob, attacker);
 		if (!pack)
 			return;
-		// Entraide : les congénères du même groupe, dans le rayon, aident ou fuient.
+		// Entraide : les congénères du même groupe, dans le rayon, aident ou fuient. Playtest
+		// MOB-02 (20/12/2026 soir) : au plus kMaxPackHelpers aident à la fois contre ce joueur (les
+		// plus proches) ; ceux qui le combattent déjà, dans un rayon de 30 m, comptent dans la limite.
 		const float r2 = arch->assistRadiusMeters * arch->assistRadiusMeters;
+		uint32_t engaged = 0;
+		std::vector<std::pair<float, MobEntity*>> candidates;
 		for (MobEntity& other : m_mobs)
 		{
 			if (&other == &mob || other.ambient || other.questScripted || other.zoneId != mob.zoneId
 				|| (other.stateFlags & kEntityStateDead) != 0u || other.pendingDespawn)
 				continue;
-			if (other.aiState == MobAiState::Flee || other.aiState == MobAiState::Aggro)
-				continue; // déjà occupé
 			const CreatureArchetype* oa = other.archetypeId == mob.archetypeId ? arch : m_archetypeLibrary.Find(other.archetypeId);
 			if (oa == nullptr || oa->packGroup != arch->packGroup)
 				continue;
 			const float dx = other.positionMetersX - mob.positionMetersX;
 			const float dz = other.positionMetersZ - mob.positionMetersZ;
-			if (dx * dx + dz * dz > r2)
+			const float d2 = dx * dx + dz * dz;
+			if (other.aiState == MobAiState::Aggro)
+			{
+				if (other.aggroTargetEntityId == attacker.entityId && d2 < 30.0f * 30.0f)
+					++engaged;
+				continue; // déjà occupé
+			}
+			if (other.aiState == MobAiState::Flee || d2 > r2)
 				continue;
 			const bool otherFlees = oa->alwaysFlee || attacker.level >= oa->level + CreatureArchetype::kFleeLevelGap;
 			if (otherFlees)
@@ -271,10 +284,22 @@ namespace engine::server
 				StartMobFlee(other, attacker);
 				continue;
 			}
+			candidates.emplace_back(d2, &other);
+		}
+		std::sort(candidates.begin(), candidates.end(),
+			[](const auto& a, const auto& b) { return a.first < b.first; });
+		for (const auto& [d2, otherPtr] : candidates)
+		{
+			if (engaged >= CreatureArchetype::kMaxPackHelpers)
+				break;
+			MobEntity& other = *otherPtr;
 			other.threatTable.push_back(ThreatEntry{ attacker.entityId, 1u });
 			RefreshMobAggroTarget(other);
 			if (other.aggroTargetEntityId != 0)
+			{
 				SetMobAiState(other, MobAiState::Aggro);
+				++engaged;
+			}
 			LOG_DEBUG(Net, "[ServerApp] Mob pack assist (mob_entity_id={}, helper_entity_id={}, attacker_entity_id={})",
 				mob.entityId, other.entityId, attacker.entityId);
 		}

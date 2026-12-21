@@ -339,6 +339,7 @@ namespace tools::world_gen
 			timed("cellule : eclairage", [&] { LightSettlements(*w); });     // playtest LUM-01 / PAN-01 (20/12/2026)
 			timed("cellule : pontons", [&] { BuildSeaPontons(*w); });       // v1.0.124 : lignes maritimes (capitaines)
 			timed("cellule : petits lieux", [&] { BuildMicroLandmarks(*w); }); // v1.0.135 : pierres levées, ruines, camps, champs
+			timed("cellule : eboulis", [&] { BuildCliffScree(*w); });          // playtest FAL-02 (20/12/2026 soir) : rochers au pied des falaises
 			timed("cellule : foret", [&] { BuildForestMask(*w); });           // FORET.1 : densité des forêts (arbres posés par le client)
 			timed("cellule : vegetation", [&] { BuildVegetation(*w); });
 			timed("cellule : rives", [&] { BuildShoreVegetation(*w); });           // roseaux, nénuphars      // décor naturel (respecte l'occupation)

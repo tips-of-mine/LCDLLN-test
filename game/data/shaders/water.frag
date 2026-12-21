@@ -313,7 +313,8 @@ void main()
     // bleu du large plus sombre, et la teinte suit aussi la PROFONDEUR VERTICALE du fond (vue
     // d'en haut, l'épaisseur traversée restait faible et toute l'eau restait turquoise).
     vec3 shallowTint = vec3(0.03, 0.22, 0.24);            // turquoise (lagon)
-    vec3 deepTint    = vec3(0.004, 0.030, 0.085);         // bleu profond
+    // MER-05 (20/12/2026 soir) : bleu du large un peu plus sombre et moins vert.
+    vec3 deepTint    = vec3(0.003, 0.020, 0.070);         // bleu profond
     float depthMix   = 1.0 - exp(-max(waterThickness * 0.18, depthV * 0.35)); // 0 bord .. 1 large
     // Playtest du 17/12/2026 (soir, « la mer a partout la même couleur ») : au large, la mer
     // vire au bleu profond avec la distance, même là où le fond mesuré reste proche (pente
@@ -368,6 +369,12 @@ void main()
     // Fresnel de l'eau (F0 ≈ 0,02) : même vue d'aplomb, un léger reflet.
     // EAU.4 : plafond 0,65 (miroir moins dur, l'eau garde sa couleur).
     float reflAmt = clamp(0.02 + f * pc.reflectionStrength * 1.4, 0.0, isSea ? 0.75 : 0.65);
+    // Playtest MER-05 (20/12/2026 soir, « eau turquoise clair façon lagon, même au large », vue
+    // du haut des falaises) : sur la mer, Fresnel de Schlick exact (F0 = 0,02, puissance 5). Vue
+    // plongeante, le reflet du ciel clair ne délave plus le bleu profond ; en incidence rasante
+    // (vers l'horizon) il reprend le dessus comme sur une vraie mer.
+    if (isSea)
+        reflAmt = clamp(0.02 + 0.98 * pow(1.0 - NdotV, 5.0), 0.0, 0.75);
     // Playtest MER-03 (20/12/2026, « pas d'horizon, le large se fond dans le ciel ») : au loin, le
     // reflet du ciel pâle est atténué : la mer reste plus sombre que le ciel et l'horizon se lit.
     if (isSea)

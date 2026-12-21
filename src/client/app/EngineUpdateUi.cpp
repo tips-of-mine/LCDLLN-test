@@ -639,6 +639,7 @@ namespace engine
 			RenderInteractableMarkersImGui(out, ivw, ivh, fg, worldOverlaysHidden);
 			RenderServiceSignTooltipImGui(out, ivw, ivh, fg, worldOverlaysHidden);
 			RenderSignpostAndHealLabelsImGui(out, ivw, ivh, fg, worldOverlaysHidden); // playtest PAN-01 / FX-01 (20/12/2026)
+			UpdateQuestCompletionChat(); // playtest QST-14 (20/12/2026 soir)
 			if (m_showBlockerDebug)
 				RenderBlockerDebugImGui(out, ivw, ivh, fg);
 			// TD.4 — Plaques de nom au-dessus des avatars joueurs distants.
@@ -2247,10 +2248,12 @@ namespace engine
 			for (size_t a = 0; a < sp.arrows.size(); ++a)
 			{
 				const SignpostLabel::Arrow& arrow = sp.arrows[a];
-				// Flèches étagées de haut en bas (le poteau porte ses flèches vers 2 m).
-				const float wy = sp.y + 2.35f - 0.32f * static_cast<float>(a);
+				// Playtest PAN-02 (20/12/2026 soir, « les étiquettes flottent à côté des planches ») :
+				// ancré au milieu de SA planche (Signpost_Arrow_1 : de 0,05 à 1,03 m du poteau),
+				// planches étagées comme dans le générateur (Lighting.cpp, SignpostBoardHeightM).
+				const float wy = sp.y + 2.25f - 0.30f * static_cast<float>(a);
 				float sx = 0.0f, sy = 0.0f;
-				if (!WorldToScreenPx(out.viewProjMatrix.m, sp.x + arrow.dx * 0.9f, wy, sp.z + arrow.dz * 0.9f, ivw, ivh, sx, sy))
+				if (!WorldToScreenPx(out.viewProjMatrix.m, sp.x + arrow.dx * 0.55f, wy, sp.z + arrow.dz * 0.55f, ivw, ivh, sx, sy))
 					continue;
 				// Flèche du texte : du côté de la destination à l'écran.
 				float tx = 0.0f, ty = 0.0f;
@@ -2274,7 +2277,9 @@ namespace engine
 			if (t >= 0.0f && t <= 1.0f)
 			{
 				float sx = 0.0f, sy = 0.0f;
-				if (WorldToScreenPx(out.viewProjMatrix.m, pp.x, pp.y + 1.3f + 0.8f * t, pp.z, ivw, ivh, sx, sy))
+				// FX-02 (20/12/2026 soir) : pp = pieds du personnage ; le texte part au-dessus de la
+				// tête (2,2 m) au lieu de la poitrine, où la plaque et le corps le cachaient.
+				if (WorldToScreenPx(out.viewProjMatrix.m, pp.x, pp.y + 2.2f + 0.6f * t, pp.z, ivw, ivh, sx, sy))
 				{
 					const std::string text = "+" + std::to_string(m_healFxAmount) + " PV";
 					const float size = fontSize * 1.35f;
@@ -2284,6 +2289,40 @@ namespace engine
 					dl->AddText(font, size, ImVec2(sx - ts.x * 0.5f, sy), IM_COL32(120, 255, 130, a8), text.c_str());
 				}
 			}
+		}
+	}
+
+	void Engine::UpdateQuestCompletionChat()
+	{
+		constexpr uint8_t kActive = 2, kReadyToTurnIn = 3, kCompleted = 4; // QuestStatus du shard
+		for (const engine::client::UIQuestEntry& q : m_uiModelBinding.GetModel().quests)
+		{
+			if (q.questId.empty())
+				continue;
+			const auto it = m_questStatusSeen.find(q.questId);
+			const bool wasOpen = it != m_questStatusSeen.end() && (it->second == kActive || it->second == kReadyToTurnIn);
+			if (wasOpen && q.status == kCompleted)
+			{
+				std::string title = m_questTextCatalog.Title(q.questId);
+				if (title.empty())
+					title = q.questId;
+				std::string text = "Qu\xC3\xAAte termin\xC3\xA9" "e : " + title;
+				std::string rewards;
+				if (q.rewardExperience > 0u)
+					rewards = "+" + std::to_string(q.rewardExperience) + " XP";
+				if (q.rewardGold > 0u)
+					rewards += (rewards.empty() ? "+" : " \xC2\xB7 +") + engine::client::FormatCoinsText(q.rewardGold);
+				if (!rewards.empty())
+					text += " (" + rewards + ")";
+				engine::net::ChatMessage msg;
+				msg.timestampUnixMs = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+					std::chrono::system_clock::now().time_since_epoch()).count());
+				msg.channel = engine::net::ChatChannel::Server;
+				msg.sender = "system"; // affiché « Système » (TRV-16)
+				msg.text = std::move(text);
+				m_chatUi.PushNetworkLine(msg);
+			}
+			m_questStatusSeen[q.questId] = q.status;
 		}
 	}
 

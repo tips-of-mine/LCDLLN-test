@@ -47,7 +47,12 @@
     "metallicRoughnessTexture": {
      "index": 5
     }
-   }
+   },
+   "emissiveFactor": [
+    0.45,
+    0.45,
+    0.45
+   ]
   },
   {
    "doubleSided": true,

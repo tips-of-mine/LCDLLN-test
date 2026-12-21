@@ -6089,6 +6089,25 @@ namespace
 				for (const auto& place : s.agendaPlaces)
 					for (const Vec2& p : place.second) agendaOutside = agendaOutside && dist(p) > 150.0;
 		Check(agendaOutside, "ORA-48 : aucun lieu de journee des PNJ du camp dans le rocher de l'Oracle");
+		// Playtest ORA-53 (21/12/2026) : le shard relie deux lieux d'agenda en ligne droite ; aucun
+		// de ces trajets ne doit passer à moins de 150 m du centre (le rocher et sa salle).
+		bool chordsOutside = true;
+		for (const SpawnerDef& s : w->spawners)
+		{
+			if (s.id.rfind("amb_" + c->id + "_", 0) != 0) continue;
+			std::vector<Vec2> all;
+			for (const auto& place : s.agendaPlaces) all.insert(all.end(), place.second.begin(), place.second.end());
+			for (size_t i = 0; i < all.size(); ++i)
+				for (size_t j = i + 1; j < all.size(); ++j)
+				{
+					const Vec2 a = all[i] - c->center, b = all[j] - c->center, ab = b - a;
+					const double len2 = ab.x * ab.x + ab.z * ab.z;
+					const double t = len2 > 1e-9 ? std::clamp(-(a.x * ab.x + a.z * ab.z) / len2, 0.0, 1.0) : 0.0;
+					const double cx = a.x + ab.x * t, cz = a.z + ab.z * t;
+					chordsOutside = chordsOutside && std::sqrt(cx * cx + cz * cz) > 150.0;
+				}
+		}
+		Check(chordsOutside, "ORA-53 : aucun trajet d'agenda des PNJ du camp ne traverse le rocher");
 		Check(raid == 0, "oracle v1.0.146 : plus de raid dans le rocher (salle des Echos instanciee)");
 		Check(dark == 1, "oracle v1.0.146 : salle sombre (zone d'ambiance)");
 

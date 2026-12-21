@@ -815,6 +815,41 @@ namespace tools::world_gen
 			}
 		}
 
+		// Playtest ORA-53 (21/12/2026, un colon traverse les murs et les colonnes de la salle de
+		// l'Oracle) : le shard mène un PNJ d'un lieu de son agenda à l'autre EN LIGNE DROITE ;
+		// autour du rocher de l'Oracle, deux lieux de part et d'autre (un nœud du graphe tiré au
+		// hasard pour le travail, l'auberge du camp…) donnaient un trajet à travers le rocher et
+		// la salle. Pour un lieu à plan « oracle », chaque lieu d'agenda garde seulement les points
+		// à moins de 40° de son domicile vu du centre : la corde reste à plus de R·cos 20° ≈ 0,94 R du centre
+		// (≈ 200 m pour R = 215 m, chemin de ronde), hors du rocher. Sans point dans ce secteur, le
+		// lieu devient le domicile (le PNJ reste dans son quartier du camp).
+		for (const CityDef& c : w.cities)
+		{
+			if (c.layout != "oracle") continue;
+			const std::string prefix = "amb_" + c.id + "_";
+			constexpr double kMaxArcRad = 40.0 * 3.14159265358979 / 180.0;
+			auto angleOf = [&](Vec2 p) { return std::atan2(p.z - c.center.z, p.x - c.center.x); };
+			for (SpawnerDef& s : w.spawners)
+			{
+				if (s.id.rfind(prefix, 0) != 0 || s.agendaPlaces.empty()) continue;
+				const auto homeIt = s.agendaPlaces.find("home");
+				const Vec2 home = (homeIt != s.agendaPlaces.end() && !homeIt->second.empty()) ? homeIt->second.front() : s.position;
+				const double aHome = angleOf(home);
+				for (auto& [name, pts] : s.agendaPlaces)
+				{
+					std::vector<Vec2> kept;
+					for (const Vec2& q : pts)
+					{
+						double d = std::fabs(angleOf(q) - aHome);
+						if (d > 3.14159265358979) d = 2.0 * 3.14159265358979 - d;
+						if (d <= kMaxArcRad) kept.push_back(q);
+					}
+					if (kept.empty()) kept.push_back(home);
+					pts = std::move(kept);
+				}
+			}
+		}
+
 		// ---- Voyageurs et patrouilles sur les routes.
 		int roadIdx = 0;
 		for (const Road& r : w.roads)

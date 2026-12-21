@@ -177,6 +177,9 @@ namespace engine::gameplay
 		/// True quand le controller est en mode nage (immersion detectee par
 		/// IWorldCollider::QueryWater). Consomme par la state machine d'anim.
 		bool IsInWater() const { return m_mode == MovementMode::Water; }
+		/// Playtest FLY-01 (21/12/2026) — vrai en vol (vol de maître de jeu /fly compris) : l'avatar
+		/// joue alors sa pose d'attente au lieu de la chute (bras en T).
+		bool IsFlying() const { return m_mode == MovementMode::Fly; }
 		engine::math::Vec3 GetPosition() const { return m_positionCenter; }
 		/// Monde « Royaumes » : déplace le personnage de (dx, dz) m SANS toucher à
 		/// son état (vitesse, sol, saut, esquive) — changement d'origine de rendu.

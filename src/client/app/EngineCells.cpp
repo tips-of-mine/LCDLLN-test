@@ -1431,8 +1431,9 @@ namespace engine
 		const float fade = std::min(1.0f, t * 6.0f) * (1.0f - t * t);
 		struct Layer { float radius, height, glow, toCam; };
 		static constexpr Layer kLayers[] = {
-			{ 0.75f, 2.3f, 1.4f, 0.45f },  // devant le corps (le corps ne le masque pas)
-			{ 0.60f, 2.1f, 1.0f, -0.35f }, // derrière : enveloppe le personnage
+			// FX-03 (21/12/2026) : intensité ≤ 1 (le shader la borne), halo plus étroit.
+			{ 0.70f, 2.3f, 1.0f, 0.45f },  // devant le corps (le corps ne le masque pas)
+			{ 0.55f, 2.1f, 0.7f, -0.35f }, // derrière : enveloppe le personnage
 		};
 		const float tx = len > 1e-3f ? -dx / len : 0.0f, tz = len > 1e-3f ? -dz / len : 0.0f;
 		for (const Layer& layer : kLayers)

@@ -1,7 +1,9 @@
+#include "src/shared/items/BeltCapacity.h"
 #include "src/shared/items/ItemCatalog.h"
 
 #include <cstdio>
 #include <string>
+#include <vector>
 
 using engine::items::EquipmentSlot;
 using engine::items::ItemCatalog;
@@ -124,6 +126,62 @@ namespace
 			REQUIRE(sword->slot == EquipmentSlot::MainHand);
 		}
 	}
+
+	// Demande de Hubert (21/12/2026) : passage d'une ceinture à 4 cases à une ceinture à 6,
+	// puis à 8, sur le VRAI catalogue. Les trois ceintures s'équipent en Waist ; chaque
+	// changement garde le contenu des premières cases et ajoute des cases vides ; revenir à
+	// une ceinture plus petite masque les cases en trop sans les effacer.
+	void Test_RealCatalog_BeltUpgrade_4_6_8()
+	{
+		using engine::items::BeltCapacityOf;
+		using engine::items::VisibleBeltLayout;
+		ItemCatalog cat;
+		REQUIRE(cat.LoadFromFile("game/data/items/items.json"));
+		const ItemDefinition* worn = cat.Find(engine::items::kStarterBeltItemId); // Ceinture usée
+		const ItemDefinition* sturdy = cat.Find(5131);                           // Ceinture de cuir robuste
+		const ItemDefinition* campaign = cat.Find(5132);                         // Ceinture de campagne
+		REQUIRE(worn != nullptr && sturdy != nullptr && campaign != nullptr);
+		if (worn == nullptr || sturdy == nullptr || campaign == nullptr)
+			return;
+		REQUIRE(worn->slot == EquipmentSlot::Waist);
+		REQUIRE(sturdy->slot == EquipmentSlot::Waist);
+		REQUIRE(campaign->slot == EquipmentSlot::Waist);
+		REQUIRE(BeltCapacityOf(nullptr) == 0u);           // sans ceinture : aucune case
+		REQUIRE(BeltCapacityOf(cat.Find(2002)) == 0u);    // une potion n'est pas une ceinture
+		REQUIRE(BeltCapacityOf(worn) == 4u);
+		REQUIRE(BeltCapacityOf(sturdy) == 6u);
+		REQUIRE(BeltCapacityOf(campaign) == 8u);
+
+		// 4 cases pleines (jetons « item:<id> » comme côté serveur).
+		std::vector<std::string> stored = { "item:2002", "item:2003", "item:2010", "item:2009" };
+		std::vector<std::string> visible = VisibleBeltLayout(stored, BeltCapacityOf(worn));
+		REQUIRE(visible.size() == 4u && visible == stored);
+
+		// 4 -> 6 : les 4 premières cases gardées, 2 cases vides en plus.
+		visible = VisibleBeltLayout(stored, BeltCapacityOf(sturdy));
+		REQUIRE(visible.size() == 6u);
+		REQUIRE(visible[0] == "item:2002" && visible[3] == "item:2009");
+		REQUIRE(visible[4].empty() && visible[5].empty());
+		stored = visible;
+		stored[4] = "item:2011";
+		stored[5] = "item:2012";
+
+		// 6 -> 8 : les 6 premières cases gardées, 2 cases vides en plus.
+		visible = VisibleBeltLayout(stored, BeltCapacityOf(campaign));
+		REQUIRE(visible.size() == 8u);
+		REQUIRE(visible[4] == "item:2011" && visible[5] == "item:2012");
+		REQUIRE(visible[6].empty() && visible[7].empty());
+		stored = visible;
+		stored[7] = "item:2013";
+
+		// 8 -> 4 : 4 cases visibles, le contenu des cases 5 à 8 reste stocké (non effacé).
+		visible = VisibleBeltLayout(stored, BeltCapacityOf(worn));
+		REQUIRE(visible.size() == 4u && visible[0] == "item:2002");
+		REQUIRE(stored.size() == 8u && stored[7] == "item:2013");
+		// … et revient en repassant à 8 cases.
+		visible = VisibleBeltLayout(stored, BeltCapacityOf(campaign));
+		REQUIRE(visible.size() == 8u && visible[7] == "item:2013");
+	}
 }
 
 int main()
@@ -134,5 +192,6 @@ int main()
 	Test_BonusAccumulation();
 	Test_InvalidJson();
 	Test_RealCatalog_LootNotEquippable();
+	Test_RealCatalog_BeltUpgrade_4_6_8();
 	return g_failed == 0 ? 0 : 1;
 }

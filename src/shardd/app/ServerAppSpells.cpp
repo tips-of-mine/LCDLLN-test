@@ -6,6 +6,7 @@
 // ServerAppInternal.h.
 
 #include "src/shardd/app/ServerAppInternal.h"
+#include "src/shared/items/BeltCapacity.h"
 
 namespace engine::server
 {
@@ -458,8 +459,7 @@ namespace engine::server
 		// Ceinture v2 — exactement la capacité ACTIVE : les slots au-delà
 		// (contenu d'une grande ceinture déséquipée) restent stockés côté
 		// serveur mais ne sont ni envoyés ni activables.
-		msg.slots = client.beltLayout;
-		msg.slots.resize(BeltCapacity(client));
+		msg.slots = engine::items::VisibleBeltLayout(client.beltLayout, BeltCapacity(client));
 		return SendDatagram(client.endpoint, EncodeBeltLayoutUpdate(msg));
 	}
 
@@ -470,12 +470,10 @@ namespace engine::server
 			client.equipment[static_cast<size_t>(EquipmentSlot::Waist)];
 		if (waistItemId != 0u && m_itemCatalogLoaded)
 		{
-			const engine::items::ItemDefinition* def = m_itemCatalog.Find(waistItemId);
-			if (def != nullptr && def->beltSlots > 0u)
-			{
-				return std::clamp<uint8_t>(def->beltSlots,
-					engine::items::kBeltSlotsDefault, engine::items::kBeltSlotsMax);
-			}
+			// Règle partagée avec les tests (BeltCapacity.h).
+			const uint8_t capacity = engine::items::BeltCapacityOf(m_itemCatalog.Find(waistItemId));
+			if (capacity > 0u)
+				return capacity;
 		}
 		// Retour joueur 2026-07-21 — la capacité vient EXCLUSIVEMENT de la
 		// ceinture équipée : sans ceinture, AUCUNE case (avant : 4 par défaut).

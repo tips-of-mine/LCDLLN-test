@@ -1533,7 +1533,8 @@ namespace tools::world_gen
 					TowerProp(w, "Torch_Pole_1", tp, 0.0, 1.0, 0, 1, socleY);
 					TowerLight(w, c.id + "_galerie_" + std::to_string(j), tp, socleY + 3.1, 10.0, 1.4);
 				}
-			}	(void)galleryTiles;
+			}
+			(void)galleryTiles;
 		}
 		// --- 4. Cages d'escalier : flancs des bâtiments (murs du côté de la cage), volées,
 		//     paliers de dalles, parapets côté vide, portes décoratives et torches sur les

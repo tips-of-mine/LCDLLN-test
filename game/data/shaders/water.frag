@@ -308,11 +308,17 @@ void main()
     // puis le vert ; l'eau peu profonde laisse voir le fond teinté turquoise,
     // l'eau profonde tourne au bleu sombre. Valeurs LINÉAIRES (tonemap après).
     vec3 absorb      = vec3(0.45, 0.10, 0.07);            // par mètre
+    // Playtest MER-08 (21/12/2026, mer peu profonde turquoise clair autour des îlots, fond de
+    // 2 à 6 m) : la mer des Royaumes est une mer froide et chargée ; elle absorbe davantage, le
+    // sable du fond ne remonte plus en cyan clair.
+    if (isSea)
+        absorb = vec3(0.65, 0.24, 0.17);
     vec3 transmitted = refr * exp(-absorb * waterThickness);
     // Playtest MER-01 (20/12/2026, « eau cyan uni, comme une piscine ») : turquoise moins vif,
     // bleu du large plus sombre, et la teinte suit aussi la PROFONDEUR VERTICALE du fond (vue
     // d'en haut, l'épaisseur traversée restait faible et toute l'eau restait turquoise).
-    vec3 shallowTint = vec3(0.03, 0.22, 0.24);            // turquoise (lagon)
+    vec3 shallowTint = isSea ? vec3(0.015, 0.11, 0.15)    // MER-08 : vert-bleu sombre (mer froide)
+                             : vec3(0.03, 0.22, 0.24);    // turquoise (lacs, lagon)
     // MER-05 (20/12/2026 soir) : bleu du large un peu plus sombre et moins vert.
     vec3 deepTint    = vec3(0.003, 0.020, 0.070);         // bleu profond
     float depthMix   = 1.0 - exp(-max(waterThickness * 0.18, depthV * 0.35)); // 0 bord .. 1 large

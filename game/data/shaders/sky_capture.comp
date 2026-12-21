@@ -113,6 +113,12 @@ vec3 AnalyticSky(vec3 viewDir, vec3 sunDir)
 
 	const float kSunIntensity = 20.0;
 	vec3 col = kSunIntensity * (sumR * kBetaR * phaseR + sumM * vec3(kBetaM) * phaseM);
+	// Playtest RND-04 (21/12/2026) : même correction de la bande d'horizon que sky.frag (le
+	// cube capturé alimente les reflets de l'eau et l'éclairage ambiant).
+	float horizonBand = 1.0 - smoothstep(0.0, 0.14, viewDir.y);
+	float sunUp = smoothstep(0.08, 0.30, sunDir.y);
+	float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+	col = mix(col, vec3(luma) * vec3(0.90, 0.96, 1.06), horizonBand * sunUp * 0.9);
 	return max(col, vec3(0.0015, 0.002, 0.0045));
 }
 

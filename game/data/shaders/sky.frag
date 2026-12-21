@@ -134,6 +134,15 @@ vec3 AnalyticSky(vec3 viewDir, vec3 sunDir)
 
     const float kSunIntensity = 20.0;
     vec3 col = kSunIntensity * (sumR * kBetaR * phaseR + sumM * vec3(kBetaM) * phaseM);
+    // Playtest RND-04 (21/12/2026, « trait orange à l'horizon » à 10 h) : au ras de l'horizon le
+    // rayon traverse des centaines de km d'atmosphère, échantillonnés en 8 pas seulement ; le
+    // bleu y est éteint en excès et la bande vire au jaune-orange, même en plein jour. Soleil
+    // levé, la bande d'horizon (élévation < 8°) est ramenée vers un blanc bleuté de même
+    // luminance ; au lever et au coucher (soleil bas) les teintes chaudes restent.
+    float horizonBand = 1.0 - smoothstep(0.0, 0.14, viewDir.y);
+    float sunUp = smoothstep(0.08, 0.30, sunDir.y);
+    float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    col = mix(col, vec3(luma) * vec3(0.90, 0.96, 1.06), horizonBand * sunUp * 0.9);
     // Plancher nocturne : jamais le noir absolu (la lune et le halo restent
     // composés par-dessus, cf. RenderMoonDisk).
     return max(col, vec3(0.0015, 0.002, 0.0045));
@@ -401,10 +410,17 @@ void main()
     // en incidence rasante, water.frag). Il prend désormais cette teinte de mer lointaine, et la
     // transition sous l'horizon est resserrée (plus de dégradé pâle visible) : la mer se poursuit
     // jusqu'à une ligne d'horizon nette sous le ciel clair.
+    // Playtest MER-07 (21/12/2026, bande gris clair toujours visible entre la mer et le ciel) :
+    // le lointain se règle sur la couleur RÉELLE du ciel à l'horizon (le modèle analytique,
+    // pas pc.horizonColor du cycle jour/nuit, plus clair et d'une autre teinte), assombrie et
+    // bleuie comme la mer lointaine qui la reflète (≈ 60 %).
     if (viewDir.y < 0.0 && !lunarSky)
     {
-        float belowT  = clamp(-viewDir.y / 0.012, 0.0, 1.0);
-        vec3 farHaze  = pc.horizonColor * vec3(0.48, 0.56, 0.68) * mix(1.0, 0.72, smoothstep(0.0, 0.25, -viewDir.y));
+        vec3 horizonSky = pc.skyModel > 0.5
+            ? AnalyticSky(normalize(vec3(viewDir.x, 0.0, viewDir.z)), normalize(pc.lightDir))
+            : pc.horizonColor;
+        float belowT  = clamp(-viewDir.y / 0.006, 0.0, 1.0);
+        vec3 farHaze  = horizonSky * vec3(0.50, 0.60, 0.74) * mix(1.0, 0.72, smoothstep(0.0, 0.25, -viewDir.y));
         skyColor = mix(skyColor, farHaze, belowT);
     }
     else if (viewDir.y < 0.0)

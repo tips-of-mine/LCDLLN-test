@@ -2171,7 +2171,8 @@ namespace engine
 	    if (m_pipeline->GetAutoExposure().IsValid())
 	    {
 	        const float dt    = static_cast<float>(m_time.DeltaSeconds());
-	        const float key   = static_cast<float>(m_cfg.GetDouble("exposure.key", 0.18));
+	        // Playtest RND-05 (21/12/2026, image toujours délavée de jour) : gris moyen visé 0,18 -> 0,15.
+	        const float key   = static_cast<float>(m_cfg.GetDouble("exposure.key", 0.15));
 	        const float speed = static_cast<float>(m_cfg.GetDouble("exposure.speed", 2.0));
 	        // Bornes de l'exposition adaptée. Le plafond (défaut 3.0 au lieu de 10.0)
 	        // empêche l'auto-exposition de surcompenser une scène assombrie par les

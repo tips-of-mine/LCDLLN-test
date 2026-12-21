@@ -1187,7 +1187,19 @@ namespace tools::world_gen
 				}
 			}
 
-			// 2. Rangs de tentes, serrés le long de chaque anneau, entrées vers le rocher.
+			// 2. Rangs de tentes, serrés le long de chaque anneau.
+			//    Playtest ORA-56 (21/12/2026, Hubert : « leur disposition est un peu trop en cercle
+			//    parfait, il faut la rendre beaucoup moins géométrique ») : les rangs ondulent (même
+			//    champ de déformation pour deux rangs voisins, qui restent jointifs), chaque tente
+			//    est décalée en avant ou en arrière et tournée de ±15° (une tente de pèlerin sur
+			//    quatre en travers), et de petites trouées forment des îlots de tentes.
+			//    Playtest ORA-54 (21/12/2026, écarts de 3 à 6 m par endroits) : un emplacement
+			//    refusé (ruelle, place, rang voisin) ne laisse plus un trou d'une tente entière ;
+			//    on avance d'un mètre et on réessaie, avec une tente de largeur différente.
+			const double phaseA = trng.Range(0.0, 2.0 * kPi), phaseB = trng.Range(0.0, 2.0 * kPi);
+			auto rowWave = [&](double ang, double r) {
+				return 4.0 * std::sin(3.0 * ang + r / 45.0 + phaseA) + 2.5 * std::sin(7.0 * ang - r / 28.0 + phaseB);
+			};
 			std::vector<double> rows;
 			for (double r = kRingR + 9.0; r <= kAlleyR - 8.0; r += kRowDepth) rows.push_back(r);
 			for (double r = kAlleyR + 8.0; r <= 430.0; r += kRowDepth) rows.push_back(r);
@@ -1201,27 +1213,35 @@ namespace tools::world_gen
 				while (a < aEnd)
 				{
 					++slot;
+					// Trouée d'îlot : un emplacement sur vingt-cinq reste vide (poche fermée par les
+					// rangs voisins, pas un passage).
+					if (trng.Chance(0.04)) { a += 4.0 / row; continue; }
 					// Une tente sur huit est longue (posée en travers), une sur trois des autres
 					// est un pavillon rond (blanc rayé, vert, bleu ou blanc pointu).
 					const bool isLong = trng.Chance(0.12);
 					const bool isRound = !isLong && ((slot * 7 + rowIndex * 3) % 3) == 0;
 					const TentKind& kind = isLong ? kLong : (isRound ? kRound[trng.Below(4)] : kPilgrim[trng.Below(5)]);
-					// Largeur occupée le long de l'anneau (m) : le travers, sauf la tente longue.
-					const double along = (isLong ? kind.halfX : kind.halfZ) * kind.scale;
-					const double depth = (isLong ? kind.halfZ : kind.halfX) * kind.scale;
+					const bool across = isLong || (!isRound && trng.Chance(0.25)); // faîtage le long de l'anneau
+					// Largeur occupée le long de l'anneau (m) et profondeur radiale.
+					const double along = (across ? kind.halfX : kind.halfZ) * kind.scale;
+					const double depth = (across ? kind.halfZ : kind.halfX) * kind.scale;
 					const double aMid = a + (along + kTentGap * 0.5) / row;
-					a = aMid + (along + kTentGap * 0.5) / row;
-					const Vec2 t = o + Dir(aMid) * row;
-					const Vec2 radial = Dir(aMid + trng.Range(-0.03, 0.03));
-					// X local du mesh le long du faîtage : radial (entrée -X vers le rocher) ou, pour
-					// la tente longue, le long de l'anneau.
-					const Vec2 u = isLong ? Vec2{ -radial.z, radial.x } : radial;
+					const double rT = row + rowWave(aMid, row) + trng.Range(-1.2, 1.2);
+					const Vec2 t = o + Dir(aMid) * rT;
+					const Vec2 radial = Dir(aMid + trng.Range(-0.26, 0.26)); // ±15°
+					// X local du mesh le long du faîtage : radial (entrée -X vers le rocher) ou, en
+					// travers, le long de l'anneau.
+					const Vec2 u = across ? Vec2{ -radial.z, radial.x } : radial;
 					const double hx = kind.halfZ * kind.scale, hz = kind.halfX * kind.scale; // hz : le long de u
 					// Test d'emprise un peu réduit (grille d'occupation de 1 m) : deux voisines à
 					// 0,35 m ne se refusent pas, les ruelles et places restent libres.
 					if (!w.InPlayableBounds(t, 40.0) || RoadGap(w, t) < depth + 1.5
 						|| w.IsOccupiedRect(t, std::max(1.0, hx - 0.6), std::max(1.0, hz - 0.6), YawFacing(u)))
+					{
+						a += 1.0 / row; // ORA-54 : on glisse d'un mètre au lieu de sauter la tente
 						continue;
+					}
+					a = aMid + (along + kTentGap * 0.5) / row;
 					Prop(w, kind.mesh, t, YawAlong(u), kind.scale * trng.Range(0.97, 1.0), kSolid, 0, std::max(hx, hz) * 0.8);
 					w.OccupyRect(t, std::max(1.0, hx - 0.6), std::max(1.0, hz - 0.6), YawFacing(u));
 					++tents;

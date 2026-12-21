@@ -1254,6 +1254,12 @@ namespace engine
 				{
 					newState = (moving || movingBack) ? AvatarLocomotionState::SwimForward : AvatarLocomotionState::SwimIdle;
 				}
+				else if (m_characterController.IsFlying())
+				{
+					// Playtest FLY-01 (21/12/2026, « bras en T » en /fly) : en vol, pas d'état
+					// Chute (pose de chute absente du mesh) ; l'avatar garde sa pose d'attente.
+					newState = AvatarLocomotionState::Idle;
+				}
 				else if (m_avatarLocoState == AvatarLocomotionState::SwimIdle
 					|| m_avatarLocoState == AvatarLocomotionState::SwimForward)
 				{

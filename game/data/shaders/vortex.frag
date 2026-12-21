@@ -126,23 +126,26 @@ void main()
 
     if (pc.params.z > 3.5)
     {
-        // --- Halo de soin (playtest FX-02 du 20/12/2026 soir : « il n'est pas vert, et il
-        // commence à la hauteur des genoux ») : voile entièrement teinté par color.rgb (aucun
-        // cœur blanc), posé au sol sous les pieds et qui monte jusqu'au-dessus de la tête ;
-        // filets verticaux et étincelles qui défilent vers le haut. v : hauteur relative (0 sol,
-        // 1 sommet) ; u : écart à l'axe ; color.w = intensité (fondu d'entrée et de sortie).
+        // --- Halo de soin (playtest FX-02 du 20/12/2026 soir, revu FX-03 du 21/12/2026 : « un
+        // rectangle blanc sur le personnage, très moche ») : l'ancien voile avait un plateau plein
+        // sur 55 % de la largeur (bords droits) et une couleur HDR de 1,6 que le tonemapping AgX
+        // blanchissait. Désormais : enveloppe gaussienne en largeur et en hauteur (aucun bord), vert
+        // saturé de faible intensité (≤ 0,45 avant exposition), filets et étincelles qui montent.
+        // v : hauteur relative (0 sol, 1 sommet) ; u : écart à l'axe ; color.w = intensité.
         float v = vLocal.y;
         float u = vLocal.x;
         float time = pc.right.w;
-        float edge = 1.0 - smoothstep(0.55, 1.0, abs(u));
-        float ground = smoothstep(0.0, 0.05, v);
-        float top = 1.0 - smoothstep(0.55, 1.0, v);
-        float streaks = SmokeFbm(vec2(u * 6.0, v * 1.5 - time * 1.8));
-        float sparkle = smoothstep(0.78, 0.95, SmokeFbm(vec2(u * 14.0, v * 9.0 - time * 3.2)));
+        float across = exp(-u * u * 5.0);                                   // ≈ 0 au bord du plan
+        float along = smoothstep(0.0, 0.18, v) * (1.0 - smoothstep(0.35, 1.0, v));
+        float streaks = SmokeFbm(vec2(u * 5.0, v * 1.4 - time * 1.6));
+        float sparkle = smoothstep(0.80, 0.96, SmokeFbm(vec2(u * 13.0, v * 8.0 - time * 3.0)));
         float soft = clamp((LinearViewDepth(sceneZ) - LinearViewDepth(gl_FragCoord.z)) / 0.4, 0.0, 1.0);
-        float density = edge * ground * top * (0.35 + 0.65 * streaks) * soft;
-        vec3 col = pc.color.rgb * (density * 1.6 + sparkle * edge * top * 2.5);
-        outColor = vec4(SanitizeHdr(col * pc.color.w), clamp(density * 0.10, 0.0, 0.2));
+        float density = across * along * (0.25 + 0.75 * streaks) * soft;
+        vec3 green = vec3(0.12, 1.0, 0.28);
+        vec3 col = green * (density * 0.45 + sparkle * across * along * 0.9);
+        float k = clamp(pc.color.w, 0.0, 1.0);
+        // Un peu d'alpha : le vert TEINTE le personnage au lieu de seulement l'éclaircir.
+        outColor = vec4(SanitizeHdr(col * k), clamp(density * 0.22 * k, 0.0, 0.25));
         return;
     }
 

@@ -2382,10 +2382,13 @@ namespace tools::world_gen
 				std::string tp;
 				if (p.kind == "camp" || p.kind == "sanctuaire")
 					tp = ", \"tp_x\": " + Num(p.center.x + 13.0) + ", \"tp_z\": " + Num(p.center.z);
-				// Playtest NPK-01 (21/12/2026) : un monolithe (Mont des Neuf Pics : grand menhir au
-				// centre de la clairière, cercle de pierres à 11 m) : arrivée 15 m à l'est, dans la clairière.
-				else if (p.kind == "monolithe")
-					tp = ", \"tp_x\": " + Num(p.center.x + 15.0) + ", \"tp_z\": " + Num(p.center.z);
+				// Playtest NPK-01 (21/12/2026) : le lieu au centre du Mont des Neuf Pics (grand menhir
+				// au centre de la clairière, cercle de pierres à 11 m) : arrivée 15 m à l'est, dans la
+				// clairière. Seulement ce lieu : les autres monolithes n'ont pas de décor bâti.
+				else
+					for (const ReliefDef& r : g.master.reliefs)
+						if (r.type == "neuf_pics" && std::hypot(p.center.x - r.center.x, p.center.z - r.center.z) < 1.0)
+							tp = ", \"tp_x\": " + Num(p.center.x + 15.0) + ", \"tp_z\": " + Num(p.center.z);
 				return "    { \"id\": " + Q(p.id) + ", \"name\": " + Q(p.name) + ", \"kind\": " + Q(p.kind) + ", \"x\": " + Num(p.center.x) +
 					", \"z\": " + Num(p.center.z) + tp + ", \"description\": " + Q(p.description) + " }" + (last ? "\n" : ",\n");
 			};

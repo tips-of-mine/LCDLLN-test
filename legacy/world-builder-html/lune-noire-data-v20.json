@@ -362003,7 +362003,9 @@
       "meshes": [
         "Rock_Spire_1",
         "Rock_Spire_2",
-        "Rock_Spire_3"
+        "Rock_Spire_3",
+        "Rock_Spire_Basalt_2",
+        "Rock_Spire_Basalt_3"
       ],
       "replaces": [],
       "references_bd": [

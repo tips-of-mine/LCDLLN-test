@@ -1279,33 +1279,57 @@ namespace tools::world_gen
 		for (const Lake& l : w.lakes)
 			if (l.name == "lac_" + c.id) lake = &l;
 		const double waterY = lake ? lake->waterY : socleY - kTowerSocleAboveWaterM;
-		const double bedY = waterY - 4.0;
+		const double bedY = waterY - kTowerMarshDepthM; // MAG-06 : lit du marais, peu profond
 		c.radiusM = R;
 		constexpr uint8_t kPieceFlags = static_cast<uint8_t>(kSolid | kPiece);
 		// Repère d'une direction : vers le lac (out) et tangente (sens trigonométrique).
 		auto outOf = [](double a) { return Dir(a); };
 		auto tanOf = [](double a) { const Vec2 u = Dir(a); return Vec2{ -u.z, u.x }; };
 
-		// --- 1. Aiguille, socle et pied du socle sculptés dans la heightmap ; emprise (bâti : 1,
-		//     socle : 2) ; rocher ocre (peinture 3).
+		// --- 1. Aiguille sculptée dans la heightmap ; emprise (bâti : 1, galerie : 2) ; rocher
+		//     ocre (peinture 3). Playtest MAG-06 (21/12/2026, décision du propriétaire : « tour
+		//     dans le marais », plus de quai circulaire) : au-delà du pied de l'aiguille, le lit du
+		//     marais (creusé par CarveLake) reste tel quel ; les maisons du bas plongent dans l'eau
+		//     et une galerie de bois sur pilotis (socle_m de large) court à leur pied. Seule la
+		//     salle des geôles garde un soubassement de pierre (section 8).
 		if (w.paint.data.empty())
 			w.paint.Init(w.height.width, w.height.height, w.height.originX, w.height.originZ, w.height.step, uint8_t(0));
-		TowerForDisc(w.height, o, R + 4.0, [&](int i, int j, double d) {
+		const double socleIn = t.baseRadiusM + 1.0;      // pied de l'aiguille : début de la galerie
+		TowerForDisc(w.height, o, socleIn + 4.0, [&](int i, int j, double d) {
 			const Vec2 q{ w.height.WorldX(i), w.height.WorldZ(j) };
 			double& h = w.height.At(i, j);
-			if (d > R)
+			if (d > socleIn)
 			{
-				// Quai du socle : chute jusqu'au lit du lac (le lit au-delà est creusé par CarveLake).
-				h = Lerp(socleY, bedY, SmoothStep(R, R + 4.0, d));
+				// Pied des façades : la roche plonge dans le lit du marais sur 4 m.
+				h = std::min(h, Lerp(socleY - 0.5, bedY, SmoothStep(socleIn, socleIn + 4.0, d)));
 				w.paint.At(i, j) = 3;
 				return;
 			}
 			const double off = TowerOffset(t, q);
 			h = socleY + off;
-			w.urban.At(i, j) = d <= t.baseRadiusM + 1.0 ? 1 : 2;
+			w.urban.At(i, j) = 1;
 			if (off > 0.5) w.paint.At(i, j) = 3;
 		});
 		w.Occupy(o, t.baseRadiusM + 1.0);
+		// Salle des geôles (section 8) : soubassement de pierre adossé à l'aiguille, entre deux
+		// cages, au niveau de la galerie ; la galerie passe devant sa façade.
+		const double stepA0 = 2.0 * kPi / std::max(1, t.shaftsLow);
+		const double prisonA = t.entryRad - stepA0 * 2.5;
+		const Vec2 prisonOut = Dir(prisonA), prisonTan{ -prisonOut.z, prisonOut.x };
+		auto inPrisonFooting = [&](Vec2 q, double margin) {
+			const Vec2 d{ q.x - o.x, q.z - o.z };
+			const double u = d.x * prisonOut.x + d.z * prisonOut.z - socleIn;
+			const double v = d.x * prisonTan.x + d.z * prisonTan.z;
+			return u > -2.0 && u < kTowerPrisonDepthM + kTowerPrisonWalkM + margin && std::fabs(v) < kTowerPrisonWidthM * 0.5 + 3.0 + margin;
+		};
+		TowerForDisc(w.height, o + prisonOut * (socleIn + 10.0), 26.0, [&](int i, int j, double) {
+			const Vec2 q{ w.height.WorldX(i), w.height.WorldZ(j) };
+			if (!inPrisonFooting(q, 3.0)) return;
+			double& h = w.height.At(i, j);
+			h = inPrisonFooting(q, 0.0) ? socleY : std::max(h, Lerp(socleY, bedY, 0.6));
+			w.urban.At(i, j) = 2;
+			w.paint.At(i, j) = 3;
+		});
 
 		// --- 2. Colonnes de bâtiments par section : sous la coupure, entre deux cages basses
 		//     voisines ; au-dessus, entre deux cages continues. Chaque colonne empile des
@@ -1391,6 +1415,12 @@ namespace tools::world_gen
 							else variant = u < 0.45 ? "Straight" : (u < 0.8 ? "Window_Thin_Round" : "Window_Wide_Round");
 							TowerProp(w, "Wall_" + fam + "_" + variant, p, YawAlong(tan), wallS, kPieceFlags, 0, yBottom + row * Ht * 0.5);
 							++facadePanels;
+							// MAG-06 : maisons du bas plantées dans le marais (soubassement sous la galerie).
+							if (b.tier0 == 0 && row == 0)
+							{
+								TowerProp(w, "Wall_" + fam + "_Straight", p, YawAlong(tan), wallS, kPieceFlags, 0, yBottom - Ht * 0.5);
+								++facadePanels;
+							}
 							// Porte décorative au rez du socle : battant posé contre un mur plein (les
 							// bâtiments ne se visitent pas, BD-T2 : décor).
 							if (door)
@@ -1433,8 +1463,7 @@ namespace tools::world_gen
 
 		// Place du socle (nœud 0 du graphe) devant la cage 0, au départ du ponton : créée avant
 		// les nœuds des cages (Population.cpp suppose nodes[0] = place).
-		const double socleIn = t.baseRadiusM + 1.0;      // bord intérieur du socle libre
-		const Vec2 plaza = o + entry * (0.5 * (socleIn + R) + 2.0);
+		const Vec2 plaza = TowerPlazaPoint(t);
 		AddNode(L, plaza);
 		L.nodes[0].y = socleY;
 		for (int k = 0; k < 8; ++k)
@@ -1445,6 +1474,68 @@ namespace tools::world_gen
 		}
 		for (size_t k = 0; k < L.plazaRing.size(); ++k) Link(L, L.plazaRing[k], L.plazaRing[(k + 1) % L.plazaRing.size()]);
 		w.Occupy(plaza, 6.0);
+		// Playtest MAG-06 — débarcadère et galerie de bois sur pilotis (pieux du Boardwalk_Deck_1
+		// jusqu'à l'eau) : le débarcadère devant la cage 0 reçoit le ponton ; la galerie, de
+		// socle_m de large, fait le tour du pied des façades (accès au pied de chaque cage) et
+		// passe sur le soubassement des geôles ; garde-corps solides côté marais.
+		int galleryTiles = 0; // compte (diagnostic)
+		{
+			auto onLanding = [&](Vec2 q, double margin) {
+				const Vec2 d{ q.x - o.x, q.z - o.z };
+				const double u = d.x * entry.x + d.z * entry.z - socleIn, v = d.x * entrySide.x + d.z * entrySide.z;
+				return u > -1.0 && u < kTowerLandingDeckM + margin && std::fabs(v) < kTowerLandingHalfM + margin;
+			};
+			for (double u = 1.0; u < kTowerLandingDeckM; u += 2.0)
+				for (double v = -kTowerLandingHalfM + 1.0; v < kTowerLandingHalfM; v += 2.0)
+				{
+					TowerProp(w, "Boardwalk_Deck_1", o + entry * (socleIn + u) + entrySide * v, YawAlong(entry), 1.0, kPieceFlags, 0, socleY);
+					++galleryTiles;
+				}
+			// Garde-corps du débarcadère : flancs (au-delà de la galerie) et bout (sauf le ponton).
+			for (double u = R - socleIn + 1.0; u < kTowerLandingDeckM; u += 2.0)
+				for (int sd = -1; sd <= 1; sd += 2)
+					TowerProp(w, "Prop_WoodenFence_Single", o + entry * (socleIn + u) + entrySide * (sd * (kTowerLandingHalfM - 0.1)),
+						YawAlong(entry), 1.0, kPieceFlags, 1, socleY);
+			for (double v = -kTowerLandingHalfM + 1.0; v < kTowerLandingHalfM; v += 2.0)
+				if (std::fabs(v) > 3.5)
+					TowerProp(w, "Prop_WoodenFence_Single", o + entry * (socleIn + kTowerLandingDeckM - 0.1) + entrySide * v,
+						YawAlong(entrySide), 1.0, kPieceFlags, 1, socleY);
+			w.OccupyRect(o + entry * (socleIn + kTowerLandingDeckM * 0.5) , kTowerLandingHalfM, kTowerLandingDeckM * 0.5, YawFacing(entry));
+			// Galerie : anneaux de dalles de 2 m (pas angulaire de 2 m sur l'anneau extérieur).
+			const double outerR = R - 1.0;
+			const int nA = std::max(24, static_cast<int>(std::ceil(twoPi * outerR / 2.0)));
+			for (double r = socleIn + 1.0; r <= R - 1.0 + 1e-6; r += 2.0)
+				for (int k = 0; k < nA; ++k)
+				{
+					const double a = twoPi * (k + 0.5) / nA;
+					const Vec2 q = o + Dir(a) * r;
+					if (onLanding(q, 0.0) || inPrisonFooting(q, 0.0)) continue;
+					TowerProp(w, "Boardwalk_Deck_1", q, YawAlong(Vec2{ -Dir(a).z, Dir(a).x }), 1.0, kPieceFlags, 0, socleY);
+					++galleryTiles;
+				}
+			for (int k = 0; k < nA; ++k)
+			{
+				const double a = twoPi * (k + 0.5) / nA;
+				const Vec2 q = o + Dir(a) * (R - 0.1);
+				if (onLanding(q, 0.0) || inPrisonFooting(q, 0.0)) continue;
+				TowerProp(w, "Prop_WoodenFence_Single", q, YawAlong(Vec2{ -Dir(a).z, Dir(a).x }), 1.0, kPieceFlags, 1, socleY);
+			}
+			// Pieux d'amarrage le long de la galerie (toutes les trois cages), une torche sur deux.
+			for (int j = 0; j < t.shaftsLow; j += 3)
+			{
+				const double a = TowerShaftAngle(t, j) + stepA0 * 0.5;
+				const Vec2 q = o + Dir(a) * (R + 0.6);
+				if (onLanding(q, 2.0) || inPrisonFooting(q, 2.0)) continue;
+				TowerProp(w, "Mooring_Post_1", q, rng.Range(0.0, 360.0), 1.0, kSolid, 1, waterY - 0.3);
+				if (j % 6 == 0)
+				{
+					const Vec2 tp = o + Dir(a) * (R - 0.6);
+					TowerProp(w, "Torch_Pole_1", tp, 0.0, 1.0, 0, 1, socleY);
+					TowerLight(w, c.id + "_galerie_" + std::to_string(j), tp, socleY + 3.1, 10.0, 1.4);
+				}
+			}
+			(void)galleryTiles;
+		}
 		// --- 4. Cages d'escalier : flancs des bâtiments (murs du côté de la cage), volées,
 		//     paliers de dalles, parapets côté vide, portes décoratives et torches sur les
 		//     paliers côté lac, plafond des cages arrêtées sous la coupure ; graphe 3D.
@@ -1682,7 +1773,7 @@ namespace tools::world_gen
 			w.urban.At(i, j) = 2;
 		});
 		int deckTiles = 0;
-		for (double r = R - 1.0; r <= deckEnd; r += 2.0)
+		for (double r = socleIn + kTowerLandingDeckM + 1.0; r <= deckEnd; r += 2.0) // MAG-06 : depuis le débarcadère
 		{
 			for (int col = -1; col <= 1; ++col)
 			{
@@ -1769,14 +1860,29 @@ namespace tools::world_gen
 		//     au pied de la cage) ; geôles. v1.0.148 : ni auberge ni étal au socle, les
 		//     commerces sont dans les étages (échoppes des paliers, ci-dessous).
 		const double stepA = twoPi / t.shaftsLow;
-		const double ringR = socleIn - 1.0; // entre les façades du rez (≤ enveloppe du 1er niveau) et les geôles
+		// MAG-06 : rue de la galerie de bois (milieu de sa largeur) ; devant les geôles, le
+		// passage de leur soubassement.
+		const double ringR = 0.5 * (socleIn + R);
 		std::vector<int> ring;
+		const double prisonFrontR = socleIn + kTowerPrisonDepthM + kTowerPrisonWalkM * 0.5;
 		for (int j = 0; j < t.shaftsLow; ++j)
 		{
-			const int id = TowerNode(L, o + outOf(TowerShaftAngle(t, j)) * ringR, socleY);
+			const double aj = TowerShaftAngle(t, j);
+			const int id = TowerNode(L, o + outOf(aj) * ringR, socleY);
 			if (!ring.empty()) Link(L, ring.back(), id);
 			if (shaftFoot[static_cast<size_t>(j)] >= 0) Link(L, id, shaftFoot[static_cast<size_t>(j)]);
 			ring.push_back(id);
+			// Entre cette cage et la suivante, les geôles : détour par le passage devant leur façade.
+			const double toPrison = std::remainder(prisonA - aj - 0.5 * stepA, twoPi);
+			if (std::fabs(toPrison) < 0.25 * stepA)
+				for (int sd = -1; sd <= 1; sd += 2)
+				{
+					const double v = sd * (kTowerPrisonWidthM * 0.5 + 1.5);
+					const int side = TowerNode(L, o + prisonOut * (socleIn + 2.5) + prisonTan * v, socleY);
+					const int front = TowerNode(L, o + prisonOut * prisonFrontR + prisonTan * v, socleY);
+					if (sd < 0) { Link(L, ring.back(), side); Link(L, side, front); ring.push_back(front); }
+					else { Link(L, ring.back(), front); Link(L, front, side); ring.push_back(side); }
+				}
 		}
 		if (ring.size() > 2) Link(L, ring.back(), ring.front());
 		Link(L, TowerNearestOf(L, L.plazaRing, o + entry * ringR), ring.front());
@@ -1791,7 +1897,9 @@ namespace tools::world_gen
 		//     bibliothèque). Une cage par échoppe autant que possible (on explore la tour).
 		{
 			struct Band { double lo, hi; std::vector<std::string> svcs; };
-			Band bands[3] = { { 24.0, 150.0, {} }, { 150.0, 350.0, {} }, { 350.0, H - 2.0 * Ht, {} } };
+			// MAG-06 : bandes proportionnelles à la hauteur (600 m → 400 m : 24-150-350 m devenus
+			// 4 %-25 %-58 % de la hauteur).
+			Band bands[3] = { { 0.04 * H, 0.25 * H, {} }, { 0.25 * H, 0.583 * H, {} }, { 0.583 * H, H - 2.0 * Ht, {} } };
 			auto bandOf = [](const std::string& svc) {
 				if (svc == "marche" || svc == "potions") return 0;
 				if (svc == "banque" || svc == "guilde" || svc == "temple" || svc == "ecole_magie" || svc == "bibliotheque") return 2;
@@ -1883,10 +1991,9 @@ namespace tools::world_gen
 		//     (4,4 m) ; façade sur le quai avec porte, soupiraux et enseigne de la prison.
 		Vec2 prisonDoor = plaza;
 		{
-			const double a = t.entryRad - stepA * 2.5;
+			const double a = prisonA;
 			const Vec2 out = outOf(a), tan = tanOf(a);
-			const double depth = 12.0, width = 24.0, ceilY = 4.4;
-			if (R - socleIn >= depth + 5.0)
+			const double depth = kTowerPrisonDepthM, width = kTowerPrisonWidthM, ceilY = 4.4;
 			{
 				const Vec2 back = o + out * (socleIn + 0.5);
 				auto at = [&](double u, double v) { return back + out * u + tan * v; };
@@ -1960,7 +2067,6 @@ namespace tools::world_gen
 				}
 				w.OccupyRect(at(depth * 0.5 + 0.5, 0.0), width * 0.5 + 0.6, depth * 0.5 + 1.0, YawFacing(out));
 			}
-			else w.Warn("ville-tour " + c.id + " : socle trop etroit pour les geoles");
 		}
 
 		// --- 9. Cimetière (point de résurrection) : sur la rive, à côté du chemin pavé.
@@ -2400,7 +2506,10 @@ namespace tools::world_gen
 			{
 				int attempts = 30;
 				if (c.kind == "capitale") attempts = c.acropole.enabled ? 2000 : 260; // v1.0.140 : capitale en gradins dense
-				else if (c.acropole.enabled) attempts = 900; // v1.0.144 : ville perchée (Feyhin) couverte de maisons
+				// v1.0.144 : ville perchée (Feyhin) couverte de maisons ; FEY-09 (21/12/2026) : essais
+				// proportionnels à la surface (rayon 150 m → 900), plafonnés à 1400 (une grande ville reste
+				// sous le double d'une capitale en gradins : budget du client).
+				else if (c.acropole.enabled) attempts = std::min(1400, static_cast<int>(900.0 * (c.radiusM / 150.0) * (c.radiusM / 150.0)));
 				else if (c.kind == "grande_ville") attempts = 160;
 				else if (c.kind == "ville" || c.kind == "forteresse") attempts = 90;
 				else if (c.kind == "village") attempts = 50;

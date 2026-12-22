@@ -493,7 +493,8 @@ namespace tools::world_gen
 	double ReliefContribution(const ReliefDef& r, double x, double z)
 	{
 		// Pic (v1.0.143) : sculpté dans la cellule (BuildTowerCity), aucune élévation macro.
-		if (r.type == "pic") return 0.0;
+		// Neuf Pics (NPK-01) : sculptés dans leur cellule (BuildNeufPics), idem.
+		if (r.type == "pic" || r.type == "neuf_pics") return 0.0;
 		// Acropole (v1.0.140) : gradins et escalier, avant le masque des terres émergées.
 		if (r.type == "acropole") return AcropoleOffset(r.acropole, { x, z });
 		const double dx = x - r.center.x, dz = z - r.center.z;
@@ -801,7 +802,7 @@ namespace tools::world_gen
 			// ignorée pendant le calcul du plateau de sa ville (g_acropoleOff).
 			if (r.type == "acropole") { if (!g_acropoleOff) massif += ReliefContribution(r, x, z); continue; }
 			// Pic (v1.0.143) : hors du relief macro (sculpté dans sa cellule, BuildTowerCity).
-			if (r.type == "pic") continue;
+			if (r.type == "pic" || r.type == "neuf_pics") continue;
 			(r.type == "massif" ? massif : h) += ReliefContribution(r, x, z);
 		}
 		// Massifs (v1.0.77) : seulement sur les terres émergées (0,5 à 3 m au-dessus de
@@ -1575,7 +1576,23 @@ namespace tools::world_gen
 			lake.name = "lac_" + c.id;
 			lake.center = c.tower.center;
 			lake.radiusM = c.tower.lakeRadiusM;
-			lake.islandRadiusM = c.tower.SocleR() + 4.0;
+			// MAG-06 : « tour dans le marais » : l'eau vient au pied des façades.
+			lake.islandRadiusM = c.tower.baseRadiusM + 1.0;
+			lake.marsh = true;
+			lake.deepRad = TowerBoardRad(c.tower.entryRad); // sous le plongeoir du sommet
+			lake.deepHalfRad = 0.45;
+			g.lakes.push_back(std::move(lake));
+		}
+		// Playtest NPK-01 — lac du Mont des Neuf Pics : centré sur l'île (lit non creusé sous
+		// l'île, qui n'est pas de l'eau) ; l'île et ses pics sont sculptés par BuildNeufPics.
+		for (const ReliefDef& r : m.reliefs)
+		{
+			if (r.type != "neuf_pics") continue;
+			Lake lake;
+			lake.name = "lac_" + r.id;
+			lake.center = r.center;
+			lake.radiusM = r.footRadiusM;
+			lake.islandRadiusM = r.topRadiusM;
 			g.lakes.push_back(std::move(lake));
 		}
 		// Lacs manuels (ex. étang du hameau de départ), ancrés sur une ville.
@@ -1624,14 +1641,15 @@ namespace tools::world_gen
 			const int nx = f.width, nz = f.height;
 			for (const CityDef& c : g.cities)
 			{
-				const double R = c.radiusM + 400.0;
+				// FEY-09 : une ville perchée agrandie garde le dôme de sa clearance (river_clearance_m).
+				const double R = c.acropole.enabled && c.acropole.riverClearanceM > 0.0 ? c.acropole.riverClearanceM : c.radiusM + 400.0;
 				const int i0 = std::max(0, f.IndexX(c.center.x - R)), i1 = std::min(nx - 1, f.IndexX(c.center.x + R));
 				const int j0 = std::max(0, f.IndexZ(c.center.z - R)), j1 = std::min(nz - 1, f.IndexZ(c.center.z + R));
 				for (int j = j0; j <= j1; ++j)
 					for (int i = i0; i <= i1; ++i)
 					{
 						const double d = std::hypot(f.WorldX(i) - c.center.x, f.WorldZ(j) - c.center.z);
-						f.At(i, j) += 60.0 * SmoothStep(R, c.radiusM + 100.0, d);
+						f.At(i, j) += 60.0 * SmoothStep(R, R - 300.0, d);
 					}
 			}
 			struct Item
@@ -1922,6 +1940,7 @@ namespace tools::world_gen
 		// les rivières de Vaerdhun naissent au pied de sa colline).
 		auto riverClearance = [&](const CityDef& c) {
 			const ReliefDef* r = ReliefOfCity(m, c.id);
+			if (c.acropole.enabled && c.acropole.riverClearanceM > 0.0) return c.acropole.riverClearanceM; // FEY-09
 			return (r && r->type == "colline") ? std::max(c.radiusM + 400.0, r->footRadiusM + 150.0) : c.radiusM + 400.0;
 		};
 		// Atténuation des méandres sur une colline (0 au pied, 1 à 1,5 km au-delà) :
@@ -2315,7 +2334,17 @@ namespace tools::world_gen
 				const double q = d / rr;
 				// Jamais sous floorY (la mer) : la nappe de la mer couvre toute une
 				// cellule côtière et apparaîtrait sous l'eau du lac.
-				const double bed = std::max(floorY, lake.waterY - (depthMax * (1.0 - q * q) + 0.6));
+				double bed = std::max(floorY, lake.waterY - (depthMax * (1.0 - q * q) + 0.6));
+				if (lake.marsh)
+				{
+					// MAG-06 : marais peu profond ; îlots de vase (bruit de 30 m) qui affleurent
+					// à 10-20 cm au-dessus de l'eau, jamais dans les 40 m du pied de l'île.
+					const double wx = height.WorldX(i), wz = height.WorldZ(j);
+					const double n = Fbm(wx, wz, 30.0, 3, Hash(0x4D41524Bull, HashString(lake.name.c_str())));
+					const double islet = SmoothStep(0.04, 0.22, n) * SmoothStep(lake.islandRadiusM + 40.0, lake.islandRadiusM + 70.0, d);
+					bed = std::max(floorY, Lerp(lake.waterY - kTowerMarshDepthM, lake.waterY + 0.18, islet));
+					if (lake.InDeepPool(dx, dz)) bed = std::max(floorY, lake.waterY - kTowerPoolDepthM);
+				}
 				const double inside = rr - d;
 				if (inside < kEdgeRiseM)
 				{
@@ -2329,7 +2358,7 @@ namespace tools::world_gen
 					h = river ? std::min(h, edgeY) : edgeY;
 				}
 				else
-					h = std::min(h, bed);
+					h = lake.marsh ? bed : std::min(h, bed); // MAG-06 : les îlots affleurent
 				return;
 			}
 			const double out = d - rr;

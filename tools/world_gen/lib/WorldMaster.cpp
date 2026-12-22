@@ -414,6 +414,7 @@ namespace tools::world_gen
 						wd.lengthM = GetNum(q, "length_m", 0.0);
 						wd.valleyM = GetNum(q, "valley_m", 0.0);
 						wd.floorY = GetNum(q, "floor_y_m", 0.0);
+						wd.islet = GetBool(q, "islet", false); // playtest FEY-08 : îlot rocheux en aval du pont
 						if (!inCourse || std::fabs(x) > 4500.0 || std::fabs(z) > 4500.0 || wd.widthM < d.widthM || wd.widthM > 6.0 * d.widthM
 							|| wd.lengthM < 40.0 || wd.lengthM > 600.0 || wd.valleyM < 0.0 || wd.valleyM > 600.0
 							|| (wd.valleyM > 0.0 && wd.floorY < out.scale.seaLevelM + 1.0))
@@ -477,6 +478,38 @@ namespace tools::world_gen
 						&& std::fabs(d.offsetXM) <= 4000.0 && std::fabs(d.offsetZM) <= 4000.0))
 					{
 						err = "master: relief '" + d.id + "' : dimensions invalides"; return false;
+					}
+					out.reliefs.push_back(std::move(d));
+					continue;
+				}
+				// Playtest NPK-01 (21/12/2026, décision du propriétaire) — Mont des Neuf Pics (BD) :
+				// île hérissée de neuf pics noirs au milieu d'un lac, monolithe au centre, pont à
+				// arches depuis la rive ; ancré sur une case (`cell`, offset_x_m / offset_z_m), sans
+				// ville. topRadiusM = rayon de l'île (`island_radius_m`), footRadiusM = rayon du lac
+				// (`lake_radius_m`), heightM = sommet du plus haut pic, dir = direction du pont
+				// (`bridge_deg`, atan2(z, x) en degrés). Sculpté dans sa cellule (Landmarks.cpp
+				// BuildNeufPics) : aucune élévation macro.
+				if (d.type == "neuf_pics")
+				{
+					d.cell = GetStr(v, "cell");
+					d.offsetXM = GetNum(v, "offset_x_m", 0.0);
+					d.offsetZM = GetNum(v, "offset_z_m", 0.0);
+					d.topRadiusM = GetNum(v, "island_radius_m", 0.0);
+					d.footRadiusM = GetNum(v, "lake_radius_m", 0.0);
+					const double bd = GetNum(v, "bridge_deg", 0.0) * 3.14159265358979323846 / 180.0;
+					d.dir = { std::cos(bd), std::sin(bd) };
+					if (d.id.empty() || !reliefIds.insert(d.id).second || !d.cityId.empty() || !ParseCellId(d.cell, d.n, d.e))
+					{
+						err = "master: relief invalide '" + d.id + "' (id unique, neuf_pics : case valide, pas de ville)"; return false;
+					}
+					const engine::world::cells::CellPoint c0 = engine::world::cells::CellCenter({ d.n, d.e });
+					d.center = { c0.x + d.offsetXM, c0.z + d.offsetZM };
+					d.noiseSeed = HashString(d.id.c_str());
+					if (!(d.heightM >= 50.0 && d.heightM <= 200.0 && d.topRadiusM >= 80.0 && d.topRadiusM <= 300.0
+						&& d.footRadiusM >= d.topRadiusM + 120.0 && d.footRadiusM <= 600.0
+						&& std::fabs(d.offsetXM) + d.footRadiusM + 200.0 <= 5000.0 && std::fabs(d.offsetZM) + d.footRadiusM + 200.0 <= 5000.0))
+					{
+						err = "master: relief '" + d.id + "' : neuf_pics invalide (hauteur 50-200 m, ile 80-300 m, lac >= ile + 120 m et <= 600 m, dans la case)"; return false;
 					}
 					out.reliefs.push_back(std::move(d));
 					continue;
@@ -566,6 +599,7 @@ namespace tools::world_gen
 					a.cityRadiusM = GetNum(v, "city_radius_m", 0.0); // v1.0.144 (0 = rayon du genre)
 					a.backTown = GetBool(v, "back_town", false);     // v1.0.144 : ville basse au pied du revers
 					a.streetStairs = GetStr(v, "stair_style") == "rue"; // v1.0.144 : escalier de rue (Feyhin)
+					a.riverClearanceM = GetNum(v, "river_clearance_m", 0.0); // FEY-09 : boucle de la rivière gardée
 					if (off > 1e-6) a.stairDir = { -d.offsetXM / off, -d.offsetZM / off };
 					d.center = a.summit;
 					// Talus praticables (pente ≤ 40° : bank ≥ 1,19 × hauteur d'un gradin), sommet dans
@@ -575,14 +609,15 @@ namespace tools::world_gen
 					const bool shapeOk = a.heightM >= 20.0 && a.heightM <= 200.0 && a.terraces >= 2 && a.terraces <= 8
 						&& a.topRadiusM >= 20.0 && a.topRadiusM <= 120.0 && a.terraceM >= 15.0 && a.terraceM <= 80.0
 						&& a.bankM >= 1.19 * stepH && a.bankM <= 80.0 && a.backFactor >= 1.0 && a.backFactor <= 3.0 && a.stairHalfWidthM >= 3.0 && a.stairHalfWidthM <= 10.0
-						&& (a.cityRadiusM == 0.0 || (a.cityRadiusM >= 60.0 && a.cityRadiusM <= 260.0))
+						&& (a.cityRadiusM == 0.0 || (a.cityRadiusM >= 60.0 && a.cityRadiusM <= 340.0))
+						&& (a.riverClearanceM == 0.0 || (a.riverClearanceM >= a.FootRadiusM() && a.riverClearanceM <= 2000.0))
 						&& off >= a.topRadiusM + 10.0 && off <= 400.0
 						&& a.stairBottomM >= a.topRadiusM + 5.0 && a.stairBottomM <= off
 						&& a.heightM - 0.6 * (a.stairBottomM - a.topRadiusM) <= AcropoleTerrace(a, a.stairBottomM) + 1e-6
 						&& std::fabs(a.summit.x - ctr.x) + a.FootRadiusM() <= 4700.0 && std::fabs(a.summit.z - ctr.z) + a.FootRadiusM() <= 4700.0;
 					if (!shapeOk)
 					{
-						err = "master: relief '" + d.id + "' : acropole invalide (hauteur, gradins, talus <= 40 deg, revers 1 a 3, sommet, escalier jusqu'a la grand-place, butte dans la case, rayon de ville 60 a 260 m)"; return false;
+						err = "master: relief '" + d.id + "' : acropole invalide (hauteur, gradins, talus <= 40 deg, revers 1 a 3, sommet, escalier jusqu'a la grand-place, butte dans la case, rayon de ville 60 a 340 m)"; return false;
 					}
 					d.footRadiusM = a.FootRadiusM();
 					city->acropole = a;
@@ -614,7 +649,8 @@ namespace tools::world_gen
 					// Formes admises : aiguille (rayon du sommet au moins 24 m pour le palais, base
 					// plus large), niveaux de 8 à 16 m, cages de 3,8 à 6 m (deux volées côte à côte),
 					// cages hautes diviseur des basses, assez de façade entre deux cages au sommet,
-					// coupure entre les deux, lac plus large que le socle (ponton d'au moins 150 m),
+					// coupure entre les deux, lac plus large que le socle (ponton d'au moins 100 m au-delà du
+					// débarcadère, MAG-06),
 					// tout dans la case.
 					const double pi = 3.14159265358979323846;
 					const bool countsOk = t.shaftsLow >= 4 && t.shaftsLow <= 48 && t.shaftsHigh >= 2
@@ -626,8 +662,8 @@ namespace tools::world_gen
 						&& t.shaftM >= 3.8 && t.shaftM <= 6.0
 						&& 2.0 * pi * t.topRadiusM / t.shaftsHigh >= t.shaftM + 6.0
 						&& t.splitM > t.tierTargetM && t.splitM < t.heightM - t.tierTargetM
-						&& t.socleM >= 10.0 && t.socleM <= 80.0
-						&& t.lakeRadiusM >= t.SocleR() + 150.0 && t.lakeRadiusM <= 2000.0
+						&& t.socleM >= 4.0 && t.socleM <= 80.0
+						&& t.lakeRadiusM >= t.SocleR() + kTowerLandingDeckM + 100.0 && t.lakeRadiusM <= 2000.0
 						&& std::fabs(t.center.x - ctr.x) + t.lakeRadiusM * 1.1 + kTowerRoadReachM <= 4700.0
 						&& std::fabs(t.center.z - ctr.z) + t.lakeRadiusM * 1.1 + kTowerRoadReachM <= 4700.0;
 					if (!shapeOk)
@@ -718,6 +754,9 @@ namespace tools::world_gen
 			// v1.0.143 : lac de la ville-tour et ses rives (pas de source de ruisseau).
 			for (const ReliefDef& r : out.reliefs)
 				if (r.type == "pic") out.calmZones.push_back({ r.center, r.tower.lakeRadiusM * 1.1 + kTowerRoadReachM });
+			// NPK-01 : le lac des Neuf Pics et ses rives restent intacts (ni petit lieu ni source).
+			for (const ReliefDef& r : out.reliefs)
+				if (r.type == "neuf_pics") out.calmZones.push_back({ r.center, r.footRadiusM * 1.2 + 150.0 });
 			// v1.0.143 : mise en page « ville_tour » <=> relief `pic` ancré sur la ville.
 			for (const CityDef& c : out.cities)
 				if ((c.layout == "ville_tour") != c.tower.enabled)

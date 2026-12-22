@@ -114,6 +114,20 @@ namespace tools::world_gen
 		/// v1.0.143 — île centrale (rayon, m ; 0 = aucune) : le pic d'une ville-tour. Le lit
 		/// n'y est pas creusé (CarveLake) et ce n'est pas de l'eau (World::IsWater).
 		double islandRadiusM = 0.0;
+		/// Playtest MAG-06 (21/12/2026) — marais : lit peu profond (kTowerMarshDepthM), îlots de
+		/// vase à fleur d'eau et roseaux dans l'eau (CarveLake, BuildShoreVegetation).
+		bool marsh = false;
+		/// Playtest MAG-06 — fosse d'eau profonde du marais (secteur de ±deepHalfRad autour de
+		/// deepRad, rayon > île + 8 m) : réception du saut du plongeoir, ni îlot ni roseau.
+		double deepRad = 0.0;
+		double deepHalfRad = 0.0;
+		/// Vrai si (dx, dz), relatif au centre, est dans la fosse profonde d'un marais.
+		bool InDeepPool(double dx, double dz) const
+		{
+			if (!marsh || deepHalfRad <= 0.0) return false;
+			if (dx * dx + dz * dz < (islandRadiusM + 8.0) * (islandRadiusM + 8.0)) return false;
+			return std::fabs(std::remainder(std::atan2(dz, dx) - deepRad, 6.283185307179586)) < deepHalfRad;
+		}
 	};
 
 	/// Un bâtiment posé : référence vers un modèle de la bibliothèque.
@@ -615,6 +629,15 @@ namespace tools::world_gen
 	/// v1.0.140 — vrai si \p p est sur la plateforme du sommet d'une acropole du master
 	/// (rayon topRadiusM + \p marginM). Terrain.cpp
 	bool OnAcropoleSummit(const WorldMaster& m, Vec2 p, double marginM);
+	/// Playtest FEY-09 (21/12/2026, décision du propriétaire) — sommet d'une acropole qui porte
+	/// à la fois une arène et une cathédrale (Feyhin Lokcthat : « le colisée au sommet, la
+	/// cathédrale à côté ») : arène décalée de kAcropoleArenaSideM d'un côté de l'axe de
+	/// l'escalier, cathédrale de kAcropoleCathedralSideM de l'autre (m, perpendiculaire à stairDir).
+	inline constexpr double kAcropoleArenaSideM = 28.0;
+	inline constexpr double kAcropoleCathedralSideM = 44.0;
+	inline Vec2 AcropoleSide(const AcropoleShape& a) { return Vec2{ -a.stairDir.z, a.stairDir.x }; }
+	/// Rayon extérieur (m, échelle 1) des gradins d'une arène (mur à arcades, Landmarks.cpp).
+	inline constexpr double kArenaStandsROuterM = 37.5;
 	/// v1.0.143 — ville-tour : hauteur (m) du socle au-dessus de la surface du lac (le
 	/// tablier du ponton y est posé : les pieux du Boardwalk_Deck_1, 1,6 m, touchent l'eau).
 	inline constexpr double kTowerSocleAboveWaterM = 1.6;
@@ -622,6 +645,26 @@ namespace tools::world_gen
 	/// de la zone interdite aux routes autour d'un lac sur la grille de 250 m, rayon + 60 m) ;
 	/// un chemin pavé relie l'ancre à la tête du ponton.
 	inline constexpr double kTowerRoadReachM = 260.0;
+	/// Playtest MAG-06 (21/12/2026) — ville-tour « dans le marais » : débarcadère de bois devant
+	/// la cage 0, au bout du ponton (profondeur radiale depuis le pied de l'aiguille et
+	/// demi-largeur, m) ; la place (arrivée des téléportations, nœud 0 du graphe) est en son milieu.
+	inline constexpr double kTowerLandingDeckM = 14.0;
+	inline constexpr double kTowerLandingHalfM = 8.0;
+	/// Playtest MAG-06 — salle des geôles sur son soubassement de pierre (profondeur radiale et
+	/// largeur de la salle, largeur du passage devant sa façade, m).
+	inline constexpr double kTowerPrisonDepthM = 12.0;
+	inline constexpr double kTowerPrisonWidthM = 24.0;
+	inline constexpr double kTowerPrisonWalkM = 5.5;
+	/// Playtest MAG-06 — profondeur (m) du marais sous la surface (lit du lac d'une ville-tour).
+	inline constexpr double kTowerMarshDepthM = 1.2;
+	/// Playtest MAG-06 — profondeur (m) de la fosse du marais sous le plongeoir (on y nage).
+	inline constexpr double kTowerPoolDepthM = 4.0;
+	/// Playtest MAG-06 — place de la ville-tour : milieu du débarcadère, dans l'axe d'entrée.
+	/// Même point pour la place (Settlements.cpp) et l'arrivée des téléportations (Output.cpp).
+	inline Vec2 TowerPlazaPoint(const TowerShape& t)
+	{
+		return t.center + Vec2{ std::cos(t.entryRad), std::sin(t.entryRad) } * (t.baseRadiusM + 1.0 + kTowerLandingDeckM * 0.55);
+	}
 	/// v1.0.143 — ville-tour : retrait horizontal (m) du rocher sous l'enveloppe des façades.
 	/// Assez grand pour que le rocher reste SOUS chaque palier de cage (contrôlé par le test).
 	inline constexpr double kTowerRockInsetM = 18.0;
@@ -644,7 +687,7 @@ namespace tools::world_gen
 	/// v1.0.148 — exploit secret du plongeoir (catalogue `exploits`, migration 0122 ; nom choisi
 	/// par le propriétaire le 06/12/2026) : sauter du plongeoir et finir dans l'eau du lac.
 	inline constexpr const char* kTowerJumpExploitCode = "exploit_six_cents_metres_de_foi";
-	inline constexpr const char* kTowerJumpExploitTitle = "Six Cents Mètres de Foi";
+	inline constexpr const char* kTowerJumpExploitTitle = "Quatre Cents Mètres de Foi"; // MAG-06 (21/12/2026) : tour de 400 m
 	/// v1.0.148 — direction (radians, atan2(z, x)) du plongeoir : à l'opposé de l'entrée.
 	inline double TowerBoardRad(double entryRad) { return entryRad + 3.14159265358979323846; }
 

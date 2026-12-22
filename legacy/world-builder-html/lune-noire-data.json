@@ -1,8 +1,9 @@
 {
   "meta": {
     "source": "Chroniques de la Lune Noire -- Tomes 0-14 (Ledroit/Pontet/Froideval, Dargaud)",
-    "version": "1.0.160",
+    "version": "1.0.161",
     "notes": [
+      "v1.0.161 : [DÉCISION] Playtest du 21/12/2026 et réponses du propriétaire (trois lieux d'après la BD) : Feyhin Lokcthat est une grande ville (taille grande_ville : services et PNJ de service complétés), le colisée est au sommet de la butte et la cathédrale à côté, la ville descend tout autour de la butte (plus de ville basse au pied d'une falaise), la rivière s'étale en lac sous le long pont avec un îlot rocheux en aval (vue d'arrivée de la BD) ; Magistrya : tour de 400 m (au lieu de 600) plantée dans un marais peu profond et plus petit (240 m de rayon), sans quai circulaire : les maisons du bas plongent dans l'eau, une galerie de bois sur pilotis court à leur pied, l'auberge reste au milieu de la tour, l'exploit du plongeoir devient « Quatre Cents Mètres de Foi » ; Mont des Neuf Pics : île hérissée de neuf pics noirs au milieu d'un lac, monolithe des Grands Vents au centre, pont de pierre à arches depuis la rive (positions posées : arène de Feyhin au sommet, Mont des Neuf Pics au centre de son île).",
       "v1.0.160 : [DÉCISION] Playtest et atelier du propriétaire du 18/12/2026 : le capitaine du guet d'Orhendal (hameau de départ des Chevaliers de la Lumière) porte le nom propre Ysmar Hautvent (choix du propriétaire), il confie les quêtes des loups de l'ouest et du camp du sud ; les loups gris de la quête « Les loups de l'ouest » vivent à l'ouest d'Orhendal, entre 300 et 600 m du hameau (choix du propriétaire) ; un marchand rachète le butin lié à son métier (peaux à l'armurerie et cuirs, défenses, soie et bois de cerf au comptoir des artisans, bourses volées et pattes de lapin au marchand général) ; une journée du monde dure 2 heures réelles (choix du propriétaire, au lieu d'1 heure) ; les noms des techniques suivent la typographie française (une seule majuscule, « Frappe précise », sauf noms propres comme la Lune Noire), le palier est séparé par un tiret cadratin (« Frappe précise — Implacable »).",
       "v1.0.159 : [DÉCISION] Playtest du camp de l'Oracle du 13/12/2026 (ORA-17) et demande du propriétaire du même jour, d'après le tome 1 (p.3 case 1 : la salle ; p.4 cases 1-4 : l'Oracle qui monte ; p.5 case 1 : l'Oracle sorti) : le dais de la salle de l'Oracle mesure 100 m de diamètre (rayon de 50 m, choix du propriétaire), presque au ras du dallage (une petite marche), et il est percé d'un grand trou central de 20 m. Couronne de grandes dalles sombres, disque clair et lumineux gravé d'anneaux, de rayons et de glyphes inventés. Du trou monte seulement une petite fumée : la grande colonne bleue de la BD est l'Oracle lui-même qui sort, pas un décor permanent (précision du propriétaire) ; la colonne de brume et de lumière est retirée. On monte sur le dais ; un garde-fou invisible empêche de tomber dans le trou. La téléportation des maîtres de jeu vers le camp (/tp oracle) arrive sur le dallage de la salle, entre le dais et le grand escalier, et non plus au centre. LORE_BD §16.85.",
       "v1.0.158 : [DÉCISION] Playtest du camp de l'Oracle du 12/12/2026 (carnet du propriétaire, ORA-01 à ORA-06) : les bannières murales posées en plein air sans support (potence et étoffe flottant au-dessus des tentes) deviennent des bannières sur mât plantées au sol ; chaque service du camp (auberge, potions, armes, armures, temple, et une par enclos d'écurie) a une bannière dont l'étoffe porte le pictogramme peint du service, sans texte, le nom s'affichant au survol comme pour les enseignes (choix du propriétaire) ; les étoffes des décors flottent au vent (demande du propriétaire : « trop fixes »), plus fort sous la pluie et la tempête. Menhirs géants sans texture étirée, rocher de cristal plus détaillé et visible la nuit. Rotation de la caméra au clavier, sur des touches autres que les flèches (choix du propriétaire) : Suppr et Page suivante par défaut, remappables. LORE_BD §16.84.",
@@ -10524,6 +10525,8 @@
         "banque",
         "guilde",
         "infirmerie",
+        "bibliotheque",
+        "prison",
         "arene",
         "ecole_magie",
         "cimetiere"
@@ -10645,7 +10648,7 @@
         "N008_E007"
       ],
       "anchor_tile": "N008_E007",
-      "taille": "ville",
+      "taille": "grande_ville",
       "service_npcs": [
         {
           "id": "pnj_ville_feyhin_lokcthat_auberge_01",
@@ -10752,9 +10755,25 @@
           "metier": "pretre"
         },
         {
+          "id": "pnj_ville_feyhin_lokcthat_temple_02",
+          "name": "Halora Chenmare",
+          "gender": "female",
+          "race_id": "race_human",
+          "service": "temple",
+          "metier": "pretre"
+        },
+        {
           "id": "pnj_ville_feyhin_lokcthat_banque_01",
           "name": "Edette Chenlande",
           "gender": "female",
+          "race_id": "race_human",
+          "service": "banque",
+          "metier": "banquier"
+        },
+        {
+          "id": "pnj_ville_feyhin_lokcthat_banque_02",
+          "name": "Berald Saulvigne",
+          "gender": "male",
           "race_id": "race_human",
           "service": "banque",
           "metier": "banquier"
@@ -10768,12 +10787,36 @@
           "metier": "maitre_de_guilde"
         },
         {
+          "id": "pnj_ville_feyhin_lokcthat_guilde_02",
+          "name": "Falan Morvigne",
+          "gender": "male",
+          "race_id": "race_human",
+          "service": "guilde",
+          "metier": "maitre_de_guilde"
+        },
+        {
           "id": "pnj_ville_feyhin_lokcthat_infirmerie_01",
           "name": "Tibine Belcombe",
           "gender": "female",
           "race_id": "race_human",
           "service": "infirmerie",
           "metier": "guerisseur"
+        },
+        {
+          "id": "pnj_ville_feyhin_lokcthat_bibliotheque_01",
+          "name": "Rolius Bleubrume",
+          "gender": "male",
+          "race_id": "race_human",
+          "service": "bibliotheque",
+          "metier": "bibliothecaire"
+        },
+        {
+          "id": "pnj_ville_feyhin_lokcthat_prison_01",
+          "name": "Norane Saulcastel",
+          "gender": "female",
+          "race_id": "race_human",
+          "service": "prison",
+          "metier": "geolier"
         },
         {
           "id": "pnj_ville_feyhin_lokcthat_arene_01",
@@ -10787,6 +10830,14 @@
           "id": "pnj_ville_feyhin_lokcthat_ecole_magie_01",
           "name": "Perius Corbvigne",
           "gender": "male",
+          "race_id": "race_human",
+          "service": "ecole_magie",
+          "metier": "maitre_de_magie"
+        },
+        {
+          "id": "pnj_ville_feyhin_lokcthat_ecole_magie_02",
+          "name": "Eldelle Mormont",
+          "gender": "female",
           "race_id": "race_human",
           "service": "ecole_magie",
           "metier": "maitre_de_magie"
@@ -257618,8 +257669,8 @@
       "type": "open_dungeon_poi",
       "importance": "Ancien lieu du culte des Vents, initiation de Wismerhill (prêtre des vents, sceptre de cristal).",
       "cell": "N007_E005",
-      "position_x_m": null,
-      "position_z_m": null,
+      "position_x_m": -300,
+      "position_z_m": 50,
       "region_id": "via_magna",
       "province": "",
       "zone_id": "zone_mont_neuf_pics",
@@ -259039,8 +259090,8 @@
       "type": "arena_poi",
       "importance": "majeure",
       "cell": "N008_E007",
-      "position_x_m": -420,
-      "position_z_m": -610,
+      "position_x_m": -495,
+      "position_z_m": -450,
       "region_id": "via_magna",
       "province": "",
       "zone_id": "",

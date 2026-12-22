@@ -449,6 +449,44 @@ namespace tools::world_gen
 				if (blocked(p, 0.4) || w.SlopeDegAt(p) > 30.0) continue;
 				reed(p, h);
 			}
+			// Playtest MAG-06 (21/12/2026) — marais de Magistrya : touffes de roseaux dans l'eau peu
+			// profonde (pied sur le lit, tête 1 à 2 m au-dessus de l'eau) et sur les îlots de vase,
+			// quelques saules des marais sur les îlots ; rien près de l'île (galerie) ni du ponton.
+			if (l.marsh)
+			{
+				const double rMax = l.radiusM * 1.1;
+				for (double gx = -rMax; gx <= rMax; gx += 3.0)
+					for (double gz = -rMax; gz <= rMax; gz += 3.0)
+					{
+						const uint64_t h = Hash(seed, 5301, li, static_cast<uint64_t>(static_cast<int64_t>(gx * 7.0 + 100000.0)) * 400003ull
+							+ static_cast<uint64_t>(static_cast<int64_t>(gz * 7.0 + 100000.0)));
+						const Vec2 p{ l.center.x + gx + (ToUnit(Mix64(h)) - 0.5) * 2.6, l.center.z + gz + (ToUnit(Mix64(h + 1)) - 0.5) * 2.6 };
+						const double dc = std::hypot(p.x - l.center.x, p.z - l.center.z);
+						if (dc < l.islandRadiusM + 30.0 || dc > LakeRadiusAt(l, std::atan2(p.z - l.center.z, p.x - l.center.x)) - 1.0) continue;
+						if (blocked(p, 1.2) || l.InDeepPool(p.x - l.center.x, p.z - l.center.z)) continue;
+						const double ground = w.HeightAt(p);
+						const double depth = l.waterY - ground;
+						const bool islet = depth < 0.05;
+						// Densité : forte sur les îlots et le long de leurs bords, éparse en eau libre.
+						const double keep = islet ? 0.75 : (depth < 0.6 ? 0.55 : 0.12);
+						if (ToUnit(Mix64(h + 2)) > keep) continue;
+						if (islet && ToUnit(Mix64(h + 3)) < 0.025)
+						{
+							ScatterDef t;
+							t.mesh = (h & 4u) ? "meshes/props/MarshWillow_1.gltf" : "meshes/props/MarshWillow_2.gltf";
+							t.position = p;
+							t.scale = Lerp(0.7, 1.1, ToUnit(Mix64(h + 4)));
+							t.yawDeg = ToUnit(Mix64(h + 5)) * 360.0;
+							t.cullClass = 2;
+							w.Occupy(p, 3.0);
+							w.scatter.push_back(std::move(t));
+							continue;
+						}
+						reed(p, h);
+						// Dans l'eau : roseaux plus hauts, pied sur le lit (le client pose au sol).
+						if (!islet) w.scatter.back().scale = Lerp(1.4, 1.9, ToUnit(Mix64(h + 6)));
+					}
+			}
 			const int pads = std::min(600, static_cast<int>(perim / 5.0));
 			for (int k = 0; k < pads; ++k)
 			{
@@ -458,6 +496,7 @@ namespace tools::world_gen
 				const Vec2 p{ l.center.x + std::cos(a) * rr, l.center.z + std::sin(a) * rr };
 				if (!w.OwnsPoint(p)) continue;
 				const double ground = w.HeightAt(p);
+				if (l.islandRadiusM > 0.0 && std::hypot(p.x - l.center.x, p.z - l.center.z) < l.islandRadiusM + 12.0) continue; // MAG-06 : galerie
 				if (ground > l.waterY - 0.3) continue; // pas de nénuphar sur une berge émergée
 				ScatterDef s;
 				s.mesh = (h & 2u) ? "meshes/props/WaterLily_1.gltf" : "meshes/props/WaterLily_2.gltf";
@@ -482,6 +521,7 @@ namespace tools::world_gen
 					const Vec2 p{ l.center.x + std::cos(a) * rr, l.center.z + std::sin(a) * rr };
 					if (!w.OwnsPoint(p)) continue;
 					const double ground = w.HeightAt(p);
+					if (l.islandRadiusM > 0.0 && std::hypot(p.x - l.center.x, p.z - l.center.z) < l.islandRadiusM + 12.0) continue; // MAG-06 : galerie
 					if (ground > l.waterY - 0.2) continue;
 					ScatterDef s;
 					s.mesh = "meshes/props/Duckweed_1.gltf";
@@ -510,6 +550,7 @@ namespace tools::world_gen
 				const double rockH = (v == 0 ? 1.0 : (v == 1 ? 1.7 : 2.4)) * scale;
 				const double emerge = Lerp(0.3, 0.8, ToUnit(Mix64(h + 4)));
 				const double yOff = l.waterY + emerge - rockH - ground;
+				if (l.islandRadiusM > 0.0 && std::hypot(p.x - l.center.x, p.z - l.center.z) < l.islandRadiusM + 12.0) continue; // MAG-06 : galerie
 				if (ground > l.waterY - 0.2 || yOff > 0.0) continue;
 				ScatterDef s;
 				s.mesh = std::string("meshes/props/Rock_Water_") + char('1' + v) + ".gltf";

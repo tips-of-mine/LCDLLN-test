@@ -2824,7 +2824,8 @@ namespace
 			"poi_palais_magister_magistrya", // v1.0.143 : sommet de la ville-tour de Magistrya (LORE_BD §16.69)
 			// v1.0.144 : cathédrale au sommet, arène de la ville basse, Porte 2 au pied de la falaise
 			// de Feyhin Lokcthat (LORE_BD §16.70).
-			"poi_cathedrale_feyhin_lokcthat", "poi_arene_feyhin_lokcthat", "poi_porte_2" };
+			"poi_cathedrale_feyhin_lokcthat", "poi_arene_feyhin_lokcthat", "poi_porte_2",
+			"poi_mont_neuf_pics" }; // playtest NPK-01 (21/12/2026) : centre de son île
 		size_t posees = 0;
 		for (const PoiDef& p : g0.master.pois)
 		{
@@ -2832,7 +2833,7 @@ namespace
 			none = none && balises.count(p.id);
 			++posees;
 		}
-		Check(none && posees == balises.size(), "placement v1.0.95 : villes posees = Thurvhal (v1.0.107), Lhynn et Altenberg (v1.0.127), 10 ports (v1.0.128), Feyhin Lokcthat (v1.0.144) ; POI poses = 4 balises de route (v1.0.106), temple de Methraton et Seuil de Lhynn (v1.0.127), Borne des Monts de Moork (v1.0.128), palais imperial de Lhynn (v1.0.140), palais du Magister (v1.0.143) ; Feyhin Lokcthat, sa cathedrale, son arene et la Porte 2 (v1.0.144)");
+		Check(none && posees == balises.size(), "placement v1.0.95 : villes posees = Thurvhal (v1.0.107), Lhynn et Altenberg (v1.0.127), 10 ports (v1.0.128), Feyhin Lokcthat (v1.0.144) ; POI poses = 4 balises de route (v1.0.106), temple de Methraton et Seuil de Lhynn (v1.0.127), Borne des Monts de Moork (v1.0.128), palais imperial de Lhynn (v1.0.140), palais du Magister (v1.0.143) ; Feyhin Lokcthat, sa cathedrale, son arene et la Porte 2 (v1.0.144) ; Mont des Neuf Pics (NPK-01)");
 		BuildMacroTerrain(g0);
 		const CityDef* lhynn = g0.FindCity("ville_lhynn");
 		const CityDef* alt0 = g0.FindCity("ville_altenberg");
@@ -4534,18 +4535,26 @@ namespace
 		const double R = t.SocleR(), summitY = socleY + t.heightM;
 		auto rOf = [&](Vec2 p) { return std::hypot(p.x - o.x, p.z - o.z); };
 		auto yOf = [&](const ScatterDef& sc) { return w.HeightAt(sc.position) + sc.yOffset; };
-		Check(std::fabs(t.lakeRadiusM - 320.0) < 1e-9 && std::fabs(lake.radiusM - 320.0) < 1e-9,
-			"magistrya v1.0.148 : lac de 320 m de rayon (Q1 b)");
-		// Garde-corps du ponton : solides (pièce du catalogue), des deux côtés, tous les 2 m.
-		int fences = 0, solidFences = 0;
+		Check(std::fabs(t.lakeRadiusM - 240.0) < 1e-9 && std::fabs(lake.radiusM - 240.0) < 1e-9 && lake.marsh,
+			"magistrya MAG-06 : marais de 240 m de rayon");
+		// Garde-corps du ponton : solides (pièce du catalogue), des deux côtés, tous les 2 m
+		// (couloir du ponton, au-delà du débarcadère).
+		const Vec2 en{ std::cos(t.entryRad), std::sin(t.entryRad) };
+		auto onPier = [&](Vec2 p) {
+			const Vec2 d = p - o;
+			const double along = d.x * en.x + d.z * en.z, side = std::fabs(d.x * -en.z + d.z * en.x);
+			return along > t.baseRadiusM + 1.0 + kTowerLandingDeckM && along < lake.radiusM * 1.3 && side < 4.0;
+		};
+		int fences = 0, solidFences = 0, deck = 0;
 		for (const ScatterDef& sc : w.scatter)
 		{
-			if (sc.mesh != "meshes/props/Prop_WoodenFence_Single.gltf" || rOf(sc.position) < R - 2.0 || rOf(sc.position) > lake.radiusM * 1.3) continue;
+			if (!onPier(sc.position)) continue;
+			deck += sc.mesh == "meshes/props/Boardwalk_Deck_1.gltf" ? 1 : 0;
+			if (sc.mesh != "meshes/props/Prop_WoodenFence_Single.gltf") continue;
 			++fences;
 			solidFences += (sc.flags & 3u) == 3u ? 1 : 0;
 		}
-		const int deck = [&] { int n = 0; for (const ScatterDef& sc : w.scatter) n += sc.mesh == "meshes/props/Boardwalk_Deck_1.gltf" ? 1 : 0; return n; }();
-		Check(fences >= 2 * (deck / 3) - 2 && solidFences == fences && fences > 100,
+		Check(fences >= 2 * (deck / 3) - 2 && solidFences == fences && fences > 80,
 			"magistrya v1.0.148 : garde-corps du ponton solides et continus des deux cotes (Q4 a)");
 		// Aucun étal ni bâtiment de commerce sur l'île (socle) ni autour sur la rive.
 		int stalls = 0;
@@ -4557,10 +4566,11 @@ namespace
 		// sur un palier de la tour, dans leur bande de hauteur ; auberge au milieu de la tour.
 		struct Expect { const char* svc; double lo, hi; };
 		const Expect expected[] = {
-			{ "marche", 24.0, 150.0 }, { "potions", 24.0, 150.0 },
-			{ "armes", 150.0, 350.0 }, { "armures", 150.0, 350.0 }, { "forgeron", 150.0, 350.0 }, { "infirmerie", 150.0, 350.0 },
-			{ "auberge", 250.0, 350.0 },
-			{ "banque", 350.0, 600.0 }, { "guilde", 350.0, 600.0 }, { "temple", 350.0, 600.0 }, { "ecole_magie", 350.0, 600.0 } };
+			// MAG-06 : bandes proportionnelles à la hauteur (4 %, 25 %, 58,3 %).
+			{ "marche", 16.0, 100.0 }, { "potions", 16.0, 100.0 },
+			{ "armes", 100.0, 233.2 }, { "armures", 100.0, 233.2 }, { "forgeron", 100.0, 233.2 }, { "infirmerie", 100.0, 233.2 },
+			{ "auberge", 166.0, 233.2 },
+			{ "banque", 233.2, 400.0 }, { "guilde", 233.2, 400.0 }, { "temple", 233.2, 400.0 }, { "ecole_magie", 233.2, 400.0 } };
 		bool signsOk = true;
 		for (const Expect& e : expected)
 		{
@@ -4593,13 +4603,13 @@ namespace
 					&& std::fabs(sp.pathY[0] - sp.y) < 1e-9 && sp.y > socleY + 20.0 && sp.agendaProfession.empty();
 				floorMerchants += merchant ? 1 : 0;
 			}
-			if (inn) innOk = sp.realHeight && sp.y - socleY > 250.0 && sp.y - socleY < 350.0;
+			if (inn) innOk = sp.realHeight && sp.y - socleY > 166.0 && sp.y - socleY < 233.2;
 		}
 		Check(floorMerchants == 10 && postsOk, "magistrya v1.0.148 : marchands des echoppes a l'altitude reelle de leur palier");
 		Check(innOk, "magistrya v1.0.148 : aubergiste au milieu de la tour");
 		bool respawnOk = false;
 		for (const RespawnDef& r : w.respawns)
-			if (r.type == "inn" && rOf(r.position) < t.baseRadiusM) respawnOk = r.y - socleY > 250.0 && r.y - socleY < 351.0;
+			if (r.type == "inn" && rOf(r.position) < t.baseRadiusM) respawnOk = r.y - socleY > 166.0 && r.y - socleY < 234.0;
 		Check(respawnOk, "magistrya v1.0.148 : reapparition a l'auberge sur son palier");
 		// Plongeoir : dalles hors du parapet du palais, à l'opposé du portail, au niveau du sommet.
 		const Vec2 bd{ std::cos(TowerBoardRad(t.entryRad)), std::sin(TowerBoardRad(t.entryRad)) };
@@ -4658,18 +4668,20 @@ namespace
 		// Playtest MAG-02 (14/12/2026) : arrivée des téléportations sur la place du socle (hors de
 		// l'aiguille et du palais), entre l'enveloppe des façades et le bord du socle.
 		{
-			const Vec2 arr = t.center + Vec2{ std::cos(t.entryRad), std::sin(t.entryRad) } * (0.5 * (t.baseRadiusM + 1.0 + t.SocleR()) + 2.0);
+			// MAG-06 : place au milieu du débarcadère de bois, devant la cage 0.
+			const Vec2 arr = TowerPlazaPoint(t);
 			const double r = std::hypot(arr.x - t.center.x, arr.z - t.center.z);
-			Check(r > t.baseRadiusM + 1.0 && r < t.SocleR() && std::fabs(TowerOffset(t, arr)) < 1e-9,
-				"ville-tour MAG-02 : arrivee des teleportations sur la place du socle, hors de l'aiguille");
+			Check(r > t.baseRadiusM + 3.0 && r < t.baseRadiusM + 1.0 + kTowerLandingDeckM - 3.0,
+				"ville-tour MAG-02 : arrivee des teleportations sur le debarcadere, hors de l'aiguille");
 		}
 		const int T = t.Tiers();
 		const double Ht = t.TierM(), halfG = t.shaftM * 0.5;
-		// Silhouette : 600 m, cône étroit (120 m au socle, 30 m au sommet), niveaux de 12,5 m.
-		Check(std::fabs(t.heightM - 600.0) < 1e-9 && std::fabs(t.EnvelopeR(0.0) - 120.0) < 1e-9 && std::fabs(t.EnvelopeR(600.0) - 30.0) < 1e-9
-				&& T == 48 && std::fabs(Ht - 12.5) < 1e-9 && t.SplitTier() == 24,
-			"ville-tour v1.0.143 : aiguille de 600 m, rayons 120 -> 30 m, 48 niveaux de 12,5 m");
-		Check(std::fabs(TowerOffset(t, t.center) - (600.0 - 0.5)) < 1e-9 && TowerOffset(t, t.center + Vec2{ t.SocleR() + 1.0, 0.0 }) < -1e8
+		// Silhouette (MAG-06, 21/12/2026) : 400 m, cône étroit (95 m au pied, 30 m au sommet),
+		// niveaux de 12,5 m.
+		Check(std::fabs(t.heightM - 400.0) < 1e-9 && std::fabs(t.EnvelopeR(0.0) - 95.0) < 1e-9 && std::fabs(t.EnvelopeR(400.0) - 30.0) < 1e-9
+				&& T == 32 && std::fabs(Ht - 12.5) < 1e-9 && t.SplitTier() == 16,
+			"ville-tour MAG-06 : aiguille de 400 m, rayons 95 -> 30 m, 32 niveaux de 12,5 m");
+		Check(std::fabs(TowerOffset(t, t.center) - (400.0 - 0.5)) < 1e-9 && TowerOffset(t, t.center + Vec2{ t.SocleR() + 1.0, 0.0 }) < -1e8
 				&& std::fabs(TowerOffset(t, t.center + Vec2{ t.baseRadiusM + 5.0, 0.0 })) < 1e-9,
 			"ville-tour v1.0.143 : rocher sous le dallage du sommet, socle plat, rien au-dela du socle");
 		// Cages d'escalier (fonctions pures) : volées continues, paliers sous chaque arrivée et
@@ -4721,8 +4733,9 @@ namespace
 		int caseLakes = 0;
 		for (const Lake& l : g.lakes)
 			caseLakes += (std::fabs(l.center.x - t.center.x) < 5000.0 && std::fabs(l.center.z - t.center.z) < 5000.0) ? 1 : 0;
-		Check(lake && std::hypot(lake->center.x - t.center.x, lake->center.z - t.center.z) < 1e-6 && lake->islandRadiusM > t.SocleR() && caseLakes == 1,
-			"ville-tour v1.0.143 : lac centre sur l'aiguille (seul lac de la case), ile du socle");
+		Check(lake && std::hypot(lake->center.x - t.center.x, lake->center.z - t.center.z) < 1e-6 && caseLakes == 1
+				&& std::fabs(lake->islandRadiusM - (t.baseRadiusM + 1.0)) < 1e-9 && lake->marsh,
+			"ville-tour MAG-06 : marais centre sur l'aiguille (seul lac de la case), l'eau au pied des facades");
 		if (!lake) return;
 		auto w = std::make_unique<World>();
 		InitCell(*w, g, { mc->n, mc->e });
@@ -4740,8 +4753,28 @@ namespace
 		const Vec2 entry{ std::cos(t.entryRad), std::sin(t.entryRad) };
 		Check(std::fabs(w->HeightAt(t.center) - (summitY - 0.5)) < 1.5 && std::fabs(w->HeightAt(t.center + entry * (t.SocleR() - 6.0)) - socleY) < 1.0,
 			"ville-tour v1.0.143 : rocher du sommet sous le dallage, socle au pied du ponton");
-		Check(!w->IsWater(t.center + Vec2{ t.SocleR() - 3.0, 0.0 }) && w->IsWater(t.center + Vec2{ t.SocleR() + 60.0, 0.0 }),
-			"ville-tour v1.0.143 : le socle n'est pas de l'eau, le lac l'entoure");
+		// MAG-06 : plus de quai circulaire : l'eau du marais vient sous la galerie de bois, au pied
+		// des façades ; marais peu profond (lit à 1,2 m), îlots de vase, fosse sous le plongeoir.
+		Check(!w->IsWater(t.center + Vec2{ t.baseRadiusM - 2.0, 0.0 }) && w->IsWater(t.center + Vec2{ t.baseRadiusM + 3.0, 0.0 })
+				&& w->IsWater(t.center + Vec2{ t.SocleR() + 60.0, 0.0 }),
+			"ville-tour MAG-06 : l'eau au pied des facades, le marais entoure l'aiguille");
+		{
+			int open = 0, islets = 0, shallow = 0, pool = 0, poolDeep = 0;
+			for (double x = -lake->radiusM; x <= lake->radiusM; x += 6.0)
+				for (double z = -lake->radiusM; z <= lake->radiusM; z += 6.0)
+				{
+					const double d = std::hypot(x, z);
+					if (d < t.baseRadiusM + 75.0 || d > lake->radiusM * 0.9 - 8.0) continue;
+					const double depth = lake->waterY - w->HeightAt(t.center + Vec2{ x, z });
+					if (lake->InDeepPool(x, z)) { ++pool; poolDeep += depth > kTowerPoolDepthM - 0.8 ? 1 : 0; continue; }
+					++open;
+					islets += depth < 0.0 ? 1 : 0;
+					shallow += depth >= 0.0 && depth < kTowerMarshDepthM + 0.3 ? 1 : 0;
+				}
+			std::printf("  marais : %d points, %d ilots, %d peu profonds, fosse %d (%d profonds)\n", open, islets, shallow, pool, poolDeep);
+			Check(open > 100 && islets > open / 20 && islets < open / 2 && islets + shallow >= open - open / 50 && pool > 20 && poolDeep >= pool - pool / 20,
+				"ville-tour MAG-06 : marais peu profond, ilots de vase, fosse profonde sous le plongeoir");
+		}
 		auto count = [&](const char* mesh) {
 			int n = 0;
 			for (const ScatterDef& s : w->scatter) n += s.mesh.find(std::string("/") + mesh + ".gltf") != std::string::npos ? 1 : 0;
@@ -4767,9 +4800,9 @@ namespace
 		for (const ScatterDef& s : w->scatter)
 			pale += (s.mesh.find("/Wall_Plaster_") != std::string::npos || s.mesh.find("/Wall_DryStone_") != std::string::npos
 				|| s.mesh.find("/Wall_UnevenBrick_") != std::string::npos) && std::hypot(s.position.x - t.center.x, s.position.z - t.center.z) <= t.SocleR() ? 1 : 0;
-		Check(walls >= 10000 && families == 3 && pale == 0 && count("Roof_Slate_4x4") >= 800 && count("Turret_Corner_Ochre_1") >= 20,
+		Check(walls >= 6000 && families == 3 && pale == 0 && count("Roof_Slate_4x4") >= 800 && count("Turret_Corner_Ochre_1") >= 20,
 			"ville-tour v1.0.143 : batiments distincts de pierre ocre (gres, brique ocre, brique rouge), toits a chaque retrait, tourelles d'angle");
-		Check(count("Door_1_Round") >= 1000 && count("Torch_Metal") >= 200 && towerPieces < 60000,
+		Check(count("Door_1_Round") >= 700 && count("Torch_Metal") >= 200 && towerPieces < 60000,
 			"ville-tour v1.0.143 : portes decoratives sur les paliers, torches, budget de pieces tenu");
 		// Façades et toits dans l'enveloppe, jamais dans le vide d'une cage ouverte.
 		bool envelopeOk = true, shaftsClear = true;
@@ -4804,10 +4837,24 @@ namespace
 		// v1.0.148 : plus d'auberge au socle (auberge sur un palier, au milieu de la tour) ; lac de
 		// 320 m : ponton d'environ 170 m (trois dalles de front tous les 2 m).
 		Check(inns == 0 && houses == 0, "ville-tour v1.0.148 : aucun batiment au socle (auberge dans la tour)");
-		Check(count("Boardwalk_Deck_1") >= 200 && count("Boardwalk_Deck_1") <= 400 && count("Gallows_1") == 2 && count("Signpost_1") + count("Signpost_Pole_1") >= 1,
-			"ville-tour v1.0.148 : ponton de bois d'environ 170 m, gibets et poteau indicateur");
+		// MAG-06 : débarcadère (7 × 8 dalles), galerie de bois de 5 m autour du pied (deux anneaux
+		// de dalles, sauf débarcadère et geôles) et ponton d'environ 130 m.
+		{
+			int gallery = 0, pier = 0;
+			const Vec2 en{ std::cos(t.entryRad), std::sin(t.entryRad) };
+			for (const ScatterDef& s : w->scatter)
+			{
+				if (s.mesh.find("/Boardwalk_Deck_1.gltf") == std::string::npos) continue;
+				const Vec2 d = s.position - t.center;
+				const double r = std::hypot(d.x, d.z), along = d.x * en.x + d.z * en.z, side = std::fabs(d.x * -en.z + d.z * en.x);
+				if (r <= t.SocleR() + 0.1) ++gallery;
+				else if (along > t.baseRadiusM + 1.0 + kTowerLandingDeckM && side < 4.0) ++pier;
+			}
+			Check(gallery >= 400 && gallery <= 700 && pier >= 150 && pier <= 260 && count("Gallows_1") == 2 && count("Signpost_1") + count("Signpost_Pole_1") >= 1,
+				"ville-tour MAG-06 : galerie de bois au pied des facades, ponton d'environ 130 m, gibets et poteau indicateur");
+		}
 		Check(count("Dungeon_Vault_1") == 5 && count("Dungeon_Grate_1") == 15 && count("Dungeon_Pillar_1") == 8 && count("Sign_Service_prison") == 1,
-			"ville-tour v1.0.143 : geoles voutees au socle (prison)");
+			"ville-tour MAG-06 : geoles voutees sur leur soubassement de pierre (prison)");
 		// 10/12/2026 : kit d'ambiance « geôle » posé en plus (cellules meublées, poste de question).
 		Check(count("Prison_Cot_1") == 5 && count("Straw_Pile_1") == 5 && count("Bucket_Slop_1") == 5
 			&& count("Shackle_Block_1") == 1 && count("Skeleton_Lying_1") == 1 && count("Skeleton_Chained_1") == 1
@@ -4861,7 +4908,7 @@ namespace
 			}
 			Check(allY && reached == lay->nodes.size() && std::fabs(topNode - t.heightM) < 1e-6 && edgesOk,
 				"ville-tour v1.0.143 : graphe des PNJ en 3D, connexe, du socle au palais, aretes praticables");
-			Check(lay->homeDoors.size() == lay->homeDoorY.size() && lay->homeDoors.size() == lay->homeDoorNode.size() && lay->homeDoors.size() >= 1000,
+			Check(lay->homeDoors.size() == lay->homeDoorY.size() && lay->homeDoors.size() == lay->homeDoorNode.size() && lay->homeDoors.size() >= 700,
 				"ville-tour v1.0.143 : logis sur les paliers (porte, altitude, noeud)");
 		}
 		// Routines : altitude réelle de chaque point, habitants dans les étages.
@@ -4901,14 +4948,17 @@ namespace
 		if (!ok) return;
 		const CityDef* fm = nullptr;
 		for (const CityDef& c : g.master.cities) if (c.id == "ville_feyhin_lokcthat") fm = &c;
-		Check(fm && fm->acropole.enabled && fm->acropole.backTown && fm->acropole.streetStairs && std::fabs(fm->acropole.cityRadiusM - 150.0) < 1e-9
-				&& fm->hasPosition, "feyhin v1.0.144 : ville perchee posee a la main (acropole, ville basse, escalier de rue, rayon 150 m)");
+		// Playtest FEY-09 (21/12/2026) : grande ville tout autour de la butte (revers rond, plus de
+		// ville basse au pied d'une falaise), rayon 330 m, plateforme de 72 m (colisée et cathédrale).
+		Check(fm && fm->acropole.enabled && !fm->acropole.backTown && fm->acropole.streetStairs && std::fabs(fm->acropole.cityRadiusM - 330.0) < 1e-9
+				&& std::fabs(fm->acropole.backFactor - 1.0) < 1e-9 && std::fabs(fm->acropole.topRadiusM - 72.0) < 1e-9 && fm->kind == "grande_ville"
+				&& fm->hasPosition, "feyhin FEY-09 : grande ville perchee, tout autour de la butte (acropole ronde, escalier de rue, rayon 330 m)");
 		if (!fm || !fm->acropole.enabled) return;
 		const AcropoleShape a = fm->acropole;
 		const RiverCourseDef* rc = nullptr;
 		for (const RiverCourseDef& r : g.master.riverCourses) if (r.id == "cours_liaison_lacs") rc = &r;
-		Check(rc && rc->widenings.size() == 1 && rc->widenings[0].widthM >= 55.0 && rc->widenings[0].valleyM > 0.0,
-			"feyhin v1.0.144 : riviere elargie sous le pont, plaine basse");
+		Check(rc && rc->widenings.size() == 1 && rc->widenings[0].widthM >= 110.0 && rc->widenings[0].lengthM >= 300.0 && rc->widenings[0].valleyM > 0.0
+				&& rc->widenings[0].islet, "feyhin FEY-08 : riviere etalee en lac sous le pont (ilot), plaine basse");
 		if (!rc || rc->widenings.empty()) return;
 		const Vec2 W = rc->widenings[0].center;
 		Check(std::fabs(ValleyLowered(g.master, W.x, W.z, 200.0) - rc->widenings[0].floorY) < 1e-6
@@ -4923,7 +4973,7 @@ namespace
 		BuildSettlements(*w); BuildLandmarks(*w); BuildBridges(*w);
 		const CityDef* c = nullptr;
 		for (const CityDef& x : w->cities) if (x.id == "ville_feyhin_lokcthat") c = &x;
-		Check(c != nullptr && std::fabs(c->radiusM - 150.0) < 1e-9, "feyhin v1.0.144 : ville dans la cellule, rayon 150 m");
+		Check(c != nullptr && std::fabs(c->radiusM - 330.0) < 1e-9, "feyhin FEY-09 : ville dans la cellule, rayon 330 m");
 		// Playtest FEY-01 (14/12/2026) : arrivée des téléportations (tp_x/tp_z de places.json) sur
 		// un replat au-delà du pied de l'escalier, pas dans les talus des gradins : sol presque plat
 		// sur 4 m, aucun bâtiment dessus.
@@ -4948,7 +4998,8 @@ namespace
 				near = std::min(near, std::hypot(r.points[k].x - a.summit.x, r.points[k].z - a.summit.z));
 				if (std::hypot(r.points[k].x - W.x, r.points[k].z - W.z) < 30.0) widest = std::max(widest, r.widthM[k]);
 			}
-		Check(near > a.topRadiusM + 120.0 && near < 450.0 && widest >= 55.0, "feyhin v1.0.144 : riviere au pied du revers, elargie au pont");
+		std::printf("  riviere : plus pres %.0f m du sommet, largeur au pont %.0f m\n", near, widest);
+		Check(near > a.topRadiusM + 120.0 && near < 450.0 && widest >= 110.0, "feyhin FEY-08 : riviere au pied de la butte, etalee en lac au pont");
 		auto count = [&](const char* mesh, Vec2 at, double radius) {
 			int n = 0;
 			for (const ScatterDef& sd : w->scatter)
@@ -4969,7 +5020,14 @@ namespace
 		}
 		Check(ar && ca && p2 && ar->kind == "arene" && ca->kind == "cathedrale", "feyhin v1.0.144 : arene, cathedrale et Porte 2 dans la cellule");
 		if (!ar || !ca || !p2) return;
-		const Vec2 A = ar->center;
+		// FEY-09 : le colisée au sommet, à côté de l'axe de l'escalier ; la cathédrale de l'autre côté.
+		Check(std::hypot(ar->center.x - a.summit.x, ar->center.z - a.summit.z) < 1.0 && std::hypot(ca->center.x - a.summit.x, ca->center.z - a.summit.z) < 1.0,
+			"feyhin FEY-09 : arene et cathedrale posees sur le sommet");
+		const Vec2 A = a.summit - AcropoleSide(a) * kAcropoleArenaSideM;
+		const Vec2 C = a.summit + AcropoleSide(a) * kAcropoleCathedralSideM;
+		Check(std::fabs(w->HeightAt(A) - w->HeightAt(a.summit)) < 0.6 && std::fabs(w->HeightAt(C) - w->HeightAt(a.summit)) < 0.6
+				&& std::hypot(A.x - a.summit.x, A.z - a.summit.z) + kArenaStandsROuterM <= a.topRadiusM + 1e-6,
+			"feyhin FEY-09 : colisee et cathedrale cote a cote sur la plateforme du sommet");
 		Check(count("Arena_Stands_1", A, 40.0) == 23 && count("Arena_Gate_1", A, 40.0) == 1 && count("Arena_Post_Brazier_1", A, 30.0) == 11
 				&& count("Arena_Foundation_1", A, 40.0) == 5 && count("Sign_Service_arene", A, 60.0) == 1,
 			"feyhin v1.0.144 : arene batie (23 modules de gradins, entree, 11 braseros, fondations, enseigne)");
@@ -4993,30 +5051,141 @@ namespace
 		}
 		Check(clearA && clearP, "feyhin v1.0.144 : aucune maison sur l'arene ni sur la Porte 2");
 		// Cathédrale au sommet, services portés par les lieux bâtis (une seule enseigne chacun).
-		Check(std::hypot(ca->center.x - a.summit.x, ca->center.z - a.summit.z) < 1.0 && count("Church_Nave_1", a.summit, 40.0) == 1
-				&& count("Spire_Church_1", a.summit, 40.0) == 1 && count("Gargoyle_1", a.summit, 40.0) == 4,
-			"feyhin v1.0.144 : cathedrale au sommet (nef, clocher a fleche, gargouilles)");
-		Check(count("Sign_Service_temple", a.summit, 40.0) == 1 && count("Sign_Service_temple", c->center, 2000.0) == 1
+		Check(count("Church_Nave_1", C, 40.0) == 1 && count("Spire_Church_1", C, 40.0) == 1 && count("Gargoyle_1", C, 40.0) == 4
+				&& count("Church_Nave_1", A, 30.0) == 0,
+			"feyhin FEY-09 : cathedrale au sommet, a cote du colisee (nef, clocher a fleche, gargouilles)");
+		Check(count("Sign_Service_temple", C, 40.0) == 1 && count("Sign_Service_temple", c->center, 2000.0) == 1
 				&& count("Sign_Service_arene", c->center, 2000.0) == 1, "feyhin v1.0.144 : enseignes du temple et de l'arene sur leurs lieux seulement");
 		Check(count("Stairs_Street_1", a.summit, 160.0) >= 20 && count("Stairs_Monumental_1", a.summit, 160.0) == 0 && count("Arch_Stone_1", c->center, 20.0) >= 2,
 			"feyhin v1.0.144 : escalier de rue jusqu'au sommet, place a colonnade");
-		// Ville dense sur la butte et ville basse au pied du revers (137 bâtiments avant v1.0.144).
-		int houses = 0, low = 0;
+		// FEY-09 : grande ville dense, maisons sur les gradins tout autour de la butte (chaque
+		// quart, revers compris, porte au moins 40 maisons entre la plateforme et le pied).
+		int houses = 0;
+		int quarter[4] = { 0, 0, 0, 0 };
 		for (const BuildingPlacementDef& b : w->buildings)
 		{
 			if (b.cityId != "ville_feyhin_lokcthat") continue;
 			++houses;
 			const Vec2 d = b.position - a.summit;
 			const double l = std::hypot(d.x, d.z);
-			if (l > 100.0 && (d.x * a.stairDir.x + d.z * a.stairDir.z) / l < -0.35) ++low;
+			if (l < a.topRadiusM + 4.0 || l > a.FootRadiusM()) continue;
+			const double ang = std::remainder(std::atan2(d.z, d.x) - std::atan2(a.stairDir.z, a.stairDir.x), 2.0 * 3.14159265358979);
+			++quarter[std::clamp(static_cast<int>((ang + 3.14159265358979) / (0.5 * 3.14159265358979)), 0, 3)];
 		}
-		Check(houses >= 400 && low >= 25, "feyhin v1.0.144 : ville dense (au moins 400 batiments), ville basse au pied de la falaise");
+		std::printf("  Feyhin : %d batiments, gradins par quart %d %d %d %d\n", houses, quarter[0], quarter[1], quarter[2], quarter[3]);
+		Check(houses >= 700 && *std::min_element(quarter, quarter + 4) >= 40,
+			"feyhin FEY-09 : grande ville dense (au moins 700 batiments), maisons sur les gradins tout autour de la butte");
+		// FEY-08 : îlot rocheux dans le lac du pont (butte émergée, rochers, arbre).
+		{
+			int islet = 0;
+			for (const ScatterDef& sd : w->scatter)
+				if (sd.mesh.find("/Tree_Oak_Lone_1.gltf") != std::string::npos && std::hypot(sd.position.x - W.x, sd.position.z - W.z) < 200.0
+					&& count("Rock_Water_", sd.position, 14.0) >= 6) ++islet;
+			Check(islet == 1, "feyhin FEY-08 : ilot rocheux dans le lac, en aval du long pont");
+		}
 		std::ifstream cat(std::string(LCDLLN_CONTENT_DIR) + "/collision/building_pieces.json");
 		const std::string txt((std::istreambuf_iterator<char>(cat)), std::istreambuf_iterator<char>());
 		bool cataloged = true;
 		for (const char* k : { "\"arena_stands_1\"", "\"arena_gate_1\"", "\"bridge_stone_pier_1\"", "\"church_nave_1\"", "\"spire_church_1\"", "\"dungeon_vault_1\"" })
 			cataloged = cataloged && txt.find(k) != std::string::npos;
 		Check(cataloged, "feyhin v1.0.144 : gradins, entree, pile de pont, cathedrale et voute au catalogue de collision");
+	}
+
+	/// Playtest NPK-01 (21/12/2026, décision du propriétaire) — Mont des Neuf Pics (BD) : île au
+	/// milieu de son lac (lit non creusé sous l'île, pas d'eau sur l'île), neuf pics (aiguilles sur
+	/// buttes rocheuses) qui laissent libre le secteur du pont, pins au pied, monolithe des Grands
+	/// Vents et cercle de pierres dans la clairière centrale, pont de pierre à arches jusqu'à la
+	/// rive (tablier continu au-dessus de l'eau, piles), rochers dans l'eau ; arrivée des
+	/// téléportations dans la clairière.
+	void TestMontNeufPicsNPK01()
+	{
+		using namespace tools::world_gen;
+		GlobalWorld g;
+		std::string err;
+		const bool ok = LoadWorldMaster(LCDLLN_CONTENT_DIR, "royaumes", g.master, err);
+		Check(ok, "neuf pics NPK-01 : master royaumes charge");
+		if (!ok) return;
+		const ReliefDef* r = nullptr;
+		for (const ReliefDef& x : g.master.reliefs) if (x.type == "neuf_pics") r = &x;
+		const PoiDef* poi = nullptr;
+		for (const PoiDef& p : g.master.pois) if (p.id == "poi_mont_neuf_pics") poi = &p;
+		Check(r && poi && r->cell == "N007_E005" && poi->hasPosition && std::fabs(poi->positionXM - r->offsetXM) < 1e-9
+				&& std::fabs(poi->positionZM - r->offsetZM) < 1e-9
+				&& r->footRadiusM >= r->topRadiusM + 120.0, "neuf pics NPK-01 : relief ancre sur le lieu (lac autour de l'ile)");
+		if (!r || !poi) return;
+		BuildMacroTerrain(g); BuildMacroRivers(g); BuildMacroRoads(g);
+		const Lake* lake = nullptr;
+		for (const Lake& l : g.lakes) if (l.name == "lac_" + r->id) lake = &l;
+		Check(lake && std::fabs(lake->islandRadiusM - r->topRadiusM) < 1e-9, "neuf pics NPK-01 : lac centre sur l'ile");
+		if (!lake) return;
+		auto w = std::make_unique<World>();
+		InitCell(*w, g, { r->n, r->e });
+		BuildPlaces(*w); BuildCellTerrain(*w); FlattenSettlements(*w); CarveWater(*w); ApplyRoads(*w); FillSeaPockets(*w);
+		std::string e2;
+		ImportLegacyContent(*w, e2);
+		BuildSettlements(*w); BuildLandmarks(*w); BuildBridges(*w);
+		const Vec2 o = r->center;
+		const double water = lake->waterY, R = r->topRadiusM;
+		// Île hors de l'eau (centre, mi-rayon), lac tout autour.
+		bool dry = true, wet = true;
+		for (int k = 0; k < 16; ++k)
+		{
+			const Vec2 u{ std::cos(k * 0.3927), std::sin(k * 0.3927) };
+			dry = dry && !w->IsWater(o + u * (0.5 * R)) && w->HeightAt(o + u * (0.5 * R)) > water + 1.0;
+			const Vec2 q = o + u * (0.5 * (R + lake->radiusM));
+			wet = wet && w->IsWater(q) && w->HeightAt(q) < water - 0.5;
+		}
+		Check(dry && wet && w->HeightAt(o) > water + 3.0, "neuf pics NPK-01 : ile emergee au milieu du lac");
+		auto near = [&](const char* mesh, Vec2 at, double radius) {
+			int n = 0;
+			for (const ScatterDef& sd : w->scatter)
+				n += sd.mesh.find(mesh) != std::string::npos && std::hypot(sd.position.x - at.x, sd.position.z - at.z) < radius ? 1 : 0;
+			return n;
+		};
+		// Neuf grandes aiguilles (scale > 1 : hautes), hors du secteur du pont, la plus haute à height_m.
+		int big = 0;
+		double top = 0.0;
+		bool clearBridge = true;
+		for (const ScatterDef& sd : w->scatter)
+		{
+			const bool spire = sd.mesh.find("/Rock_Spire_2.gltf") != std::string::npos || sd.mesh.find("/Rock_Spire_3.gltf") != std::string::npos;
+			if (!spire || std::hypot(sd.position.x - o.x, sd.position.z - o.z) > R) continue;
+			++big;
+			const double h = sd.mesh.find("_3.gltf") != std::string::npos ? 43.8 : 42.3;
+			top = std::max(top, w->HeightAt(sd.position) + sd.yOffset + h * sd.scale - water);
+			const Vec2 d = sd.position - o;
+			const double along = d.x * r->dir.x + d.z * r->dir.z, side = std::fabs(-d.x * r->dir.z + d.z * r->dir.x);
+			clearBridge = clearBridge && !(along > 0.0 && side < 25.0);
+		}
+		std::printf("  Neuf Pics : %d aiguilles, la plus haute a %.0f m au-dessus du lac\n", big, top);
+		Check(big == 9 && std::fabs(top - r->heightM) < 3.0 && clearBridge, "neuf pics NPK-01 : neuf pics, le plus haut a height_m, secteur du pont libre");
+		Check(near("/Pine_", o, R) >= 60, "neuf pics NPK-01 : pins au pied des pics");
+		Check(near("/Oracle_Menhir_Giant_1.gltf", o, 2.0) == 1 && near("/Standing_Stone_", o, 14.0) == 7,
+			"neuf pics NPK-01 : monolithe des Grands Vents et cercle de pierres au centre");
+		// Pont : tablier continu de l'île à la rive, au-dessus de l'eau ; piles ; arches.
+		int deck = 0, overWater = 0, piers = 0, arches = 0;
+		double minClear = 1e9;
+		for (const ScatterDef& sd : w->scatter)
+		{
+			const Vec2 d = sd.position - o;
+			const double along = d.x * r->dir.x + d.z * r->dir.z, side = std::fabs(-d.x * r->dir.z + d.z * r->dir.x);
+			if (along < R - 10.0 || along > lake->radiusM * 1.4 || side > 4.0) continue;
+			if (sd.mesh.find("/Bridge_Stone_Deck_1.gltf") != std::string::npos)
+			{
+				++deck;
+				if (w->IsWater(sd.position)) { ++overWater; minClear = std::min(minClear, w->HeightAt(sd.position) + sd.yOffset - water); }
+			}
+			piers += sd.mesh.find("/Bridge_Stone_Pier_1.gltf") != std::string::npos ? 1 : 0;
+			arches += sd.mesh.find("/Bridge_Stone_Arch_1.gltf") != std::string::npos ? 1 : 0;
+		}
+		std::printf("  pont : %d dalles (%d au-dessus de l'eau, degagement %.1f m), %d piles, %d arches\n", deck, overWater, minClear, piers, arches);
+		Check(deck >= 3 * static_cast<int>((lake->radiusM - R) / 2.0) && overWater > 150 && minClear > 2.5 && piers >= 10 && arches >= 20,
+			"neuf pics NPK-01 : pont de pierre a arches de l'ile a la rive");
+		Check(near("/Rock_Water_", o, lake->radiusM) >= 12, "neuf pics NPK-01 : rochers a demi immerges autour de l'ile");
+		// Arrivée des téléportations (places.json) : clairière, sol sec, hors du cercle de pierres.
+		const Vec2 arr = o + Vec2{ 15.0, 0.0 };
+		Check(!w->IsWater(arr) && near("/Standing_Stone_", arr, 2.0) == 0 && near("/Rock_Spire_", arr, 15.0) == 0,
+			"neuf pics NPK-01 : arrivee des teleportations dans la clairiere");
 	}
 
 	/// v1.0.133 (remarque du 21/11/2026 : « je me suis collé à la muraille de Lhynn ») : sur terrain en
@@ -5218,6 +5387,13 @@ namespace
 				for (const CityDef& c : g.cities)
 				{
 					if (c.id == "ville_sysigie") continue; // ville-île entre les deux bras du fleuve
+					// FEY-09 (21/12/2026) : une ville perchée qui couvre sa butte jusqu'à la rivière
+					// (river_clearance_m) : la rivière passe au pied de la butte, jamais sur ses gradins.
+					if (c.acropole.enabled && c.acropole.riverClearanceM > 0.0)
+					{
+						if (std::hypot(p.x - c.acropole.summit.x, p.z - c.acropole.summit.z) < 0.9 * c.acropole.FootRadiusM()) { ++inCity; break; }
+						continue;
+					}
 					if (std::hypot(p.x - c.center.x, p.z - c.center.z) < c.radiusM + 50.0) { ++inCity; break; }
 				}
 		Check(inCity == 0, "eau v1.0.129 : aucun cours d'eau dans une ville");
@@ -6928,6 +7104,7 @@ int main()
 	TestLuneV1149();
 	TestAcropoleLhynnV1140();
 	TestVilleTourMagistryaV1143();
+	TestMontNeufPicsNPK01();
 	TestFeyhinLokcthatV1144();
 	if (g_failures)
 	{

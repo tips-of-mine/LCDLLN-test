@@ -690,7 +690,7 @@ namespace tools::world_gen
 	namespace
 	{
 		constexpr double kArenaPisteR = 22.0;   ///< rayon de la piste (m, échelle 1), palissade au bord
-		constexpr double kArenaStandsR = 37.5;  ///< rayon extérieur des gradins (mur à arcades)
+		constexpr double kArenaStandsR = kArenaStandsROuterM;  ///< rayon extérieur des gradins (mur à arcades)
 		constexpr double kCellFloorDepth = 4.6; ///< sol des geôles sous la piste (m) : voûte de 4,4 m
 		constexpr double kSectorDeg = 15.0;     ///< secteur d'un module de gradins (24 modules)
 		constexpr double kRingPivotR = 29.75;   ///< pivot des modules d'anneau (decor_props.py ARENA_PIV)
@@ -884,6 +884,247 @@ namespace tools::world_gen
 			w.ambianceZones.push_back(az);
 		}
 
+		/// Playtest FEY-08 (21/12/2026, vue d'arrivée de Feyhin Lokcthat dans la BD : la rivière
+		/// s'étale en lac sous le pont, un îlot rocheux y émerge) — îlot de chaque élargissement
+		/// marqué `islet` : dans l'axe du lit, en aval du pont (le pont est au centre de
+		/// l'élargissement) à 30 % de sa longueur, décalé d'un sixième de sa largeur ; butte de
+		/// 9 m de rayon émergeant de 1,8 m (heightmap), couronne de rochers à demi immergés, bloc
+		/// moussu et un arbre au sommet. Décor seul (aucune collision de sol ajoutée). Effet de
+		/// bord : w.height, w.scatter, occupation de w.
+		void BuildRiverIslets(World& w)
+		{
+			for (const RiverCourseDef& rc : w.master.riverCourses)
+				for (const RiverCourseDef::Widening& wd : rc.widenings)
+				{
+					if (!wd.islet) continue;
+					// Axe local du lit (points de la cellule les plus proches du centre).
+					const River* best = nullptr;
+					size_t kb = 0;
+					double db = 1e18;
+					for (const River& rv : w.rivers)
+						for (size_t k = 0; k < rv.points.size(); ++k)
+						{
+							const double d = std::hypot(rv.points[k].x - wd.center.x, rv.points[k].z - wd.center.z);
+							if (d < db) { db = d; best = &rv; kb = k; }
+						}
+					if (!best || db > wd.widthM || best->points.size() < 3) continue;
+					const size_t k0 = kb > 0 ? kb - 1 : kb, k1 = std::min(best->points.size() - 1, kb + 1);
+					Vec2 along = best->points[k1] - best->points[k0];
+					const double al = std::hypot(along.x, along.z);
+					if (al < 1e-6) continue;
+					along = along * (1.0 / al);
+					const Vec2 side{ -along.z, along.x };
+					// Aval : sens de parcours des points (la surface décroît le long du cours).
+					const Vec2 c = wd.center + along * (0.30 * wd.lengthM) + side * (wd.widthM / 6.0);
+					if (!w.OwnsPoint(c)) continue;
+					size_t kc = 0;
+					double dc = 1e18;
+					for (size_t k = 0; k < best->points.size(); ++k)
+					{
+						const double d = std::hypot(best->points[k].x - c.x, best->points[k].z - c.z);
+						if (d < dc) { dc = d; kc = k; }
+					}
+					const double water = best->waterY[kc];
+					const double rIs = 9.0, rFoot = 16.0;
+					ForEachSample(w, c, rFoot, [&](int i, int j, double d) {
+						const double top = water + 1.8 - 0.6 * (d / rIs) * (d / rIs);
+						const double y = d <= rIs ? top : Lerp(water + 1.2, w.height.At(i, j), SmoothStep(rIs, rFoot, d));
+						w.height.At(i, j) = std::max(w.height.At(i, j), y);
+					});
+					LandmarkRng rng{ Hash(w.master.seed, HashString(rc.id.c_str()), 2112) };
+					static const char* rocks[] = { "Rock_Water_1", "Rock_Water_2", "Rock_Water_3" };
+					for (int k = 0; k < 9; ++k)
+					{
+						const double a = (k + 0.3 * rng.Next()) * 2.0 * kPi / 9.0;
+						const double r = rIs * (0.75 + 0.35 * rng.Next());
+						const Vec2 q = c + Vec2{ std::cos(a), std::sin(a) } * r;
+						PieceAbs(w, rocks[k % 3], q, water - 0.8, rng.Next() * 360.0, 2.4 + 1.2 * rng.Next(), kSolid, 1);
+					}
+					PieceAbs(w, "Boulder_Moss_1", c + side * 2.5, w.HeightAt(c + side * 2.5) - 0.4, rng.Next() * 360.0, 2.2, kSolid, 1);
+					PieceAbs(w, "Rock_Medium_2", c - along * 3.0, w.HeightAt(c - along * 3.0) - 0.3, rng.Next() * 360.0, 1.8, kSolid, 1);
+					PieceAbs(w, "Tree_Oak_Lone_1", c - side * 1.5, w.HeightAt(c - side * 1.5) - 0.2, rng.Next() * 360.0, 0.7, kSolid, 1);
+					w.Occupy(c, rFoot);
+				}
+		}
+
+		/// Playtest NPK-01 (21/12/2026, décision du propriétaire ; BD : île aux neuf pics noirs
+		/// dans un lac, monolithe des Grands Vents au centre, pont à arches) — MONT DES NEUF PICS
+		/// (relief `neuf_pics` du master), sculpté dans sa cellule après l'eau :
+		///  - île en dôme doux (1,2 m au bord, 5,2 m au centre au-dessus de l'eau), grève au bord ;
+		///  - neuf pics : butte rocheuse de 24 m de rayon portant une aiguille Rock_Spire (de 55 %
+		///    à 100 % de height_m, le plus haut à l'opposé du pont) et deux aiguilles secondaires,
+		///    sur un arc qui laisse libre le secteur du pont (±26°) ; pins au pied de chaque pic ;
+		///  - clairière centrale : grand menhir (monolithe des Grands Vents) et cercle de pierres ;
+		///  - pont de pierre à arches (tablier de 6 m à 4,5 m au-dessus de l'eau, piles, parapets,
+		///    rampes aux deux bouts) de l'île à la rive dans la direction `bridge_deg` ;
+		///  - rochers à demi immergés et petites aiguilles dans l'eau autour de l'île.
+		/// Effet de bord : w.height, w.scatter, w.pointLights, occupation de w.
+		void BuildNeufPics(World& w)
+		{
+			for (const ReliefDef& r : w.master.reliefs)
+			{
+				if (r.type != "neuf_pics" || !w.OwnsPoint(r.center)) continue;
+				const Lake* lake = nullptr;
+				for (const Lake& l : w.lakes) if (l.name == "lac_" + r.id) lake = &l;
+				if (!lake) { w.Warn("neuf pics " + r.id + " : lac absent"); continue; }
+				const double water = lake->waterY, R = r.topRadiusM;
+				const Vec2 o = r.center, bdir = r.dir, bside{ -r.dir.z, r.dir.x };
+				LandmarkRng rng{ Hash(w.master.seed, HashString(r.id.c_str()), 909) };
+				auto inBridge = [&](Vec2 q, double half) {
+					const Vec2 d = q - o;
+					return d.x * bdir.x + d.z * bdir.z > 0.0 && std::fabs(d.x * bside.x + d.z * bside.z) < half;
+				};
+				// --- 1. Île : dôme doux, grève au bord, raccord au lit du lac.
+				ForEachSample(w, o, R + 12.0, [&](int i, int j, double d) {
+					double& h = w.height.At(i, j);
+					if (d <= R)
+					{
+						const double dome = water + 1.2 + 4.0 * (1.0 - SmoothStep(0.0, 0.85 * R, d));
+						h = Lerp(dome, water + 0.3, SmoothStep(0.9 * R, R, d));
+					}
+					else h = std::max(h, Lerp(water + 0.3, h, SmoothStep(R, R + 12.0, d)));
+				});
+				// --- 2. Neuf pics sur un arc de 308° (le secteur du pont, ±26°, reste libre).
+				const double a0 = std::atan2(bdir.z, bdir.x) + 26.0 * kPi / 180.0;
+				struct Peak { Vec2 p; double h; };
+				std::vector<Peak> peaks;
+				for (int k = 0; k < 9; ++k)
+				{
+					const double a = a0 + k * (308.0 / 8.0) * kPi / 180.0 + (rng.Next() - 0.5) * 0.06;
+					const double rr = R * (0.46 + 0.24 * rng.Next());
+					const double hk = k == 4 ? r.heightM : r.heightM * (0.55 + 0.38 * rng.Next());
+					peaks.push_back({ o + Vec2{ std::cos(a), std::sin(a) } * rr, hk });
+				}
+				for (const Peak& pk : peaks)
+				{
+					ForEachSample(w, pk.p, 24.0, [&](int i, int j, double d) {
+						const double k = 1.0 - d / 24.0;
+						w.height.At(i, j) += 16.0 * std::pow(std::max(0.0, k), 1.2);
+					});
+				}
+				int spires = 0;
+				for (const Peak& pk : peaks)
+				{
+					const double base = w.HeightAt(pk.p) - 2.0;
+					const bool tall = rng.Next() < 0.5;
+					const double meshH = tall ? 43.8 : 42.3;
+					PieceAbs(w, tall ? "Rock_Spire_3" : "Rock_Spire_2", pk.p, base, rng.Next() * 360.0,
+						std::max(0.8, (pk.h - (base - water)) / meshH), kSolid, 0);
+					++spires;
+					for (int s2 = 0; s2 < 2; ++s2)
+					{
+						const double a = rng.Next() * 2.0 * kPi;
+						const Vec2 q = pk.p + Vec2{ std::cos(a), std::sin(a) } * (9.0 + 5.0 * rng.Next());
+						PieceAbs(w, "Rock_Spire_1", q, w.HeightAt(q) - 1.0, rng.Next() * 360.0, 0.5 + 0.5 * rng.Next(), kSolid, 0);
+						++spires;
+					}
+					w.Occupy(pk.p, 22.0);
+				}
+				// Pins au pied des pics (hors clairière, pont et grève).
+				static const char* pines[] = { "Pine_1", "Pine_2", "Pine_3", "Pine_4", "Pine_5" };
+				for (const Peak& pk : peaks)
+					for (int t = 0; t < 14; ++t)
+					{
+						const double a = rng.Next() * 2.0 * kPi;
+						const Vec2 q = pk.p + Vec2{ std::cos(a), std::sin(a) } * (24.0 + 16.0 * rng.Next());
+						const double dq = std::hypot(q.x - o.x, q.z - o.z);
+						if (dq < 28.0 || dq > R - 10.0 || inBridge(q, 7.0) || w.IsOccupied(q, 3.0)) continue;
+						PieceAbs(w, pines[t % 5], q, w.HeightAt(q) - 0.2, rng.Next() * 360.0, 0.8 + 0.4 * rng.Next(), kSolid, 1);
+						w.Occupy(q, 2.5);
+					}
+				// --- 3. Clairière centrale : monolithe des Grands Vents et cercle de pierres.
+				const double gy = w.HeightAt(o);
+				PieceAbs(w, "Oracle_Menhir_Giant_1", o, gy - 0.5, rng.Next() * 360.0, 0.6, kSolid, 0);
+				for (int k = 0; k < 7; ++k)
+				{
+					const double a = k * 2.0 * kPi / 7.0 + 0.3;
+					const Vec2 q = o + Vec2{ std::cos(a), std::sin(a) } * 11.0;
+					PieceAbs(w, k % 2 ? "Standing_Stone_2" : "Standing_Stone_1", q, w.HeightAt(q) - 0.2, YawFront(o - q), 1.3, kSolid, 1);
+				}
+				w.Occupy(o, 24.0);
+				// --- 4. Pont de pierre à arches, de l'île à la rive.
+				double shoreR = lake->radiusM * 0.9;
+				while (shoreR < lake->radiusM * 1.35 && w.HeightAt(o + bdir * shoreR) < water + 0.4) shoreR += 2.0;
+				const double r0 = R - 8.0, r1 = shoreR + 8.0;
+				const double deck = water + 4.5;
+				const double yA = w.HeightAt(o + bdir * r0), yB = w.HeightAt(o + bdir * r1);
+				auto deckAt = [&](double rr) {
+					const double y0 = Lerp(yA, deck, SmoothStep(r0, r0 + 16.0, rr));
+					return Lerp(y0, yB, SmoothStep(r1 - 16.0, r1, rr));
+				};
+				const uint8_t kDeck = static_cast<uint8_t>(kSolid | kPiece);
+				const double yaw = YawAlong(bdir);
+				int deckTiles = 0;
+				for (double rr = r0 + 1.0; rr < r1; rr += 2.0)
+				{
+					const double y = deckAt(rr);
+					for (int v = -1; v <= 1; ++v)
+					{
+						PieceAbs(w, "Bridge_Stone_Deck_1", o + bdir * rr + bside * (v * 2.0), y, yaw, 1.0, kDeck, 0);
+						++deckTiles;
+					}
+					for (int sd = -1; sd <= 1; sd += 2)
+						PieceAbs(w, "Bridge_Stone_Parapet_1", o + bdir * rr + bside * (sd * 3.2), y, yaw, 1.0, kDeck, 0);
+					w.Occupy(o + bdir * rr, 4.0);
+				}
+				// Arches et piles sur la partie au-dessus de l'eau (travées de ~10 m).
+				const double w0 = R + 2.0, w1 = shoreR - 2.0;
+				const int spans = std::max(3, static_cast<int>(std::round((w1 - w0) / 10.0)));
+				const double sp = (w1 - w0) / spans;
+				const double sc = Clamp(sp / 2.0, 1.0, 6.0);
+				for (int u = 0; u < spans; ++u)
+				{
+					const double rr = w0 + (u + 0.5) * sp;
+					for (int sd = -1; sd <= 1; sd += 2)
+						PieceAbs(w, "Bridge_Stone_Arch_1", o + bdir * rr + bside * (sd * 3.05), deckAt(rr) - 3.0 * sc - 0.35, yaw, sc, 0u, 0);
+				}
+				for (int u = 0; u <= spans; ++u)
+				{
+					const double rr = w0 + u * sp;
+					const double hgt = deckAt(rr) - (water - 0.6);
+					PieceAbs(w, "Bridge_Stone_Pier_1", o + bdir * rr, water - 2.0, yaw, Clamp((hgt + 1.4) / 6.0, 0.6, 3.0), kSolid, 0);
+				}
+				// Braseros aux deux bouts du pont.
+				for (double rr : { r0 - 3.0, r1 + 3.0 })
+					for (int sd = -1; sd <= 1; sd += 2)
+					{
+						const Vec2 q = o + bdir * rr + bside * (sd * 4.5);
+						PieceAbs(w, "Brazier_Column_1", q, w.HeightAt(q), 0.0, 1.0, kSolid, 1);
+						Flame(w, r.id + "_pont_" + std::to_string(rr < R ? 0 : 1) + (sd > 0 ? "d" : "g"), q, w.HeightAt(q) + 2.0, 12.0, 2.0);
+					}
+				// --- 5. Rochers à demi immergés et petites aiguilles dans l'eau.
+				static const char* rocks[] = { "Rock_Water_1", "Rock_Water_2", "Rock_Water_3" };
+				for (int k = 0; k < 18; ++k)
+				{
+					const double a = rng.Next() * 2.0 * kPi;
+					const Vec2 q = o + Vec2{ std::cos(a), std::sin(a) } * (R + 10.0 + 60.0 * rng.Next());
+					if (inBridge(q, 12.0)) continue;
+					const double scl = 2.0 + 1.5 * rng.Next();
+					PieceAbs(w, rocks[k % 3], q, water + 0.6 - 1.7 * scl, rng.Next() * 360.0, scl, kSolid, 1);
+				}
+				for (int k = 0; k < 5; ++k)
+				{
+					const double a = rng.Next() * 2.0 * kPi;
+					const Vec2 q = o + Vec2{ std::cos(a), std::sin(a) } * (R + 25.0 + 40.0 * rng.Next());
+					if (inBridge(q, 14.0)) continue;
+					PieceAbs(w, "Rock_Spire_1", q, w.HeightAt(q) - 0.5, rng.Next() * 360.0, 0.3 + 0.15 * rng.Next(), kSolid, 0);
+				}
+				w.report.landmarks += 1;
+				(void)spires; (void)deckTiles;
+			}
+		}
+
+		/// Playtest FEY-09 — vrai si un lieu de genre \p kind est posé sur le sommet de \p a.
+		bool SummitHasKind(const World& w, const AcropoleShape& a, const char* kind)
+		{
+			for (const PoiDef& q : w.pois)
+				if (q.kind == kind && std::hypot(a.summit.x - q.center.x, a.summit.z - q.center.z) < a.topRadiusM) return true;
+			return false;
+		}
+
+		/// Playtest FEY-09 — centre de l'arène posée au sommet d'une acropole.
+		Vec2 ArenaCenterOnSummit(const AcropoleShape& a) { return a.summit - AcropoleSide(a) * kAcropoleArenaSideM; }
+
 		/// Cathédrale au sommet d'une ville perchée (BD-T2 p.7 : haute flèche visible de loin ;
 		/// service `temple` du lore) : nef gothique (Church_Nave_1, 30 x 14 m) portail vers
 		/// l'escalier \p u, clocher à flèche (Spire_Church_1) en façade, gargouilles aux angles,
@@ -1033,7 +1274,12 @@ namespace tools::world_gen
 				for (const CityDef& c : w.cities)
 					if (c.acropole.enabled && std::hypot(c.acropole.summit.x - p.center.x, c.acropole.summit.z - p.center.z) < c.acropole.topRadiusM)
 						ac = &c.acropole;
-				BuildCathedral(w, p, ac ? ac->summit : p.center, ac ? ac->stairDir : toward, ac ? ac->topRadiusM : 40.0, rng);
+				// Playtest FEY-09 : avec une arène sur le même sommet, la cathédrale se range à côté.
+				if (ac && SummitHasKind(w, *ac, "arene"))
+					BuildCathedral(w, p, ac->summit + AcropoleSide(*ac) * kAcropoleCathedralSideM, ac->stairDir,
+						std::max(26.0, ac->topRadiusM - kAcropoleCathedralSideM), rng);
+				else
+					BuildCathedral(w, p, ac ? ac->summit : p.center, ac ? ac->stairDir : toward, ac ? ac->topRadiusM : 40.0, rng);
 			}
 			else if (p.kind == "arene")
 			{
@@ -1066,7 +1312,15 @@ namespace tools::world_gen
 					}
 					if (dry > bestDry + 1.0) { bestDry = dry; g = cand; }
 				}
-				BuildArena(w, p, p.center, u, g, rng);
+				// Playtest FEY-09 (21/12/2026) : arène au sommet d'une acropole (Feyhin) : à côté de
+				// l'axe de l'escalier, entrée vers l'escalier, geôles vers le revers (sur la plateforme).
+				for (const CityDef& c : w.cities)
+					if (c.acropole.enabled && std::hypot(c.acropole.summit.x - p.center.x, c.acropole.summit.z - p.center.z) < c.acropole.topRadiusM)
+					{
+						BuildArena(w, p, ArenaCenterOnSummit(c.acropole), c.acropole.stairDir, c.acropole.stairDir * -1.0, rng);
+						u = Vec2{ 0.0, 0.0 };
+					}
+				if (u.x != 0.0 || u.z != 0.0) BuildArena(w, p, p.center, u, g, rng);
 			}
 			else if (p.kind == "cascade")
 				BuildCascade(w, p, roadDir, rng);
@@ -1079,6 +1333,8 @@ namespace tools::world_gen
 		}
 		// v1.0.149 — lieux bâtis et petits lieux de la Lune (Lune.cpp ; sans effet ailleurs).
 		BuildLunarLandmarks(w);
+		BuildRiverIslets(w);
+		BuildNeufPics(w);
 	}
 
 	// ---------------------------------------------------------------------------------

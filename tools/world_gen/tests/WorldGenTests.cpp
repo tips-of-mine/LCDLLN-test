@@ -4774,6 +4774,39 @@ namespace
 			std::printf("  marais : %d points, %d ilots, %d peu profonds, fosse %d (%d profonds)\n", open, islets, shallow, pool, poolDeep);
 			Check(open > 100 && islets > open / 20 && islets < open / 2 && islets + shallow >= open - open / 50 && pool > 20 && poolDeep >= pool - pool / 20,
 				"ville-tour MAG-06 : marais peu profond, ilots de vase, fosse profonde sous le plongeoir");
+			// MAG-09 (22/12/2026) : îlots herbeux qui émergent nettement (≥ 30 cm pour un tiers d'entre eux).
+			int high = 0;
+			for (double x = -lake->radiusM; x <= lake->radiusM; x += 6.0)
+				for (double z = -lake->radiusM; z <= lake->radiusM; z += 6.0)
+				{
+					const double d = std::hypot(x, z);
+					if (d < t.baseRadiusM + 75.0 || d > lake->radiusM * 0.9 - 8.0 || lake->InDeepPool(x, z)) continue;
+					high += lake->waterY - w->HeightAt(t.center + Vec2{ x, z }) < -0.3 ? 1 : 0;
+				}
+			Check(high * 3 >= islets, "ville-tour MAG-09 : ilots qui emergent nettement du marais");
+		}
+		// MAG-07 (22/12/2026) : arrivée des téléportations (place du débarcadère) sur un sol à fleur
+		// du plancher, pas dans l'eau sous les planches. MAG-08 : sous la galerie, plus aucun liseré
+		// de roche au-dessus de l'eau (hors débarcadère et salle des geôles).
+		{
+			const Vec2 plaza = TowerPlazaPoint(t);
+			const bool onDeck = w->HeightAt(plaza) > lake->waterY + 1.0 && std::fabs(w->HeightAt(plaza) - (socleY - 0.05)) < 0.35;
+			const double stepA = 2.0 * 3.14159265358979 / std::max(1, t.shaftsLow);
+			const double prisonA = t.entryRad - stepA * 2.5;
+			int rim = 0, dryRim = 0;
+			for (int k = 0; k < 240; ++k)
+			{
+				const double a = k * 2.0 * 3.14159265358979 / 240.0;
+				const double r = t.baseRadiusM + 1.0 + 1.5;
+				if (std::fabs(std::remainder(a - t.entryRad, 2.0 * 3.14159265358979)) * r < kTowerLandingHalfM + 3.0) continue;
+				if (std::fabs(std::remainder(a - prisonA, 2.0 * 3.14159265358979)) * r < kTowerPrisonWidthM * 0.5 + 6.0) continue;
+				++rim;
+				dryRim += w->HeightAt(t.center + Vec2{ std::cos(a), std::sin(a) } * r) > lake->waterY - 0.1 ? 1 : 0;
+			}
+			std::printf("  debarcadere : sol %.2f m (socle %.2f) ; pied de la galerie : %d/%d points hors de l'eau\n",
+				w->HeightAt(plaza), socleY, dryRim, rim);
+			Check(onDeck, "ville-tour MAG-07 : arrivee des teleportations sur le debarcadere (sol a fleur du plancher)");
+			Check(rim > 150 && dryRim == 0, "ville-tour MAG-08 : plus de lisere de roche au-dessus de l'eau sous la galerie");
 		}
 		auto count = [&](const char* mesh) {
 			int n = 0;
@@ -4948,11 +4981,11 @@ namespace
 		if (!ok) return;
 		const CityDef* fm = nullptr;
 		for (const CityDef& c : g.master.cities) if (c.id == "ville_feyhin_lokcthat") fm = &c;
-		// Playtest FEY-09 (21/12/2026) : grande ville tout autour de la butte (revers rond, plus de
-		// ville basse au pied d'une falaise), rayon 330 m, plateforme de 72 m (colisée et cathédrale).
-		Check(fm && fm->acropole.enabled && !fm->acropole.backTown && fm->acropole.streetStairs && std::fabs(fm->acropole.cityRadiusM - 330.0) < 1e-9
-				&& std::fabs(fm->acropole.backFactor - 1.0) < 1e-9 && std::fabs(fm->acropole.topRadiusM - 72.0) < 1e-9 && fm->kind == "grande_ville"
-				&& fm->hasPosition, "feyhin FEY-09 : grande ville perchee, tout autour de la butte (acropole ronde, escalier de rue, rayon 330 m)");
+		// Playtest FEY-12 (22/12/2026, dessin en coupe du propriétaire) : grande ville sur un plateau
+		// plat (rayon de ville 220 m), pente raide seulement sur les bords, sans ville basse.
+		Check(fm && fm->acropole.enabled && fm->acropole.plateau && !fm->acropole.backTown && std::fabs(fm->acropole.cityRadiusM - 220.0) < 1e-9
+				&& fm->acropole.bankM >= 30.0 && fm->kind == "grande_ville" && fm->hasPosition,
+			"feyhin FEY-12 : grande ville sur un plateau plat, pente raide sur les bords (rayon 220 m)");
 		if (!fm || !fm->acropole.enabled) return;
 		const AcropoleShape a = fm->acropole;
 		const RiverCourseDef* rc = nullptr;
@@ -4973,10 +5006,9 @@ namespace
 		BuildSettlements(*w); BuildLandmarks(*w); BuildBridges(*w);
 		const CityDef* c = nullptr;
 		for (const CityDef& x : w->cities) if (x.id == "ville_feyhin_lokcthat") c = &x;
-		Check(c != nullptr && std::fabs(c->radiusM - 330.0) < 1e-9, "feyhin FEY-09 : ville dans la cellule, rayon 330 m");
-		// Playtest FEY-01 (14/12/2026) : arrivée des téléportations (tp_x/tp_z de places.json) sur
-		// un replat au-delà du pied de l'escalier, pas dans les talus des gradins : sol presque plat
-		// sur 4 m, aucun bâtiment dessus.
+		Check(c != nullptr && std::fabs(c->radiusM - 220.0) < 1e-9, "feyhin FEY-12 : ville dans la cellule, rayon 220 m");
+		// Playtest FEY-01 (14/12/2026) : arrivée des téléportations (tp_x/tp_z de places.json) sur un
+		// sol plat sans bâtiment (FEY-12 : la grand-place du plateau).
 		{
 			const Vec2 arr = AcropoleArrival(a);
 			double maxDev = 0.0;
@@ -4985,21 +5017,52 @@ namespace
 			bool free = true;
 			for (const BuildingPlacementDef& b : w->buildings)
 				free = free && std::hypot(b.position.x - arr.x, b.position.z - arr.z) > b.footprintRadius;
-			Check(maxDev < 1.2 && free, "feyhin FEY-01 : arrivee des teleportations sur un replat au-dela de l'escalier (sol plat, sans batiment)");
+			Check(maxDev < 1.2 && free, "feyhin FEY-01 : arrivee des teleportations sur la grand-place (sol plat, sans batiment)");
 			if (maxDev >= 1.2 || !free) std::printf("  ecart du sol a l'arrivee : %.2f m, libre=%d\n", maxDev, free ? 1 : 0);
 		}
 		if (c == nullptr) return;
-		Check(std::fabs(w->HeightAt(a.summit) - (c->plateauY + 90.0)) < 2.0, "feyhin v1.0.144 : sommet a +90 m au-dessus de la ville basse");
-		// La rivière garde sa boucle autour de l'éperon (pas de lit dans la ville) et passe au pied du revers.
-		double near = 1e9, widest = 0.0;
+		// FEY-12 : tout le plateau au même niveau (sol des bâtiments à ±1 m du plateau), bord en pente
+		// raide mais jamais en falaise verticale (pente < 70° sur 5 m, de la crête au pied).
+		const double topY = c->plateauY + a.heightM;
+		double devPlateau = 0.0, steepest = 0.0;
+		for (const BuildingPlacementDef& b : w->buildings)
+			if (b.cityId == "ville_feyhin_lokcthat") devPlateau = std::max(devPlateau, std::fabs(w->HeightAt(b.position) - topY));
+		for (int k = 0; k < 120; ++k)
+		{
+			const Vec2 u{ std::cos(k * 0.0523599), std::sin(k * 0.0523599) };
+			for (double d = a.PlateauRadiusM() - 5.0; d < a.FootRadiusM() + 40.0; d += 5.0)
+			{
+				const Vec2 q0 = a.plateauCenter + u * d, q1 = a.plateauCenter + u * (d + 5.0);
+				if (w->IsWater(q0) || w->IsWater(q1)) continue;
+				steepest = std::max(steepest, std::fabs(w->HeightAt(q0) - w->HeightAt(q1)) / 5.0);
+			}
+		}
+		std::printf("  plateau : ecart des batiments %.2f m, pente du bord max %.2f (%.0f deg)\n", devPlateau, steepest, std::atan(steepest) * 57.2958);
+		Check(devPlateau < 1.0, "feyhin FEY-12 : toute la ville au meme niveau sur le plateau");
+		Check(steepest < 2.75, "feyhin FEY-12 : bord du plateau en pente raide, sans falaise verticale");
+		// La rivière garde sa boucle autour du plateau (pas de lit dans la ville).
+		double near = 1e9, widest = 0.0, waterAtBridge = 0.0;
 		for (const River& r : w->rivers)
 			for (size_t k = 0; k < r.points.size(); ++k)
 			{
-				near = std::min(near, std::hypot(r.points[k].x - a.summit.x, r.points[k].z - a.summit.z));
-				if (std::hypot(r.points[k].x - W.x, r.points[k].z - W.z) < 30.0) widest = std::max(widest, r.widthM[k]);
+				near = std::min(near, std::hypot(r.points[k].x - a.plateauCenter.x, r.points[k].z - a.plateauCenter.z));
+				if (std::hypot(r.points[k].x - W.x, r.points[k].z - W.z) < 30.0) { widest = std::max(widest, r.widthM[k]); waterAtBridge = r.waterY[k]; }
 			}
-		std::printf("  riviere : plus pres %.0f m du sommet, largeur au pont %.0f m\n", near, widest);
-		Check(near > a.topRadiusM + 120.0 && near < 450.0 && widest >= 110.0, "feyhin FEY-08 : riviere au pied de la butte, etalee en lac au pont");
+		std::printf("  riviere : plus pres %.0f m du centre, largeur au pont %.0f m\n", near, widest);
+		Check(near > a.PlateauRadiusM() + 20.0 && near < 450.0 && widest >= 110.0, "feyhin FEY-08 : riviere au pied du plateau, etalee en lac au pont");
+		// Playtest FEY-13 (22/12/2026, lit de sable sec sous le long pont) : le fond de l'élargissement
+		// est sous la surface de l'eau.
+		{
+			int wet = 0, tot = 0;
+			for (double dx = -30.0; dx <= 30.0; dx += 10.0)
+				for (double dz = -30.0; dz <= 30.0; dz += 10.0)
+				{
+					++tot;
+					wet += w->HeightAt(W + Vec2{ dx, dz }) < waterAtBridge - 0.3 ? 1 : 0;
+				}
+			std::printf("  lac du pont : %d/%d points sous l'eau\n", wet, tot);
+			Check(wet * 10 >= tot * 7, "feyhin FEY-13 : eau sous le long pont (fond sous la surface)");
+		}
 		auto count = [&](const char* mesh, Vec2 at, double radius) {
 			int n = 0;
 			for (const ScatterDef& sd : w->scatter)
@@ -5008,6 +5071,8 @@ namespace
 		};
 		Check(count("Bridge_Stone_Pier_1", W, 120.0) >= 4 && count("Bridge_Stone_Deck_1", W, 120.0) >= 40,
 			"feyhin v1.0.144 : long pont de pierre (piles a avant-becs, tablier)");
+		// Playtest FEY-15 (22/12/2026) : un seul pont (plus de passerelle de bois sous le viaduc).
+		Check(count("Boardwalk_Deck_1", W, 250.0) == 0, "feyhin FEY-15 : un seul pont sur le lac (pas de passerelle sous le long pont)");
 		// Arène et geôles.
 		const PoiDef* ar = nullptr;
 		const PoiDef* ca = nullptr;
@@ -5020,14 +5085,28 @@ namespace
 		}
 		Check(ar && ca && p2 && ar->kind == "arene" && ca->kind == "cathedrale", "feyhin v1.0.144 : arene, cathedrale et Porte 2 dans la cellule");
 		if (!ar || !ca || !p2) return;
-		// FEY-09 : le colisée au sommet, à côté de l'axe de l'escalier ; la cathédrale de l'autre côté.
+		// FEY-09 : colisée et cathédrale rattachés au sommet ; FEY-12 : posés sur le plateau, écartés
+		// l'un de l'autre, des maisons entre eux (dessin du propriétaire).
 		Check(std::hypot(ar->center.x - a.summit.x, ar->center.z - a.summit.z) < 1.0 && std::hypot(ca->center.x - a.summit.x, ca->center.z - a.summit.z) < 1.0,
-			"feyhin FEY-09 : arene et cathedrale posees sur le sommet");
-		const Vec2 A = a.summit - AcropoleSide(a) * kAcropoleArenaSideM;
-		const Vec2 C = a.summit + AcropoleSide(a) * kAcropoleCathedralSideM;
-		Check(std::fabs(w->HeightAt(A) - w->HeightAt(a.summit)) < 0.6 && std::fabs(w->HeightAt(C) - w->HeightAt(a.summit)) < 0.6
-				&& std::hypot(A.x - a.summit.x, A.z - a.summit.z) + kArenaStandsROuterM <= a.topRadiusM + 1e-6,
-			"feyhin FEY-09 : colisee et cathedrale cote a cote sur la plateforme du sommet");
+			"feyhin FEY-09 : arene et cathedrale rattachees au sommet");
+		const Vec2 A = AcropoleArenaCenter(a);
+		const Vec2 C = AcropoleCathedralCenter(a);
+		Check(std::fabs(w->HeightAt(A) - topY) < 0.6 && std::fabs(w->HeightAt(C) - topY) < 0.6
+				&& std::hypot(A.x - a.plateauCenter.x, A.z - a.plateauCenter.z) + kArenaStandsROuterM <= a.PlateauRadiusM()
+				&& std::hypot(A.x - C.x, A.z - C.z) > kArenaStandsROuterM + kPlateauCathedralReserveM + 40.0,
+			"feyhin FEY-12 : colisee et cathedrale sur le plateau, ecartes");
+		{
+			const Vec2 side = AcropoleSide(a);
+			int between = 0;
+			for (const BuildingPlacementDef& b : w->buildings)
+			{
+				const Vec2 d = b.position - a.summit;
+				const double along = d.x * side.x + d.z * side.z, across = std::fabs(d.x * a.stairDir.x + d.z * a.stairDir.z);
+				between += (along > -AcropoleArenaSideM(a) + kArenaStandsROuterM && along < AcropoleCathedralSideM(a) - kPlateauCathedralReserveM && across < 45.0) ? 1 : 0;
+			}
+			std::printf("  maisons entre le colisee et la cathedrale : %d\n", between);
+			Check(between >= 10, "feyhin FEY-12 : des maisons entre le colisee et la cathedrale");
+		}
 		Check(count("Arena_Stands_1", A, 40.0) == 23 && count("Arena_Gate_1", A, 40.0) == 1 && count("Arena_Post_Brazier_1", A, 30.0) == 11
 				&& count("Arena_Foundation_1", A, 40.0) == 5 && count("Sign_Service_arene", A, 60.0) == 1,
 			"feyhin v1.0.144 : arene batie (23 modules de gradins, entree, 11 braseros, fondations, enseigne)");
@@ -5056,25 +5135,28 @@ namespace
 			"feyhin FEY-09 : cathedrale au sommet, a cote du colisee (nef, clocher a fleche, gargouilles)");
 		Check(count("Sign_Service_temple", C, 40.0) == 1 && count("Sign_Service_temple", c->center, 2000.0) == 1
 				&& count("Sign_Service_arene", c->center, 2000.0) == 1, "feyhin v1.0.144 : enseignes du temple et de l'arene sur leurs lieux seulement");
-		Check(count("Stairs_Street_1", a.summit, 160.0) >= 20 && count("Stairs_Monumental_1", a.summit, 160.0) == 0 && count("Arch_Stone_1", c->center, 20.0) >= 2,
-			"feyhin v1.0.144 : escalier de rue jusqu'au sommet, place a colonnade");
-		// FEY-09 : grande ville dense, maisons sur les gradins tout autour de la butte (chaque
-		// quart, revers compris, porte au moins 40 maisons entre la plateforme et le pied).
-		int houses = 0;
+		Check(count("Stairs_Street_1", c->center, 300.0) == 0 && count("Stairs_Monumental_1", c->center, 300.0) == 0 && count("Arch_Stone_1", c->center, 20.0) >= 2,
+			"feyhin FEY-12 : plus d'escalier (plateau plat), place a colonnade");
+		// FEY-12 : grande ville dense sur tout le plateau (chaque quart porte au moins 60 maisons),
+		// maisons mitoyennes en rangées (la plupart touchent une voisine par un pignon).
+		int houses = 0, joined = 0;
 		int quarter[4] = { 0, 0, 0, 0 };
+		std::vector<const BuildingPlacementDef*> fh;
 		for (const BuildingPlacementDef& b : w->buildings)
+			if (b.cityId == "ville_feyhin_lokcthat") fh.push_back(&b);
+		for (const BuildingPlacementDef* b : fh)
 		{
-			if (b.cityId != "ville_feyhin_lokcthat") continue;
 			++houses;
-			const Vec2 d = b.position - a.summit;
-			const double l = std::hypot(d.x, d.z);
-			if (l < a.topRadiusM + 4.0 || l > a.FootRadiusM()) continue;
-			const double ang = std::remainder(std::atan2(d.z, d.x) - std::atan2(a.stairDir.z, a.stairDir.x), 2.0 * 3.14159265358979);
+			const Vec2 d = b->position - a.plateauCenter;
+			const double ang = std::atan2(d.z, d.x);
 			++quarter[std::clamp(static_cast<int>((ang + 3.14159265358979) / (0.5 * 3.14159265358979)), 0, 3)];
+			for (const BuildingPlacementDef* o : fh)
+				if (o != b && std::hypot(o->position.x - b->position.x, o->position.z - b->position.z) < b->halfW + o->halfW + 0.8) { ++joined; break; }
 		}
-		std::printf("  Feyhin : %d batiments, gradins par quart %d %d %d %d\n", houses, quarter[0], quarter[1], quarter[2], quarter[3]);
-		Check(houses >= 700 && *std::min_element(quarter, quarter + 4) >= 40,
-			"feyhin FEY-09 : grande ville dense (au moins 700 batiments), maisons sur les gradins tout autour de la butte");
+		std::printf("  Feyhin : %d batiments (par quart %d %d %d %d), %d mitoyens\n", houses, quarter[0], quarter[1], quarter[2], quarter[3], joined);
+		Check(houses >= 700 && houses <= 1800 && *std::min_element(quarter, quarter + 4) >= 60,
+			"feyhin FEY-12 : grande ville dense sur tout le plateau (700 a 1 800 batiments)");
+		Check(joined * 10 >= houses * 6, "feyhin FEY-12 : maisons mitoyennes en rangees (au moins 60 %)");
 		// FEY-08 : îlot rocheux dans le lac du pont (butte émergée, rochers, arbre).
 		{
 			int islet = 0;
@@ -5142,26 +5224,43 @@ namespace
 				n += sd.mesh.find(mesh) != std::string::npos && std::hypot(sd.position.x - at.x, sd.position.z - at.z) < radius ? 1 : 0;
 			return n;
 		};
-		// Neuf grandes aiguilles (scale > 1 : hautes), hors du secteur du pont, la plus haute à height_m.
-		int big = 0;
+		// NPK-02 (22/12/2026) : neuf massifs de basalte (aiguille principale Rock_Spire_Basalt_3),
+		// hors du secteur du pont, la plus haute à height_m ; plus aucune aiguille de grès.
+		int big = 0, sandstone = 0;
 		double top = 0.0;
 		bool clearBridge = true;
 		for (const ScatterDef& sd : w->scatter)
 		{
-			const bool spire = sd.mesh.find("/Rock_Spire_2.gltf") != std::string::npos || sd.mesh.find("/Rock_Spire_3.gltf") != std::string::npos;
-			if (!spire || std::hypot(sd.position.x - o.x, sd.position.z - o.z) > R) continue;
+			if (std::hypot(sd.position.x - o.x, sd.position.z - o.z) > R) continue;
+			sandstone += sd.mesh.find("/Rock_Spire_1.gltf") != std::string::npos || sd.mesh.find("/Rock_Spire_2.gltf") != std::string::npos
+				|| sd.mesh.find("/Rock_Spire_3.gltf") != std::string::npos ? 1 : 0;
+			if (sd.mesh.find("/Rock_Spire_Basalt_3.gltf") == std::string::npos) continue;
 			++big;
-			const double h = sd.mesh.find("_3.gltf") != std::string::npos ? 43.8 : 42.3;
-			top = std::max(top, w->HeightAt(sd.position) + sd.yOffset + h * sd.scale - water);
+			top = std::max(top, w->HeightAt(sd.position) + sd.yOffset + 43.8 * sd.scale - water);
 			const Vec2 d = sd.position - o;
 			const double along = d.x * r->dir.x + d.z * r->dir.z, side = std::fabs(-d.x * r->dir.z + d.z * r->dir.x);
 			clearBridge = clearBridge && !(along > 0.0 && side < 25.0);
 		}
-		std::printf("  Neuf Pics : %d aiguilles, la plus haute a %.0f m au-dessus du lac\n", big, top);
-		Check(big == 9 && std::fabs(top - r->heightM) < 3.0 && clearBridge, "neuf pics NPK-01 : neuf pics, le plus haut a height_m, secteur du pont libre");
+		std::printf("  Neuf Pics : %d massifs de basalte, le plus haut a %.0f m au-dessus du lac\n", big, top);
+		Check(big == 9 && sandstone == 0 && std::fabs(top - r->heightM) < 3.0 && clearBridge,
+			"neuf pics NPK-02 : neuf pics de basalte, le plus haut a height_m, secteur du pont libre");
+		Check(near("/Rock_Spire_Basalt_2.gltf", o, R) >= 27, "neuf pics NPK-02 : aiguilles secondaires autour de chaque pic");
 		Check(near("/Pine_", o, R) >= 60, "neuf pics NPK-01 : pins au pied des pics");
-		Check(near("/Oracle_Menhir_Giant_1.gltf", o, 2.0) == 1 && near("/Standing_Stone_", o, 14.0) == 7,
-			"neuf pics NPK-01 : monolithe des Grands Vents et cercle de pierres au centre");
+		// NPK-03 : pic central, autel au sommet, escalier marchable jusqu'au pied.
+		const double summit = w->HeightAt(o);
+		Check(summit - water > kNeufPicsAltarRiseM && near("/Oracle_Menhir_Giant_1.gltf", o, 2.0) == 1
+				&& near("/Altar_Stone_1.gltf", o, kNeufPicsTopRadiusM) == 1 && near("/Standing_Stone_", o, kNeufPicsTopRadiusM) == 7,
+			"neuf pics NPK-03 : monolithe, autel et cercle de pierres au sommet du pic central");
+		double steepest = 0.0, footGap = 1e9;
+		for (double along = kNeufPicsTopRadiusM; along < kNeufPicsStairFootM - 2.0; along += 2.0)
+			steepest = std::max(steepest, (w->HeightAt(o + r->dir * along) - w->HeightAt(o + r->dir * (along + 2.0))) / 2.0);
+		// Pied : la rampe rejoint le sol de l'île (même niveau que 6 m plus loin dans l'axe).
+		for (double along = kNeufPicsStairFootM - 6.0; along <= kNeufPicsStairFootM + 4.0; along += 1.0)
+			footGap = std::min(footGap, std::fabs(w->HeightAt(o + r->dir * along) - w->HeightAt(o + r->dir * (along + 6.0))));
+		std::printf("  pic central : sommet %.0f m au-dessus du lac, pente max de l'escalier %.2f, ecart au pied %.2f m, %d volees\n",
+			summit - water, steepest, footGap, near("/Stairs_Street_1.gltf", o, kNeufPicsStairFootM + 4.0));
+		Check(steepest < 0.75 && footGap < 1.5 && near("/Stairs_Street_1.gltf", o, kNeufPicsStairFootM + 4.0) >= 60,
+			"neuf pics NPK-03 : escalier marchable du sommet au sol de l'ile");
 		// Pont : tablier continu de l'île à la rive, au-dessus de l'eau ; piles ; arches.
 		int deck = 0, overWater = 0, piers = 0, arches = 0;
 		double minClear = 1e9;
@@ -5182,10 +5281,10 @@ namespace
 		Check(deck >= 3 * static_cast<int>((lake->radiusM - R) / 2.0) && overWater > 150 && minClear > 2.5 && piers >= 10 && arches >= 20,
 			"neuf pics NPK-01 : pont de pierre a arches de l'ile a la rive");
 		Check(near("/Rock_Water_", o, lake->radiusM) >= 12, "neuf pics NPK-01 : rochers a demi immerges autour de l'ile");
-		// Arrivée des téléportations (places.json) : clairière, sol sec, hors du cercle de pierres.
-		const Vec2 arr = o + Vec2{ 15.0, 0.0 };
-		Check(!w->IsWater(arr) && near("/Standing_Stone_", arr, 2.0) == 0 && near("/Rock_Spire_", arr, 15.0) == 0,
-			"neuf pics NPK-01 : arrivee des teleportations dans la clairiere");
+		// Arrivée des téléportations (places.json) : au pied de l'escalier du pic central, sol sec.
+		const Vec2 arr = NeufPicsArrival(o, r->dir);
+		Check(!w->IsWater(arr) && near("/Rock_Spire_", arr, 15.0) == 0 && near("/Pine_", arr, 4.0) == 0,
+			"neuf pics NPK-03 : arrivee des teleportations au pied de l'escalier");
 	}
 
 	/// v1.0.133 (remarque du 21/11/2026 : « je me suis collé à la muraille de Lhynn ») : sur terrain en
@@ -5391,7 +5490,9 @@ namespace
 					// (river_clearance_m) : la rivière passe au pied de la butte, jamais sur ses gradins.
 					if (c.acropole.enabled && c.acropole.riverClearanceM > 0.0)
 					{
-						if (std::hypot(p.x - c.acropole.summit.x, p.z - c.acropole.summit.z) < 0.9 * c.acropole.FootRadiusM()) { ++inCity; break; }
+						// FEY-12 : pied de la pente d'une ville en plateau, mesuré depuis son centre.
+						const Vec2 ac = c.acropole.plateau ? c.acropole.plateauCenter : c.acropole.summit;
+						if (std::hypot(p.x - ac.x, p.z - ac.z) < 0.9 * c.acropole.FootRadiusM()) { ++inCity; break; }
 						continue;
 					}
 					if (std::hypot(p.x - c.center.x, p.z - c.center.z) < c.radiusM + 50.0) { ++inCity; break; }

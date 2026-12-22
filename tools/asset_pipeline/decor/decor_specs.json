@@ -1256,6 +1256,46 @@
       "ref": "T2-P016-C1"
     },
     {
+      "id": "Rock_Spire_Basalt_2",
+      "num": 17,
+      "family": "mineral",
+      "builder": "spire",
+      "seed": 1702,
+      "budget": "rock_big",
+      "width_m": [
+        6,
+        14
+      ],
+      "height_m": [
+        30,
+        45
+      ],
+      "billboard": "lod2",
+      "replaces": null,
+      "ref": "T1-P021-C1",
+      "tex": "Rock_Basalt"
+    },
+    {
+      "id": "Rock_Spire_Basalt_3",
+      "num": 17,
+      "family": "mineral",
+      "builder": "spire",
+      "seed": 1703,
+      "budget": "rock_big",
+      "width_m": [
+        8,
+        18
+      ],
+      "height_m": [
+        40,
+        60
+      ],
+      "billboard": "lod2",
+      "replaces": null,
+      "ref": "T2-P016-C1",
+      "tex": "Rock_Basalt"
+    },
+    {
       "id": "Standing_Stone_1",
       "num": 18,
       "family": "mineral",
@@ -3397,7 +3437,7 @@
         3.8,
         4.6
       ],
-      "billboard": true,
+      "billboard": "lod2",
       "replaces": null,
       "ref": "T1-P024-C5 (sans blason)"
     },
@@ -3417,7 +3457,7 @@
         4.8,
         5.6
       ],
-      "billboard": true,
+      "billboard": "lod2",
       "replaces": null,
       "ref": "T4-P041-C1,C3 (rayures neutres)"
     },
@@ -3438,7 +3478,7 @@
         4.8,
         5.6
       ],
-      "billboard": true,
+      "billboard": "lod2",
       "replaces": null,
       "ref": "T4-P041-C1,C3 (toile unie, playtest ORA-50)"
     },
@@ -3459,7 +3499,7 @@
         4.8,
         5.6
       ],
-      "billboard": true,
+      "billboard": "lod2",
       "replaces": null,
       "ref": "T4-P041-C1,C3 (toile unie, playtest ORA-50)"
     },
@@ -9724,7 +9764,7 @@
         3.07,
         3.15
       ],
-      "billboard": true,
+      "billboard": "lod2",
       "replaces": null,
       "ref": "T2-P012 ; T5-P021 ; demande du propriétaire (23/11/2026) ; agrandie ×1,5 (retour du propriétaire du 25/11/2026)"
     },
@@ -9744,7 +9784,7 @@
         3.15,
         3.22
       ],
-      "billboard": true,
+      "billboard": "lod2",
       "replaces": null,
       "ref": "T2-P012 ; T5-P021 ; demande du propriétaire (23/11/2026) ; agrandie ×1,5 (retour du propriétaire du 25/11/2026)"
     },
@@ -9764,7 +9804,7 @@
         2.78,
         2.85
       ],
-      "billboard": true,
+      "billboard": "lod2",
       "replaces": null,
       "ref": "T2-P012 ; T5-P021 ; demande du propriétaire (23/11/2026) ; agrandie ×1,5 (retour du propriétaire du 25/11/2026)"
     },
@@ -9784,7 +9824,7 @@
         3.57,
         3.64
       ],
-      "billboard": true,
+      "billboard": "lod2",
       "replaces": null,
       "ref": "T2-P012 ; T5-P021 ; demande du propriétaire (23/11/2026) ; agrandie ×1,4 (retour du propriétaire du 25/11/2026)"
     },
@@ -10576,7 +10616,7 @@
         3.07,
         3.15
       ],
-      "billboard": true,
+      "billboard": "lod2",
       "replaces": null,
       "ref": "T2-P045-C1 ; T3-P005-C1 (toiles de couleur) ; demande du propriétaire (25/11/2026) ; agrandie ×1,5 (retour du propriétaire du 25/11/2026)"
     },
@@ -10596,7 +10636,7 @@
         3.15,
         3.3
       ],
-      "billboard": true,
+      "billboard": "lod2",
       "replaces": null,
       "ref": "T2-P045-C1 ; T3-P005-C1 (toiles de couleur) ; demande du propriétaire (25/11/2026) ; agrandie ×1,5 (retour du propriétaire du 25/11/2026)"
     },

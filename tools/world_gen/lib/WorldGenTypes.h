@@ -93,8 +93,23 @@ namespace tools::world_gen
 		/// d'eau gardent avec la ville (clé `river_clearance_m`, 0 = rayon de ville + 400 m) : la
 		/// ville agrandie tout autour de sa butte garde la boucle de sa rivière au pied.
 		double riverClearanceM = 0.0;
-		/// Rayon (m) du pied de la butte (fin du dernier talus).
-		double FootRadiusM() const { return topRadiusM + terraces * bankM + (terraces - 1) * terraceM; }
+		/// Playtest FEY-12 (22/12/2026, dessin en coupe du propriétaire : « tout au même niveau,
+		/// pente seulement sur les bords ») — clé `plateau` : la ville entière (rayon de ville + 6 m,
+		/// centre plateauCenter = centre de la ville) est un plateau plat heightM au-dessus du
+		/// plateau calculé de la ville, bordé d'une pente raide de bankM m qui rejoint le relief
+		/// voisin ; ni gradins, ni escalier, ni plateforme réservée. Le sommet (summit, topRadiusM)
+		/// ne sert plus qu'à rattacher et placer les monuments (arène, cathédrale), séparés par des
+		/// maisons (kPlateau*SideM).
+		bool plateau = false;
+		Vec2 plateauCenter;
+		/// Rayon (m) du plateau d'une ville `plateau` (bord de la pente).
+		double PlateauRadiusM() const { return cityRadiusM + 6.0; }
+		/// Rayon (m) du pied de la butte (fin du dernier talus) ; plateau : pied de la pente du
+		/// bord, mesuré depuis plateauCenter.
+		double FootRadiusM() const
+		{
+			return plateau ? PlateauRadiusM() + bankM : topRadiusM + terraces * bankM + (terraces - 1) * terraceM;
+		}
 	};
 
 	/// v1.0.143 — VILLE-TOUR (relief `pic` du master, Magistrya, BD-T2 p.19-27) : AIGUILLE

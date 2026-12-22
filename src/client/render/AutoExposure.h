@@ -46,8 +46,11 @@ namespace engine::render
 		/// minExposure/maxExposure : bornes de l'exposition adaptée (configurables
 		/// via exposure.min/exposure.max). Le plafond évite que l'auto-exposition
 		/// surcompense une scène assombrie (ex. par les ombres) et crame le ciel.
+		/// Playtest ORA-47 (22/12/2026) : speedUp (< 0 = speed) règle la remontée de l'exposition
+		/// (adaptation à l'obscurité, plus lente chez l'œil : en entrant de jour dans la salle de
+		/// l'Oracle, l'intérieur paraît sombre puis s'éclaircit) ; speed règle la descente.
 		void Update(VkDevice device, float dt, float key, float speed,
-			float minExposure, float maxExposure, uint32_t frameIndex);
+			float minExposure, float maxExposure, uint32_t frameIndex, float speedUp = -1.0f);
 
 		/// Returns current exposure for tonemap (valid after first Update).
 		float GetExposure() const { return m_exposure; }

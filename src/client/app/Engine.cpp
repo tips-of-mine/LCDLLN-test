@@ -2103,6 +2103,24 @@ namespace engine
 					vortexLights.push_back(fill);
 				}
 			}
+			// Playtest FX-04 (22/12/2026, « halo de soin à peine visible ») : lueur verte autour du
+			// personnage pendant le halo (2 s), qui colore le sol et le corps, de jour comme de nuit.
+			if (m_healFxStartSec >= 0.0f)
+			{
+				const float ht = (EngineNowSec() - m_healFxStartSec) / kHealFxDurationS;
+				if (ht >= 0.0f && ht <= 1.0f)
+				{
+					const engine::math::Vec3 pp = m_characterController.GetPosition();
+					engine::render::ActivePointLight heal{};
+					heal.position[0] = pp.x;
+					heal.position[1] = pp.y + 1.2f;
+					heal.position[2] = pp.z;
+					heal.radius = 6.0f;
+					heal.color[0] = 0.30f; heal.color[1] = 1.0f; heal.color[2] = 0.40f;
+					heal.intensity = 6.0f * std::min(1.0f, ht * 6.0f) * (1.0f - ht * ht);
+					vortexLights.push_back(heal);
+				}
+			}
 			if (vortexLights.empty())
 				out.pointLights = engine::render::DynamicLightSystem::SelectNearest(m_dynamicLights.GetActiveLights(),
 					out.camera.position.x, out.camera.position.y, out.camera.position.z, 64);
@@ -2116,6 +2134,19 @@ namespace engine
 			}
 		}
 		out.ambianceDarkness = m_ambianceDarkness;
+		// ORA-47 : zone éteinte au pixel par lighting.frag (vue du seuil, la salle est sombre) ;
+		// remise à zéro chaque image (RenderState réutilisé : aucune zone = w à 0).
+		std::fill(std::begin(out.ambianceZone), std::end(out.ambianceZone), 0.0f);
+		std::fill(std::begin(out.ambianceZoneY), std::end(out.ambianceZoneY), 0.0f);
+		if (const AmbianceZone* az = NearestAmbianceZone(out.camera.position.x, out.camera.position.y, out.camera.position.z))
+		{
+			out.ambianceZone[0] = az->x;
+			out.ambianceZone[1] = az->z;
+			out.ambianceZone[2] = az->radiusM;
+			out.ambianceZone[3] = az->darkness;
+			out.ambianceZoneY[0] = az->floorY;
+			out.ambianceZoneY[1] = az->topY;
+		}
 
 		for (int i = 0; i < 256; ++i)
 			(void)m_frameArena.alloc(64, alignof(std::max_align_t), engine::core::memory::MemTag::Temp);
@@ -2187,10 +2218,16 @@ namespace engine
 	        const float nightMax  = static_cast<float>(m_cfg.GetDouble("exposure.night_max", 0.8));
 	        const float dayFactor = m_dayNight.GetState().dayFactor; // 0=nuit, 1=jour
 	        float effectiveMax = nightMax + (dayMax - nightMax) * dayFactor;
-	        // v1.0.118 — dans une zone d'ambiance sombre (fond du gouffre), plafond de nuit :
-	        // l'auto-exposition ne doit pas « rallumer » un fond que l'on veut sombre.
-	        effectiveMax += (std::min(effectiveMax, nightMax) - effectiveMax) * std::clamp(m_ambianceDarkness, 0.0f, 1.0f);
-	        m_pipeline->GetAutoExposure().Update(device, dt, key, speed, minExp, effectiveMax, frameIndex);
+	        // v1.0.118 — dans une zone d'ambiance sombre, plafond abaissé : l'auto-exposition ne
+	        // doit pas « rallumer » un fond que l'on veut sombre. Playtest ORA-47 (22/12/2026) :
+	        // plafond d'intérieur (exposure.interior_max, 1,6) au lieu du plafond de nuit, pour que
+	        // l'œil s'habitue en entrant de jour (salle sombre, puis plus lisible) ; la nuit, le
+	        // plafond de nuit est déjà plus bas et la salle éclairée paraît vive, puis s'atténue.
+	        const float interiorMax = static_cast<float>(m_cfg.GetDouble("exposure.interior_max", 1.6));
+	        effectiveMax += (std::min(effectiveMax, interiorMax) - effectiveMax) * std::clamp(m_ambianceDarkness, 0.0f, 1.0f);
+	        // Adaptation à l'obscurité plus lente que l'éblouissement (≈ 2,5 s contre 0,5 s).
+	        const float speedUp = static_cast<float>(m_cfg.GetDouble("exposure.speed_dark", 0.4));
+	        m_pipeline->GetAutoExposure().Update(device, dt, key, speed, minExp, effectiveMax, frameIndex, speedUp);
 	    }
 	
 	    auto handleSuboptimal = [this](const char* phase)

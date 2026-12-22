@@ -229,6 +229,11 @@ namespace engine
 		/// v1.0.118 — assombrissement des zones d'ambiance locales [0, 1] (copie de
 		/// Engine::m_ambianceDarkness), appliqué au soleil et à l'ambiant de la passe Lighting.
 		float ambianceDarkness = 0.0f;
+		/// Playtest ORA-47 (22/12/2026) — zone d'ambiance la plus proche de la caméra, éteinte au
+		/// pixel par lighting.frag : {x, z, rayon, assombrissement} (repère de rendu ; w = 0 :
+		/// aucune zone, ancien réglage global) et {plancher, plafond, 0, 0}.
+		float ambianceZone[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+		float ambianceZoneY[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 		/// 06/12/2026 — vortex de portail proches de la caméra (copie de Engine::m_portalVortices,
 		/// repère de rendu, éclat lissé), dessinés par la passe Water (VortexPass).
 		std::vector<engine::render::VortexDraw> vortices;
@@ -2842,6 +2847,10 @@ namespace engine
 			float darkness = 0.0f;
 		};
 		std::vector<AmbianceZone> m_ambianceZones;
+		/// Playtest ORA-47 (22/12/2026) — zone d'ambiance à éteindre au pixel pour une caméra en
+		/// (x, y, z) : celle qui la contient, sinon la plus proche de son bord à moins de 300 m ;
+		/// nullptr sinon. Fonction pure de m_ambianceZones.
+		const AmbianceZone* NearestAmbianceZone(float x, float y, float z) const;
 		/// Assombrissement courant [0, 1] (lissé dans le temps), lu par la passe Lighting via
 		/// le RenderState et par l'auto-exposition. Main thread.
 		float m_ambianceDarkness = 0.0f;
@@ -2907,6 +2916,8 @@ namespace engine
 		/// Playtest FX-01 (20/12/2026) — soin reçu (potion) : début de l'effet (s, horloge
 		/// EngineNowSec ; < 0 = aucun) et PV rendus, pour le halo vert et « +XX PV ».
 		float m_healFxStartSec = -1.0f;
+		/// Playtest FX-04 (22/12/2026) — durée du halo de soin et de sa lueur verte (s).
+		static constexpr float kHealFxDurationS = 2.0f;
 		uint32_t m_healFxAmount = 0;
 		uint32_t m_healFxSerialSeen = 0;
 		/// Playtest QST-14 (20/12/2026 soir, « aucun message à la remise d'une quête ») : écrit

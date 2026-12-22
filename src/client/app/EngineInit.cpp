@@ -4054,7 +4054,10 @@ namespace engine
 			// 420 m, l'exponentielle voilait déjà 50 % du décor 60 m après fogStart. Elle est
 			// bornée à 1 / (fogEnd - fogStart) : ~63 % atteints seulement au fondu total, le
 			// smoothstep du shader garantissant toujours l'opacité complète à fogEnd.
-			lp.lightColor[3] = std::min(lp.lightColor[3], 1.0f / (fogEnd - fogStart));
+			// Playtest RND-06 (22/12/2026, « forte brume blanche », surtout en vol) : plafond
+			// abaissé à 0,6 / (fogEnd - fogStart) (world.fog.density_cap, 1 = réglage d'avant).
+			const float capK = static_cast<float>(std::clamp(m_cfg.GetDouble("world.fog.density_cap", 0.6), 0.05, 1.0));
+			lp.lightColor[3] = std::min(lp.lightColor[3], capK / (fogEnd - fogStart));
 		}
 		const float probeIntensity = GetGlobalProbeIntensity(m_zoneProbes);
 		lp.ambientColor[0] = m_zoneAtmosphere.ambientColor[0] * probeIntensity;
@@ -4088,7 +4091,10 @@ namespace engine
 		// v1.0.118 — zone d'ambiance locale (fond du gouffre, zone.json
 		// world.ambiance_zones) : soleil presque éteint, ambiant réduit ;
 		// les torches (point lights) éclairent alors le fond.
-		if (rs.ambianceDarkness > 0.0f)
+		// Playtest ORA-47 (22/12/2026) : quand une zone est transmise (rs.ambianceZone[3] > 0),
+		// lighting.frag l'éteint AU PIXEL ; l'extinction globale n'est gardée qu'en secours.
+		const bool zonePerPixel = rs.ambianceZone[3] > 0.0f;
+		if (rs.ambianceDarkness > 0.0f && !zonePerPixel)
 		{
 			const float dk = std::clamp(rs.ambianceDarkness, 0.0f, 1.0f);
 			const float sunK = 1.0f - 0.92f * dk;
@@ -4142,7 +4148,7 @@ namespace engine
 		// ORA-25 (playtest 13/12/2026) — zone d'ambiance sombre : l'IBL (lumière du ciel)
 		// était laissé à pleine force, d'où une salle de l'Oracle éclairée comme dehors.
 		// useIBL ∈ [1, 2] encode l'atténuation lue par lighting.frag (2 - useIBL).
-		if (lp.useIBL > 0.5f && rs.ambianceDarkness > 0.0f)
+		if (lp.useIBL > 0.5f && rs.ambianceDarkness > 0.0f && rs.ambianceZone[3] <= 0.0f)
 			lp.useIBL = 1.0f + 0.88f * std::clamp(rs.ambianceDarkness, 0.0f, 1.0f);
 
 		// M45.7 — DDGI dynamique. Par défaut (m_ddgiEnabled=false ou volume
@@ -4202,6 +4208,9 @@ namespace engine
 		shadowUbo.softParams[3] = static_cast<float>(m_currentFrame % 64u);
 		shadowUbo.surfaceParams[0] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.translucency.foliage", 0.8)), 0.0f, 4.0f);
 		shadowUbo.surfaceParams[1] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.translucency.skin", 0.6)), 0.0f, 4.0f);
+		// ORA-47 : zone d'ambiance éteinte au pixel (w = 0 : aucune).
+		std::memcpy(shadowUbo.ambianceZone, rs.ambianceZone, sizeof(shadowUbo.ambianceZone));
+		std::memcpy(shadowUbo.ambianceZoneY, rs.ambianceZoneY, sizeof(shadowUbo.ambianceZoneY));
 
 		// UBO point lights (binding 12). Snapshot rs.pointLights (anti
 		// data-race) ; clamp 64 ; intensité globale world.point_lights.intensity_scale

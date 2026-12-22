@@ -548,7 +548,7 @@ namespace engine::render
 	}
 
 	void AutoExposure::Update(VkDevice device, float dt, float key, float speed,
-		float minExposure, float maxExposure, uint32_t frameIndex)
+		float minExposure, float maxExposure, uint32_t frameIndex, float speedUp)
 	{
 		const uint32_t slot = (frameIndex + 1u) % kAESlots;
 		if (device == VK_NULL_HANDLE || m_stagingAlloc[slot] == nullptr)
@@ -568,7 +568,9 @@ namespace engine::render
 		targetExposure = std::max(minExposure, std::min(maxExposure, targetExposure));
 
 		// exposure = lerp(prev, target, 1 - exp(-dt*speed))
-		float blend = 1.0f - std::exp(-dt * speed);
+		// ORA-47 : remontée (vers le sombre) à speedUp, descente (vers le clair) à speed.
+		const float rate = (targetExposure > m_exposure && speedUp >= 0.0f) ? speedUp : speed;
+		float blend = 1.0f - std::exp(-dt * rate);
 		m_exposure = m_exposure + (targetExposure - m_exposure) * blend;
 		m_exposure = std::max(minExposure, std::min(maxExposure, m_exposure));
 

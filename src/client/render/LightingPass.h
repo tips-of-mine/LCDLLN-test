@@ -68,8 +68,13 @@ namespace engine::render
 			float viewProj[16];          ///< vue-projection caméra (colonne-major), ombres de contact.
 			float softParams[4];         ///< x=PCSS (0/1), y=taille apparente du soleil, z=longueur contact (m), w=indice de frame.
 			float surfaceParams[4];      ///< x=translucidité feuillage, y=diffusion peau, zw réservés.
+			/// Playtest ORA-47 (22/12/2026) — zone d'ambiance sombre la plus proche de la caméra,
+			/// éteinte AU PIXEL par lighting.frag (vue du seuil, l'intérieur de la salle de l'Oracle
+			/// est sombre et le dehors reste au soleil vu de l'intérieur).
+			float ambianceZone[4];       ///< x, z (repère de rendu), rayon (m), assombrissement [0,1] (0 = aucune zone).
+			float ambianceZoneY[4];      ///< x = plancher (m), y = plafond (m), zw réservés.
 		};
-		static_assert(sizeof(ShadowUbo) == 368, "ShadowUbo must be exactly 368 bytes (256 + 16 + 64 + 16 + 16)");
+		static_assert(sizeof(ShadowUbo) == 400, "ShadowUbo must be exactly 400 bytes (256 + 16 + 64 + 16 + 16 + 32)");
 
 		/// CPU-side de l'UBO point lights (binding 12, std140). SÉPARÉ de LightParams
 		/// (push-constant 224 o) et de ShadowUbo. count.x = nb lumières [0..64] ;

@@ -310,6 +310,17 @@ namespace tools::world_gen
 
 	double AcropoleTerrace(const AcropoleShape& a, double d)
 	{
+		if (a.enabled && a.plateau)
+		{
+			// FEY-12 : plateau plat, bord en pente raide (profil moitié linéaire, moitié adouci :
+			// pente maximale 1,25 × la pente moyenne, sans arête vive en haut ni en bas). \p d est
+			// mesuré depuis plateauCenter.
+			const double R = a.PlateauRadiusM();
+			if (d <= R) return a.heightM;
+			if (d >= R + a.bankM) return 0.0;
+			const double t = (d - R) / a.bankM;
+			return a.heightM * (1.0 - 0.5 * (t + SmoothStep(0.0, 1.0, t)));
+		}
 		if (!a.enabled || a.terraces <= 0) return 0.0;
 		if (d <= a.topRadiusM) return a.heightM;
 		const double stepH = a.heightM / a.terraces;
@@ -326,6 +337,7 @@ namespace tools::world_gen
 	double AcropoleOffset(const AcropoleShape& a, Vec2 p)
 	{
 		if (!a.enabled) return 0.0;
+		if (a.plateau) return AcropoleTerrace(a, std::hypot(p.x - a.plateauCenter.x, p.z - a.plateauCenter.z)); // FEY-12
 		const double dx = p.x - a.summit.x, dz = p.z - a.summit.z;
 		const double d = std::hypot(dx, dz);
 		// Revers (côté opposé à la ville) : distances étirées de backFactor au-delà de la
@@ -349,6 +361,8 @@ namespace tools::world_gen
 
 	Vec2 AcropoleArrival(const AcropoleShape& a)
 	{
+		// FEY-12 : ville en plateau, arrivée sur la grand-place (12 m du centre, côté opposé au sommet).
+		if (a.plateau) return a.plateauCenter + a.stairDir * 12.0;
 		// Le raccord de l'escalier s'arrête 4 m après son pied : on cherche au-delà (+5 m).
 		const double from = a.stairBottomM + 5.0;
 		const double period = a.bankM + a.terraceM;
@@ -2228,13 +2242,17 @@ namespace tools::world_gen
 	void FillSeaPockets(World& w)
 	{
 		const double sea = w.master.scale.seaLevelM;
-		w.report.seaPocketSamples += FillLandlockedSea(w.height, w.biome, sea, sea + 0.5);
-		w.hasSea = false;
-		for (double hv : w.height.data)
-			if (hv < sea) { w.hasSea = true; break; }
+		// FEY-13 (22/12/2026) : les lits des rivières (CarveWater, appel d'après les routes) ne sont
+		// pas comblés ; la mer de la cellule ne compte que les échantillons reliés à la mer (un lit
+		// sous la mer en pleine terre ne fait pas apparaître de nappe de mer).
+		const Grid<float>* rivers = w.riverDist.data.size() == w.height.data.size() ? &w.riverDist : nullptr;
+		size_t connected = 0;
+		w.report.seaPocketSamples += FillLandlockedSea(w.height, w.biome, sea, sea + 0.5, rivers, &connected);
+		w.hasSea = connected > 0;
 	}
 
-	size_t FillLandlockedSea(Grid<double>& height, const Grid<char>& biome, double seaLevel, double fillY)
+	size_t FillLandlockedSea(Grid<double>& height, const Grid<char>& biome, double seaLevel, double fillY,
+		const Grid<float>* riverDist, size_t* seaConnected)
 	{
 		const int W = height.width, H = height.height;
 		if (W <= 0 || H <= 0) return 0;
@@ -2262,13 +2280,19 @@ namespace tools::world_gen
 			if (j > 0) seed(idx - W);
 			if (j < H - 1) seed(idx + W);
 		}
-		size_t filled = 0;
+		const bool keepBeds = riverDist != nullptr && riverDist->data.size() == height.data.size();
+		size_t filled = 0, connected = 0;
 		for (size_t idx = 0; idx < height.data.size(); ++idx)
-			if (!sea[idx] && height.data[idx] < seaLevel)
+		{
+			const bool bed = keepBeds && riverDist->data[idx] < 0.5f;
+			connected += sea[idx] && !bed; // un lit sous la mer relié au bord ne fait pas une côte
+			if (!sea[idx] && height.data[idx] < seaLevel && !bed)
 			{
 				height.data[idx] = fillY;
 				++filled;
 			}
+		}
+		if (seaConnected) *seaConnected = connected;
 		return filled;
 	}
 
@@ -2337,12 +2361,13 @@ namespace tools::world_gen
 				double bed = std::max(floorY, lake.waterY - (depthMax * (1.0 - q * q) + 0.6));
 				if (lake.marsh)
 				{
-					// MAG-06 : marais peu profond ; îlots de vase (bruit de 30 m) qui affleurent
-					// à 10-20 cm au-dessus de l'eau, jamais dans les 40 m du pied de l'île.
+					// MAG-06 : marais peu profond ; îlots de vase (bruit de 30 m), jamais dans les 40 m
+					// du pied de l'île. MAG-09 (22/12/2026, « on dirait un lagon ») : îlots herbeux
+					// 45 cm au-dessus de l'eau (au lieu de 18 cm : plages claires frangées d'écume).
 					const double wx = height.WorldX(i), wz = height.WorldZ(j);
 					const double n = Fbm(wx, wz, 30.0, 3, Hash(0x4D41524Bull, HashString(lake.name.c_str())));
 					const double islet = SmoothStep(0.04, 0.22, n) * SmoothStep(lake.islandRadiusM + 40.0, lake.islandRadiusM + 70.0, d);
-					bed = std::max(floorY, Lerp(lake.waterY - kTowerMarshDepthM, lake.waterY + 0.18, islet));
+					bed = std::max(floorY, Lerp(lake.waterY - kTowerMarshDepthM, lake.waterY + 0.45, islet));
 					if (lake.InDeepPool(dx, dz)) bed = std::max(floorY, lake.waterY - kTowerPoolDepthM);
 				}
 				const double inside = rr - d;
@@ -2403,6 +2428,25 @@ namespace tools::world_gen
 			}
 			// v1.0.143 — ville-tour : pic, socle et lac sculptés par BuildTowerCity (après l'eau).
 			if (c.tower.enabled) continue;
+			if (c.acropole.enabled && c.acropole.plateau)
+			{
+				// Playtest FEY-12 (22/12/2026, « tout au même niveau, pente seulement sur les bords ») :
+				// plateau plat sur toute la ville, puis pente raide (même profil qu'AcropoleTerrace) qui
+				// rejoint le relief voisin tel qu'il est (vallée de la rivière en contrebas, collines plus
+				// hautes) : plus de disque aplani au niveau bas raccordé ensuite par une falaise verticale.
+				const AcropoleShape& a = c.acropole;
+				const double R = a.PlateauRadiusM(), topY = c.plateauY + a.heightM;
+				ForDisc(w.height, a.plateauCenter, R + a.bankM, [&](int i, int j, double d) {
+					const Vec2 q{ w.height.WorldX(i), w.height.WorldZ(j) };
+					const double ripple = Fbm(q.x, q.z, 30.0, 2, w.master.seed + 77) * 0.25;
+					const double t = Clamp((d - R) / a.bankM, 0.0, 1.0);
+					const double k = 0.5 * (t + SmoothStep(0.0, 1.0, t));
+					double& h = w.height.At(i, j);
+					h = Lerp(topY + ripple * (1.0 - t), h, k);
+					if (d <= R) w.urban.At(i, j) = 1;
+				});
+				continue;
+			}
 			if (c.acropole.enabled)
 			{
 				// v1.0.140 — ville en gradins : plateau de la ville basse + gradins et escalier
@@ -2433,7 +2477,18 @@ namespace tools::world_gen
 				: (p.kind == "palais_lunaire" ? 58.0 : ((p.kind == "portail" && IsLunarMap(w.master)) ? 54.0 : 40.0)));
 			double sum = 0.0, cnt = 0.0;
 			ForDisc(w.height, p.center, R, [&](int i, int j, double) { sum += w.height.At(i, j); cnt += 1.0; });
-			flatten(p.center, R, 60.0, std::max(cnt > 0 ? sum / cnt : sea + 8.0, sea + 5.0), false);
+			// Playtest FEY-12 (22/12/2026) : un lieu au bord d'une ville en plateau (Porte 2 des enfers
+			// sur la pente de Feyhin) n'entame jamais le plateau (son raccord y creusait une cuvette).
+			const double y = std::max(cnt > 0 ? sum / cnt : sea + 8.0, sea + 5.0);
+			ForDisc(w.height, p.center, R + 60.0, [&](int i, int j, double d) {
+				const double x = w.height.WorldX(i), z = w.height.WorldZ(j);
+				for (const CityDef& c : w.cities)
+					if (c.acropole.enabled && c.acropole.plateau
+						&& std::hypot(x - c.acropole.plateauCenter.x, z - c.acropole.plateauCenter.z) <= c.acropole.PlateauRadiusM()) return;
+				const double t = SmoothStep(R, R + 60.0, d);
+				const double ripple = Fbm(x, z, 30.0, 2, w.master.seed + 77) * 0.25;
+				w.height.At(i, j) = Lerp(y + ripple, w.height.At(i, j), t);
+			});
 		}
 	}
 
@@ -2446,6 +2501,12 @@ namespace tools::world_gen
 				if (std::hypot(x - c.center.x, z - c.center.z) < c.radiusM + 6.0) return true;
 			return false;
 		};
+		// Playtest FEY-13 (22/12/2026, « pas d'eau sous le long pont » de Feyhin) : le relèvement de
+		// la berge (jamais sous la surface, 6 m au-delà du lit) est appliqué APRÈS tous les lits et
+		// seulement hors de tout lit : dans un élargissement, la berge d'un point plus étroit
+		// relevait le fond déjà creusé par ses voisins larges (lit de sable 30 cm au-dessus de l'eau).
+		Grid<float> bankRaise;
+		bankRaise.Init(w.height.width, w.height.height, w.height.originX, w.height.originZ, w.height.step, -1e9f);
 		for (const River& river : w.rivers)
 		{
 			const size_t np = river.points.size();
@@ -2470,11 +2531,46 @@ namespace tools::world_gen
 						const double t = SmoothStep(half, reach, d);
 						const double bank = river.waterY[k] + 0.35;
 						h = std::min(h, Lerp(bank, std::max(h, bank), t));
-						if (d < half + 6.0) h = std::max(h, bank);
+						if (d < half + 6.0)
+						{
+							float& br = bankRaise.At(i, j);
+							br = std::max(br, static_cast<float>(bank));
+						}
 					}
 					float& rd = w.riverDist.At(i, j);
 					rd = std::min(rd, static_cast<float>(std::max(0.0, d - half)));
 				});
+			}
+		}
+		for (size_t idx = 0; idx < w.height.data.size(); ++idx)
+			if (bankRaise.data[idx] > -1e8f && w.riverDist.data[idx] > 0.0f)
+				w.height.data[idx] = std::max(w.height.data[idx], static_cast<double>(bankRaise.data[idx]));
+		// Playtest FEY-12 (22/12/2026, « falaise verticale à facettes, jours bleus entre les facettes ») :
+		// autour d'une ville en plateau, la berge creusée entaillait la pente du bord (et les collines
+		// voisines) en paroi presque verticale, que le maillage du terrain rend mal. Pente plafonnée à
+		// 60° entre échantillons voisins, de la crête du plateau à 60 m au-delà du pied de sa pente ;
+		// le haut est rogné (jamais le plateau, jamais un lit de rivière).
+		for (const CityDef& c : w.cities)
+		{
+			if (!c.acropole.enabled || !c.acropole.plateau) continue;
+			const AcropoleShape& a = c.acropole;
+			const double rIn = a.PlateauRadiusM(), rOut = a.FootRadiusM() + 60.0;
+			const double maxDrop = w.height.step * 1.73;
+			const int i0 = std::max(1, w.height.IndexX(a.plateauCenter.x - rOut)), i1 = std::min(w.height.width - 2, w.height.IndexX(a.plateauCenter.x + rOut));
+			const int j0 = std::max(1, w.height.IndexZ(a.plateauCenter.z - rOut)), j1 = std::min(w.height.height - 2, w.height.IndexZ(a.plateauCenter.z + rOut));
+			for (int pass = 0; pass < 40; ++pass)
+			{
+				bool changed = false;
+				for (int j = j0; j <= j1; ++j)
+					for (int i = i0; i <= i1; ++i)
+					{
+						const double d = std::hypot(w.height.WorldX(i) - a.plateauCenter.x, w.height.WorldZ(j) - a.plateauCenter.z);
+						if (d <= rIn || d > rOut || w.riverDist.At(i, j) < 0.5f) continue;
+						double& h = w.height.At(i, j);
+						const double lo = std::min({ w.height.At(i - 1, j), w.height.At(i + 1, j), w.height.At(i, j - 1), w.height.At(i, j + 1) });
+						if (h > lo + maxDrop + 1e-6) { h = lo + maxDrop; changed = true; }
+					}
+				if (!changed) break;
 			}
 		}
 		for (const Lake& lake : w.lakes)

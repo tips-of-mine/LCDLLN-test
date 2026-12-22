@@ -1411,8 +1411,9 @@ namespace engine
 		// (VortexDraw mode 3 : la flamme additive du shader, teintée de vert, tournée vers la caméra).
 		if (m_healFxStartSec < 0.0f)
 			return;
-		constexpr float kDurationS = 1.2f;
-		const float t = (engine::helpers::EngineNowSec() - m_healFxStartSec) / kDurationS;
+		// FX-04 (22/12/2026, « à peine visible ») : 1,2 -> 2 s, halo plus large et plus haut, une
+		// troisième couche, et une lueur verte (point light, Engine::Update) qui colore le sol.
+		const float t = (engine::helpers::EngineNowSec() - m_healFxStartSec) / kHealFxDurationS;
 		if (t < 0.0f || t > 1.0f)
 			return;
 		// Playtest FX-02 (20/12/2026 soir, « il n'est pas vert, et il a commencé à la hauteur des
@@ -1432,8 +1433,9 @@ namespace engine
 		struct Layer { float radius, height, glow, toCam; };
 		static constexpr Layer kLayers[] = {
 			// FX-03 (21/12/2026) : intensité ≤ 1 (le shader la borne), halo plus étroit.
-			{ 0.70f, 2.3f, 1.0f, 0.45f },  // devant le corps (le corps ne le masque pas)
-			{ 0.55f, 2.1f, 0.7f, -0.35f }, // derrière : enveloppe le personnage
+			{ 0.95f, 2.6f, 1.0f, 0.45f },  // devant le corps (le corps ne le masque pas)
+			{ 0.80f, 2.4f, 0.9f, -0.35f }, // derrière : enveloppe le personnage
+			{ 1.25f, 1.2f, 0.8f, 0.60f },  // bas et large : nappe autour des pieds
 		};
 		const float tx = len > 1e-3f ? -dx / len : 0.0f, tz = len > 1e-3f ? -dz / len : 0.0f;
 		for (const Layer& layer : kLayers)
@@ -1477,6 +1479,25 @@ namespace engine
 			const float up = std::clamp((az.topY + 4.0f - y) / 4.0f, 0.0f, 1.0f);
 			const float down = std::clamp((y - (az.floorY - 4.0f)) / 4.0f, 0.0f, 1.0f);
 			best = std::max(best, az.darkness * radial * std::min(up, down));
+		}
+		return best;
+	}
+
+	const Engine::AmbianceZone* Engine::NearestAmbianceZone(float x, float y, float z) const
+	{
+		const AmbianceZone* best = nullptr;
+		float bestGap = 300.0f;
+		for (const AmbianceZone& az : m_ambianceZones)
+		{
+			// Écart au bord du cylindre (négatif ou nul à l'intérieur), vertical compris.
+			const float radialGap = std::hypot(x - az.x, z - az.z) - az.radiusM;
+			const float verticalGap = std::max({ az.floorY - y, y - az.topY, 0.0f });
+			const float gap = std::max(radialGap, verticalGap);
+			if (gap < bestGap)
+			{
+				bestGap = gap;
+				best = &az;
+			}
 		}
 		return best;
 	}

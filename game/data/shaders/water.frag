@@ -301,7 +301,11 @@ void main()
     float refrScale = pc.refractionAmount * clamp(waterThickness * 0.8, 0.0, 1.0);
     vec2 refrUv = clamp(screenUv + surfaceN.xz * refrScale, vec2(0.0), vec2(1.0));
     vec3 refr   = texture(u_sceneColor, refrUv).rgb;
-    refr        = mix(refr, pc.bottomColor, pc.turbidity * 0.5);
+    // Playtest MAG-09 (22/12/2026, marais « comme un lagon ») : un lac de turbidité > 0,75 est un
+    // marais (générateur, Output.cpp) : eau chargée, fond presque invisible, teinte vert-brun
+    // sombre, pas de liseré d'écume. Les autres eaux (0,35 à 0,5) sont inchangées.
+    float marsh = (!isRiver && !isSea) ? smoothstep(0.75, 0.88, pc.turbidity) : 0.0;
+    refr        = mix(refr, pc.bottomColor, pc.turbidity * mix(0.5, 0.92, marsh));
 
     // ── EAU.1 — couleur selon la profondeur (aspect « Valheim ») ─────────────
     // Absorption de Beer-Lambert PAR CANAL : le rouge disparaît en premier,
@@ -327,6 +331,8 @@ void main()
     // douce, fond hors de l'écran) ; le turquoise reste près du rivage.
     if (isSea)
         depthMix = max(depthMix, smoothstep(25.0, 350.0, surfaceDist) * 0.9);
+    shallowTint = mix(shallowTint, vec3(0.030, 0.040, 0.016), marsh); // MAG-09 : vert-brun
+    deepTint    = mix(deepTint, vec3(0.008, 0.012, 0.005), marsh);
     vec3 scatterCol  = mix(shallowTint, deepTint, depthMix);
     // MER-01 : taches de fond (herbiers, sable, roche) qui rompent l'aplat, en eau peu profonde
     // surtout ; motif monde, stable quand la caméra bouge.
@@ -422,6 +428,7 @@ void main()
     float breakup = valueNoise((vWorldPos.xz - flowEff * (isRiver ? pc.flowSpeed * 2.5 * t : 0.0)) * 1.7 + vec2(tDrift * 0.05, -tDrift * 0.04));
     float foam    = shore * smoothstep(0.45, 0.9, lap * 0.6 + breakup * 0.7);
     foam = max(foam, smoothstep(0.85, 1.0, shore) * 0.7); // liseré au ras du bord (~10 cm)
+    foam *= 1.0 - 0.9 * marsh; // MAG-09 : eau dormante du marais, pas d'écume
     if (isSea)
     {
         // Moutons : écume sur les crêtes de la houle, en taches irrégulières.

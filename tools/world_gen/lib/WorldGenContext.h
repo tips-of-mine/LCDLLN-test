@@ -636,6 +636,22 @@ namespace tools::world_gen
 	inline constexpr double kAcropoleArenaSideM = 28.0;
 	inline constexpr double kAcropoleCathedralSideM = 44.0;
 	inline Vec2 AcropoleSide(const AcropoleShape& a) { return Vec2{ -a.stairDir.z, a.stairDir.x }; }
+	/// Playtest FEY-12 (22/12/2026, dessin du propriétaire : « maison, colisée, maison, cathédrale,
+	/// maison ») — ville en plateau : arène et cathédrale écartées du sommet, des rues de maisons
+	/// passent entre elles.
+	inline constexpr double kPlateauArenaSideM = 70.0;
+	inline constexpr double kPlateauCathedralSideM = 70.0;
+	/// FEY-12 — niveau du sol (m) de la ville où arrivent ses routes : le plateau surélevé d'une ville
+	/// en plateau, sinon son plateau calculé (ville basse d'une acropole à gradins).
+	inline double CityGroundY(const CityDef& c) { return c.acropole.enabled && c.acropole.plateau ? c.plateauY + c.acropole.heightM : c.plateauY; }
+	inline double AcropoleArenaSideM(const AcropoleShape& a) { return a.plateau ? kPlateauArenaSideM : kAcropoleArenaSideM; }
+	inline double AcropoleCathedralSideM(const AcropoleShape& a) { return a.plateau ? kPlateauCathedralSideM : kAcropoleCathedralSideM; }
+	/// Centres de l'arène et de la cathédrale posées au sommet d'une acropole (Landmarks.cpp ;
+	/// emprises réservées par Settlements.cpp pour une ville en plateau).
+	inline Vec2 AcropoleArenaCenter(const AcropoleShape& a) { return a.summit - AcropoleSide(a) * AcropoleArenaSideM(a); }
+	inline Vec2 AcropoleCathedralCenter(const AcropoleShape& a) { return a.summit + AcropoleSide(a) * AcropoleCathedralSideM(a); }
+	/// Demi-emprise (m) réservée autour de la cathédrale d'une ville en plateau (nef, clocher, parvis).
+	inline constexpr double kPlateauCathedralReserveM = 30.0;
 	/// Rayon extérieur (m, échelle 1) des gradins d'une arène (mur à arcades, Landmarks.cpp).
 	inline constexpr double kArenaStandsROuterM = 37.5;
 	/// v1.0.143 — ville-tour : hauteur (m) du socle au-dessus de la surface du lac (le
@@ -665,6 +681,21 @@ namespace tools::world_gen
 	{
 		return t.center + Vec2{ std::cos(t.entryRad), std::sin(t.entryRad) } * (t.baseRadiusM + 1.0 + kTowerLandingDeckM * 0.55);
 	}
+	/// Playtest NPK-03 (22/12/2026, « des escaliers pour aller sur l'autel qui est tout en haut ») —
+	/// pic central du Mont des Neuf Pics : butte dont le sommet plat (rayon kNeufPicsTopRadiusM)
+	/// porte l'autel, kNeufPicsAltarRiseM au-dessus de la clairière, pied à kNeufPicsFootRadiusM ;
+	/// escalier taillé (pente 0,6 ≈ 31°, celle des escaliers de rue) vers le pont.
+	inline constexpr double kNeufPicsAltarRiseM = 42.0;
+	inline constexpr double kNeufPicsTopRadiusM = 10.0;
+	inline constexpr double kNeufPicsFootRadiusM = 34.0;
+	inline constexpr double kNeufPicsStairSlope = 0.6;
+	inline constexpr double kNeufPicsStairHalfWidthM = 4.5;
+	/// Distance (m) du centre au pied de l'escalier, dans l'axe du pont : la rampe descend aussi
+	/// les ~4 m du dôme de l'île entre le centre et ce pied (le générateur la prolonge jusqu'au sol).
+	inline constexpr double kNeufPicsStairFootM = kNeufPicsTopRadiusM + (kNeufPicsAltarRiseM + 4.0) / kNeufPicsStairSlope;
+	/// Arrivée des téléportations au Mont des Neuf Pics : au pied de l'escalier, 10 m plus loin
+	/// vers le pont. Même point pour le générateur (Output.cpp) et son test.
+	inline Vec2 NeufPicsArrival(Vec2 center, Vec2 bridgeDir) { return center + bridgeDir * (kNeufPicsStairFootM + 10.0); }
 	/// v1.0.143 — ville-tour : retrait horizontal (m) du rocher sous l'enveloppe des façades.
 	/// Assez grand pour que le rocher reste SOUS chaque palier de cage (contrôlé par le test).
 	inline constexpr double kTowerRockInsetM = 18.0;
@@ -1039,8 +1070,14 @@ namespace tools::world_gen
 	/// (' ' ou '-') ou le bord de la grille (prudence : la mer peut être dans
 	/// la cellule voisine). Les autres sont relevées à \p fillY.
 	/// \param biome même cadrage que \p height ; vide = seul le bord compte.
+	/// \param riverDist playtest FEY-13 (22/12/2026) : distance au lit des cours d'eau (même
+	///        cadrage, CarveWater) ; un échantillon DANS un lit (< 0,5 m) n'est jamais relevé : une
+	///        rivière qui coule au niveau de la mer loin de la côte (Feyhin) a son lit sous la mer,
+	///        le combler le mettait au-dessus de l'eau (lit de sable sec). nullptr ou vide = sans effet.
+	/// \param seaConnected si non nul, reçoit le nombre d'échantillons reliés à la mer, lits exclus.
 	/// \return nombre d'échantillons relevés.
-	size_t FillLandlockedSea(Grid<double>& height, const Grid<char>& biome, double seaLevel, double fillY);
+	size_t FillLandlockedSea(Grid<double>& height, const Grid<char>& biome, double seaLevel, double fillY,
+		const Grid<float>* riverDist = nullptr, size_t* seaConnected = nullptr);
 	/// EAU.5 — Rayon (m) du polygone du lac dans la direction \p angleRad
 	/// (atan2(dz, dx)) : interpolation entre les sommets, posés à angles
 	/// réguliers par BuildMacroTerrain. Sans polygone : radiusM.

@@ -602,6 +602,27 @@ namespace tools::world_gen
 					a.riverClearanceM = GetNum(v, "river_clearance_m", 0.0); // FEY-09 : boucle de la rivière gardée
 					if (off > 1e-6) a.stairDir = { -d.offsetXM / off, -d.offsetZM / off };
 					d.center = a.summit;
+					// Playtest FEY-12 (22/12/2026) : ville en plateau (clé `plateau`) : plateau plat de la
+					// ville entière (rayon de ville + 6 m, centre de la ville), bord en pente de bank_m ;
+					// height_m = surélévation du plateau ; sommet = repère des monuments seulement.
+					a.plateau = GetBool(v, "plateau", false);
+					a.plateauCenter = cityC;
+					if (a.plateau)
+					{
+						const bool plateauOk = a.heightM >= 0.0 && a.heightM <= 60.0 && a.bankM >= 30.0 && a.bankM <= 120.0
+							&& a.cityRadiusM >= 60.0 && a.cityRadiusM <= 340.0 && a.topRadiusM >= 20.0 && a.topRadiusM <= 120.0
+							&& off >= 1.0 && off + a.topRadiusM <= a.PlateauRadiusM() && a.backFactor == 1.0 && !a.backTown
+							&& (a.riverClearanceM == 0.0 || (a.riverClearanceM >= a.FootRadiusM() && a.riverClearanceM <= 2000.0))
+							&& std::fabs(cityC.x - ctr.x) + a.FootRadiusM() <= 4700.0 && std::fabs(cityC.z - ctr.z) + a.FootRadiusM() <= 4700.0;
+						if (!plateauOk)
+						{
+							err = "master: relief '" + d.id + "' : plateau invalide (surelevation 0 a 60 m, bord 30 a 120 m, rayon de ville 60 a 340 m, sommet des monuments sur le plateau, revers 1, sans ville basse, plateau dans la case)"; return false;
+						}
+						d.footRadiusM = a.FootRadiusM();
+						city->acropole = a;
+						out.reliefs.push_back(std::move(d));
+						continue;
+					}
 					// Talus praticables (pente ≤ 40° : bank ≥ 1,19 × hauteur d'un gradin), sommet dans
 					// la ville, escalier qui part du bord de la plateforme et atteint le niveau de la
 					// grand-place avant son pied ; toute la butte dans la case.

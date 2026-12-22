@@ -2259,13 +2259,42 @@ namespace engine
 				float tx = 0.0f, ty = 0.0f;
 				const bool tipOk = WorldToScreenPx(out.viewProjMatrix.m, sp.x + arrow.dx * 2.0f, wy, sp.z + arrow.dz * 2.0f, ivw, ivh, tx, ty);
 				const bool right = !tipOk || tx >= sx;
-				const std::string text = right ? arrow.text + "  \xC2\xBB" : "\xC2\xAB  " + arrow.text; // « » : glyphes de la police du jeu
+				// Playtest PAN-03 (22/12/2026, « plus comme un panneau de direction, pas une simple
+				// cellule dans les airs ») : planche de bois taillée en flèche, pointe du côté de la
+				// destination, veines, clous et lettres gravées, au lieu de la cartouche sombre.
+				const std::string& text = arrow.text;
 				const ImVec2 ts = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, text.c_str());
-				const ImVec2 p0(sx - ts.x * 0.5f - 6.0f, sy - ts.y * 0.5f - 3.0f);
-				const ImVec2 p1(sx + ts.x * 0.5f + 6.0f, sy + ts.y * 0.5f + 3.0f);
-				dl->AddRectFilled(p0, p1, IM_COL32(28, 20, 12, a8 * 200 / 235), 4.0f);
-				dl->AddRect(p0, p1, IM_COL32(190, 150, 90, a8), 4.0f, 0, 1.2f);
-				dl->AddText(font, fontSize, ImVec2(sx - ts.x * 0.5f, sy - ts.y * 0.5f), IM_COL32(240, 226, 190, a8), text.c_str());
+				const float halfH = ts.y * 0.5f + 5.0f;
+				const float tip = halfH * 1.1f;                 // longueur de la pointe
+				const float bodyHalfW = ts.x * 0.5f + 10.0f;
+				const float dir = right ? 1.0f : -1.0f;
+				const float cx = sx - dir * tip * 0.5f;         // le texte reste centré sur la planche
+				const float backX = cx - dir * bodyHalfW;        // bout carré (côté poteau)
+				const float shoulderX = cx + dir * bodyHalfW;    // naissance de la pointe
+				const float tipX = shoulderX + dir * tip;
+				// Sens horaire à l'écran dans les deux cas (frange d'anticrénelage d'ImGui vers l'extérieur).
+				ImVec2 pts[5] = {
+					ImVec2(backX, sy - halfH), ImVec2(shoulderX, sy - halfH), ImVec2(tipX, sy),
+					ImVec2(shoulderX, sy + halfH), ImVec2(backX, sy + halfH) };
+				if (!right)
+					std::reverse(pts, pts + 5);
+				const auto wood = [a8](int r, int g, int b, int alpha) { return IM_COL32(r, g, b, alpha * a8 / 235); };
+				// Ombre portée, planche, liseré clair en haut, contour sombre.
+				ImVec2 shadow[5];
+				for (int k = 0; k < 5; ++k) shadow[k] = ImVec2(pts[k].x + 2.0f, pts[k].y + 3.0f);
+				dl->AddConvexPolyFilled(shadow, 5, wood(10, 6, 2, 120));
+				dl->AddConvexPolyFilled(pts, 5, wood(134, 92, 52, 245));
+				dl->AddLine(ImVec2(backX + dir * 2.0f, sy - halfH + 1.5f), ImVec2(shoulderX, sy - halfH + 1.5f), wood(176, 128, 78, 230), 1.5f);
+				for (int g = -1; g <= 1; g += 2) // veines du bois
+					dl->AddLine(ImVec2(backX + dir * 4.0f, sy + g * halfH * 0.55f), ImVec2(shoulderX - dir * 2.0f, sy + g * halfH * 0.48f), wood(104, 68, 36, 170), 1.0f);
+				dl->AddPolyline(pts, 5, wood(58, 36, 16, 255), ImDrawFlags_Closed, 1.6f);
+				const float nailX = backX + dir * 5.0f; // clous côté poteau
+				dl->AddCircleFilled(ImVec2(nailX, sy - halfH * 0.55f), 1.8f, wood(50, 46, 40, 255), 8);
+				dl->AddCircleFilled(ImVec2(nailX, sy + halfH * 0.55f), 1.8f, wood(50, 46, 40, 255), 8);
+				// Lettres gravées : creux sombre avec un éclat clair dessous.
+				const ImVec2 tp(cx - ts.x * 0.5f + dir * 3.0f, sy - ts.y * 0.5f);
+				dl->AddText(font, fontSize, ImVec2(tp.x, tp.y + 1.0f), wood(196, 150, 96, 200), text.c_str());
+				dl->AddText(font, fontSize, tp, wood(38, 22, 8, 255), text.c_str());
 			}
 		}
 

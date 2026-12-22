@@ -485,6 +485,9 @@ namespace tools::world_gen
 						reed(p, h);
 						// Dans l'eau : roseaux plus hauts, pied sur le lit (le client pose au sol).
 						if (!islet) w.scatter.back().scale = Lerp(1.4, 1.9, ToUnit(Mix64(h + 6)));
+						// Playtest MAG-09 (22/12/2026, « aucun roseau visible ») : vus de la galerie et du
+						// débarcadère, au-delà de la distance des petites plantes (classe moyenne).
+						w.scatter.back().cullClass = 1;
 					}
 			}
 			const int pads = std::min(600, static_cast<int>(perim / 5.0));

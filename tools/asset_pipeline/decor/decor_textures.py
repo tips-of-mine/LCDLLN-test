@@ -442,7 +442,7 @@ def plant_card(name, seed, kind, size=512):
 
 
 # ------------------------------------------------------------------- roches
-def rock(name, seed, stops, size=1024, strata=0.0):
+def rock(name, seed, stops, size=1024, strata=0.0, lichen=0.5):
     h = w = size
     big = fbm(h, w, seed, 6, 3)
     fine = fbm(h, w, seed + 1, 5, 24)
@@ -453,7 +453,7 @@ def rock(name, seed, stops, size=1024, strata=0.0):
     hgt = (hgt - hgt.min()) / (hgt.max() - hgt.min())
     col = colorize(hgt, stops)
     lich = fbm(h, w, seed + 5, 4, 6)
-    lm = np.clip((lich - 0.7) * 5, 0, 1)[..., None] * 0.5
+    lm = np.clip((lich - 0.7) * 5, 0, 1)[..., None] * lichen
     col = col * (1 - lm) + np.array([128, 132, 96], np.float32) * lm
     save(f"T_Decor_{name}_BaseColor.png", col.clip(0, 255).astype(np.uint8))
     save(f"T_Decor_{name}_Normal.png", normal_from_height(hgt, 5.0))
@@ -501,6 +501,8 @@ TEXTURES = {
     "Rock_Ochre": lambda: rock("Rock_Ochre", 42, [(0, (112, 84, 56)), (0.5, (170, 132, 90)), (1, (206, 172, 128))], strata=0.25),
     "Rock_Red": lambda: rock("Rock_Red", 43, [(0, (104, 56, 42)), (0.5, (156, 88, 62)), (1, (196, 132, 96))], strata=0.35),
     "Rock_Mossy": lambda: rock("Rock_Mossy", 44, [(0, (70, 76, 58)), (0.5, (108, 112, 92)), (1, (150, 150, 128))]),
+    # Playtest NPK-02 (22/12/2026) : aiguilles noires du Mont des Neuf Pics (BD), basalte sombre.
+    "Rock_Basalt": lambda: rock("Rock_Basalt", 48, [(0, (24, 23, 26)), (0.5, (46, 44, 48)), (1, (74, 72, 76))], strata=0.15, lichen=0.12),
 }
 
 

@@ -272,7 +272,7 @@ float AerialRaySphereFar(vec3 o, vec3 d, float r)
 // échelle que le ciel écrit par SkyPass (kSunIntensity identique).
 // Part de désaturation de la teinte de perspective aérienne (0 = horizon
 // analytique pur, 1 = brume grise de même luminance).
-const float kAerialHazeDesat = 0.45; // RND-06 (22/12/2026) : 0,7 -> 0,45, brume moins blanche
+const float kAerialHazeDesat = 0.45; // RND-06 (22/12/2026) : 0,7 -> 0,45, brume moins blanche (sky.frag : même valeur)
 
 vec3 AerialAnalyticHorizon(vec3 viewDir, vec3 sunDir)
 {
@@ -735,6 +735,16 @@ void main()
     else
     {
         ambient = pc.ambientColor.rgb * albedo * ao_final * (1.0 - 0.75 * zoneDk);
+    }
+    // Playtest ORA-57 (23/12/2026, salle presque noire à 22 h) : une salle CLOSE (assombrissement
+    // de zone ≥ 0,88 : Oracle, Échos ; pas le gouffre ni les sous-bois, à ciel ouvert) a sa propre
+    // lueur, froide (cristaux), indépendante de l'heure. Plancher et non ajout : de jour, le reste de
+    // ciel l'atteint déjà et le rendu ne change pas. Bornes : InteriorEyeAdaptation.h.
+    float interiorK = zoneDk * smoothstep(0.78, 0.88, uShadow.ambianceZone.w);
+    if (interiorK > 0.0)
+    {
+        vec3 roomGlow = vec3(0.055, 0.070, 0.100) * mix(0.65, 1.0, normalW.y * 0.5 + 0.5);
+        ambient = max(ambient, roomGlow * interiorK * albedo * ao_final);
     }
 
     // ---- M45.7 — Terme indirect DDGI dynamique (ADDITIF, gated) --------

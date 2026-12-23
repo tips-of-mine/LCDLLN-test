@@ -68,11 +68,13 @@
 #include "src/client/ui_common/UIModel.h"
 #include "src/shared/platform/Input.h"
 #include "src/shared/platform/Window.h"
+#include "src/client/render/AerialFogRange.h"
 #include "src/client/render/AssetRegistry.h"
 #include "src/client/render/CameraOcclusionFade.h"
 #include "src/client/world/scatter/ScatterField.h"
 #include "src/client/world/scatter/FarProxyRules.h"
 #include "src/client/render/ImpostorAsset.h"
+#include "src/client/render/InteriorEyeAdaptation.h"
 #include "src/client/render/DecalSystem.h"
 #include "src/client/render/FrameGraph.h"
 #include "src/client/render/vk/VkDeviceContext.h"
@@ -1784,10 +1786,14 @@ namespace engine
 			const InstanceTarget& target);
 		/// v1.0.145 — silhouette lointaine d'une pièce posée par PlaceScatterFile (rempart, tour,
 		/// palais…) : copie en billboard si son mesh en a un, sinon bloc / toit / flèche selon
-		/// ClassifyFarProxy. Grande classe seulement ; billboard réservé aux pièces de bâti
+		/// ClassifyFarProxy (RND-07 : pont de pierre, la pièce elle-même au niveau le plus léger). Grande classe seulement ; billboard réservé aux pièces de bâti
 		/// (flag kScatterFlagBuildingPiece), formes pour les murs, tours et toitures. Main thread.
 		void AddFarProxyForPiece(uint32_t meshId, const engine::math::Mat4& model, uint8_t cullClass,
 			uint8_t flags, const InstanceTarget& target);
+		/// RND-09 — portée de la brume pour la caméra de \p rs : réglages world.fog.*, bornes du
+		/// préréglage graphique, altitude (AerialFogRange.h). Commune au relief (Lighting), à l'eau
+		/// (Water) et au bas du ciel (Sky). Lecture seule, thread de rendu.
+		engine::render::AerialFogRange ResolveFogRange(const engine::RenderState& rs) const;
 		/// Enregistre les draws instanciés du décor visible (distance par classe +
 		/// frustum) dans le GBuffer (render pass LOAD de GeometryPass). Main thread,
 		/// pendant l'enregistrement de la passe Geometry (après RecordPropsGeometry).
@@ -2854,6 +2860,8 @@ namespace engine
 		/// Assombrissement courant [0, 1] (lissé dans le temps), lu par la passe Lighting via
 		/// le RenderState et par l'auto-exposition. Main thread.
 		float m_ambianceDarkness = 0.0f;
+		/// ORA-57 : adaptation de l'œil dans une salle close (plafond d'exposition). Main thread.
+		engine::render::InteriorEyeAdaptation m_interiorEye;
 		/// 06/12/2026 — vortex de portail chargés (cellules résidentes de la carte active).
 		struct PortalVortex
 		{

@@ -60,6 +60,10 @@ layout(push_constant) uniform PC {
     float morphFactor;
     int   lodLevel;
     int   noUserTextures; // 0 = rendu normal, 1 = orange uni (World Editor sans texture utilisateur)
+    float edgeLodWest;    // RND-08 : lus par terrain.vert
+    float edgeLodEast;
+    float edgeLodSouth;
+    float edgeLodNorth;
 } pc;
 
 // ── GBuffer outputs ───────────────────────────────────────────────────────────

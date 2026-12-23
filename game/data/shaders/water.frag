@@ -16,7 +16,7 @@ layout(push_constant) uniform PushConstants {
     float refractionAmount;
     float fresnelPower;
     float reflectionStrength;
-    vec2  screenSize;
+    vec2  fogRange;   // RND-09 : début et fin (m) de la brume en altitude (fin <= début : aucune)
 } pc;
 
 layout(location = 0) in vec2 vUv;
@@ -195,7 +195,7 @@ float seaSurfPhase(float depthM, float t)
 
 void main()
 {
-    vec2 screenUv = gl_FragCoord.xy / pc.screenSize;
+    vec2 screenUv = gl_FragCoord.xy / vec2(textureSize(u_sceneDepth, 0));
 
     // ── Occlusion de profondeur (en espace LINEAIRE / metres) ────────────────
     // La passe water dessine dans PostWater SANS depth-attachment : on compare
@@ -460,5 +460,17 @@ void main()
     color = mix(color, foamCol, clamp(foam, 0.0, 1.0) * 0.85);
 
     // alpha : bord adouci (fondu vers le fond déjà présent dans PostWater).
-    fragColor = vec4(color, edge);
+    // Playtest RND-09 (23/12/2026, mer visible tout autour du relief vu de haut) : en altitude, l'eau
+    // s'efface avec la distance comme le relief (même loi que lighting.frag). Le fond de l'image à cet
+    // endroit est déjà fondu dans la brume (relief lointain, ou bas du ciel de sky.frag au-delà du
+    // relief) : la transparence suffit à raccorder les teintes. Au sol : fin <= début, sans effet.
+    float haze = 0.0;
+    if (pc.fogRange.y > pc.fogRange.x)
+    {
+        float dist = length(vWorldPos - pc.cameraPos);
+        float span = pc.fogRange.y - pc.fogRange.x;
+        haze = 1.0 - exp(-max(dist - pc.fogRange.x, 0.0) * 0.6 / span);
+        haze = max(haze, smoothstep(pc.fogRange.x + 0.6 * span, pc.fogRange.y, dist));
+    }
+    fragColor = vec4(color, edge * (1.0 - haze));
 }

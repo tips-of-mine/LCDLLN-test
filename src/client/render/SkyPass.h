@@ -57,7 +57,8 @@ namespace engine::render
 			/// permanentes, la Terre bleue à la place du disque lunaire).
 			float skyModel;
 			float _pad3;
-			/// xyz = position monde de la caméra ; w inutilisé. Indispensable pour
+			/// xyz = position monde de la caméra ; w = part [0, 1] de brume sous l'horizon en
+			/// altitude (RND-09, AerialFogRange::highHaze ; 0 au sol). xyz indispensable pour
 			/// reconstruire un vrai rayon de vue (viewDir) dans sky.frag quand la
 			/// caméra n'est pas à l'origine — sinon le ciel dégénère vers une
 			/// couleur uniforme et le soleil/lune deviennent invisibles.

@@ -22,7 +22,7 @@ layout(push_constant) uniform PushConstants {
     float refractionAmount;
     float fresnelPower;
     float reflectionStrength;
-    vec2  screenSize;
+    vec2  fogRange;        // lu par water.frag (RND-09)
 } pc;
 
 layout(location = 0) in vec3 inPosition;

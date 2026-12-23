@@ -1,5 +1,6 @@
 #include "src/client/render/terrain/TerrainRenderer.h"
 #include "src/client/render/terrain/TerrainGrassDetail.h"
+#include "src/client/render/terrain/TerrainLodMorph.h"
 #include "src/shared/core/Config.h"
 #include "src/shared/core/Log.h"
 #include "src/shared/platform/FileSystem.h"
@@ -515,7 +516,7 @@ namespace engine::render::terrain
             VkPushConstantRange pcRange{};
             pcRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
             pcRange.offset     = 0;
-            pcRange.size       = sizeof(PushConstants); // 20 bytes (cf. struct PushConstants)
+            pcRange.size       = sizeof(PushConstants); // 36 bytes (cf. struct PushConstants)
 
             VkPipelineLayoutCreateInfo plCI{};
             plCI.sType                  = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
@@ -1638,8 +1639,10 @@ namespace engine::render::terrain
         }
 
         // ── CPU LOD selection & frustum culling ───────────────────────────────────
-        // Collect per-LOD draw lists: [(patchIndex, morphFactor)]
-        struct DrawEntry { uint32_t patchIdx; float morphFactor; };
+        // Collect per-LOD draw lists: [(patchIndex, morphFactor, niveaux des voisins)]
+        static_assert(kLodPatchQuads == static_cast<int>(kPatchQuads) && kLodLevelCount == static_cast<int>(kTerrainLodCount),
+            "TerrainLodMorph.h : grille ou niveaux differents de TerrainMesh.h");
+        struct DrawEntry { uint32_t patchIdx; float morphFactor; float edgeLod[4]; };
         std::vector<DrawEntry> drawLists[kTerrainLodCount];
 
         const float patchWorldSize = static_cast<float>(kPatchQuads) * m_vertStepWorld;
@@ -1673,25 +1676,21 @@ namespace engine::render::terrain
             if (m_frustumCullEnabled && !frustum.TestAABB(bMin, bMax)) { ++diagCulled; continue; }
             ++diagKept;
 
-            // Select LOD (seuils proportionnels au pas de la heightmap, cf. kLodDistances)
-            uint32_t lod = 0;
-            for (; lod < kTerrainLodCount - 1u; ++lod)
-                if (dist < kLodDistances[lod] * lodScale) break;
-
-            // Morph factor: blend towards next (coarser) LOD in the transition zone.
-            // Transition zone = last 20% of the current LOD range.
-            float morphFactor = 0.0f;
-            if (lod < kTerrainLodCount - 1u)
-            {
-                const float rangeLow  = (lod > 0) ? kLodDistances[lod - 1] * lodScale : 0.0f;
-                const float rangeHigh = kLodDistances[lod] * lodScale;
-                const float morphStart = rangeLow + (rangeHigh - rangeLow) * 0.8f;
-                const float morphRange = rangeHigh - morphStart;
-                if (morphRange > 0.0f)
-                    morphFactor = std::max(0.0f, std::min(1.0f, (dist - morphStart) / morphRange));
-            }
-
-            drawLists[lod].push_back({ i, morphFactor });
+            // Niveau effectif = niveau dessiné + fondu vers le suivant (seuils proportionnels au
+            // pas de la heightmap, cf. kLodDistances). RND-08 (23/12/2026) : celui des quatre
+            // voisins est calculé de la même façon (fonction de la seule distance) pour que les
+            // deux patches d'un bord partagé y dessinent la même hauteur (TerrainLodMorph.h).
+            const float effective = TerrainEffectiveLod(dist, kLodDistances, lodScale);
+            const uint32_t lod = std::min(static_cast<uint32_t>(effective), kTerrainLodCount - 1u);
+            auto lodAt = [&](float ox, float oz) {
+                return TerrainEffectiveLod(std::sqrt((dx + ox) * (dx + ox) + (dz + oz) * (dz + oz)), kLodDistances, lodScale);
+            };
+            DrawEntry entry{ i, effective - static_cast<float>(lod), {} };
+            entry.edgeLod[0] = lodAt(-patchWorldSize, 0.0f);
+            entry.edgeLod[1] = lodAt(patchWorldSize, 0.0f);
+            entry.edgeLod[2] = lodAt(0.0f, -patchWorldSize);
+            entry.edgeLod[3] = lodAt(0.0f, patchWorldSize);
+            drawLists[lod].push_back(entry);
         }
 
         if (s_recordDiagOnce)
@@ -1894,6 +1893,7 @@ namespace engine::render::terrain
                 pc.morphFactor    = entry.morphFactor;
                 pc.lodLevel       = static_cast<int32_t>(lod);
                 pc.noUserTextures = m_noUserTextures ? 1 : 0;
+                std::memcpy(pc.edgeLod, entry.edgeLod, sizeof(pc.edgeLod));
 
                 vkCmdPushConstants(cmd, m_pipelineLayout,
                                    VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,

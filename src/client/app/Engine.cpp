@@ -2217,17 +2217,21 @@ namespace engine
 	        const float dayMax    = static_cast<float>(m_cfg.GetDouble("exposure.max", 3.0));
 	        const float nightMax  = static_cast<float>(m_cfg.GetDouble("exposure.night_max", 0.8));
 	        const float dayFactor = m_dayNight.GetState().dayFactor; // 0=nuit, 1=jour
-	        float effectiveMax = nightMax + (dayMax - nightMax) * dayFactor;
+	        const float effectiveMax = nightMax + (dayMax - nightMax) * dayFactor;
 	        // v1.0.118 — dans une zone d'ambiance sombre, plafond abaissé : l'auto-exposition ne
 	        // doit pas « rallumer » un fond que l'on veut sombre. Playtest ORA-47 (22/12/2026) :
 	        // plafond d'intérieur (exposure.interior_max, 1,6) au lieu du plafond de nuit, pour que
-	        // l'œil s'habitue en entrant de jour (salle sombre, puis plus lisible) ; la nuit, le
-	        // plafond de nuit est déjà plus bas et la salle éclairée paraît vive, puis s'atténue.
+	        // l'œil s'habitue en entrant de jour (salle sombre, puis plus lisible).
 	        const float interiorMax = static_cast<float>(m_cfg.GetDouble("exposure.interior_max", 1.6));
-	        effectiveMax += (std::min(effectiveMax, interiorMax) - effectiveMax) * std::clamp(m_ambianceDarkness, 0.0f, 1.0f);
 	        // Adaptation à l'obscurité plus lente que l'éblouissement (≈ 2,5 s contre 0,5 s).
 	        const float speedUp = static_cast<float>(m_cfg.GetDouble("exposure.speed_dark", 0.4));
-	        m_pipeline->GetAutoExposure().Update(device, dt, key, speed, minExp, effectiveMax, frameIndex, speedUp);
+	        // Playtest ORA-57 (23/12/2026, salle presque noire à 22 h) : dans une salle close, le plafond
+	        // d'intérieur vaut à toute heure ; y entrer de nuit éblouit un instant, puis l'œil s'habitue.
+	        // Zone sombre à ciel ouvert (gouffre, sous-bois) : plafond seulement abaissé, comme avant.
+	        const float nightK = 1.0f - std::clamp(dayFactor * 4.0f, 0.0f, 1.0f);
+	        const engine::render::InteriorEyeAdaptation::Result eye =
+	            m_interiorEye.Update(dt, m_ambianceDarkness, nightK, effectiveMax, interiorMax, speedUp);
+	        m_pipeline->GetAutoExposure().Update(device, dt, key, speed, minExp, eye.maxExposure, frameIndex, eye.speedUp);
 	    }
 	
 	    auto handleSuboptimal = [this](const char* phase)

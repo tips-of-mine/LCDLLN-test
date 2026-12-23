@@ -4807,6 +4807,32 @@ namespace
 				w->HeightAt(plaza), socleY, dryRim, rim);
 			Check(onDeck, "ville-tour MAG-07 : arrivee des teleportations sur le debarcadere (sol a fleur du plancher)");
 			Check(rim > 150 && dryRim == 0, "ville-tour MAG-08 : plus de lisere de roche au-dessus de l'eau sous la galerie");
+			// MAG-10 (23/12/2026) : du pied des façades à la galerie, tout le sol est planchéié
+			// (sauf le soubassement de pierre de la salle des geôles).  Tolérance : raccords d'angle du débarcadère (quelques cm²).
+			int seen = 0, bare = 0;
+			std::vector<const ScatterDef*> planks;
+			for (const ScatterDef& s : w->scatter)
+			{
+				if (std::hypot(s.position.x - t.center.x, s.position.z - t.center.z) > t.baseRadiusM + 6.0) continue;
+				if (s.mesh.find("/Boardwalk_Deck_1.gltf") != std::string::npos) planks.push_back(&s);
+			}
+			for (int k = 0; k < 720; ++k)
+			{
+				const double a = k * 2.0 * 3.14159265358979 / 720.0;
+				// La plus en avant des façades possibles d'un bâtiment du bas (un niveau).
+				for (double r = t.EnvelopeR(t.TierM()) + 0.1; r < t.baseRadiusM + 3.0; r += 0.5)
+				{
+					if (r > t.baseRadiusM && std::fabs(std::remainder(a - prisonA, 2.0 * 3.14159265358979)) * r < kTowerPrisonWidthM * 0.5 + 5.0) continue;
+					const Vec2 q = t.center + Vec2{ std::cos(a), std::sin(a) } * r;
+					bool covered = false;
+					for (const ScatterDef* s : planks)
+						covered = covered || std::hypot(s->position.x - q.x, s->position.z - q.z) < 1.42;
+					++seen;
+					bare += covered ? 0 : 1;
+				}
+			}
+			std::printf("  pied des facades : %d/%d points sans planche\n", bare, seen);
+			Check(seen > 1000 && bare <= 10, "ville-tour MAG-10 : planches de la galerie jusqu'au pied des facades");
 		}
 		auto count = [&](const char* mesh) {
 			int n = 0;
@@ -4871,7 +4897,7 @@ namespace
 		// 320 m : ponton d'environ 170 m (trois dalles de front tous les 2 m).
 		Check(inns == 0 && houses == 0, "ville-tour v1.0.148 : aucun batiment au socle (auberge dans la tour)");
 		// MAG-06 : débarcadère (7 × 8 dalles), galerie de bois de 5 m autour du pied (deux anneaux
-		// de dalles, sauf débarcadère et geôles) et ponton d'environ 130 m.
+		// de dalles, sauf débarcadère et geôles ; MAG-10 : prolongés jusqu'aux façades) et ponton d'environ 130 m.
 		{
 			int gallery = 0, pier = 0;
 			const Vec2 en{ std::cos(t.entryRad), std::sin(t.entryRad) };
@@ -4883,7 +4909,8 @@ namespace
 				if (r <= t.SocleR() + 0.1) ++gallery;
 				else if (along > t.baseRadiusM + 1.0 + kTowerLandingDeckM && side < 4.0) ++pier;
 			}
-			Check(gallery >= 400 && gallery <= 700 && pier >= 150 && pier <= 260 && count("Gallows_1") == 2 && count("Signpost_1") + count("Signpost_Pole_1") >= 1,
+			std::printf("  galerie : %d dalles, ponton %d\n", gallery, pier);
+			Check(gallery >= 900 && gallery <= 1700 && pier >= 150 && pier <= 260 && count("Gallows_1") == 2 && count("Signpost_1") + count("Signpost_Pole_1") >= 1,
 				"ville-tour MAG-06 : galerie de bois au pied des facades, ponton d'environ 130 m, gibets et poteau indicateur");
 		}
 		Check(count("Dungeon_Vault_1") == 5 && count("Dungeon_Grate_1") == 15 && count("Dungeon_Pillar_1") == 8 && count("Sign_Service_prison") == 1,
@@ -5071,6 +5098,74 @@ namespace
 		};
 		Check(count("Bridge_Stone_Pier_1", W, 120.0) >= 4 && count("Bridge_Stone_Deck_1", W, 120.0) >= 40,
 			"feyhin v1.0.144 : long pont de pierre (piles a avant-becs, tablier)");
+		// Playtest FEY-16 / FEY-17 / FEY-19 (23/12/2026) : viaduc continu, praticable à pied (marches
+		// sous le pas de 30 cm), raccordé au sol aux deux bouts ; les piles montent au tablier local ;
+		// le sol reste naturel dessous (pas de remblai).
+		{
+			const Road* vr = nullptr;
+			size_t va = 0, vb = 0;
+			double best = 1e9;
+			for (const Road& r : w->roads)
+				for (size_t k = 0; k < r.viaduct.size(); ++k)
+					if (r.viaduct[k] && std::hypot(r.points[k].x - W.x, r.points[k].z - W.z) < best)
+					{
+						best = std::hypot(r.points[k].x - W.x, r.points[k].z - W.z);
+						vr = &r;
+						va = vb = k;
+					}
+			Check(vr != nullptr && best < 40.0, "feyhin FEY-16 : la route du lac est portee par un viaduc");
+			if (vr != nullptr)
+			{
+				while (va > 0 && vr->viaduct[va - 1]) --va;
+				while (vb + 1 < vr->points.size() && vr->viaduct[vb + 1]) ++vb;
+				std::vector<const ScatterDef*> decks, piers;
+				for (const ScatterDef& sd : w->scatter)
+				{
+					if (std::hypot(sd.position.x - W.x, sd.position.z - W.z) > 600.0) continue;
+					if (sd.mesh.find("/Bridge_Stone_Deck_1.gltf") != std::string::npos) decks.push_back(&sd);
+					if (sd.mesh.find("/Bridge_Stone_Pier_1.gltf") != std::string::npos) piers.push_back(&sd);
+				}
+				auto yOf = [&](const ScatterDef& s) { return w->HeightAt(s.position) + s.yOffset; };
+				// Hauteur du sol praticable au point q (dalle la plus haute qui le couvre).
+				auto deckAt = [&](Vec2 q) {
+					double y = -1e9;
+					for (const ScatterDef* sd : decks)
+						if (std::hypot(sd->position.x - q.x, sd->position.z - q.z) < 1.05) y = std::max(y, yOf(*sd));
+					return y;
+				};
+				double len = 0.0, maxStep = 0.0, prev = -1e9, maxGap = 0.0;
+				int holes = 0;
+				for (size_t k = va; k < vb; ++k)
+				{
+					const Vec2 p0 = vr->points[k], p1 = vr->points[k + 1];
+					const double seg = std::hypot(p1.x - p0.x, p1.z - p0.z);
+					for (double s = 0.0; s < seg; s += 0.25)
+					{
+						const double y = deckAt(p0 + (p1 - p0) * (s / seg));
+						if (y < -1e8) { ++holes; continue; }
+						if (prev > -1e8) maxStep = std::max(maxStep, std::fabs(y - prev));
+						prev = y;
+					}
+					len += seg;
+				}
+				for (const ScatterDef* sd : piers)
+				{
+					double top = -1e9;
+					for (const ScatterDef* o2 : piers)
+						if (std::hypot(o2->position.x - sd->position.x, o2->position.z - sd->position.z) < 0.5) top = std::max(top, yOf(*o2) + 6.0);
+					double d = -1e9;
+					for (const ScatterDef* k : decks)
+						if (std::hypot(k->position.x - sd->position.x, k->position.z - sd->position.z) < 1.6) d = std::max(d, yOf(*k));
+					if (d > -1e8) maxGap = std::max(maxGap, std::fabs(d - 0.35 - top));
+				}
+				const double stepA = vr->profileY[va] - w->HeightAt(vr->points[va]), stepB = vr->profileY[vb] - w->HeightAt(vr->points[vb]);
+				std::printf("  viaduc : %.0f m, marche max %.2f m, %d trous, jeu pile/tablier %.2f m, seuils %.2f / %.2f m, tablier %.1f -> %.1f\n",
+					len, maxStep, holes, maxGap, stepA, stepB, vr->profileY[va], vr->profileY[vb]);
+				Check(maxStep < 0.3 && holes <= 12, "feyhin FEY-17 : tablier continu et praticable a pied");
+				Check(maxGap < 0.6, "feyhin FEY-16 : les piles montent jusqu'au tablier");
+				Check(std::fabs(stepA) < 0.8 && std::fabs(stepB) < 0.8, "feyhin FEY-19 : viaduc raccorde au sol aux deux bouts");
+			}
+		}
 		// Playtest FEY-15 (22/12/2026) : un seul pont (plus de passerelle de bois sous le viaduc).
 		Check(count("Boardwalk_Deck_1", W, 250.0) == 0, "feyhin FEY-15 : un seul pont sur le lac (pas de passerelle sous le long pont)");
 		// Arène et geôles.

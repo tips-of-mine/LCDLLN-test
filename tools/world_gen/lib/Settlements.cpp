@@ -1314,7 +1314,9 @@ namespace tools::world_gen
 				return;
 			}
 			const double off = TowerOffset(t, q);
-			h = socleY + off;
+			// MAG-10 (23/12/2026) : là où l'on marche (cages, pied des façades), le socle passe 6 cm
+			// sous le niveau de la ville : les planches de la galerie le recouvrent (section 3).
+			h = socleY + (off <= 0.5 ? off - 0.06 : off);
 			// MAG-08 : sous les façades du bas (5 derniers mètres avant la galerie), le socle descend
 			// sous l'eau ; sinon l'interpolation entre un échantillon du socle (1,6 m au-dessus de l'eau)
 			// et le lit du marais laissait une bande de roche émergée au pied des maisons. Le
@@ -1340,7 +1342,9 @@ namespace tools::world_gen
 			const Vec2 q{ w.height.WorldX(i), w.height.WorldZ(j) };
 			if (!inPrisonFooting(q, 3.0)) return;
 			double& h = w.height.At(i, j);
-			h = inPrisonFooting(q, 0.0) ? socleY : std::max(h, Lerp(socleY, bedY, 0.6));
+			// MAG-10 : côté aiguille, le soubassement passe sous les planches de la galerie.
+			const bool behind = std::hypot(q.x - o.x, q.z - o.z) < socleIn;
+			h = inPrisonFooting(q, 0.0) ? (behind ? socleY - 0.06 : socleY) : std::max(h, Lerp(socleY, bedY, 0.6));
 			w.urban.At(i, j) = 2;
 			w.paint.At(i, j) = 3;
 		});
@@ -1522,7 +1526,8 @@ namespace tools::world_gen
 				const double u = d.x * entry.x + d.z * entry.z - socleIn, v = d.x * entrySide.x + d.z * entrySide.z;
 				return u > -1.0 && u < kTowerLandingDeckM + margin && std::fabs(v) < kTowerLandingHalfM + margin;
 			};
-			for (double u = 1.0; u < kTowerLandingDeckM; u += 2.0)
+			// MAG-10 : une rangée de plus vers l'aiguille (u = −1), raccord avec les anneaux courbes.
+			for (double u = -1.0; u < kTowerLandingDeckM; u += 2.0)
 				for (double v = -kTowerLandingHalfM + 1.0; v < kTowerLandingHalfM; v += 2.0)
 				{
 					TowerProp(w, "Boardwalk_Deck_1", o + entry * (socleIn + u) + entrySide * v, YawAlong(entry), 1.0, kPieceFlags, 0, socleY);
@@ -1550,6 +1555,41 @@ namespace tools::world_gen
 					TowerProp(w, "Boardwalk_Deck_1", q, YawAlong(Vec2{ -Dir(a).z, Dir(a).x }), 1.0, kPieceFlags, 0, socleY);
 					++galleryTiles;
 				}
+			// Playtest MAG-10 (23/12/2026, « anneau de sable entre la tour et la galerie ») : les
+			// façades du bas sont en retrait de 1 à 7 m sur le pied de l'aiguille, et la galerie ne
+			// commençait qu'à ce pied : le socle nu restait visible entre les deux. Anneaux de
+			// planches prolongés vers l'aiguille jusqu'au nu de la façade de chaque bâtiment, et dans
+			// les cages jusqu'au palier du pied de l'escalier (1 cm sous la galerie : pas de
+			// scintillement là où les dalles se recouvrent).
+			for (double r = socleIn - 1.0; r > t.baseRadiusM * 0.5; r -= 2.0)
+			{
+				const int nR = std::max(24, static_cast<int>(std::ceil(twoPi * (r + 1.0) / 2.0)));
+				int placed = 0;
+				for (int k = 0; k < nR; ++k)
+				{
+					const double a = twoPi * (k + 0.5) / nR;
+					// Limite la plus proche de l'aiguille sur la largeur de la dalle.
+					double limit = 1e9;
+					for (int e = -1; e <= 1; ++e)
+					{
+						const double ae = a + e * 0.95 / r;
+						const int j = static_cast<int>(std::lround((ae - t.entryRad) / stepA0));
+						const double v = std::fabs(std::remainder(ae - TowerShaftAngle(t, j), twoPi)) * r;
+						if (v < halfG)
+						{
+							const std::vector<TowerLanding> foot = TowerShaftLandings(t, ((j % t.shaftsLow) + t.shaftsLow) % t.shaftsLow);
+							limit = std::min(limit, foot.empty() ? TowerShaftOuterR(t, 0) : foot.front().rOut);
+						}
+						else if (const TowerBuilding* b = buildingAt(ae, 0, nullptr))
+							limit = std::min(limit, b->facadeR);
+					}
+					if (r + 1.0 <= limit + 0.05) continue;
+					TowerProp(w, "Boardwalk_Deck_1", o + Dir(a) * r, YawAlong(Vec2{ -Dir(a).z, Dir(a).x }), 1.0, kPieceFlags, 0, socleY - 0.01);
+					++galleryTiles;
+					++placed;
+				}
+				if (placed == 0) break;
+			}
 			for (int k = 0; k < nA; ++k)
 			{
 				const double a = twoPi * (k + 0.5) / nA;

@@ -32,6 +32,18 @@ namespace engine::server::gameplay
 		std::string resourceKey;    ///< clé de ressource secondaire (ex. "ferveur").
 	};
 
+	/// Playtest CBT-01 (22/12/2026) — ajoute le bonus de précision d'un équipement à la
+	/// précision dérivée. Pour la mêlée, le moteur donne 0 (« non applicable ») et le combat
+	/// substitue une précision pleine ; ajouter le +2 de l'Épée rouillée donnait 2 %, donc
+	/// 98 % de ratés. Le bonus ne s'applique donc qu'à une précision applicable (> 0).
+	inline float AddEquipmentAccuracy(float derivedAccuracy, int32_t bonus)
+	{
+		if (derivedAccuracy <= 0.0f)
+			return 0.0f;
+		const float v = derivedAccuracy + static_cast<float>(bonus);
+		return v > 0.0f ? v : 0.0f;
+	}
+
 	/// Calcule les stats pour un personnage. Renvoie nullopt si la faction/classe
 	/// est inconnue ou si le profil/la race référencés n'existent pas dans les tables.
 	std::optional<DerivedStats> ComputeStats(const CharacterStatsTables& t,

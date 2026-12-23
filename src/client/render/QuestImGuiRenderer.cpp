@@ -568,14 +568,8 @@ namespace engine::render
 			const ImVec2 r = rotDir(u - 0.5f, v - 0.5f);
 			return ImVec2(center.x + r.x * sizePx, center.y + r.y * sizePx);
 		};
-		// Repère du nord sur le bord (« N »), qui tourne avec la carte.
-		{
-			const ImVec2 n = rotDir(0.0f, -1.0f);
-			const ImVec2 np(center.x + n.x * (radiusPx - 9.0f), center.y + n.y * (radiusPx - 9.0f));
-			const ImVec2 nts = ImGui::CalcTextSize("N");
-			dl->AddCircleFilled(np, 8.0f, IM_COL32(15, 12, 8, 200), 16);
-			dl->AddText(ImVec2(np.x - nts.x * 0.5f, np.y - nts.y * 0.5f), IM_COL32(235, 90, 70, 245), "N");
-		}
+		// Playtest UI-21 (22/12/2026) — plus de repère « N » sur la mini-carte : la boussole
+		// au-dessus indique déjà le nord.
 
 		// Playtest du 17/12/2026 (soir) — entités vivantes proches, sous les marqueurs de quête :
 		// autres joueurs en bleu, créatures et PNJ en beige (petits points).

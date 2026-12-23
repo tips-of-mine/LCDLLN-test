@@ -6289,6 +6289,21 @@ renommés.
 
 **Lore** : v1.0.160 → v1.0.161 ; taille et services de Feyhin, positions de l'arène et du Mont des Neuf Pics ; 1 note de version.
 
+### 16.88 Playtest du 22/12/2026 : Feyhin sur son plateau, autel des Neuf Pics, marais de Magistrya
+
+**Retours du propriétaire du 22/12/2026** (18:16-18:19 : captures, dessin en coupe de Feyhin). Données du monde
+seulement (`world_master.json`), lore inchangé (v1.0.161).
+
+- **Feyhin Lokcthat** (FEY-12, FEY-13, FEY-15) : d'après le dessin « ce que je dois voir », **toute la ville au même
+  niveau** sur un plateau plat (nouveau mode `plateau` des acropoles, rayon de ville 220 m, plateau surélevé de 20 m),
+  **pente raide seulement sur les bords** ; plus de gradins ni d'escalier ; **colisée et cathédrale** sur le plateau,
+  écartés de 140 m, **des maisons entre eux** ; **maisons mitoyennes** qui forment des rues (« collées les unes aux
+  autres ») ; l'eau revient sous le long pont ; **un seul pont**.
+- **Mont des Neuf Pics** (NPK-02, NPK-03) : pics du cercle extérieur plus massifs et **noirs** (basalte) ; **pic central**
+  plus grand, l'**autel au sommet** avec le monolithe des Grands Vents et le cercle de pierres, **escalier** taillé jusqu'en haut.
+- **Magistrya** (MAG-07 à MAG-09) : arrivée sur le débarcadère ; plus de liseré de roche au pied de la tour ; eau de marais
+  sombre, îlots herbeux, roseaux visibles.
+
 ## 17. Questions ouvertes
 
 - **Liste consolidée (v1.0.108)** de tous les points encore ouverts ou à valider, branche carte comprise : [`CHANGELOG_CARTE_v1.0.72-v1.0.108.md`](CHANGELOG_CARTE_v1.0.72-v1.0.108.md) §4.

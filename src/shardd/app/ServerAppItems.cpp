@@ -49,7 +49,7 @@ namespace engine::server
 		d.resource    = addU(d.resource, b.resource);
 		d.damage      = addU(d.damage, b.damage);
 		d.stamina     = addU(d.stamina, b.stamina);
-		d.accuracy    = std::max(0.0f, d.accuracy + static_cast<float>(b.accuracy));
+		d.accuracy    = engine::server::gameplay::AddEquipmentAccuracy(d.accuracy, b.accuracy); // CBT-01 : jamais sur la mêlée
 		d.range       = std::max(0.0f, d.range + b.range);
 		d.critRate    = std::max(0.0f, d.critRate + b.critRate);
 		d.critMult    = std::max(0.0f, d.critMult + b.critMult);

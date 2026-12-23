@@ -20,17 +20,34 @@
  ],
  "materials": [
   {
-   "alphaMode": "MASK",
    "doubleSided": true,
-   "name": "MI_Decor_BB_Tent_Round_Blue_1",
+   "name": "MI_Decor_Cloth_Blue",
+   "normalTexture": {
+    "index": 0
+   },
    "pbrMetallicRoughness": {
     "baseColorTexture": {
-     "index": 0
+     "index": 1
     },
-    "metallicFactor": 0,
-    "roughnessFactor": 0.8500000238418579
+    "metallicRoughnessTexture": {
+     "index": 2
+    }
+   }
+  },
+  {
+   "doubleSided": true,
+   "name": "MI_Decor_Wood_Dark",
+   "normalTexture": {
+    "index": 3
    },
-   "alphaCutoff": 0.5
+   "pbrMetallicRoughness": {
+    "baseColorTexture": {
+     "index": 4
+    },
+    "metallicRoughnessTexture": {
+     "index": 5
+    }
+   }
   }
  ],
  "meshes": [
@@ -45,6 +62,15 @@
      },
      "indices": 3,
      "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "TEXCOORD_0": 6
+     },
+     "indices": 7,
+     "material": 1
     }
    ]
   }
@@ -53,74 +79,177 @@
   {
    "sampler": 0,
    "source": 0
+  },
+  {
+   "sampler": 0,
+   "source": 1
+  },
+  {
+   "sampler": 0,
+   "source": 2
+  },
+  {
+   "sampler": 0,
+   "source": 3
+  },
+  {
+   "sampler": 0,
+   "source": 4
+  },
+  {
+   "sampler": 0,
+   "source": 5
   }
  ],
  "images": [
   {
    "mimeType": "image/png",
-   "name": "bb_atlas_Tent_Round_Blue_1",
-   "uri": "T_Decor_BB_Tent_Round_Blue_1.png"
+   "name": "T_Decor_Cloth_Blue_Normal.png",
+   "uri": "T_Decor_Cloth_Blue_Normal.png"
+  },
+  {
+   "mimeType": "image/png",
+   "name": "T_Decor_Cloth_Blue_BaseColor.png",
+   "uri": "T_Decor_Cloth_Blue_BaseColor.png"
+  },
+  {
+   "mimeType": "image/png",
+   "name": "T_Decor_Cloth_Blue_ORM.png",
+   "uri": "T_Decor_Cloth_Blue_ORM.png"
+  },
+  {
+   "mimeType": "image/png",
+   "name": "T_Decor_Wood_Dark_Normal.png",
+   "uri": "T_Decor_Wood_Dark_Normal.png"
+  },
+  {
+   "mimeType": "image/png",
+   "name": "T_Decor_Wood_Dark_BaseColor.png",
+   "uri": "T_Decor_Wood_Dark_BaseColor.png"
+  },
+  {
+   "mimeType": "image/png",
+   "name": "T_Decor_Wood_Dark_ORM.png",
+   "uri": "T_Decor_Wood_Dark_ORM.png"
   }
  ],
  "accessors": [
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 8,
+   "count": 35,
    "max": [
-    3.119999885559082,
-    5.507999897003174,
-    3.0417749881744385
+    3,
+    5,
+    2.8531694412231445
    ],
    "min": [
-    -3.119999885559082,
-    -0.1080000028014183,
-    -3.0417749881744385
+    -2.427051067352295,
+    0,
+    -2.8531694412231445
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 8,
+   "count": 35,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 8,
+   "count": 35,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 12,
+   "count": 45,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 19,
+   "max": [
+    0.04330126941204071,
+    5.400000095367432,
+    0.05000000074505806
+   ],
+   "min": [
+    -0.04330126941204071,
+    0,
+    -0.02500000037252903
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 19,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 19,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 36,
    "type": "SCALAR"
   }
  ],
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 96,
+   "byteLength": 420,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 96,
-   "byteOffset": 96,
+   "byteLength": 420,
+   "byteOffset": 420,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 64,
-   "byteOffset": 192,
+   "byteLength": 280,
+   "byteOffset": 840,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 24,
-   "byteOffset": 256,
+   "byteLength": 90,
+   "byteOffset": 1120,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 228,
+   "byteOffset": 1212,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 228,
+   "byteOffset": 1440,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 152,
+   "byteOffset": 1668,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 72,
+   "byteOffset": 1820,
    "target": 34963
   }
  ],
@@ -132,7 +261,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 280,
+   "byteLength": 1892,
    "uri": "Tent_Round_Blue_1_BB.bin"
   }
  ]

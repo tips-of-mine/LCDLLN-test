@@ -33,6 +33,10 @@ namespace tools::world_gen
 	{
 		constexpr double kPi = 3.14159265358979323846;
 		constexpr double kStreetHalf = 2.5;
+		/// Playtest FEY-12 (22/12/2026) — pas (m) entre deux rues en anneau d'une ville en plateau :
+		/// deux rangées de maisons mitoyennes dos à dos (profondeur courante ≤ 9 m), une courette
+		/// de 2 m entre elles et la rue.
+		constexpr double kPlateauRowPitchM = 26.0;
 		/// Bits ScatterInstance::flags (cf. src/shared/world/instances/ScatterInstances.h).
 		constexpr uint8_t kSolid = 1u, kPiece = 2u, kOccluder = 4u;
 
@@ -661,10 +665,12 @@ namespace tools::world_gen
 		/// est le RECTANGLE orienté du bâtiment (+0,6 m de marge), pas un disque :
 		/// les maisons s'alignent en front de rue sans gaspiller les lots.
 		int TryPlaceBuilding(World& w, const CityDef& c, const TemplateRef& t, Vec2 center, Vec2 facing,
-			const char* label, bool requireInside = true)
+			const char* label, bool requireInside = true, bool terraced = false)
 		{
 			const double yaw = YawFacing(facing);
-			const double hx = t.halfW + 0.6, hz = t.halfD + 0.6;
+			// FEY-12 (22/12/2026) : maison mitoyenne (\p terraced) : emprise réduite à 85 % de la
+			// largeur (pignons contre pignons, même dans la courbe d'une rue en anneau).
+			const double hx = terraced ? t.halfW * 0.85 : t.halfW + 0.6, hz = t.halfD + 0.6;
 			const double footR = std::sqrt(hx * hx + hz * hz);
 			if (requireInside && std::hypot(center.x - c.center.x, center.z - c.center.z) + footR * 0.5 > c.radiusM + 4.0)
 				return -1;
@@ -1300,13 +1306,21 @@ namespace tools::world_gen
 			double& h = w.height.At(i, j);
 			if (d > socleIn)
 			{
-				// Pied des façades : la roche plonge dans le lit du marais sur 4 m.
-				h = std::min(h, Lerp(socleY - 0.5, bedY, SmoothStep(socleIn, socleIn + 4.0, d)));
+				// Pied des façades : la roche plonge dans le lit du marais sur 4 m. Playtest MAG-08
+				// (22/12/2026, liseré de sable au-dessus de l'eau sous la galerie) : elle part SOUS
+				// la surface (40 cm), plus aucune grève visible entre les pilotis.
+				h = std::min(h, Lerp(waterY - 0.4, bedY, SmoothStep(socleIn, socleIn + 4.0, d)));
 				w.paint.At(i, j) = 3;
 				return;
 			}
 			const double off = TowerOffset(t, q);
 			h = socleY + off;
+			// MAG-08 : sous les façades du bas (5 derniers mètres avant la galerie), le socle descend
+			// sous l'eau ; sinon l'interpolation entre un échantillon du socle (1,6 m au-dessus de l'eau)
+			// et le lit du marais laissait une bande de roche émergée au pied des maisons. Le
+			// débarcadère et la salle des geôles gardent leur soubassement (posé plus bas).
+			if (d > socleIn - 5.0 && off <= 0.5)
+				h = Lerp(h, waterY - 0.4, SmoothStep(socleIn - 5.0, socleIn - 0.5, d));
 			w.urban.At(i, j) = 1;
 			if (off > 0.5) w.paint.At(i, j) = 3;
 		});
@@ -1330,6 +1344,29 @@ namespace tools::world_gen
 			w.urban.At(i, j) = 2;
 			w.paint.At(i, j) = 3;
 		});
+
+		// Playtest MAG-07 (22/12/2026, « /tp magistrya » arrivait sous le débarcadère, dans l'eau
+		// entre les pieux : le client pose l'arrivée sur la heightmap) : soubassement de pierre
+		// sous les planches du débarcadère, à fleur du plancher (5 cm dessous), qui retombe dans
+		// le marais sur 2 m au-delà de ses bords.
+		{
+			auto landingUV = [&](Vec2 q, double& u, double& v) {
+				const Vec2 d{ q.x - o.x, q.z - o.z };
+				u = d.x * entry.x + d.z * entry.z - socleIn;
+				v = std::fabs(d.x * entrySide.x + d.z * entrySide.z);
+			};
+			TowerForDisc(w.height, o + entry * (socleIn + kTowerLandingDeckM * 0.5), kTowerLandingDeckM + kTowerLandingHalfM, [&](int i, int j, double) {
+				const Vec2 q{ w.height.WorldX(i), w.height.WorldZ(j) };
+				double u = 0.0, v = 0.0;
+				landingUV(q, u, v);
+				// Depuis 6 m sous les façades (pied de la cage 0) jusqu'au bout des planches.
+				const double out = std::max({ -6.0 - u, u - kTowerLandingDeckM, v - kTowerLandingHalfM, 0.0 });
+				if (u < -8.0 || out > 2.0) return;
+				double& h = w.height.At(i, j);
+				h = std::max(h, Lerp(socleY - 0.05, bedY, SmoothStep(0.0, 2.0, out)));
+				w.paint.At(i, j) = 3;
+			});
+		}
 
 		// --- 2. Colonnes de bâtiments par section : sous la coupure, entre deux cages basses
 		//     voisines ; au-dessus, entre deux cages continues. Chaque colonne empile des
@@ -2254,21 +2291,45 @@ namespace tools::world_gen
 				if (p.n != c.n || p.e != c.e || std::hypot(p.center.x - c.center.x, p.center.z - c.center.z) >= 1500.0) continue;
 				// Portail posé à la main dans la ville (Porte 2 des enfers au pied de Feyhin) : cercle de 22 m.
 				const bool townPortal = p.kind == "portail" && p.hasPosition && std::hypot(p.center.x - c.center.x, p.center.z - c.center.z) < R + 160.0;
-				const double rr = p.kind == "arene" ? ArenaFootprintM(p) + 4.0 : (townPortal ? 22.0 : 0.0);
+				// FEY-12 : dans une ville en plateau, l'arène du sommet est réservée à sa vraie place
+				// (ci-dessous), pas au centre du lieu (la grand-place en serait coupée).
+				const bool plateauArena = p.kind == "arene" && c.acropole.enabled && c.acropole.plateau
+					&& std::hypot(p.center.x - c.acropole.summit.x, p.center.z - c.acropole.summit.z) < c.acropole.topRadiusM;
+				const double rr = plateauArena ? 0.0 : (p.kind == "arene" ? ArenaFootprintM(p) + 4.0 : (townPortal ? 22.0 : 0.0));
 				if (rr <= 0.0) continue;
 				reserved.push_back({ p.center, rr });
 				w.Occupy(p.center, rr);
 			}
+			// Playtest FEY-12 (22/12/2026) — ville en plateau : emprises de l'arène et de la cathédrale
+			// du sommet (posées par Landmarks.cpp, écartées l'une de l'autre) ; des rues et des maisons
+			// passent entre elles.
+			if (c.acropole.enabled && c.acropole.plateau)
+				for (const PoiDef& p : w.pois)
+				{
+					if (std::hypot(p.center.x - c.acropole.summit.x, p.center.z - c.acropole.summit.z) >= c.acropole.topRadiusM) continue;
+					if (p.kind == "arene")
+					{
+						// Gradins, galerie des geôles et dalles de leur fosse (ArenaFootprintM).
+						reserved.push_back({ AcropoleArenaCenter(c.acropole), ArenaFootprintM(p) + 4.0 });
+						w.Occupy(reserved.back().first, reserved.back().second);
+					}
+					else if (p.kind == "cathedrale")
+					{
+						reserved.push_back({ AcropoleCathedralCenter(c.acropole), kPlateauCathedralReserveM });
+						w.Occupy(reserved.back().first, reserved.back().second);
+					}
+				}
 			// v1.0.140 — ville en gradins : plateforme du sommet (palais) hors des rues et des lots ;
 			// v1.0.144 : emprises réservées (arène) aussi.
 			auto onSummit = [&](Vec2 q) {
 				for (const auto& [rc, rr] : reserved)
 					if (std::hypot(q.x - rc.x, q.z - rc.z) < rr) return true;
-				return c.acropole.enabled && std::hypot(q.x - c.acropole.summit.x, q.z - c.acropole.summit.z) < c.acropole.topRadiusM + 6.0;
+				return c.acropole.enabled && !c.acropole.plateau
+					&& std::hypot(q.x - c.acropole.summit.x, q.z - c.acropole.summit.z) < c.acropole.topRadiusM + 6.0;
 			};
 			// ... et pied de l'escalier monumental (étals et statues de la place s'en écartent).
 			auto inStair = [&](Vec2 q) {
-				if (!c.acropole.enabled) return false;
+				if (!c.acropole.enabled || c.acropole.plateau) return false; // FEY-12 : pas d'escalier
 				const Vec2 d = q - c.acropole.summit;
 				const double along = d.x * c.acropole.stairDir.x + d.z * c.acropole.stairDir.z;
 				const double across = std::fabs(-d.x * c.acropole.stairDir.z + d.z * c.acropole.stairDir.x);
@@ -2304,7 +2365,9 @@ namespace tools::world_gen
 				streets.push_back(st);
 			}
 			// Rue circulaire (villes moyennes+).
-			const bool ring = (c.kind == "ville" || c.kind == "grande_ville" || c.kind == "capitale" || c.kind == "forteresse");
+			// FEY-12 : une ville en plateau a ses propres anneaux (rues de maisons mitoyennes).
+			const bool ring = (c.kind == "ville" || c.kind == "grande_ville" || c.kind == "capitale" || c.kind == "forteresse")
+				&& !(c.acropole.enabled && c.acropole.plateau);
 			if (ring)
 			{
 				const double rr = R * 0.62;
@@ -2359,7 +2422,7 @@ namespace tools::world_gen
 				if (!st.empty()) streets.push_back(st);
 			}
 			// v1.0.140 — escalier monumental (avant les lots : son couloir est réservé).
-			if (c.acropole.enabled) BuildAcropoleStairs(w, c, L);
+			if (c.acropole.enabled && !c.acropole.plateau) BuildAcropoleStairs(w, c, L);
 			// v1.0.140 — port de la capitale en gradins (avant les lots et les faubourgs).
 			if (c.acropole.enabled && std::find(c.services.begin(), c.services.end(), "port") != c.services.end())
 				BuildHarbour(w, c, L, Palette(c), rng);
@@ -2368,7 +2431,40 @@ namespace tools::world_gen
 			// sommet, dans la ville et hors du couloir de l'escalier ; les lots la bordent des deux
 			// côtés (boucle des lots ci-dessous) : les terrasses se couvrent de maisons comme dans
 			// la BD (T10 p.37). Nœuds tous les 9 m, reliés en chaîne et à la rue la plus proche.
-			if (c.acropole.enabled)
+			// Playtest FEY-12 (22/12/2026, « les maisons doivent être collées les unes aux autres pour
+			// former des rues ») — ville en plateau : rues en anneau autour de la grand-place, tous les
+			// kPlateauRowPitchM (deux rangées de maisons dos à dos entre deux rues), sur tout le plateau,
+			// coupées par les monuments et l'eau ; nœuds tous les 9 m reliés au graphe.
+			if (c.acropole.enabled && c.acropole.plateau)
+			{
+				for (double rr = Rp + 16.0; rr < R - 6.0; rr += kPlateauRowPitchM)
+				{
+					const int n = std::max(24, static_cast<int>(std::ceil(2.0 * kPi * rr / 3.0)));
+					const double a0 = rng.Range(0.0, 2.0 * kPi);
+					std::vector<Vec2> run;
+					int prevId = -1;
+					auto flush = [&]() { if (run.size() >= 4) streets.push_back(run); run.clear(); prevId = -1; };
+					for (int q = 0; q <= n; ++q)
+					{
+						const Vec2 pt = c.center + Dir(a0 + q * 2.0 * kPi / n) * rr;
+						if (onSummit(pt) || w.IsWater(pt)) { flush(); continue; }
+						run.push_back(pt);
+						if (q % 3 == 0)
+						{
+							const int id = AddNode(L, pt);
+							if (prevId >= 0) Link(L, prevId, id);
+							else
+							{
+								const int nb = Nearest(L, pt, id);
+								if (nb >= 0) Link(L, id, nb);
+							}
+							prevId = id;
+						}
+					}
+					flush();
+				}
+			}
+			else if (c.acropole.enabled)
 			{
 				const AcropoleShape& a = c.acropole;
 				const double period = a.bankM + a.terraceM;
@@ -2475,9 +2571,41 @@ namespace tools::world_gen
 			const std::vector<TemplateRef> pal = Palette(c);
 			int lotCount = 0;
 			std::vector<int> sites; // bâtiments posés depuis un modèle « chantier »
+			// Playtest FEY-12 (22/12/2026) : ville en plateau, maisons MITOYENNES (rangées continues) :
+			// chaque rive avance d'une demi-largeur de la maison posée plus une demi-largeur de la
+			// suivante, sans jardin ni ruelle, emprise réduite sur la largeur (TryPlaceBuilding).
+			const bool rowHouses = c.acropole.enabled && c.acropole.plateau;
 			for (const auto& st : streets)
 			{
 				const std::vector<Vec2> pts = ResamplePolyline(st, 1.0);
+				if (rowHouses)
+				{
+					for (int side = -1; side <= 1; side += 2)
+					{
+						double edge = rng.Range(0.0, 2.0); // abscisse du pignon libre (m)
+						while (true)
+						{
+							const TemplateRef& t = PickWeighted(pal, rng.Next());
+							const double along = edge + t.halfW;
+							if (along > static_cast<double>(pts.size()) - 2.0) break;
+							const size_t k = static_cast<size_t>(along);
+							Vec2 tdir = pts[std::min(pts.size() - 1, k + 1)] - pts[k];
+							const double tl = std::hypot(tdir.x, tdir.z);
+							if (tl < 1e-6) { edge += 1.0; continue; }
+							tdir = tdir * (1.0 / tl);
+							const Vec2 nrm{ -tdir.z * side, tdir.x * side };
+							const Vec2 center = pts[k] + tdir * (along - static_cast<double>(k)) + nrm * (kStreetHalf + 1.2 + t.halfD);
+							const int b = TryPlaceBuilding(w, c, t, center, nrm * -1.0, t.site ? "Chantier" : "Maison", true, true);
+							if (b >= 0)
+							{
+								L.buildingIndices.push_back(b); ++lotCount; if (t.site) sites.push_back(b);
+								edge = along + t.halfW;
+							}
+							else edge += 1.0;
+						}
+					}
+					continue;
+				}
 				double along = rng.Range(0.0, 4.0);
 				while (along < static_cast<double>(pts.size()) - 2.0)
 				{
@@ -2509,6 +2637,9 @@ namespace tools::world_gen
 				// v1.0.144 : ville perchée (Feyhin) couverte de maisons ; FEY-09 (21/12/2026) : essais
 				// proportionnels à la surface (rayon 150 m → 900), plafonnés à 1400 (une grande ville reste
 				// sous le double d'une capitale en gradins : budget du client).
+				// FEY-12 : ville en plateau, les rangées mitoyennes font la ville ; quelques maisons
+				// seulement comblent les cœurs d'îlots restés libres.
+				else if (c.acropole.enabled && c.acropole.plateau) attempts = 300;
 				else if (c.acropole.enabled) attempts = std::min(1400, static_cast<int>(900.0 * (c.radiusM / 150.0) * (c.radiusM / 150.0)));
 				else if (c.kind == "grande_ville") attempts = 160;
 				else if (c.kind == "ville" || c.kind == "forteresse") attempts = 90;
@@ -2528,6 +2659,32 @@ namespace tools::world_gen
 					const int b = TryPlaceBuilding(w, c, t, center, face, t.site ? "Chantier" : "Maison");
 					if (b >= 0) { L.buildingIndices.push_back(b); ++lotCount; if (t.site) sites.push_back(b); }
 				}
+			}
+
+			// Playtest FEY-12 (22/12/2026, « falaise à facettes ») — ville en plateau : gros rochers
+			// gris à demi enfoncés sur la pente raide du bord (> 40°), qui cassent les facettes de la
+			// heightmap (≈ 5 m) ; jamais dans l'eau ni sur une route.
+			if (c.acropole.enabled && c.acropole.plateau)
+			{
+				const AcropoleShape& a = c.acropole;
+				const double R0 = a.PlateauRadiusM();
+				const int n = static_cast<int>(std::ceil(2.0 * kPi * (R0 + a.bankM * 0.5) / 7.0));
+				int rocks = 0;
+				for (int q = 0; q < n; ++q)
+				{
+					const Vec2 u = Dir(q * 2.0 * kPi / n + rng.Range(-0.01, 0.01));
+					for (double d = R0 + 4.0; d < R0 + a.bankM + 50.0; d += 6.0 + rng.Range(0.0, 3.0))
+					{
+						const Vec2 pt = a.plateauCenter + u * d;
+						if (w.SlopeDegAt(pt) < 40.0 || w.IsWater(pt)) continue;
+						const int ri = w.roadDist.IndexX(pt.x), rj = w.roadDist.IndexZ(pt.z);
+						if (w.roadDist.InBounds(ri, rj) && w.roadDist.At(ri, rj) < 4.0f) continue;
+						const double sc = rng.Range(2.6, 4.6);
+						AddProp(w, rng.Chance(0.5) ? "Rock_Medium_2" : "Rock_Medium_1", pt, rng.Range(0.0, 360.0), sc, kSolid, 0, 0.0, -0.45 * sc);
+						++rocks;
+					}
+				}
+				(void)rocks;
 			}
 
 			// Forge en périphérie (villages et plus, hors ruines) et à la mine.
@@ -2817,7 +2974,8 @@ namespace tools::world_gen
 			//     les champs plus loin ») — FAUBOURGS d'une capitale en gradins : quatre rues en anneau
 			//     hors les murs (de R + 20 à R + 95 m), sauf du côté du revers (mer) et dans l'eau,
 			//     bordées de maisons des deux côtés ; les champs sont repoussés au-delà (kFaubourgM).
-			const double kFaubourgM = c.acropole.enabled ? 110.0 : 0.0;
+			// FEY-12 : pas de faubourg au pied de la pente d'une ville en plateau.
+			const double kFaubourgM = c.acropole.enabled && !c.acropole.plateau ? 110.0 : 0.0;
 			// Rue hors les murs bordée de maisons des deux côtés (faubourgs, ville basse) : la
 			// polyligne \p run (points tous les ~3 m) est réservée (occupation) puis ses deux rives
 			// reçoivent des lots (6 % de vides). Effet de bord : w.buildings, occupation, \p L.
@@ -2846,7 +3004,7 @@ namespace tools::world_gen
 					along += any ? (2.0 * t.halfW + 1.4 + rng.Range(0.0, 1.4)) : 2.0;
 				}
 			};
-			if (c.acropole.enabled && c.state != "ruine")
+			if (c.acropole.enabled && !c.acropole.plateau && c.state != "ruine")
 			{
 				for (double off : { 20.0, 45.0, 70.0, 95.0 })
 				{

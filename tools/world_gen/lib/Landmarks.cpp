@@ -985,63 +985,127 @@ namespace tools::world_gen
 					else h = std::max(h, Lerp(water + 0.3, h, SmoothStep(R, R + 12.0, d)));
 				});
 				// --- 2. Neuf pics sur un arc de 308° (le secteur du pont, ±26°, reste libre).
+				// Playtest NPK-02 (22/12/2026, « les pics du cercle extérieur ne sont pas assez gros »,
+				// aiguilles noires de la BD) : chaque pic est un massif de basalte (aiguille principale
+				// Rock_Spire_Basalt_3 à la hauteur du pic, trois aiguilles secondaires serrées autour) sur
+				// un socle plus haut et plus large (34 m, +26 m).
 				const double a0 = std::atan2(bdir.z, bdir.x) + 26.0 * kPi / 180.0;
 				struct Peak { Vec2 p; double h; };
 				std::vector<Peak> peaks;
 				for (int k = 0; k < 9; ++k)
 				{
 					const double a = a0 + k * (308.0 / 8.0) * kPi / 180.0 + (rng.Next() - 0.5) * 0.06;
-					const double rr = R * (0.46 + 0.24 * rng.Next());
-					const double hk = k == 4 ? r.heightM : r.heightM * (0.55 + 0.38 * rng.Next());
+					const double rr = R * (0.52 + 0.20 * rng.Next());
+					const double hk = k == 4 ? r.heightM : r.heightM * (0.6 + 0.33 * rng.Next());
 					peaks.push_back({ o + Vec2{ std::cos(a), std::sin(a) } * rr, hk });
 				}
+				constexpr double kPeakFootM = 34.0, kPeakRiseM = 26.0;
 				for (const Peak& pk : peaks)
 				{
-					ForEachSample(w, pk.p, 24.0, [&](int i, int j, double d) {
-						const double k = 1.0 - d / 24.0;
-						w.height.At(i, j) += 16.0 * std::pow(std::max(0.0, k), 1.2);
+					ForEachSample(w, pk.p, kPeakFootM, [&](int i, int j, double d) {
+						const double k = 1.0 - d / kPeakFootM;
+						w.height.At(i, j) += kPeakRiseM * std::pow(std::max(0.0, k), 1.1);
 					});
 				}
 				int spires = 0;
+				constexpr double kBasaltMainH = 43.8, kBasaltSideH = 42.3; // Rock_Spire_Basalt_3 / _2 à l'échelle 1
 				for (const Peak& pk : peaks)
 				{
 					const double base = w.HeightAt(pk.p) - 2.0;
-					const bool tall = rng.Next() < 0.5;
-					const double meshH = tall ? 43.8 : 42.3;
-					PieceAbs(w, tall ? "Rock_Spire_3" : "Rock_Spire_2", pk.p, base, rng.Next() * 360.0,
-						std::max(0.8, (pk.h - (base - water)) / meshH), kSolid, 0);
+					const double mainScale = std::max(0.8, (pk.h - (base - water)) / kBasaltMainH);
+					PieceAbs(w, "Rock_Spire_Basalt_3", pk.p, base, rng.Next() * 360.0, mainScale, kSolid, 0);
 					++spires;
-					for (int s2 = 0; s2 < 2; ++s2)
+					for (int s2 = 0; s2 < 3; ++s2)
 					{
-						const double a = rng.Next() * 2.0 * kPi;
-						const Vec2 q = pk.p + Vec2{ std::cos(a), std::sin(a) } * (9.0 + 5.0 * rng.Next());
-						PieceAbs(w, "Rock_Spire_1", q, w.HeightAt(q) - 1.0, rng.Next() * 360.0, 0.5 + 0.5 * rng.Next(), kSolid, 0);
+						const double a = (s2 + rng.Next() * 0.6) * 2.0 * kPi / 3.0;
+						const Vec2 q = pk.p + Vec2{ std::cos(a), std::sin(a) } * (0.16 * mainScale * 14.0 + 3.0 * rng.Next());
+						const double sideH = (pk.h - (base - water)) * (0.45 + 0.25 * rng.Next());
+						PieceAbs(w, "Rock_Spire_Basalt_2", q, w.HeightAt(q) - 2.0, rng.Next() * 360.0, std::max(0.6, sideH / kBasaltSideH), kSolid, 0);
 						++spires;
 					}
-					w.Occupy(pk.p, 22.0);
+					w.Occupy(pk.p, 26.0);
 				}
-				// Pins au pied des pics (hors clairière, pont et grève).
+				// Pins au pied des pics (hors pic central, pont, escalier et grève).
 				static const char* pines[] = { "Pine_1", "Pine_2", "Pine_3", "Pine_4", "Pine_5" };
 				for (const Peak& pk : peaks)
-					for (int t = 0; t < 14; ++t)
+					for (int t = 0; t < 16; ++t)
 					{
 						const double a = rng.Next() * 2.0 * kPi;
-						const Vec2 q = pk.p + Vec2{ std::cos(a), std::sin(a) } * (24.0 + 16.0 * rng.Next());
+						const Vec2 q = pk.p + Vec2{ std::cos(a), std::sin(a) } * (30.0 + 16.0 * rng.Next());
 						const double dq = std::hypot(q.x - o.x, q.z - o.z);
-						if (dq < 28.0 || dq > R - 10.0 || inBridge(q, 7.0) || w.IsOccupied(q, 3.0)) continue;
+						if (dq < kNeufPicsFootRadiusM + 6.0 || dq > R - 10.0 || inBridge(q, kNeufPicsStairHalfWidthM + 6.0) || w.IsOccupied(q, 3.0)) continue;
 						PieceAbs(w, pines[t % 5], q, w.HeightAt(q) - 0.2, rng.Next() * 360.0, 0.8 + 0.4 * rng.Next(), kSolid, 1);
 						w.Occupy(q, 2.5);
 					}
-				// --- 3. Clairière centrale : monolithe des Grands Vents et cercle de pierres.
+				// --- 3. Pic central (NPK-03, 22/12/2026, « celui central est trop petit… il doit y avoir
+				// des escaliers pour aller sur l'autel qui est tout en haut ») : butte de basalte dont
+				// le sommet plat porte le monolithe des Grands Vents, l'autel et le cercle de pierres ;
+				// escalier taillé dans la butte vers le pont (rampe marchable de la heightmap, volées
+				// Stairs_Street_1 en décor, comme l'escalier de rue de Feyhin).
 				const double gy = w.HeightAt(o);
-				PieceAbs(w, "Oracle_Menhir_Giant_1", o, gy - 0.5, rng.Next() * 360.0, 0.6, kSolid, 0);
+				const double topY = gy + kNeufPicsAltarRiseM;
+				ForEachSample(w, o, kNeufPicsFootRadiusM, [&](int i, int j, double d) {
+					double& h = w.height.At(i, j);
+					const double t = Clamp((d - kNeufPicsTopRadiusM) / (kNeufPicsFootRadiusM - kNeufPicsTopRadiusM), 0.0, 1.0);
+					h = std::max(h, topY - kNeufPicsAltarRiseM * std::pow(t, 0.75));
+				});
+				// Rampe : niveau du sommet au bord du plateau, puis −0,6 m par mètre jusqu'au sol de
+				// l'île ; entaille à flancs raides dans la butte, remblai adouci au-delà.
+				double stairFoot = kNeufPicsTopRadiusM;
+				while (stairFoot < R - 20.0 && topY - (stairFoot - kNeufPicsTopRadiusM) * kNeufPicsStairSlope > w.HeightAt(o + bdir * stairFoot) + 0.2)
+					stairFoot += 1.0;
+				auto rampY = [&](double along) { return topY - std::max(0.0, along - kNeufPicsTopRadiusM) * kNeufPicsStairSlope; };
+				ForEachSample(w, o, stairFoot + 12.0, [&](int i, int j, double) {
+					const Vec2 q{ w.height.WorldX(i), w.height.WorldZ(j) };
+					const Vec2 d = q - o;
+					const double along = d.x * bdir.x + d.z * bdir.z, lat = std::fabs(d.x * bside.x + d.z * bside.z);
+					if (along < kNeufPicsTopRadiusM - 2.0 || along > stairFoot + 4.0 || lat > 2.0 * kNeufPicsStairHalfWidthM) return;
+					double& h = w.height.At(i, j);
+					const double ry = rampY(along);
+					if (lat <= kNeufPicsStairHalfWidthM) h = ry;
+					else if (ry > h) h = Lerp(ry, h, SmoothStep(kNeufPicsStairHalfWidthM, 2.0 * kNeufPicsStairHalfWidthM, lat));
+				});
+				const Vec2 climb = bdir * -1.0;
+				const int flights = static_cast<int>(std::floor((stairFoot - kNeufPicsTopRadiusM) / 3.0));
+				for (int k = 0; k < flights; ++k)
+				{
+					const Vec2 p = o + bdir * (kNeufPicsTopRadiusM + 3.0 * k + 1.5);
+					const double baseY = topY - 1.8 * (k + 1);
+					for (int q = -1; q <= 1; ++q)
+					{
+						const Vec2 sp = p + bside * (q * 2.5);
+						PieceAbs(w, "Stairs_Street_1", sp, baseY, toolbox::YawFacing(climb), 1.0, 0u, 0);
+					}
+				}
+				for (double along = kNeufPicsTopRadiusM - 2.0; along <= stairFoot + 2.0; along += 2.0)
+					w.Occupy(o + bdir * along, kNeufPicsStairHalfWidthM + 1.0);
+				// Flancs : aiguilles de basalte au pied de la butte (sous le sommet), hors escalier.
+				for (int k = 0; k < 11; ++k)
+				{
+					const double a = rng.Next() * 2.0 * kPi;
+					const Vec2 q = o + Vec2{ std::cos(a), std::sin(a) } * (kNeufPicsFootRadiusM - 8.0 + 8.0 * rng.Next());
+					if (inBridge(q, kNeufPicsStairHalfWidthM + 7.0)) continue;
+					const double hq = kNeufPicsAltarRiseM * (0.45 + 0.4 * rng.Next());
+					PieceAbs(w, "Rock_Spire_Basalt_2", q, w.HeightAt(q) - 2.0, rng.Next() * 360.0, hq / kBasaltSideH, kSolid, 0);
+					++spires;
+				}
+				// Sommet : monolithe au centre, autel devant lui face à l'escalier, cercle de sept pierres
+				// (ouvert vers l'escalier), braseros en haut des marches.
+				PieceAbs(w, "Oracle_Menhir_Giant_1", o, topY - 0.5, rng.Next() * 360.0, 0.6, kSolid, 0);
+				PieceAbs(w, "Altar_Stone_1", o + bdir * 4.5, topY, YawFront(climb), 1.2, kSolid, 1);
 				for (int k = 0; k < 7; ++k)
 				{
-					const double a = k * 2.0 * kPi / 7.0 + 0.3;
-					const Vec2 q = o + Vec2{ std::cos(a), std::sin(a) } * 11.0;
-					PieceAbs(w, k % 2 ? "Standing_Stone_2" : "Standing_Stone_1", q, w.HeightAt(q) - 0.2, YawFront(o - q), 1.3, kSolid, 1);
+					const double a = std::atan2(bdir.z, bdir.x) + (40.0 + k * 280.0 / 6.0) * kPi / 180.0;
+					const Vec2 q = o + Vec2{ std::cos(a), std::sin(a) } * 8.5;
+					PieceAbs(w, k % 2 ? "Standing_Stone_2" : "Standing_Stone_1", q, topY - 0.2, YawFront(o - q), 1.1, kSolid, 1);
 				}
-				w.Occupy(o, 24.0);
+				for (int sd = -1; sd <= 1; sd += 2)
+				{
+					const Vec2 q = o + bdir * (kNeufPicsTopRadiusM - 1.0) + bside * (sd * (kNeufPicsStairHalfWidthM + 0.8));
+					PieceAbs(w, "Brazier_Column_1", q, topY, 0.0, 1.0, kSolid, 1);
+					Flame(w, r.id + "_autel_" + (sd > 0 ? "d" : "g"), q, topY + 2.0, 12.0, 2.0);
+				}
+				w.Occupy(o, kNeufPicsFootRadiusM + 2.0);
 				// --- 4. Pont de pierre à arches, de l'île à la rive.
 				double shoreR = lake->radiusM * 0.9;
 				while (shoreR < lake->radiusM * 1.35 && w.HeightAt(o + bdir * shoreR) < water + 0.4) shoreR += 2.0;
@@ -1107,7 +1171,7 @@ namespace tools::world_gen
 					const double a = rng.Next() * 2.0 * kPi;
 					const Vec2 q = o + Vec2{ std::cos(a), std::sin(a) } * (R + 25.0 + 40.0 * rng.Next());
 					if (inBridge(q, 14.0)) continue;
-					PieceAbs(w, "Rock_Spire_1", q, w.HeightAt(q) - 0.5, rng.Next() * 360.0, 0.3 + 0.15 * rng.Next(), kSolid, 0);
+					PieceAbs(w, "Rock_Spire_Basalt_2", q, w.HeightAt(q) - 0.5, rng.Next() * 360.0, 0.25 + 0.15 * rng.Next(), kSolid, 0);
 				}
 				w.report.landmarks += 1;
 				(void)spires; (void)deckTiles;
@@ -1123,7 +1187,7 @@ namespace tools::world_gen
 		}
 
 		/// Playtest FEY-09 — centre de l'arène posée au sommet d'une acropole.
-		Vec2 ArenaCenterOnSummit(const AcropoleShape& a) { return a.summit - AcropoleSide(a) * kAcropoleArenaSideM; }
+		Vec2 ArenaCenterOnSummit(const AcropoleShape& a) { return AcropoleArenaCenter(a); }
 
 		/// Cathédrale au sommet d'une ville perchée (BD-T2 p.7 : haute flèche visible de loin ;
 		/// service `temple` du lore) : nef gothique (Church_Nave_1, 30 x 14 m) portail vers
@@ -1276,8 +1340,8 @@ namespace tools::world_gen
 						ac = &c.acropole;
 				// Playtest FEY-09 : avec une arène sur le même sommet, la cathédrale se range à côté.
 				if (ac && SummitHasKind(w, *ac, "arene"))
-					BuildCathedral(w, p, ac->summit + AcropoleSide(*ac) * kAcropoleCathedralSideM, ac->stairDir,
-						std::max(26.0, ac->topRadiusM - kAcropoleCathedralSideM), rng);
+					BuildCathedral(w, p, AcropoleCathedralCenter(*ac), ac->stairDir,
+						std::max(26.0, ac->topRadiusM - AcropoleCathedralSideM(*ac)), rng);
 				else
 					BuildCathedral(w, p, ac ? ac->summit : p.center, ac ? ac->stairDir : toward, ac ? ac->topRadiusM : 40.0, rng);
 			}

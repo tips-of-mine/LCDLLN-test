@@ -77,7 +77,26 @@ layout(set = 0, binding = 11) uniform ShadowUbo
     mat4 viewProj;
     vec4 softParams;
     vec4 surfaceParams;
+    vec4 ambianceZone;   // ORA-47 : x, z, rayon (m), assombrissement (0 = aucune zone)
+    vec4 ambianceZoneY;  // x = plancher (m), y = plafond (m)
 } uShadow;
+
+// Playtest ORA-47 (22/12/2026) — assombrissement de la zone d'ambiance AU POINT ÉCLAIRÉ, même
+// formule que Engine::AmbianceDarknessAt (bord adouci sur le dernier quart du rayon et sur
+// 4 m au-dessus du plafond / sous le plancher). Le soleil et le ciel sont éteints dans la
+// salle, quelle que soit la position du joueur.
+float AmbianceZoneDarkness(vec3 P)
+{
+    float dk = uShadow.ambianceZone.w;
+    if (dk <= 0.0) return 0.0;
+    float r = uShadow.ambianceZone.z;
+    float d = length(P.xz - uShadow.ambianceZone.xy);
+    float edge = max(1.0, 0.25 * r);
+    float radial = clamp((r - d) / edge, 0.0, 1.0);
+    float up = clamp((uShadow.ambianceZoneY.y + 4.0 - P.y) / 4.0, 0.0, 1.0);
+    float down = clamp((P.y - (uShadow.ambianceZoneY.x - 4.0)) / 4.0, 0.0, 1.0);
+    return dk * radial * min(up, down);
+}
 
 // ---- Lumières ponctuelles (point lights) ------------------------------------
 // binding 12 : UBO std140. count.x = nb actives [0..64] ; lights[i].posRadius
@@ -253,7 +272,7 @@ float AerialRaySphereFar(vec3 o, vec3 d, float r)
 // échelle que le ciel écrit par SkyPass (kSunIntensity identique).
 // Part de désaturation de la teinte de perspective aérienne (0 = horizon
 // analytique pur, 1 = brume grise de même luminance).
-const float kAerialHazeDesat = 0.7;
+const float kAerialHazeDesat = 0.45; // RND-06 (22/12/2026) : 0,7 -> 0,45, brume moins blanche
 
 vec3 AerialAnalyticHorizon(vec3 viewDir, vec3 sunDir)
 {
@@ -619,6 +638,11 @@ void main()
     float camDist = length(pc.cameraPos.xyz - P);
     if (NdotL > 0.0 && vis > 0.01 && surfaceClass != 2)
         vis *= ContactShadow(P, L, normalW, camDist);
+    // ORA-47 : soleil (-92 %), ambiant de repli (-75 %) et ciel IBL (-88 %) éteints au pixel
+    // dans la zone d'ambiance (mêmes facteurs que l'ancien réglage global côté moteur) ;
+    // vis porte aussi la translucidité du feuillage et la diffusion de la peau.
+    float zoneDk = AmbianceZoneDarkness(P);
+    vis *= 1.0 - 0.92 * zoneDk;
     vec3  Lo = (diffuse + specular) * pc.lightColor.rgb * NdotL * vis;
 
     // Rendu naturel — feuillage translucide : la lumière traverse les feuilles et les
@@ -706,11 +730,11 @@ void main()
         // Avant, seul l'ambiant de repli était assombri : sous la voûte, le ciel
         // éclairait encore la salle comme en plein air.
         float iblScale = clamp(2.0 - pc.useIBL, 0.0, 1.0);
-        ambient = (diffuseIBL + specIBL) * ao_final * iblScale;
+        ambient = (diffuseIBL + specIBL) * ao_final * iblScale * (1.0 - 0.88 * zoneDk);
     }
     else
     {
-        ambient = pc.ambientColor.rgb * albedo * ao_final;
+        ambient = pc.ambientColor.rgb * albedo * ao_final * (1.0 - 0.75 * zoneDk);
     }
 
     // ---- M45.7 — Terme indirect DDGI dynamique (ADDITIF, gated) --------
@@ -761,7 +785,9 @@ void main()
         // Filet de securite : garantit l'opacite complete a fogEnd (masquage du
         // cull des props), meme si la densite seule n'y suffit pas. smoothstep
         // reste ~0 pres de fogStart pour laisser l'exponentielle s'exprimer.
-        fog = max(fog, smoothstep(fogStart, fogEnd, dist));
+        // Playtest RND-06 (22/12/2026, « forte brume blanche ») : le filet ne couvre plus que
+        // les 40 derniers pourcents (avant : déjà 50 % de voile à mi-distance du fondu).
+        fog = max(fog, smoothstep(mix(fogStart, fogEnd, 0.6), fogEnd, dist));
         // Inscattering directionnel : halo chaud vers le soleil (couleur du
         // soleil = lightColor.rgb). rayDir = direction camera->pixel.
         // Base de teinte (chantier perspective aérienne 2026-07-20) :

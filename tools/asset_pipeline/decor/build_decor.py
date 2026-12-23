@@ -3,6 +3,7 @@
 # Pour chaque entrée de decor_specs.json : construit le LOD0 (géométrie complète),
 # LOD1 et LOD2 (mêmes squelette et silhouette, détail réduit), et pour les entrées
 # `billboard` un billboard (2 plans croisés) dont la texture est rendue par Cycles
+# (`"billboard": "lod2"` : le LOD2 exporté tel quel sous <id>_BB, sans texture rendue)
 # depuis le LOD0. Exporte en glTF 2.0 (.gltf + .bin) dans game/data/meshes/props/,
 # textures T_Decor_* référencées par URI relatif (générées par decor_textures.py).
 #
@@ -967,7 +968,8 @@ def b_spire(spec, lod):
     """Aiguille rocheuse : colonne à profil effilé, bombements et strates."""
     H, W, r = P(spec)
     rng = random.Random(spec["seed"])
-    part = Part(material("Rock_Red", False))
+    # NPK-02 (22/12/2026) : `tex` choisit la roche (Rock_Basalt : aiguilles noires des Neuf Pics).
+    part = Part(material(spec.get("tex", "Rock_Red"), False))
     sides, rings = {0: (20, 34), 1: (12, 17), 2: (8, 8)}[lod]
     off = Vector((spec["seed"] * 0.37, spec["seed"] * 0.11, 0))
     base = len(part.v)
@@ -1391,7 +1393,12 @@ def build(spec, do_bb=True):
         name = spec["id"] + ("" if lod == 0 else f"_LOD{lod}")
         export(ob, os.path.join(PROPS, name + ".gltf"), alpha, spec.get("emissive"))
         report["lods"].append(sum(len(p.vertices) - 2 for p in ob.data.polygons))
-    if do_bb and spec.get("billboard"):
+    if spec.get("billboard") == "lod2":
+        # Playtest ORA-46 (22/12/2026) : deux plans croisés vus de haut font des croix (tentes
+        # du camp de l'Oracle). Pour un objet bas et léger, le lointain est le LOD2 lui-même :
+        # quelques triangles, vraie silhouette, et l'horizon des billboards (cull_billboard_m).
+        export(objs[2], os.path.join(PROPS, spec["id"] + "_BB.gltf"), alpha, spec.get("emissive"))
+    elif do_bb and spec.get("billboard"):
         tex, c, qw, qh = render_billboard(objs[0], spec["id"])
         bbo, mname = billboard_object(spec["id"], tex, c, qw, qh)
         export(bbo, os.path.join(PROPS, spec["id"] + "_BB.gltf"), {mname})

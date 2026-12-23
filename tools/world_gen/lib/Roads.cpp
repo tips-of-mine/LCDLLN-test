@@ -258,9 +258,10 @@ namespace tools::world_gen
 				{
 					const double d = std::hypot(r.points[k].x - c.center.x, r.points[k].z - c.center.z);
 					const double blend = std::max(40.0, c.radiusM * 0.6);
-					if (d < c.radiusM + 6.0) r.profileY[k] = c.plateauY;
+					// FEY-12 : une ville en plateau a son sol au-dessus de son plateau calculé (CityGroundY).
+					if (d < c.radiusM + 6.0) r.profileY[k] = CityGroundY(c);
 					else if (d < c.radiusM + 6.0 + blend)
-						r.profileY[k] = Lerp(c.plateauY, r.profileY[k], SmoothStep(c.radiusM + 6.0, c.radiusM + 6.0 + blend, d));
+						r.profileY[k] = Lerp(CityGroundY(c), r.profileY[k], SmoothStep(c.radiusM + 6.0, c.radiusM + 6.0 + blend, d));
 				}
 			const double maxDy = maxGrade * 4.0; // points tous les 4 m
 			for (int pass = 0; pass < 2; ++pass)
@@ -1718,7 +1719,7 @@ namespace tools::world_gen
 			for (size_t k = 0; k < r.points.size(); k += 25)
 				if (w.InPlayableBounds(r.points[k], 30.0)) targets.push_back({ r.points[k], std::string(), r.profileY[k] });
 		for (const CityDef& c : w.cities)
-			if (c.procedural.empty()) targets.push_back({ CityRoadAnchor(c), c.id, c.tower.enabled ? w.HeightAt(CityRoadAnchor(c)) : c.plateauY }); // v1.0.143 : rive d'une ville-tour
+			if (c.procedural.empty()) targets.push_back({ CityRoadAnchor(c), c.id, c.tower.enabled ? w.HeightAt(CityRoadAnchor(c)) : CityGroundY(c) }); // v1.0.143 : rive d'une ville-tour
 
 		std::vector<Road> paths;
 		for (const CityDef* pl : places)
@@ -1835,6 +1836,24 @@ namespace tools::world_gen
 			const int i = w.riverDist.IndexX(p.x), j = w.riverDist.IndexZ(p.z);
 			return w.riverDist.InBounds(i, j) && w.riverDist.At(i, j) < 0.5f;
 		};
+		// Playtest FEY-15 (22/12/2026, « deux ponts l'un au-dessus de l'autre, il doit y en avoir un
+		// seul ») : milieux des franchissements des ROUTES (ponts de pierre) ; un chemin local qui
+		// franchit la même rivière à moins de kSharedCrossingM n'a pas de passerelle à lui (sous le
+		// viaduc de Feyhin Lokcthat, une passerelle de bois au ras de l'eau doublait le long pont).
+		constexpr double kSharedCrossingM = 150.0;
+		std::vector<Vec2> roadCrossings;
+		for (const Road& r : w.roads)
+		{
+			if (r.path) continue;
+			for (size_t k = 0; k < r.points.size(); ++k)
+			{
+				if (!inBed(r.points[k])) continue;
+				size_t b = k;
+				while (b + 1 < r.points.size() && inBed(r.points[b + 1])) ++b;
+				roadCrossings.push_back((r.points[k] + r.points[b]) * 0.5);
+				k = b;
+			}
+		}
 		int count = 0;
 		for (const Road& r : w.roads) // routes globales et chemins locaux (passerelles de bois)
 		{
@@ -1852,6 +1871,9 @@ namespace tools::world_gen
 				const Vec2 A = r.points[a], B = r.points[b];
 				const Vec2 mid = (A + B) * 0.5;
 				if (!w.OwnsPoint(mid)) continue; // le pont appartient à la cellule de son milieu
+				if (r.path && std::any_of(roadCrossings.begin(), roadCrossings.end(), [&](Vec2 q) {
+						return std::hypot(q.x - mid.x, q.z - mid.z) < kSharedCrossingM; }))
+					continue; // FEY-15 : le pont de la route sert aussi au chemin
 				const double len = std::hypot(B.x - A.x, B.z - A.z);
 				if (len < 3.0) continue;
 				const Vec2 d = (B - A) * (1.0 / len);

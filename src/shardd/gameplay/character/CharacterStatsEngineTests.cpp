@@ -64,6 +64,19 @@ namespace
 		if (!a || !b) return false;
 		return a->hp == b->hp && a->damage == b->damage && nearF(a->stealth, b->stealth, 0.0001);
 	}
+
+	/// CBT-01 (22/12/2026) — l'Épée rouillée (+2 précision) ne doit pas rendre la mêlée
+	/// « applicable » à 2 % : la précision reste 0 et le combat garde sa touche pleine.
+	bool TestEquipmentAccuracyMelee()
+	{
+		if (!nearF(AddEquipmentAccuracy(0.0f, 2), 0.0, 0.0001)) return false;
+		if (!nearF(AddEquipmentAccuracy(70.0f, 2), 72.0, 0.0001)) return false;
+		if (!nearF(AddEquipmentAccuracy(5.0f, -10), 0.0, 0.0001)) return false;
+		auto t = CharacterStatsTables::FromEmbedded(kCharacterStatsJson, kFactionsJson);
+		if (!t) return false;
+		auto g = ComputeStats(*t, "naine", "guerrier", Sex::Male, 1);
+		return g && nearF(AddEquipmentAccuracy(g->accuracy, 2), 0.0, 0.0001);
+	}
 }
 
 int main()
@@ -73,7 +86,8 @@ int main()
 	const bool ok = TestRoundTripAndAnchorsLvl1()
 	             && TestAnchorLvl60_GuerrierNainH()
 	             && TestCritCapAndUnknownAndLanceurLvl100()
-	             && TestDeterminism();
+	             && TestDeterminism()
+	             && TestEquipmentAccuracyMelee();
 	if (ok) LOG_INFO(Core, "[CharacterStatsEngineTests] ALL OK");
 	else    LOG_ERROR(Core, "[CharacterStatsEngineTests] FAIL");
 	engine::core::Log::Shutdown();

@@ -5158,7 +5158,11 @@ namespace
 						if (std::hypot(k->position.x - sd->position.x, k->position.z - sd->position.z) < 1.6) d = std::max(d, yOf(*k));
 					if (d > -1e8) maxGap = std::max(maxGap, std::fabs(d - 0.35 - top));
 				}
-				const double stepA = vr->profileY[va] - w->HeightAt(vr->points[va]), stepB = vr->profileY[vb] - w->HeightAt(vr->points[vb]);
+				// Pont bas BD : la culée domine la berge naturelle (c'est un pont) ; le raccord
+				// praticable se mesure sur la CHAUSSÉE adjacente, aplanie au profil par
+				// FlattenRoads — pas sur la berge sous la culée.
+				const double stepA = vr->profileY[va] - w->HeightAt(vr->points[va > 0 ? va - 1 : va]);
+				const double stepB = vr->profileY[vb] - w->HeightAt(vr->points[std::min(vr->points.size() - 1, vb + 1)]);
 				std::printf("  viaduc : %.0f m, marche max %.2f m, %d trous, jeu pile/tablier %.2f m, seuils %.2f / %.2f m, tablier %.1f -> %.1f\n",
 					len, maxStep, holes, maxGap, stepA, stepB, vr->profileY[va], vr->profileY[vb]);
 				Check(maxStep < 0.3 && holes <= 12, "feyhin FEY-17 : tablier continu et praticable a pied");

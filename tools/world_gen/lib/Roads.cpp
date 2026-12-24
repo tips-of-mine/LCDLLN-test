@@ -389,6 +389,34 @@ namespace tools::world_gen
 				}
 			};
 
+			// Profil « au sol » d'un tracé (ancre → tête de pont) : moyenne glissante du sol le
+			// long des points, pente clampée à ~15,5 %, extrémités épinglées (ancre au profil
+			// existant, tête de pont au tablier) par une petite correction linéaire. Sans cela,
+			// un profil linéaire pend au-dessus du sol naturel et MarkViaducts — qui tourne
+			// AVANT l'aplanissement — porte toute la descente en viaduc (CI : viaduc de 698 m).
+			auto groundProf = [&](const std::vector<Vec2>& pts, double anchorY, double deckY) {
+				const size_t m = pts.size();
+				std::vector<double> prof(m, 0.0);
+				for (size_t i = 0; i < m; ++i)
+				{
+					double acc = 0.0;
+					int cnt = 0;
+					for (long j = static_cast<long>(i) - 5; j <= static_cast<long>(i) + 5; ++j)
+						if (j >= 0 && j < static_cast<long>(m)) { acc += w.HeightAt(pts[static_cast<size_t>(j)]); ++cnt; }
+					prof[i] = acc / std::max(1, cnt);
+				}
+				const double maxDy = 0.155 * 4.0;
+				for (int pass = 0; pass < 2; ++pass)
+				{
+					for (size_t i = 1; i < m; ++i) prof[i] = Clamp(prof[i], prof[i - 1] - maxDy, prof[i - 1] + maxDy);
+					for (size_t i = m - 1; i-- > 0;) prof[i] = Clamp(prof[i], prof[i + 1] - maxDy, prof[i + 1] + maxDy);
+				}
+				const double c0 = anchorY - prof.front(), c1 = deckY - prof.back();
+				for (size_t i = 0; i < m; ++i)
+					prof[i] += Lerp(c0, c1, m > 1 ? static_cast<double>(i) / static_cast<double>(m - 1) : 0.0);
+				return prof;
+			};
+
 			// Lacets planifiés pour l'accès suspendu du côté \p dir (±1 depuis la tête de pont
 			// \p head), SANS toucher la route : l'application ne se fait que si les DEUX côtés
 			// d'un franchissement sont faisables (sinon repli intégral sur le viaduc-rampe).
@@ -429,8 +457,23 @@ namespace tools::world_gen
 				const double topY = r.profileY[t];
 				const double drop = topY - deckY;
 				plan.drop = drop;
-				if (drop < 8.0) return plan; // dénivelé faible : le raccord en pente suffit
 				plan.needed = true;
+				if (drop < 8.0)
+				{
+					// Accès long mais presque au niveau du tablier (ex-rampe côté aval) : mêmes
+					// points, profil simplement recollé au sol — sinon l'accès resterait suspendu
+					// (jusqu'à 12 m) et serait porté en viaduc sur toute sa longueur.
+					plan.lo = std::min(t, head);
+					plan.hi = std::max(t, head);
+					std::vector<Vec2> ordered(r.points.begin() + static_cast<long>(plan.lo), r.points.begin() + static_cast<long>(plan.hi) + 1);
+					const bool headFirst = head == plan.lo;
+					if (headFirst) std::reverse(ordered.begin(), ordered.end()); // ancre d'abord
+					plan.prof = groundProf(ordered, topY, deckY);
+					if (headFirst) { std::reverse(ordered.begin(), ordered.end()); std::reverse(plan.prof.begin(), plan.prof.end()); }
+					plan.pts = std::move(ordered);
+					plan.ok = true;
+					return plan;
+				}
 				const Vec2 axis = headP - top;
 				const double direct = std::hypot(axis.x, axis.z);
 				plan.direct = direct;
@@ -491,25 +534,17 @@ namespace tools::world_gen
 					}
 					if (verts.empty()) return plan; // pas de flanc praticable : viaduc-rampe conservé
 				}
-				// Rééchantillonnage tous les 4 m, profil linéaire de l'ancre haute au tablier.
+				// Rééchantillonnage tous les 4 m, puis profil recollé au sol (pente clampée).
 				std::vector<Vec2> pts{ verts.front() };
-				std::vector<double> dist{ 0.0 };
 				for (size_t i = 0; i + 1 < verts.size(); ++i)
 				{
 					const Vec2 A = verts[i], B = verts[i + 1];
 					const double seg = std::hypot(B.x - A.x, B.z - A.z);
 					for (double s = 4.0; s < seg - 2.0; s += 4.0)
-					{
 						pts.push_back(A + (B - A) * (s / seg));
-						dist.push_back(dist.back() + std::hypot(pts[pts.size() - 1].x - pts[pts.size() - 2].x, pts[pts.size() - 1].z - pts[pts.size() - 2].z));
-					}
 					pts.push_back(B);
-					dist.push_back(dist.back() + std::hypot(pts[pts.size() - 1].x - pts[pts.size() - 2].x, pts[pts.size() - 1].z - pts[pts.size() - 2].z));
 				}
-				const double total = std::max(1e-6, dist.back());
-				plan.prof.assign(pts.size(), 0.0);
-				for (size_t i = 0; i < pts.size(); ++i)
-					plan.prof[i] = topY - drop * (dist[i] / total);
+				plan.prof = groundProf(pts, topY, deckY);
 				// Orienté des indices bas vers les hauts pour le recousu.
 				plan.lo = std::min(t, head);
 				plan.hi = std::max(t, head);

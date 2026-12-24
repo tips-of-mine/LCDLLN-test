@@ -471,7 +471,13 @@ namespace tools::world_gen
 							for (double s = 0.0; s <= seg; s += 8.0)
 							{
 								const Vec2 p = A + (B - A) * (seg < 1e-6 ? 0.0 : s / seg);
-								if (!inside(p) || inBed(p) || w.HeightAt(p) < deckY - 2.0) { ok = false; break; }
+								if (!inside(p)) { ok = false; break; }
+								// Berge basse tolérée aux abords immédiats de la culée : headP est
+								// un point DU lit (et la berge y frôle l'eau), le tracé y devient
+								// le pont — sans cette tolérance, toute tentative échouait et le
+								// repli viaduc-rampe s'appliquait toujours.
+								if (std::hypot(p.x - headP.x, p.z - headP.z) < 20.0) continue;
+								if (inBed(p) || w.IsWater(p) || w.HeightAt(p) < deckY - 4.0) { ok = false; break; }
 							}
 						}
 						if (ok) verts = std::move(cand);

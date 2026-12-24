@@ -5164,6 +5164,51 @@ namespace
 				Check(maxStep < 0.3 && holes <= 12, "feyhin FEY-17 : tablier continu et praticable a pied");
 				Check(maxGap < 0.6, "feyhin FEY-16 : les piles montent jusqu'au tablier");
 				Check(std::fabs(stepA) < 0.8 && std::fabs(stepB) < 0.8, "feyhin FEY-19 : viaduc raccorde au sol aux deux bouts");
+				// Planche bd_Feyhin_01 (24/12/2026) : le long pont est le PONT BAS de la BD — tablier
+				// PLAT à eau + 5,5 m (la rampe-viaduc de 355 m qui portait la descente du plateau a
+				// disparu), et la descente du plateau se fait par des LACETS taillés à flanc.
+				{
+					double deckMin = 1e9, deckMax = -1e9, maxAbove = 0.0;
+					for (const ScatterDef* sd : decks)
+					{
+						maxAbove = std::max(maxAbove, yOf(*sd) - w->HeightAt(sd->position));
+						if (std::hypot(sd->position.x - W.x, sd->position.z - W.z) < 60.0)
+						{
+							deckMin = std::min(deckMin, yOf(*sd));
+							deckMax = std::max(deckMax, yOf(*sd));
+						}
+					}
+					Check(deckMin < 1e8 && deckMax - deckMin < 1.5 && std::fabs((deckMin + deckMax) * 0.5 - (waterAtBridge + 5.5)) < 1.5,
+						"feyhin BD : tablier plat a eau + 5,5 m (planche bd_Feyhin_01)");
+					Check(maxAbove < 12.0, "feyhin BD : pont BAS (aucune dalle haut perchee : la descente n'est plus portee par le pont)");
+					// Descente du plateau : depuis un bout du pont, la route gagne 45 m de dénivelé en
+					// serpentant (longueur >= 1,8 x vol d'oiseau), par segments à moins de 18 %.
+					double climbLen[2] = { 0.0, 0.0 }, climbStraight[2] = { 0.0, 0.0 }, worstGrade = 0.0;
+					bool reached[2] = { false, false };
+					for (int side = 0; side < 2; ++side)
+					{
+						const size_t end = side == 0 ? va : vb;
+						const int dir = side == 0 ? -1 : +1;
+						const double y0 = vr->profileY[end];
+						for (long k = static_cast<long>(end); k + dir >= 0 && k + dir < static_cast<long>(vr->points.size()) && climbLen[side] < 1500.0; k += dir)
+						{
+							const Vec2 A = vr->points[static_cast<size_t>(k)], B = vr->points[static_cast<size_t>(k + dir)];
+							const double seg = std::hypot(B.x - A.x, B.z - A.z);
+							if (seg > 1e-6)
+								worstGrade = std::max(worstGrade, std::fabs(vr->profileY[static_cast<size_t>(k + dir)] - vr->profileY[static_cast<size_t>(k)]) / seg);
+							climbLen[side] += seg;
+							climbStraight[side] = std::hypot(B.x - vr->points[end].x, B.z - vr->points[end].z);
+							if (vr->profileY[static_cast<size_t>(k + dir)] - y0 > 45.0) { reached[side] = true; break; }
+						}
+					}
+					const int up = reached[0] ? 0 : 1;
+					std::printf("  pont bas : tablier %.1f..%.1f (eau %.1f), dalle la plus haute a %.1f m du sol ; descente %.0f m pour %.0f m a vol d'oiseau, pente max %.0f %%\n",
+						deckMin, deckMax, waterAtBridge, maxAbove, climbLen[up], climbStraight[up], worstGrade * 100.0);
+					Check(reached[0] || reached[1], "feyhin BD : une descente relie le plateau a la tete de pont");
+					Check((reached[0] || reached[1]) && climbLen[up] > 1.8 * std::max(1.0, climbStraight[up]),
+						"feyhin BD : la descente serpente en lacets a flanc (pas de ligne droite au-dessus du vide)");
+					Check(worstGrade < 0.18, "feyhin BD : profil praticable partout autour du pont (pente < 18 %)");
+				}
 			}
 		}
 		// Playtest FEY-15 (22/12/2026) : un seul pont (plus de passerelle de bois sous le viaduc).

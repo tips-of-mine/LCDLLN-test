@@ -342,6 +342,210 @@ namespace tools::world_gen
 			}
 		}
 
+		/// Planche bd_Feyhin_01 (24/12/2026) — le LONG PONT est celui de la BD : un tablier PLAT à
+		/// kLongBridgeDeckM au-dessus de l'eau, au ras du lit élargi, petites arches multiples.
+		/// Le profil global (ComputeProfile) fait descendre la route du plateau de Feyhin en ligne
+		/// droite AU-DESSUS du lit : la correction FEY-16 (#1257) portait alors toute la descente
+		/// sur un viaduc-rampe de 355 m. Ici, AVANT MarkViaducts :
+		///   1. le profil est aplani à eau + kLongBridgeDeckM sur tout le lit (tablier plat) ;
+		///   2. chaque accès « suspendu » (profil > sol + kViaductClearM sur plus de kHangMaxM)
+		///      est remplacé par une DESCENTE EN LACETS taillée à flanc (pente kDescentGrade),
+		///      comme la route qui serpente sous la cité dans la planche ; FlattenRoads creusera
+		///      les banquettes ;
+		///   3. un accès sans lacets (dénivelé faible) est simplement raccordé en pente douce.
+		/// Garde-fous : rien n'est réécrit à moins de kSeamGuardM du bord de cellule (les copies
+		/// des cellules voisines, découpées avec 60 m de marge, divergeraient : fentes type
+		/// RND-08) ; si aucun flanc praticable n'est trouvé, le viaduc-rampe actuel est conservé.
+		/// Effet de bord : r.points / r.profileY des routes de la cellule. Déterministe (géométrie
+		/// pure, aucun aléa). À appeler AVANT MarkViaducts (qui compare le profil au sol naturel).
+		constexpr double kDescentGrade = 0.14;  // pente visée des lacets (marge sous les 16 % des routes)
+		constexpr double kHangMaxM = 24.0;      // accès suspendu au-delà : remplacé par des lacets
+		constexpr double kTraverseM = 75.0;     // longueur visée d'une traverse de lacet
+		constexpr double kSeamGuardM = 120.0;   // aucune réécriture à moins de cette marge du bord de cellule
+		void LowerLongBridges(World& w)
+		{
+			if (w.riverDist.data.empty()) return;
+			RiverIndex rivers;
+			rivers.Build(w.rivers);
+			auto inBed = [&](Vec2 p) {
+				const int i = w.riverDist.IndexX(p.x), j = w.riverDist.IndexZ(p.z);
+				return w.riverDist.InBounds(i, j) && w.riverDist.At(i, j) < 0.5f;
+			};
+			const double ix0 = w.terrainOriginX + kSeamGuardM, iz0 = w.terrainOriginZ + kSeamGuardM;
+			const double ix1 = w.terrainOriginX + w.terrainSizeM - kSeamGuardM;
+			const double iz1 = w.terrainOriginZ + w.terrainSizeM - kSeamGuardM;
+			auto inside = [&](Vec2 p) { return p.x > ix0 && p.x < ix1 && p.z > iz0 && p.z < iz1; };
+
+			// Raccord en pente douce (≤ 16 %) du profil existant vers le tablier abaissé.
+			auto relax = [](Road& r, size_t head, int dir, double deckY) {
+				const double maxDy = 0.16 * 4.0;
+				double prev = deckY;
+				for (long q = static_cast<long>(head) + dir; q >= 0 && q < static_cast<long>(r.points.size()); q += dir)
+				{
+					const double clamped = Clamp(r.profileY[static_cast<size_t>(q)], prev - maxDy, prev + maxDy);
+					if (std::fabs(clamped - r.profileY[static_cast<size_t>(q)]) < 0.01) break;
+					r.profileY[static_cast<size_t>(q)] = clamped;
+					prev = clamped;
+				}
+			};
+
+			// Lacets planifiés pour l'accès suspendu du côté \p dir (±1 depuis la tête de pont
+			// \p head), SANS toucher la route : l'application ne se fait que si les DEUX côtés
+			// d'un franchissement sont faisables (sinon repli intégral sur le viaduc-rampe).
+			struct DescentPlan
+			{
+				bool needed = false;         // accès suspendu long : des lacets sont requis
+				bool ok = false;             // un tracé praticable a été trouvé
+				size_t lo = 0, hi = 0;       // tronçon [lo..hi] de r.points à remplacer
+				std::vector<Vec2> pts;       // nouveau tracé (extrémités comprises)
+				std::vector<double> prof;    // profil du nouveau tracé
+			};
+			auto planHang = [&](const Road& r, size_t head, int dir, double deckY) -> DescentPlan {
+				DescentPlan plan;
+				const size_t n = r.points.size();
+				// Ancre haute : premier point posé (profil ≤ sol + garde) en s'éloignant du pont.
+				size_t t = head;
+				double hang = 0.0;
+				while (true)
+				{
+					const long q = static_cast<long>(t) + dir;
+					// Coupé par le bord de cellule ou un lit accolé avant d'être posé : si l'accès
+					// est déjà long, on ne peut pas juger la descente → repli intégral.
+					if (q < 0 || q >= static_cast<long>(n) || inBed(r.points[static_cast<size_t>(q)]))
+					{
+						plan.needed = hang > kHangMaxM;
+						return plan;
+					}
+					if (r.profileY[static_cast<size_t>(q)] - w.HeightAt(r.points[static_cast<size_t>(q)]) <= kViaductClearM) { t = static_cast<size_t>(q); break; }
+					t = static_cast<size_t>(q);
+					hang += 4.0; // points tous les ~4 m
+				}
+				if (hang <= kHangMaxM) return plan;
+				const Vec2 top = r.points[t], headP = r.points[head];
+				const double topY = r.profileY[t];
+				const double drop = topY - deckY;
+				if (drop < 8.0) return plan; // dénivelé faible : le raccord en pente suffit
+				plan.needed = true;
+				const Vec2 axis = headP - top;
+				const double direct = std::hypot(axis.x, axis.z);
+				if (direct < 8.0) return plan; // repli : needed sans ok
+				const Vec2 U = axis * (1.0 / direct);
+				const Vec2 N{ -U.z, U.x };
+				const double need = drop / kDescentGrade;
+				std::vector<Vec2> verts;
+				if (need <= direct)
+					verts = { top, headP }; // la pente directe suffit
+				else
+				{
+					// Traverses de plus en plus courtes (emprise latérale réduite) si l'eau, le lit
+					// ou le bord de cellule est touché ; chaque flanc est essayé des deux côtés.
+					constexpr double kTravMul[4] = { 1.0, 1.5, 2.0, 2.7 };
+					for (int attempt = 0; attempt < 8 && verts.empty(); ++attempt)
+					{
+						const int trav = std::max(2, static_cast<int>(std::ceil(need / kTraverseM * kTravMul[attempt / 2])));
+						const double step = direct / trav;
+						const double lat2 = (need / trav) * (need / trav) - step * step;
+						if (lat2 <= 0.0) { verts = { top, headP }; break; }
+						const double lat = std::sqrt(lat2) * (attempt % 2 == 0 ? 1.0 : -1.0);
+						std::vector<Vec2> cand{ top };
+						for (int i = 1; i < trav; ++i)
+							cand.push_back(top + U * (step * i) + N * ((i % 2 ? 0.5 : -0.5) * lat));
+						cand.push_back(headP);
+						bool ok = true;
+						for (size_t i = 0; i + 1 < cand.size() && ok; ++i)
+						{
+							const Vec2 A = cand[i], B = cand[i + 1];
+							const double seg = std::hypot(B.x - A.x, B.z - A.z);
+							for (double s = 0.0; s <= seg; s += 8.0)
+							{
+								const Vec2 p = A + (B - A) * (seg < 1e-6 ? 0.0 : s / seg);
+								if (!inside(p) || inBed(p) || w.HeightAt(p) < deckY - 2.0) { ok = false; break; }
+							}
+						}
+						if (ok) verts = std::move(cand);
+					}
+					if (verts.empty()) return plan; // pas de flanc praticable : viaduc-rampe conservé
+				}
+				// Rééchantillonnage tous les 4 m, profil linéaire de l'ancre haute au tablier.
+				std::vector<Vec2> pts{ verts.front() };
+				std::vector<double> dist{ 0.0 };
+				for (size_t i = 0; i + 1 < verts.size(); ++i)
+				{
+					const Vec2 A = verts[i], B = verts[i + 1];
+					const double seg = std::hypot(B.x - A.x, B.z - A.z);
+					for (double s = 4.0; s < seg - 2.0; s += 4.0)
+					{
+						pts.push_back(A + (B - A) * (s / seg));
+						dist.push_back(dist.back() + std::hypot(pts[pts.size() - 1].x - pts[pts.size() - 2].x, pts[pts.size() - 1].z - pts[pts.size() - 2].z));
+					}
+					pts.push_back(B);
+					dist.push_back(dist.back() + std::hypot(pts[pts.size() - 1].x - pts[pts.size() - 2].x, pts[pts.size() - 1].z - pts[pts.size() - 2].z));
+				}
+				const double total = std::max(1e-6, dist.back());
+				plan.prof.assign(pts.size(), 0.0);
+				for (size_t i = 0; i < pts.size(); ++i)
+					plan.prof[i] = topY - drop * (dist[i] / total);
+				// Orienté des indices bas vers les hauts pour le recousu.
+				plan.lo = std::min(t, head);
+				plan.hi = std::max(t, head);
+				if (dir > 0) // t > head : le tracé construit va du haut vers le pont, à inverser
+				{
+					std::reverse(pts.begin(), pts.end());
+					std::reverse(plan.prof.begin(), plan.prof.end());
+				}
+				plan.pts = std::move(pts);
+				plan.ok = true;
+				return plan;
+			};
+
+			// Recoud le tronçon [lo..hi] de la route avec le tracé planifié.
+			auto applyPlan = [](Road& r, const DescentPlan& p) {
+				r.points.erase(r.points.begin() + static_cast<long>(p.lo), r.points.begin() + static_cast<long>(p.hi) + 1);
+				r.points.insert(r.points.begin() + static_cast<long>(p.lo), p.pts.begin(), p.pts.end());
+				r.profileY.erase(r.profileY.begin() + static_cast<long>(p.lo), r.profileY.begin() + static_cast<long>(p.hi) + 1);
+				r.profileY.insert(r.profileY.begin() + static_cast<long>(p.lo), p.prof.begin(), p.prof.end());
+			};
+
+			for (Road& r : w.roads)
+			{
+				if (r.path || r.points.size() < 4 || r.profileY.size() != r.points.size()) continue;
+				// Franchissements d'un lit large, collectés d'abord : les lacets recousent la
+				// polyligne, on traite donc par indices DÉCROISSANTS (une réécriture ne décale
+				// jamais un franchissement restant), chaque côté une seule fois.
+				struct Crossing { size_t a, b; double deckY; };
+				std::vector<Crossing> found;
+				const size_t n = r.points.size();
+				for (size_t k = 0; k < n; ++k)
+				{
+					if (!inBed(r.points[k])) continue;
+					size_t a = k, b = k;
+					while (b + 1 < n && inBed(r.points[b + 1])) ++b;
+					k = b;
+					const Vec2 mid = (r.points[a] + r.points[b]) * 0.5;
+					const double waterY = rivers.WaterYNear(mid, 40.0);
+					if (waterY < -1e8 || rivers.WidthNear(mid, 4.0) <= kLongBridgeWidthM) continue;
+					bool bedInside = true;
+					for (size_t q = a; q <= b && bedInside; ++q) bedInside = inside(r.points[q]);
+					if (!bedInside) continue; // trop près du bord de cellule : copies voisines divergentes
+					found.push_back({ a, b, waterY + kLongBridgeDeckM });
+				}
+				for (size_t c = found.size(); c-- > 0;)
+				{
+					const Crossing& x = found[c];
+					// Les deux côtés sont planifiés AVANT toute modification : si un côté exige des
+					// lacets sans tracé praticable, le franchissement entier reste tel quel
+					// (viaduc-rampe FEY-16) plutôt que de laisser une marche ou creuser le plateau.
+					const DescentPlan pb = planHang(r, x.b, +1, x.deckY);
+					const DescentPlan pa = planHang(r, x.a, -1, x.deckY);
+					if ((pb.needed && !pb.ok) || (pa.needed && !pa.ok)) continue;
+					for (size_t q = x.a; q <= x.b; ++q) r.profileY[q] = x.deckY; // tablier plat
+					// Côté des indices hauts d'abord : sa réécriture ne décale pas x.a.
+					if (pb.needed) applyPlan(r, pb); else relax(r, x.b, +1, x.deckY);
+					if (pa.needed) applyPlan(r, pa); else relax(r, x.a, -1, x.deckY);
+				}
+			}
+		}
+
 		/// Aplanit la chaussée (+ accotements de 9 m) des routes dans la heightmap
 		/// et met à jour la carte de distance à la chaussée.
 		void FlattenRoads(World& w, const std::vector<const Road*>& roads)
@@ -1716,6 +1920,7 @@ namespace tools::world_gen
 
 		// 1) Routes globales (déjà découpées sur l'emprise par InitCell).
 		{
+			LowerLongBridges(w); // bd_Feyhin_01 : pont bas plat + descentes en lacets
 			MarkViaducts(w); // FEY-16 : avant tout remblai (sol naturel)
 			std::vector<const Road*> global;
 			for (const Road& r : w.roads) global.push_back(&r);

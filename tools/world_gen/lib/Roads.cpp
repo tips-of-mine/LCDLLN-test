@@ -444,9 +444,21 @@ namespace tools::world_gen
 					{
 						const int trav = std::max(2, static_cast<int>(std::ceil(need / kTraverseM * kTravMul[attempt / 2])));
 						const double step = direct / trav;
-						const double lat2 = (need / trav) * (need / trav) - step * step;
-						if (lat2 <= 0.0) { verts = { top, headP }; break; }
-						const double lat = std::sqrt(lat2) * (attempt % 2 == 0 ? 1.0 : -1.0);
+						// Amplitude latérale résolue sur la VRAIE longueur du zigzag : les deux
+						// segments d'extrémité ne traversent que lat/2 (départ et arrivée dans
+						// l'axe) — dimensionner chaque traverse à need/trav raccourcirait le tracé
+						// et raidirait la pente au-delà de kDescentGrade (jusqu'à ~23 % à 2
+						// traverses). Dichotomie : la longueur croît avec lat, bornes [0, need].
+						auto zigzagLen = [&](double amp) {
+							return (trav - 2) * std::hypot(step, amp) + 2.0 * std::hypot(step, amp * 0.5);
+						};
+						double ampLo = 0.0, ampHi = need;
+						for (int it = 0; it < 40; ++it)
+						{
+							const double m = (ampLo + ampHi) * 0.5;
+							(zigzagLen(m) < need ? ampLo : ampHi) = m;
+						}
+						const double lat = ampHi * (attempt % 2 == 0 ? 1.0 : -1.0);
 						std::vector<Vec2> cand{ top };
 						for (int i = 1; i < trav; ++i)
 							cand.push_back(top + U * (step * i) + N * ((i % 2 ? 0.5 : -0.5) * lat));

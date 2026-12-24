@@ -86,6 +86,12 @@ namespace tools::world_gen
 		/// (long pont et ses accès loin au-dessus du sol) : ni remblai ni chaussée au sol, le pont
 		/// est bâti par BuildBridges. Vide = aucun. Rempli dans la cellule par ApplyRoads.
 		std::vector<uint8_t> viaduct;
+		/// Planche bd_Feyhin_01 (24/12/2026) — par point : 1 = tronçon recousu par
+		/// LowerLongBridges (descente en lacets ou accès recollé au sol) : la chaussée est
+		/// TAILLÉE dans la pente par FlattenRoads et ne doit JAMAIS être portée en viaduc,
+		/// même quand le profil dévie du sol naturel (garde ville 0,6 m près d'une acropole).
+		/// Vide = aucun. Rempli dans la cellule, avant MarkViaducts.
+		std::vector<uint8_t> descent;
 		/// Route du lore tracée (v1.0.105) : identifiant de la route du lore (`lore_roads`
 		/// du master) dont ce tronçon est issu ; vide = route du générateur ou chemin local.
 		/// fromId / toId : ville ou POI du master, vide pour une jonction ou une case seule.

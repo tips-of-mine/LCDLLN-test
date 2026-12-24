@@ -332,7 +332,12 @@ namespace tools::world_gen
 					if (rivers.WaterYNear(mid, 40.0) < -1e8 || rivers.WidthNear(mid, 4.0) <= kLongBridgeWidthM) continue;
 					a = a > 0 ? a - 1 : a;
 					b = std::min(n - 1, b + 1);
-					auto high = [&](size_t q) { return r.profileY[q] - w.HeightAt(r.points[q]) > clearance(r.points[q]); };
+					// Un point recousu par LowerLongBridges (lacets, accès recollé au sol) n'est
+					// jamais « haut » : sa chaussée est taillée dans la pente par FlattenRoads.
+					auto high = [&](size_t q) {
+						if (!r.descent.empty() && r.descent[q]) return false;
+						return r.profileY[q] - w.HeightAt(r.points[q]) > clearance(r.points[q]);
+					};
 					while (a > 0 && high(a)) --a;
 					while (b + 1 < n && high(b)) ++b;
 					if (r.viaduct.empty()) r.viaduct.assign(n, 0);
@@ -558,12 +563,16 @@ namespace tools::world_gen
 				return plan;
 			};
 
-			// Recoud le tronçon [lo..hi] de la route avec le tracé planifié.
+			// Recoud le tronçon [lo..hi] de la route avec le tracé planifié, et marque ces points
+			// « descente » (MarkViaducts ne les portera jamais en viaduc : chaussée taillée au sol).
 			auto applyPlan = [](Road& r, const DescentPlan& p) {
+				if (r.descent.size() != r.points.size()) r.descent.assign(r.points.size(), 0);
 				r.points.erase(r.points.begin() + static_cast<long>(p.lo), r.points.begin() + static_cast<long>(p.hi) + 1);
 				r.points.insert(r.points.begin() + static_cast<long>(p.lo), p.pts.begin(), p.pts.end());
 				r.profileY.erase(r.profileY.begin() + static_cast<long>(p.lo), r.profileY.begin() + static_cast<long>(p.hi) + 1);
 				r.profileY.insert(r.profileY.begin() + static_cast<long>(p.lo), p.prof.begin(), p.prof.end());
+				r.descent.erase(r.descent.begin() + static_cast<long>(p.lo), r.descent.begin() + static_cast<long>(p.hi) + 1);
+				r.descent.insert(r.descent.begin() + static_cast<long>(p.lo), p.pts.size(), uint8_t(1));
 			};
 
 			for (Road& r : w.roads)

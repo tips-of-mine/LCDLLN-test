@@ -340,6 +340,14 @@ namespace tools::world_gen
 					};
 					while (a > 0 && high(a)) --a;
 					while (b + 1 < n && high(b)) ++b;
+					// Pont bas BD : la culée continue au-dessus de la berge basse jusqu'au flanc —
+					// prolongé sur les points « descente » encore à plus de kViaductClearM du sol
+					// (garde NORMALE : la garde ville de 0,6 m re-porterait toute la descente).
+					auto hangDescent = [&](size_t q) {
+						return !r.descent.empty() && r.descent[q] && r.profileY[q] - w.HeightAt(r.points[q]) > kViaductClearM;
+					};
+					while (a > 0 && hangDescent(a)) --a;
+					while (b + 1 < n && hangDescent(b)) ++b;
 					if (r.viaduct.empty()) r.viaduct.assign(n, 0);
 					std::fill(r.viaduct.begin() + static_cast<long>(a), r.viaduct.begin() + static_cast<long>(b) + 1, uint8_t(1));
 					k = std::max(k, b);
@@ -634,6 +642,11 @@ namespace tools::world_gen
 			target.Init(w.height.width, w.height.height, w.height.originX, w.height.originZ, w.height.step, 0.0);
 			Grid<float> dist;
 			dist.Init(w.height.width, w.height.height, w.height.originX, w.height.originZ, w.height.step, 1e9f);
+			// Planche bd_Feyhin_01 : 1 = la cellule appartient à une DESCENTE (lacets recousus par
+			// LowerLongBridges) — sa banquette est taillée même sur une acropole (exception à la
+			// règle v1.0.140 ci-dessous, sinon la route resterait une texture sur la falaise).
+			Grid<uint8_t> carve;
+			carve.Init(w.height.width, w.height.height, w.height.originX, w.height.originZ, w.height.step, uint8_t(0));
 			for (const Road* r : roads)
 			{
 				const double half = r->widthM * 0.5;
@@ -641,6 +654,7 @@ namespace tools::world_gen
 				{
 					// FEY-16 : portion portée par un viaduc : le sol reste naturel dessous.
 					if (!r->viaduct.empty() && r->viaduct[k] && r->viaduct[k + 1]) continue;
+					const bool segDescent = !r->descent.empty() && r->descent[k] && r->descent[k + 1];
 					const Vec2 a = r->points[k], b = r->points[k + 1];
 					const double reach = half + 9.0;
 					const int i0 = std::max(0, w.height.IndexX(std::min(a.x, b.x) - reach)), i1 = std::min(w.height.width - 1, w.height.IndexX(std::max(a.x, b.x) + reach));
@@ -656,6 +670,7 @@ namespace tools::world_gen
 							{
 								rd = static_cast<float>(d - half);
 								target.At(i, j) = Lerp(r->profileY[k], r->profileY[k + 1], t);
+								carve.At(i, j) = segDescent ? uint8_t(1) : uint8_t(0);
 							}
 						}
 				}
@@ -678,7 +693,9 @@ namespace tools::world_gen
 				const float rd = dist.data[q];
 				if (rd > 9.0f) continue;
 				w.roadDist.data[q] = std::min(w.roadDist.data[q], rd);
-				if (!acropoles.empty())
+				// Une banquette de DESCENTE (lacets) est taillée même sur l'acropole : sans elle,
+				// la route resterait une texture plaquée sur la falaise, impraticable.
+				if (!acropoles.empty() && !carve.data[q])
 				{
 					const int i = static_cast<int>(q % static_cast<size_t>(w.height.width)), j = static_cast<int>(q / static_cast<size_t>(w.height.width));
 					if (onAcropole(w.height.WorldX(i), w.height.WorldZ(j))) continue;

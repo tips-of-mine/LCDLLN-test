@@ -399,6 +399,9 @@ namespace tools::world_gen
 				size_t lo = 0, hi = 0;       // tronçon [lo..hi] de r.points à remplacer
 				std::vector<Vec2> pts;       // nouveau tracé (extrémités comprises)
 				std::vector<double> prof;    // profil du nouveau tracé
+				// Diagnostic (imprimé quand le repli viaduc-rampe est conservé).
+				double hang = 0.0, drop = 0.0, direct = 0.0;
+				int failEdge = 0, failWater = 0, failLow = 0; // rejets cumulés des tentatives
 			};
 			auto planHang = [&](const Road& r, size_t head, int dir, double deckY) -> DescentPlan {
 				DescentPlan plan;
@@ -420,14 +423,17 @@ namespace tools::world_gen
 					t = static_cast<size_t>(q);
 					hang += 4.0; // points tous les ~4 m
 				}
+				plan.hang = hang;
 				if (hang <= kHangMaxM) return plan;
 				const Vec2 top = r.points[t], headP = r.points[head];
 				const double topY = r.profileY[t];
 				const double drop = topY - deckY;
+				plan.drop = drop;
 				if (drop < 8.0) return plan; // dénivelé faible : le raccord en pente suffit
 				plan.needed = true;
 				const Vec2 axis = headP - top;
 				const double direct = std::hypot(axis.x, axis.z);
+				plan.direct = direct;
 				if (direct < 8.0) return plan; // repli : needed sans ok
 				const Vec2 U = axis * (1.0 / direct);
 				const Vec2 N{ -U.z, U.x };
@@ -471,13 +477,14 @@ namespace tools::world_gen
 							for (double s = 0.0; s <= seg; s += 8.0)
 							{
 								const Vec2 p = A + (B - A) * (seg < 1e-6 ? 0.0 : s / seg);
-								if (!inside(p)) { ok = false; break; }
+								if (!inside(p)) { ok = false; ++plan.failEdge; break; }
 								// Berge basse tolérée aux abords immédiats de la culée : headP est
 								// un point DU lit (et la berge y frôle l'eau), le tracé y devient
 								// le pont — sans cette tolérance, toute tentative échouait et le
 								// repli viaduc-rampe s'appliquait toujours.
-								if (std::hypot(p.x - headP.x, p.z - headP.z) < 20.0) continue;
-								if (inBed(p) || w.IsWater(p) || w.HeightAt(p) < deckY - 4.0) { ok = false; break; }
+								if (std::hypot(p.x - headP.x, p.z - headP.z) < 24.0) continue;
+								if (inBed(p) || w.IsWater(p)) { ok = false; ++plan.failWater; break; }
+								if (w.HeightAt(p) < deckY - kLongBridgeDeckM + 0.3) { ok = false; ++plan.failLow; break; }
 							}
 						}
 						if (ok) verts = std::move(cand);
@@ -555,11 +562,22 @@ namespace tools::world_gen
 					// (viaduc-rampe FEY-16) plutôt que de laisser une marche ou creuser le plateau.
 					const DescentPlan pb = planHang(r, x.b, +1, x.deckY);
 					const DescentPlan pa = planHang(r, x.a, -1, x.deckY);
-					if ((pb.needed && !pb.ok) || (pa.needed && !pa.ok)) continue;
+					const Vec2 mid = (r.points[x.a] + r.points[x.b]) * 0.5;
+					if ((pb.needed && !pb.ok) || (pa.needed && !pa.ok))
+					{
+						// Diagnostic CI/génération : pourquoi ce franchissement garde la rampe.
+						for (const DescentPlan* p : { &pb, &pa })
+							if (p->needed && !p->ok)
+								std::printf("[world_gen] pont bas CONSERVE en rampe a (%.0f, %.0f) cote %s : hang=%.0f drop=%.1f direct=%.0f rejets bord=%d eau=%d berge=%d\n",
+									mid.x, mid.z, p == &pb ? "+" : "-", p->hang, p->drop, p->direct, p->failEdge, p->failWater, p->failLow);
+						continue;
+					}
 					for (size_t q = x.a; q <= x.b; ++q) r.profileY[q] = x.deckY; // tablier plat
 					// Côté des indices hauts d'abord : sa réécriture ne décale pas x.a.
 					if (pb.needed) applyPlan(r, pb); else relax(r, x.b, +1, x.deckY);
 					if (pa.needed) applyPlan(r, pa); else relax(r, x.a, -1, x.deckY);
+					std::printf("[world_gen] pont bas a (%.0f, %.0f) : tablier %.1f, lacets cote+ %zu pts (hang %.0f), cote- %zu pts (hang %.0f)\n",
+						mid.x, mid.z, x.deckY, pb.pts.size(), pb.hang, pa.pts.size(), pa.hang);
 				}
 			}
 		}

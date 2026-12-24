@@ -45,6 +45,7 @@
 #include <map>
 #include <queue>
 #include <set>
+#include <string_view>
 #include <unordered_map>
 
 namespace tools::world_gen
@@ -292,6 +293,55 @@ namespace tools::world_gen
 			}
 		}
 
+		/// Playtest FEY-16 / FEY-19 (23/12/2026) — repère les VIADUCS d'une cellule (Road::viaduct) :
+		/// autour de chaque franchissement d'un lit large (long pont), la route reste sur le pont tant
+		/// que son profil passe loin au-dessus du sol (kViaductClearM ; kViaductCityClearM sur une
+		/// ville en plateau, dont la pente n'est jamais remblayée). Avant, l'accès était un remblai
+		/// de 30 m en dents de scie côté campagne et la route s'arrêtait dans le vide côté ville.
+		/// À appeler AVANT FlattenRoads (compare le profil au sol naturel). Effet de bord : w.roads.
+		constexpr double kViaductClearM = 3.0;
+		constexpr double kViaductCityClearM = 0.6;
+		void MarkViaducts(World& w)
+		{
+			if (w.riverDist.data.empty()) return;
+			RiverIndex rivers;
+			rivers.Build(w.rivers);
+			auto inBed = [&](Vec2 p) {
+				const int i = w.riverDist.IndexX(p.x), j = w.riverDist.IndexZ(p.z);
+				return w.riverDist.InBounds(i, j) && w.riverDist.At(i, j) < 0.5f;
+			};
+			auto clearance = [&](Vec2 p) {
+				for (const CityDef& c : w.cities)
+					if (c.acropole.enabled
+						&& std::hypot(p.x - c.acropole.summit.x, p.z - c.acropole.summit.z) < c.acropole.FootRadiusM() + 20.0)
+						return kViaductCityClearM;
+				return kViaductClearM;
+			};
+			for (Road& r : w.roads)
+			{
+				r.viaduct.clear();
+				const size_t n = r.points.size();
+				if (r.path || n < 4) continue;
+				for (size_t k = 0; k < n; ++k)
+				{
+					if (!inBed(r.points[k])) continue;
+					size_t a = k, b = k;
+					while (b + 1 < n && inBed(r.points[b + 1])) ++b;
+					const Vec2 mid = (r.points[a] + r.points[b]) * 0.5;
+					k = b;
+					if (rivers.WaterYNear(mid, 40.0) < -1e8 || rivers.WidthNear(mid, 4.0) <= kLongBridgeWidthM) continue;
+					a = a > 0 ? a - 1 : a;
+					b = std::min(n - 1, b + 1);
+					auto high = [&](size_t q) { return r.profileY[q] - w.HeightAt(r.points[q]) > clearance(r.points[q]); };
+					while (a > 0 && high(a)) --a;
+					while (b + 1 < n && high(b)) ++b;
+					if (r.viaduct.empty()) r.viaduct.assign(n, 0);
+					std::fill(r.viaduct.begin() + static_cast<long>(a), r.viaduct.begin() + static_cast<long>(b) + 1, uint8_t(1));
+					k = std::max(k, b);
+				}
+			}
+		}
+
 		/// Aplanit la chaussée (+ accotements de 9 m) des routes dans la heightmap
 		/// et met à jour la carte de distance à la chaussée.
 		void FlattenRoads(World& w, const std::vector<const Road*>& roads)
@@ -305,6 +355,8 @@ namespace tools::world_gen
 				const double half = r->widthM * 0.5;
 				for (size_t k = 0; k + 1 < r->points.size(); ++k)
 				{
+					// FEY-16 : portion portée par un viaduc : le sol reste naturel dessous.
+					if (!r->viaduct.empty() && r->viaduct[k] && r->viaduct[k + 1]) continue;
 					const Vec2 a = r->points[k], b = r->points[k + 1];
 					const double reach = half + 9.0;
 					const int i0 = std::max(0, w.height.IndexX(std::min(a.x, b.x) - reach)), i1 = std::min(w.height.width - 1, w.height.IndexX(std::max(a.x, b.x) + reach));
@@ -1664,6 +1716,7 @@ namespace tools::world_gen
 
 		// 1) Routes globales (déjà découpées sur l'emprise par InitCell).
 		{
+			MarkViaducts(w); // FEY-16 : avant tout remblai (sol naturel)
 			std::vector<const Road*> global;
 			for (const Road& r : w.roads) global.push_back(&r);
 			FlattenRoads(w, global);
@@ -1815,6 +1868,9 @@ namespace tools::world_gen
 		/// Ajoute une instance de décor (mesh de meshes/props/), hauteur ABSOLUE \p y (m) :
 		/// yOffset = y - sol à la position (le client pose l'instance sur sa heightmap).
 		/// \p solid : pièce de bâtiment solide (bits solide + pièce du catalogue de collision).
+		/// Pièce de pont. Playtest RND-07 (23/12/2026) : un pont de pierre s'affiche à la distance du
+		/// bâti (classe 0, avec copie lointaine côté client, FarProxyRules.h) ; bois et corde à la
+		/// distance moyenne.
 		void AddBridgeProp(World& w, const char* mesh, Vec2 p, double y, double yaw, double scale, bool solid)
 		{
 			ScatterDef s;
@@ -1822,8 +1878,84 @@ namespace tools::world_gen
 			s.position = p; s.yOffset = y - w.HeightAt(p); s.yawDeg = yaw; s.scale = scale;
 			// Pièce solide : collision par le catalogue de pièces (bit 1 : murs = barrières,
 			// dalles = dessus marchable, building_pieces.json), sinon cylindre englobant.
-			s.flags = solid ? 3u : 0u; s.cullClass = 1;
+			s.flags = solid ? 3u : 0u; s.cullClass = std::string_view(mesh).starts_with("Bridge_Stone_") ? uint8_t(0) : uint8_t(1);
 			w.scatter.push_back(std::move(s));
+		}
+
+		/// Playtest FEY-16 (23/12/2026, « deux ponts côte à côte ») — long pont de la route \p r entre
+		/// ses points \p a et \p b (Road::viaduct). L'ancien long pont posait arches et piles à une
+		/// hauteur unique (milieu de la travée) sous un tablier qui descend de 20 m : les sommets des
+		/// piles, à mi-hauteur, formaient un second « pont » en larges marches. Désormais tout suit le
+		/// profil : tablier et parapets le long de la polyligne, arches calées sous le tablier de LEUR
+		/// travée, piles empilées du tablier jusqu'au sol. Tablier en pente : une dalle tous les mètres
+		/// (marches de 16 cm au lieu de 32, au-dessus du pas franchissable de 30 cm).
+		/// Effet de bord : w.scatter, occupation. Déterministe.
+		void BuildViaduct(World& w, const Road& r, size_t a, size_t b)
+		{
+			std::vector<double> along(b - a + 1, 0.0);
+			for (size_t k = a + 1; k <= b; ++k)
+				along[k - a] = along[k - a - 1] + std::hypot(r.points[k].x - r.points[k - 1].x, r.points[k].z - r.points[k - 1].z);
+			const double len = along.back();
+			if (len < 6.0) return;
+			struct Sample { Vec2 p; Vec2 dir; double y; };
+			auto at = [&](double s) {
+				s = Clamp(s, 0.0, len);
+				size_t i = 0;
+				while (i + 2 < along.size() && along[i + 1] < s) ++i;
+				const double seg = std::max(1e-6, along[i + 1] - along[i]);
+				const double t = Clamp((s - along[i]) / seg, 0.0, 1.0);
+				const Vec2 A = r.points[a + i], B = r.points[a + i + 1];
+				return Sample{ A + (B - A) * t, (B - A) * (1.0 / seg), Lerp(r.profileY[a + i], r.profileY[a + i + 1], t) };
+			};
+			const int across = std::max(1, static_cast<int>(std::ceil(std::max(1.6, r.widthM * 0.5) - 1e-6)));
+			constexpr double kSlabM = 0.35, kParapetM = 0.95, kPierM = 6.0, kArchM = 3.0;
+			// Tablier.
+			for (double s = 1.0; s < len;)
+			{
+				const Sample c = at(s);
+				const Vec2 nrm{ -c.dir.z, c.dir.x };
+				const double yaw = YawAlong(c.dir);
+				for (int v = 0; v < across; ++v)
+					AddBridgeProp(w, "Bridge_Stone_Deck_1", c.p + nrm * ((v + 0.5 - across * 0.5) * 2.0), c.y, yaw, 1.0, true);
+				s += std::fabs(at(s + 1.0).y - at(s - 1.0).y) > 0.2 ? 1.0 : 2.0;
+			}
+			// Parapets, et bandeau de même pierre sous le tablier (rattrape la pente au-dessus des arches).
+			for (double s = 1.0; s < len; s += 2.0)
+			{
+				const Sample c = at(s);
+				const Vec2 nrm{ -c.dir.z, c.dir.x };
+				const double yaw = YawAlong(c.dir);
+				for (int side = -1; side <= 1; side += 2)
+				{
+					const Vec2 e = c.p + nrm * (side * (across + 0.2));
+					AddBridgeProp(w, "Bridge_Stone_Parapet_1", e, c.y, yaw, 1.0, true);
+					AddBridgeProp(w, "Bridge_Stone_Parapet_1", e, c.y - kSlabM - kParapetM + 0.1, yaw, 1.0, false);
+				}
+				w.Occupy(c.p, across + 3.0);
+			}
+			// Travées d'environ 10 m : une arche par face, clé sous le tablier du bas de la travée.
+			const int spans = std::max(3, static_cast<int>(std::round(len / 10.0)));
+			const double sp = len / spans, sc = Clamp(sp / 2.0, 1.0, 6.0);
+			for (int u = 0; u < spans; ++u)
+			{
+				const Sample c = at((u + 0.5) * sp);
+				if (c.y - w.HeightAt(c.p) < 2.0) continue; // au ras du sol : pas d'arche
+				const double low = std::min(at(u * sp).y, at((u + 1) * sp).y);
+				const Vec2 nrm{ -c.dir.z, c.dir.x };
+				for (int side = -1; side <= 1; side += 2)
+				{
+					const Vec2 e = c.p + nrm * (side * (across + 0.05));
+					AddBridgeProp(w, "Bridge_Stone_Arch_1", e, low - kSlabM - kArchM * sc, YawAlong(c.dir), sc, false);
+				}
+			}
+			// Piles : modules de 6 m empilés du dessous du tablier jusque dans le sol (ou la vase).
+			for (int u = 0; u <= spans; ++u)
+			{
+				const Sample c = at(u * sp);
+				const double ground = w.HeightAt(c.p);
+				for (double y = c.y - kSlabM - kPierM; y > ground - kPierM; y -= kPierM)
+					AddBridgeProp(w, "Bridge_Stone_Pier_1", c.p, y, YawAlong(c.dir), 1.0, true);
+			}
 		}
 	}
 
@@ -1865,6 +1997,16 @@ namespace tools::world_gen
 				size_t a = k, b = k;
 				while (b + 1 < n && inBed(r.points[b + 1])) ++b;
 				k = b + 1;
+				// FEY-16 : long pont et ses accès (Road::viaduct) : bâti d'un seul tenant.
+				if (!r.viaduct.empty() && r.viaduct[a])
+				{
+					const Vec2 bed = (r.points[a] + r.points[b]) * 0.5;
+					while (a > 0 && r.viaduct[a - 1]) --a;
+					while (b + 1 < n && r.viaduct[b + 1]) ++b;
+					k = b + 1;
+					if (w.OwnsPoint(bed)) { BuildViaduct(w, r, a, b); ++count; }
+					continue;
+				}
 				// Culées : un point (≈ 4 m) de chaque côté, sur la berge aplanie.
 				a = a > 0 ? a - 1 : a;
 				b = std::min(n - 1, b + 1);
@@ -1921,32 +2063,6 @@ namespace tools::world_gen
 						const Vec2 e = c + nrm * (side * (across * 1.0 + 0.2));
 						AddBridgeProp(w, stone ? "Bridge_Stone_Parapet_1" : "Prop_WoodenFence_Single", e, y, yaw, 1.0, true);
 					}
-				}
-				// v1.0.144 — long pont (lit élargi, BD-T2 p.7) : travées de ~9 m, chacune une arche
-				// portée à la largeur de la travée sur chaque face (clé de l'arche sous le tablier), et
-				// une pile à avant-becs (Bridge_Stone_Pier_1) entre deux travées, de la vase au tablier.
-				if (stone && water > -1e8 && rivers.WidthNear(mid, 4.0) > kLongBridgeWidthM)
-				{
-					const double deck = Lerp(r.profileY[a], r.profileY[b], 0.5);
-					const double h = deck - (water - 0.6);
-					const int spans = std::max(3, static_cast<int>(std::round(len / 9.0)));
-					const double sp = len / spans;
-					const double sc = Clamp(sp / 2.0, 1.0, 6.0); // arche de 2 m (échelle 1) portée à la travée
-					for (int u = 0; u < spans; ++u)
-					{
-						const Vec2 c = A + d * ((u + 0.5) * sp);
-						for (int side = -1; side <= 1; side += 2)
-							AddBridgeProp(w, "Bridge_Stone_Arch_1", c + nrm * (side * (across * 1.0 + 0.05)), deck - 3.0 * sc - 0.35, yaw, sc, false);
-					}
-					for (int u = 1; u < spans; ++u)
-					{
-						const Vec2 c = A + d * (u * sp);
-						// Pile : 6 m de haut à l'échelle 1 (origine au pied), largeur de tablier comprise.
-						AddBridgeProp(w, "Bridge_Stone_Pier_1", c, water - 2.0, yaw, Clamp((h + 1.4) / 6.0, 0.6, 3.0), true);
-					}
-					w.Occupy(mid, len * 0.5 + 2.0);
-					++count;
-					continue;
 				}
 				// Arches de pierre sous le tablier (route) : du niveau de l'eau au tablier.
 				if (stone && water > -1e8)

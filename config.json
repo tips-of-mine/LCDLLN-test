@@ -227,7 +227,7 @@
         "max": 3.0,
         "_comment_night_max": "plafond d'auto-exposition la NUIT (interpole vers `max` le jour via l'elevation solaire) ; baisser pour une nuit plus noire (ex. 0.5), monter pour plus clair.",
         "night_max": 0.8,
-        "_comment_interior": "ORA-47 (22/12/2026) : plafond dans une zone d'ambiance sombre (salle de l'Oracle) et vitesse de remontee de l'exposition (adaptation a l'obscurite, plus lente que `speed`).",
+        "_comment_interior": "ORA-47 (22/12/2026) : plafond dans une zone d'ambiance sombre (salle de l'Oracle), valable a toute heure dans une salle close (ORA-57, 23/12/2026) et vitesse de remontee de l'exposition (adaptation a l'obscurite, plus lente que `speed`).",
         "interior_max": 1.6,
         "speed_dark": 0.4,
         "histogram_percentile_low": 0.10,

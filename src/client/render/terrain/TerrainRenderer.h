@@ -270,12 +270,14 @@ namespace engine::render::terrain
         bool m_holdsPipelineCacheRef = false;
 
         // ── Push constants ────────────────────────────────────────────────────────
-        // All stages, 20 bytes total.
+        // All stages, 36 bytes total.
         // offset  0: float patchOriginX
         // offset  4: float patchOriginZ
         // offset  8: float morphFactor   [0,1]
         // offset 12: int   lodLevel      [0, kTerrainLodCount-1]
         // offset 16: int   noUserTextures (0 = rendu normal, 1 = fallback orange)
+        // offset 20: float edgeLod[4] — RND-08 : niveau effectif (niveau + fondu) des voisins
+        //            x = 0, x = 16, z = 0, z = 16 (TerrainLodMorph.h) : bords sans fente.
         struct PushConstants
         {
             float   patchOriginX   = 0.0f;
@@ -283,7 +285,9 @@ namespace engine::render::terrain
             float   morphFactor    = 0.0f;
             int32_t lodLevel       = 0;
             int32_t noUserTextures = 0;
+            float   edgeLod[4]     = { 0.0f, 0.0f, 0.0f, 0.0f };
         };
+        static_assert(sizeof(PushConstants) == 36, "PushConstants : miroir de terrain.vert / terrain.frag");
 
         // ── Per-frame UBO (set=0, binding=2) ─────────────────────────────────────
         // std140 layout using vec4 packing (no scalar arrays), 192 bytes total.

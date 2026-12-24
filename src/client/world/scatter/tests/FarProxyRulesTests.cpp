@@ -36,6 +36,12 @@ int main()
 	Check(sc::ClassifyFarProxy("meshes/props/Barrel.gltf") == sc::FarProxyShape::None, "mobilier ignore");
 	Check(sc::ClassifyFarProxy("meshes/props/Wall_Plaster_Door_Round.gltf") == sc::FarProxyShape::None, "porte ignoree");
 
+	// RND-07 (23/12/2026) : les ponts de pierre gardent leur propre mesh au loin.
+	for (const char* p : { "Bridge_Stone_Deck_1", "Bridge_Stone_Parapet_1", "Bridge_Stone_Arch_1", "Bridge_Stone_Pier_1", "Bridge_Stone_Hump_1" })
+		Check(sc::ClassifyFarProxy(std::string("meshes/props/") + p + ".gltf") == sc::FarProxyShape::Self, "pont de pierre -> lui-meme");
+	Check(sc::ClassifyFarProxy("meshes/props/Bridge_Rope_Deck_1.gltf") == sc::FarProxyShape::None, "pont de corde ignore");
+	Check(sc::FarProxyMeshPath(sc::FarProxyShape::Self, "Stone").empty(), "aucun mesh unitaire pour Self");
+
 	// Familles de teinte.
 	Check(std::string(sc::FarProxyFamily("Wall_Plaster_WoodGrid", sc::FarProxyShape::Block)) == "Plaster", "plâtre");
 	Check(std::string(sc::FarProxyFamily("Wall_RedBrick_Straight", sc::FarProxyShape::Block)) == "RedBrick", "brique rouge");

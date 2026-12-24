@@ -31,6 +31,7 @@ namespace engine::world::scatter
 		Block,    ///< murs, angles, tours, remparts : bloc
 		Gable,    ///< toiture : toit à deux pans (faîtage le long du plus grand côté)
 		Spire,    ///< toit de tour : flèche conique
+		Self,     ///< la pièce elle-même (son niveau de détail le plus léger) : ponts de pierre
 	};
 
 	/// Retrait des silhouettes (facteur appliqué aux dimensions de la boîte englobante).
@@ -50,6 +51,11 @@ namespace engine::world::scatter
 	inline FarProxyShape ClassifyFarProxy(std::string_view meshPath)
 	{
 		using detail::Has;
+		// Playtest RND-07 (23/12/2026, ponts affichés par morceaux puis disparus vers 100 m) : les
+		// pièces d'un pont de pierre (tablier, parapets, arches, piles) sont déjà légères au dernier
+		// niveau de détail (12 à 64 triangles) et leurs arches ajourées ne se résument pas à un bloc :
+		// elles servent de silhouette telles quelles. Prime sur les exclusions qui suivent.
+		if (Has(meshPath, "Bridge_Stone_")) return FarProxyShape::Self;
 		// Pièces trop petites, plates ou intérieures : aucun apport de loin.
 		for (const char* skip : { "Floor_", "Door", "Window", "Shutter", "Balcony", "Stair", "Prop_", "Table", "Barrel",
 			"Crate", "Vase", "Bench", "Chair", "Carpet", "Brazier", "Throne", "Banner", "Lantern", "Sign", "HoleCover",

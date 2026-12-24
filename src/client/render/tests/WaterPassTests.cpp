@@ -38,7 +38,7 @@ namespace
 		REQUIRE(offsetof(PC, refractionAmount)    == 108);
 		REQUIRE(offsetof(PC, fresnelPower)        == 112);
 		REQUIRE(offsetof(PC, reflectionStrength)  == 116);
-		REQUIRE(offsetof(PC, screenSize)          == 120);
+		REQUIRE(offsetof(PC, fogRange)            == 120);
 	}
 }
 

@@ -1470,6 +1470,16 @@ lcdlln_add_simple_test(party_system_mirror_tests
     ${CMAKE_SOURCE_DIR}/src/client/world/scatter/ScatterField.cpp
     ${CMAKE_SOURCE_DIR}/src/client/world/scatter/tests/FarProxyRulesTests.cpp)
 
+  # RND-08 (23/12/2026) — niveaux de détail du terrain : bords de patches sans fente
+  # (TerrainLodMorph.h, miroir CPU de terrain.vert).
+  lcdlln_add_simple_test(terrain_lod_morph_tests
+    ${CMAKE_SOURCE_DIR}/src/client/render/terrain/tests/TerrainLodMorphTests.cpp)
+
+  # RND-09 / ORA-57 (23/12/2026) — brume en altitude bornée au bord du relief dessiné, et
+  # plafond d'exposition d'une salle close (jour, nuit, éblouissement).
+  lcdlln_add_simple_test(aerial_fog_range_tests
+    ${CMAKE_SOURCE_DIR}/src/client/render/tests/AerialFogRangeTests.cpp)
+
   # Catalogue de collision des bâtiments : parse JSON (via Config), passable,
   # multi-boîtes, mesh absent -> nullptr, JSON invalide -> echec.
   lcdlln_add_simple_test(building_collision_catalog_tests

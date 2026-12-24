@@ -3896,8 +3896,13 @@ namespace engine
 		// float après ~78h (uint32_t > 2^24 = 16.7 M frames @ 60Hz).
 		// EAU.6 : même horloge que la nage et le son du ressac (WaterTimeSeconds).
 		base.timeSeconds   = WaterTimeSeconds();
-		base.screenSize[0] = static_cast<float>(m_vkSwapchain.GetExtent().width);
-		base.screenSize[1] = static_cast<float>(m_vkSwapchain.GetExtent().height);
+		// RND-09 : en altitude, l'eau s'efface dans la même brume que le relief ; la portée est
+		// étirée pendant la montée (part highHaze) pour que l'effet arrive progressivement.
+		{
+			const engine::render::AerialFogRange fog = ResolveFogRange(rs);
+			base.fogRange[0] = fog.highHaze > 0.01f ? fog.startM / fog.highHaze : 0.0f;
+			base.fogRange[1] = fog.highHaze > 0.01f ? fog.endM / fog.highHaze : 0.0f;
+		}
 
 		// EAU.3 — l'eau reflète le vrai ciel (capturé + préfiltré,
 		// suit l'heure et la météo) au lieu du cubemap uni de repli.
@@ -4001,42 +4006,9 @@ namespace engine
 		// fondent dans le ciel juste avant d'etre cull. Desactive si end<=start.
 		// Slots .w libres -> pas de redimensionnement de LightParams. Lu chaque
 		// frame (reglage a chaud via config.json).
-		float fogStart = static_cast<float>(m_cfg.GetDouble("world.fog.start_m", 35.0));
-		float fogEnd = static_cast<float>(m_cfg.GetDouble("world.fog.end_m", 85.0));
-		if (m_cellWorld && fogEnd > fogStart)
-		{
-			// Horizon boisé (22/11/2026) : le préréglage graphique réduit la portée du
-			// décor (scatterScale) et du terrain ; le fondu total ne doit pas dépasser
-			// la plus lointaine des deux, sinon arbres et bord du terrain « sautent »
-			// au lieu de se fondre dans l'horizon (Basse : 210 m, Moyenne : 280 m...).
-			const float scale = m_viewDistance.scatterScale;
-			const float trees = std::max(static_cast<float>(m_cfg.GetDouble("world.scatter.cull_large_m", 150.0)),
-				static_cast<float>(m_cfg.GetDouble("world.scatter.cull_billboard_m", 0.0))) * scale;
-			// v1.0.145 — horizon des villes : world.fog.horizon_m (× facteur du préréglage)
-			// repousse le fondu total au-delà des arbres pour qu'une capitale (silhouettes
-			// lointaines du bâti) reste lisible de loin ; 0 / absent = comportement d'avant.
-			const float horizon = static_cast<float>(m_cfg.GetDouble("world.fog.horizon_m", 0.0)) * scale;
-			const float limit = std::min(std::max(trees, horizon), m_viewDistance.terrainDrawM);
-			if (limit > 0.0f && fogEnd > limit)
-			{
-				fogEnd = limit;
-				fogStart = std::min(fogStart, fogEnd * 0.5f); // garde un rayon clair autour du joueur (25/11/2026 : 0,35 -> 0,5)
-			}
-		}
-		// Playtest TRV-13 / ORH-12 (15/12/2026) : à 400 m au-dessus de Lhynn, l'image était
-		// entièrement blanche (le sol était plus loin que le fondu total). Le brouillard est
-		// une couche près du sol : la hauteur de la caméra au-dessus du terrain repousse le
-		// début et la fin du fondu d'autant (sans effet au sol).
-		if (m_cellWorld && fogEnd > fogStart)
-		{
-			const float camGround = m_terrainCollider.GroundHeightAt(rs.camera.position.x, rs.camera.position.z);
-			const float above = std::clamp(rs.camera.position.y - camGround, 0.0f, 2000.0f);
-			if (above > 20.0f)
-			{
-				fogStart += above - 20.0f;
-				fogEnd += above - 20.0f;
-			}
-		}
+		// Calcul commun à l'eau et au ciel (RND-09) : ResolveFogRange (EngineWorld.cpp).
+		const engine::render::AerialFogRange fogRange = ResolveFogRange(rs);
+		const float fogStart = fogRange.startM, fogEnd = fogRange.endM;
 		lp.cameraPos[3] = fogStart;
 		lp.lightDir[0] = m_zoneAtmosphere.sunDirection[0]; lp.lightDir[1] = m_zoneAtmosphere.sunDirection[1]; lp.lightDir[2] = m_zoneAtmosphere.sunDirection[2];
 		lp.lightDir[3] = fogEnd; // brouillard : distance de fondu total (cf. cameraPos.w = start)
@@ -4660,7 +4632,7 @@ namespace engine
 			skyPc.cameraPos[0]     = rs.camera.position.x;
 			skyPc.cameraPos[1]     = rs.camera.position.y;
 			skyPc.cameraPos[2]     = rs.camera.position.z;
-			skyPc.cameraPos[3]     = 0.0f;
+			skyPc.cameraPos[3]     = ResolveFogRange(rs).highHaze; // RND-09
 
 			m_pipeline->GetGeometryPass().RecordTerrainChunkBatch(
 				m_vkDeviceContext.GetDevice(), cmd, reg,

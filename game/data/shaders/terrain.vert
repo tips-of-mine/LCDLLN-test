@@ -13,10 +13,12 @@
 //   binding 5: sampler2DArray uNormalArray (RGBA8_UNORM, unused in vert)
 //   binding 6: sampler2DArray uORMArray    (RGBA8_UNORM, unused in vert)
 //
-// Push constants (16 bytes):
+// Push constants (36 bytes):
 //   vec2  patchOriginXZ  — world XZ of patch corner
 //   float morphFactor    — geomorphing blend [0=currentLOD, 1=parentLOD]
 //   int   lodLevel       — current LOD index (0..4)
+//   int   noUserTextures — (frag)
+//   float edgeLod × 4    — niveau effectif des patches voisins (RND-08)
 
 layout(location = 0) in vec2 inPatchLocal;
 
@@ -42,6 +44,10 @@ layout(push_constant) uniform PC {
     float morphFactor;
     int   lodLevel;
     int   noUserTextures; // 0 = rendu normal, 1 = fallback orange (frag uniquement). Aligne sur CPU.
+    float edgeLodWest;    // niveau effectif (niveau + fondu) du voisin côté x = 0
+    float edgeLodEast;    // côté x = 16
+    float edgeLodSouth;   // côté z = 0
+    float edgeLodNorth;   // côté z = 16
 } pc;
 
 // Outputs to fragment shader
@@ -50,11 +56,49 @@ layout(location = 1) out vec3 vWorldPos;  // world position (for lighting)
 layout(location = 2) out vec4 vPrevClip;  // previous clip position (for TAA)
 layout(location = 3) out vec4 vCurrClip;  // current clip position (for TAA)
 
+const float kPatchQuads = 16.0; // TerrainMesh.h
+const int   kMaxLod     = 4;    // kTerrainLodCount - 1
+
+// Hauteur normalisée du sommet fin `local` (indices 0..16 du patch).
+//
+// La heightmap est échantillonnée AUX SOMMETS (N échantillons pour N-1
+// intervalles) : le sommet k doit lire le CENTRE du texel k, soit
+// uvTexel = (uv * (N-1) + 0.5) / N. Sans cette correction, la lecture était
+// décalée d'un demi-texel (≈ 2,4 m pour une cellule 2049² de 10 km) : le
+// terrain affiché ne coïncidait pas avec la hauteur CPU (collision, pose au
+// sol) et deux cellules voisines ne se raccordaient pas exactement.
+float VertexHeight(vec2 local)
+{
+    vec2 world  = vec2(pc.patchOriginX, pc.patchOriginZ) + local * ubo.terrainParams.z;
+    vec2 uv     = clamp((world - ubo.terrainOrigin.xy) / ubo.terrainParams.x, 0.0, 1.0);
+    vec2 hmSize = vec2(textureSize(uHeightmap, 0));
+    return textureLod(uHeightmap, (uv * (hmSize - 1.0) + 0.5) / hmSize, 0.0).r;
+}
+
+// Hauteur, à l'aplomb du sommet fin `local`, de la surface TRIANGULÉE de la grille de pas
+// 2^level (triangles bl,tl,tr et bl,tr,br de TerrainMesh.cpp). Miroir de TerrainGridHeight
+// (TerrainLodMorph.h, testé en CI) : modifier les deux ensemble.
+float GridHeight(vec2 local, int level)
+{
+    float stepL = float(1 << level);
+    vec2  base  = min(floor(local / stepL) * stepL, vec2(kPatchQuads - stepL));
+    vec2  f     = (local - base) / stepL;
+    vec2  s     = fract(f);
+    if (s.x == 0.0 && s.y == 0.0)
+        return VertexHeight(local); // sommet de cette grille
+    float bl = VertexHeight(base);
+    float tr = VertexHeight(base + vec2(stepL));
+    if (f.y >= f.x)
+    {
+        float tl = VertexHeight(base + vec2(0.0, stepL));
+        return bl + f.y * (tl - bl) + f.x * (tr - tl);
+    }
+    float br = VertexHeight(base + vec2(stepL, 0.0));
+    return bl + f.x * (br - bl) + f.y * (tr - br);
+}
+
 void main()
 {
-    // Step multiplier: LOD N uses 2^N world units per local grid unit
-    float stepMult = float(1 << pc.lodLevel);
-
     // Unpack terrain parameters from vec4 fields
     float terrainSize    = ubo.terrainParams.x;
     float heightScale    = ubo.terrainParams.y;
@@ -75,44 +119,20 @@ void main()
     uv.x = clamp((worldX - terrainOriginX) / terrainSize, 0.0, 1.0);
     uv.y = clamp((worldZ - terrainOriginZ) / terrainSize, 0.0, 1.0);
 
-    // La heightmap est échantillonnée AUX SOMMETS (N échantillons pour N-1
-    // intervalles) : le sommet k doit lire le CENTRE du texel k, soit
-    // uvTexel = (uv * (N-1) + 0.5) / N. Sans cette correction, la lecture était
-    // décalée d'un demi-texel (≈ 2,4 m pour une cellule 2049² de 10 km) : le
-    // terrain affiché ne coïncidait pas avec la hauteur CPU (collision, pose au
-    // sol) et deux cellules voisines ne se raccordaient pas exactement.
-    vec2 hmSize = vec2(textureSize(uHeightmap, 0));
-    vec2 uvTexel = (uv * (hmSize - 1.0) + 0.5) / hmSize;
-    float h      = texture(uHeightmap, uvTexel).r;
+    // Playtest RND-08 / FEY-18 (23/12/2026) — niveau effectif E = niveau + fondu. Sur un bord
+    // partagé, le plus grossier des deux patches l'emporte (edgeLod = E des voisins) : les deux y
+    // calculent la même hauteur, donc plus de fente dans le relief.
+    float e = float(pc.lodLevel) + pc.morphFactor;
+    if (inPatchLocal.x < 0.5)               e = max(e, pc.edgeLodWest);
+    if (inPatchLocal.x > kPatchQuads - 0.5) e = max(e, pc.edgeLodEast);
+    if (inPatchLocal.y < 0.5)               e = max(e, pc.edgeLodSouth);
+    if (inPatchLocal.y > kPatchQuads - 0.5) e = max(e, pc.edgeLodNorth);
+    int   level  = min(int(e), kMaxLod);
+    float t      = e - float(level);
+    float h      = GridHeight(inPatchLocal, level);
+    if (t > 0.0)
+        h = mix(h, GridHeight(inPatchLocal, level + 1), t);
     float worldY = h * heightScale;
-
-    // Geomorphing: smoothly snap to parent LOD grid when morphFactor > 0.
-    // Parent LOD step = 2 × current step. Vertices not on the parent grid
-    // morph towards their snapped parent position.
-    if (pc.morphFactor > 0.0 && pc.lodLevel < 4)
-    {
-        // Snap local position to nearest parent LOD grid vertex.
-        // snappedLocalX/Z sont en indices FINS (mêmes unités que inPatchLocal),
-        // arrondis à la grille PARENTE (multiples de 2 × 2^N). La position monde
-        // utilise EXACTEMENT la même conversion que worldX/worldZ ci-dessus
-        // (origin + localIndex * vertStepWorld).
-        float parentStep = 2.0 * stepMult;
-        float snappedLocalX = floor(inPatchLocal.x / parentStep + 0.5) * parentStep;
-        float snappedLocalZ = floor(inPatchLocal.y / parentStep + 0.5) * parentStep;
-
-        float snappedWorldX = pc.patchOriginX + snappedLocalX * vertStepWorld;
-        float snappedWorldZ = pc.patchOriginZ + snappedLocalZ * vertStepWorld;
-
-        vec2 snappedUV;
-        snappedUV.x = clamp((snappedWorldX - terrainOriginX) / terrainSize, 0.0, 1.0);
-        snappedUV.y = clamp((snappedWorldZ - terrainOriginZ) / terrainSize, 0.0, 1.0);
-
-        float snappedH = texture(uHeightmap, (snappedUV * (hmSize - 1.0) + 0.5) / hmSize).r;
-        float snappedY = snappedH * heightScale;
-
-        // Blend current height towards snapped parent height
-        worldY = mix(worldY, snappedY, pc.morphFactor);
-    }
 
     vec3 worldPos = vec3(worldX, worldY, worldZ);
 

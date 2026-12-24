@@ -349,6 +349,20 @@ namespace engine
 		const sc::FarProxyShape shape = sc::ClassifyFarProxy(path);
 		// Arbres, rochers, mobilier : rien (les arbres ont leur propre horizon boisé).
 		if (!piece && shape == sc::FarProxyShape::None) return;
+		if (shape == sc::FarProxyShape::Self)
+		{
+			// RND-07 : pont de pierre, même mesh et même matrice (ScatterPartsForDistance choisit
+			// le niveau le plus léger), affiché là où la pièce réelle ne l'est plus.
+			sc::ScatterItem item;
+			item.model = model;
+			item.meshId = meshId;
+			item.cullClass = 0;
+			item.flags = sc::kScatterItemFlagFarProxy;
+			engine::math::Vec3 wMin{}, wMax{};
+			sc::TransformBounds(model, mesh.localMin, mesh.localMax, item.center, item.radius, wMin, wMax);
+			(void)target.farProxy->Add(item);
+			return;
+		}
 		if (!mesh.lodParts[2].empty())
 		{
 			// Bâti doté d'un billboard (façade, flèche, tour de l'atelier décors) : sa copie
@@ -367,6 +381,38 @@ namespace engine
 		// Murs, tours, remparts et toitures sans billboard : bloc, toit ou flèche.
 		if (shape == sc::FarProxyShape::None) return;
 		AddFarProxyBox(shape, sc::FarProxyFamily(path, shape), model, mesh.localMin, mesh.localMax, target);
+	}
+
+	engine::render::AerialFogRange Engine::ResolveFogRange(const engine::RenderState& rs) const
+	{
+		float fogStart = static_cast<float>(m_cfg.GetDouble("world.fog.start_m", 35.0));
+		float fogEnd = static_cast<float>(m_cfg.GetDouble("world.fog.end_m", 85.0));
+		if (!m_cellWorld || fogEnd <= fogStart) return { fogStart, fogEnd, 0.0f };
+		// Horizon boisé (22/11/2026) : le préréglage graphique réduit la portée du
+		// décor (scatterScale) et du terrain ; le fondu total ne doit pas dépasser
+		// la plus lointaine des deux, sinon arbres et bord du terrain « sautent »
+		// au lieu de se fondre dans l'horizon (Basse : 210 m, Moyenne : 280 m...).
+		const float scale = m_viewDistance.scatterScale;
+		const float trees = std::max(static_cast<float>(m_cfg.GetDouble("world.scatter.cull_large_m", 150.0)),
+			static_cast<float>(m_cfg.GetDouble("world.scatter.cull_billboard_m", 0.0))) * scale;
+		// v1.0.145 — horizon des villes : world.fog.horizon_m (× facteur du préréglage)
+		// repousse le fondu total au-delà des arbres pour qu'une capitale (silhouettes
+		// lointaines du bâti) reste lisible de loin ; 0 / absent = comportement d'avant.
+		const float horizon = static_cast<float>(m_cfg.GetDouble("world.fog.horizon_m", 0.0)) * scale;
+		const float limit = std::min(std::max(trees, horizon), m_viewDistance.terrainDrawM);
+		if (limit > 0.0f && fogEnd > limit)
+		{
+			fogEnd = limit;
+			fogStart = std::min(fogStart, fogEnd * 0.5f); // garde un rayon clair autour du joueur (25/11/2026 : 0,35 -> 0,5)
+		}
+		// Playtest TRV-13 / ORH-12 (15/12/2026) : à 400 m au-dessus de Lhynn, l'image était
+		// entièrement blanche (le sol était plus loin que le fondu total). Le brouillard est
+		// une couche près du sol : la hauteur de la caméra au-dessus du terrain repousse le
+		// début et la fin du fondu d'autant (sans effet au sol). RND-09 (23/12/2026) : sans
+		// jamais dépasser le bord du relief dessiné (AerialFogRange.h).
+		const float above = rs.camera.position.y
+			- m_terrainCollider.GroundHeightAt(rs.camera.position.x, rs.camera.position.z);
+		return engine::render::ResolveAerialFogRange(fogStart, fogEnd, above, m_cellTerrainDrawDistanceM, rs.camera.farZ);
 	}
 
 	Engine::InstanceTarget Engine::LegacyInstanceTarget()

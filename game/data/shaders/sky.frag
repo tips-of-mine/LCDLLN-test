@@ -40,7 +40,7 @@ layout(push_constant) uniform SkyPC
     float moonIllumination;  // 0..1
     float skyModel;          // 0 = dégradé legacy ; 1 = diffusion analytique (2026-07-17) ; 2 = Lune (v1.0.149)
     float _pad3;
-    vec4  cameraPos;         // xyz = position monde caméra (reconstruction viewDir)
+    vec4  cameraPos;         // xyz = position monde caméra (reconstruction viewDir) ; w = part de brume sous l'horizon en altitude (RND-09)
 } pc;
 
 // -------------------------------------------------------------------------
@@ -145,6 +145,71 @@ vec3 AnalyticSky(vec3 viewDir, vec3 sunDir)
     col = mix(col, vec3(luma) * vec3(0.90, 0.96, 1.06), horizonBand * sunUp * 0.9);
     // Plancher nocturne : jamais le noir absolu (la lune et le halo restent
     // composés par-dessus, cf. RenderMoonDisk).
+    return max(col, vec3(0.0015, 0.002, 0.0045));
+}
+
+// -------------------------------------------------------------------------
+// RND-09 (23/12/2026) — teinte du relief fondu dans la brume. Copie de
+// AerialAnalyticHorizon (lighting.frag) : modifier les deux ensemble, sinon le
+// bord du relief redevient visible vu de haut. Évaluée seulement sous l'horizon
+// et en altitude.
+// -------------------------------------------------------------------------
+vec3 AerialHorizon(vec3 viewDir, vec3 sunDir)
+{
+    vec3 o = vec3(0.0, kPlanetR + 200.0, 0.0);
+    vec3 d = normalize(vec3(viewDir.x, clamp(viewDir.y, 0.015, 0.25), viewDir.z));
+    float tMax = RaySphereFar(o, d, kAtmoR);
+    if (tMax <= 0.0) return vec3(0.0015, 0.002, 0.0045);
+
+    float mu = dot(d, sunDir);
+    float phaseR = 3.0 / (16.0 * kPi) * (1.0 + mu * mu);
+    const float g = 0.76; // anisotropie Mie (halo autour du soleil)
+    float phaseM = 3.0 / (8.0 * kPi) * ((1.0 - g * g) * (1.0 + mu * mu))
+        / ((2.0 + g * g) * pow(1.0 + g * g - 2.0 * g * mu, 1.5));
+
+    const int kSteps      = 4;
+    const int kLightSteps = 2;
+    float dt = tMax / float(kSteps);
+    float t  = 0.5 * dt;
+    vec3  sumR = vec3(0.0);
+    vec3  sumM = vec3(0.0);
+    float odR = 0.0;
+    float odM = 0.0;
+    for (int i = 0; i < kSteps; ++i)
+    {
+        vec3 p = o + d * t;
+        float h = max(length(p) - kPlanetR, 0.0);
+        float dR = exp(-h / kHR) * dt;
+        float dM = exp(-h / kHM) * dt;
+        odR += dR;
+        odM += dM;
+        float tSun = RaySphereFar(p, sunDir, kAtmoR);
+        float sdt = tSun / float(kLightSteps);
+        float st = 0.5 * sdt;
+        float sOdR = 0.0;
+        float sOdM = 0.0;
+        bool inShadow = (tSun <= 0.0);
+        for (int j = 0; j < kLightSteps && !inShadow; ++j)
+        {
+            vec3 sp = p + sunDir * st;
+            float sh = length(sp) - kPlanetR;
+            if (sh < 0.0) { inShadow = true; break; }
+            sOdR += exp(-sh / kHR) * sdt;
+            sOdM += exp(-sh / kHM) * sdt;
+            st += sdt;
+        }
+        if (!inShadow)
+        {
+            vec3 tau = kBetaR * (odR + sOdR) + vec3(kBetaM * 1.1) * (odM + sOdM);
+            vec3 att = exp(-tau);
+            sumR += att * dR;
+            sumM += att * dM;
+        }
+        t += dt;
+    }
+    const float kSunIntensity = 20.0;
+    vec3 col = kSunIntensity * (sumR * kBetaR * phaseR + sumM * vec3(kBetaM) * phaseM);
+    // Plancher nocturne aligné sur sky.frag (jamais le noir absolu).
     return max(col, vec3(0.0015, 0.002, 0.0045));
 }
 
@@ -421,6 +486,16 @@ void main()
             : pc.horizonColor;
         float belowT  = clamp(-viewDir.y / 0.006, 0.0, 1.0);
         vec3 farHaze  = horizonSky * vec3(0.50, 0.60, 0.74) * mix(1.0, 0.72, smoothstep(0.0, 0.25, -viewDir.y));
+        // Playtest RND-09 (23/12/2026) : vu de haut, ce qui s'étend au-delà du relief affiché n'est
+        // pas la mer mais le même pays noyé dans la brume : même teinte que le relief fondu
+        // (lighting.frag : AerialAnalyticHorizon, désaturation 0,45), donc plus de bord visible.
+        if (pc.cameraPos.w > 0.0 && pc.skyModel > 0.5)
+        {
+            vec3  haze    = AerialHorizon(viewDir, normalize(pc.lightDir));
+            float hazeLum = dot(haze, vec3(0.2126, 0.7152, 0.0722));
+            haze    = mix(haze, hazeLum * vec3(0.92, 0.97, 1.06), 0.45);
+            farHaze = mix(farHaze, haze, clamp(pc.cameraPos.w, 0.0, 1.0));
+        }
         skyColor = mix(skyColor, farHaze, belowT);
     }
     else if (viewDir.y < 0.0)

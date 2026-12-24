@@ -33,7 +33,7 @@ namespace engine::render
 		float refractionAmount;    // offset 108, size  4
 		float fresnelPower;        // offset 112, size  4
 		float reflectionStrength;  // offset 116, size  4
-		float screenSize[2];       // offset 120, size  8
+		float fogRange[2];         // offset 120, size  8 — RND-09 : brume en altitude (m) ; fin <= début = aucune
 	};
 	static_assert(sizeof(WaterPassPushConstants) == 128, "WaterPassPushConstants must be exactly 128 bytes");
 
@@ -65,7 +65,7 @@ namespace engine::render
 		/// \param idSceneDepth     Resource ID SceneDepth (déclaré SampledRead par le caller).
 		/// \param idSceneColorOut  Resource ID SceneColor_HDR_PostWater (déclaré ColorWrite par le caller).
 		/// \param mesh             Buffer GPU contenant VBO/IBO + drawInfos.
-		/// \param paramsBase       Push constants partagés (viewProj, cameraPos, time, screenSize).
+		/// \param paramsBase       Push constants partagés (viewProj, cameraPos, time, fogRange).
 		///                         Les champs per-instance (bottomColor, turbidity, flowDirection,
 		///                         flowSpeed, refractionAmount, fresnelPower, reflectionStrength)
 		///                         sont écrasés par Record selon scene.lakes/rivers[paramsIndex].

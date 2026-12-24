@@ -82,6 +82,10 @@ namespace tools::world_gen
 		double widthM = 5.0;          ///< largeur de chaussée
 		bool   major = false;         ///< grande route (entre villes importantes)
 		bool   path = false;          ///< chemin local (lieu procédural → réseau) ou sentier du lore
+		/// Playtest FEY-16 (23/12/2026) — par point : 1 = la chaussée est portée par un VIADUC
+		/// (long pont et ses accès loin au-dessus du sol) : ni remblai ni chaussée au sol, le pont
+		/// est bâti par BuildBridges. Vide = aucun. Rempli dans la cellule par ApplyRoads.
+		std::vector<uint8_t> viaduct;
 		/// Route du lore tracée (v1.0.105) : identifiant de la route du lore (`lore_roads`
 		/// du master) dont ce tronçon est issu ; vide = route du générateur ou chemin local.
 		/// fromId / toId : ville ou POI du master, vide pour une jonction ou une case seule.

@@ -62,7 +62,7 @@
           "text": "Les sangliers des collines ravagent nos champs, et la forêt devient dangereuse. Nous avons besoin de bras."
         },
         "1": {
-          "text": "(Pour t'en charger, choisis « Accepter » ci-dessous, sans quitter la conversation.)",
+          "text": "(Les tâches à ta portée apparaissent ci-dessous. Une tâche grisée demande plus d'expérience.)",
           "cue": true
         }
       },

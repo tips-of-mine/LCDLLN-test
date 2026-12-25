@@ -56,6 +56,10 @@ namespace engine::world::scatter
 		// niveau de détail (12 à 64 triangles) et leurs arches ajourées ne se résument pas à un bloc :
 		// elles servent de silhouette telles quelles. Prime sur les exclusions qui suivent.
 		if (Has(meshPath, "Bridge_Stone_")) return FarProxyShape::Self;
+		// Playtest ORA-58 (25/12/2026, « fond de salle en aplat gris-beige » entre les colonnes) : au-delà
+		// de la distance du bâti (120 m), les parois sculptées de la salle de l'Oracle (200 m de large)
+		// étaient remplacées par des blocs unis. Elles gardent leur dernier niveau de détail.
+		if (Has(meshPath, "Oracle_Hall_Wall") || Has(meshPath, "Oracle_Hall_Column")) return FarProxyShape::Self;
 		// Pièces trop petites, plates ou intérieures : aucun apport de loin.
 		for (const char* skip : { "Floor_", "Door", "Window", "Shutter", "Balcony", "Stair", "Prop_", "Table", "Barrel",
 			"Crate", "Vase", "Bench", "Chair", "Carpet", "Brazier", "Throne", "Banner", "Lantern", "Sign", "HoleCover",

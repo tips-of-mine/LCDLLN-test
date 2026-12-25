@@ -119,6 +119,15 @@ namespace tools::world_gen
 		//     rocher : carte instanciée « Intérieurs » (porte E -> exemplaire du groupe).
 		//     La silhouette extérieure du rocher ne change pas.
 		constexpr double kHallR = 100.0;     ///< salle de l'Oracle : cratère du relief (rayon)
+		/// Playtest ORA-58 / ORA-61 (25/12/2026) — creux du relief 3 m plus large que la salle : le
+		/// relief n'a qu'un point tous les ≈ 4,9 m, la pente du bord débordait de 1 à 2 m devant les
+		/// parois sculptées (pointes de sable au pied des murs).
+		constexpr double kHallCraterR = kHallR + 3.0;
+		/// Playtest ORA-64 (25/12/2026) — relief sous le dallage des paliers (m sous le palier) et
+		/// élargissement de l'entaille : le relief, au même niveau que le socle, le perçait de grands
+		/// triangles blancs. Le socle (Oracle_Door_Podium) est désormais une pièce marchable.
+		constexpr double kLandSink = 0.4;
+		constexpr double kLandWiden = 3.5;
 		constexpr double kHallWallR = 94.5;  ///< parois sculptées (Oracle_Hall_Wall, face au centre)
 		constexpr int kHallPanels = 32;      ///< panneaux de paroi (et colonnes aux joints), 11,25° chacun
 		constexpr double kHallVaultY = 32.0; ///< naissance de la voûte au-dessus du sol
@@ -277,7 +286,7 @@ namespace tools::world_gen
 				// 06/12/2026 — dégagement caché derrière les parois sculptées des flancs du couloir
 				// (voir kNotchClear) : sans lui, les flancs lissés enterraient la porte intérieure.
 				if (lat < kCorrHalfW + kNotchClear && along >= kHallR - 1.0 && along <= corrEnd) { paint = 1; return kDoorH; }
-				if (r < kHallR)
+				if (r < kHallCraterR)
 				{
 					if (lat < kGrandHalfW && along > kHallR - kGrandRun)
 					{
@@ -300,7 +309,7 @@ namespace tools::world_gen
 			{
 				if (!IsDoorFacet(k)) continue;
 				const double s = Dot(q, FacetN(k)) - S.r[k], l = std::fabs(Dot(q, FacetT(k)));
-				if (l < kLandHalfW && s >= kLandIn && s <= kLandOut) { paint = 2; return kDoorH; } // palier
+				if (l < kLandHalfW + kLandWiden && s >= kLandIn && s <= kLandOut) { paint = 2; return kDoorH - kLandSink; } // palier
 				// Dégagement caché derrière la paroi du fond (voir kNotchClear).
 				if (l < kLandHalfW && s >= kLandIn - kNotchClear && s < kLandIn) { paint = 1; return kDoorH; }
 				if (s > kLandOut && s < kLandOut + kStairRun && l < kStairHalfW + 3.0)
@@ -376,41 +385,28 @@ namespace tools::world_gen
 			Light(w, id, p, y, radius, intensity, 0.32, 0.55, 1.0);
 		}
 
-		/// Tente à deux pans de \p pairs paires de panneaux Overhang_Roof_Plaster (2·s m de côté,
-		/// inclinés de \p thetaDeg) le long du faîtage \p u, centrée en \p t. Le premier panneau
-		/// porte la collision (cylindre) si \p solid. Effet de bord : w.scatter.
-		/// \return point d'entrée (bout du faîtage côté -u, 1,2 m devant la toile).
-		Vec2 RidgeTent(World& w, Vec2 t, Vec2 u, double s, int pairs, double thetaDeg, bool solid)
+		/// Playtest ORA-59 (25/12/2026, « deux grandes toiles grises flottantes ») — l'auberge, les
+		/// tentes des devins et celles qui encadrent la grande porte étaient assemblées de panneaux de
+		/// toit inclinés (Overhang_Roof_Plaster) : de près, des pans gris disjoints en l'air ; de loin,
+		/// la silhouette d'un toit de tuiles couché. Elles sont désormais des tentes modélisées.
+		///
+		/// Tente longue (Tent_Pilgrim_Long_1, faîtage selon \p u, entrée côté -u) de \p halfLen m de
+		/// demi-longueur, centrée en \p t. Effet de bord : w.scatter. \return point d'entrée, 1,2 m
+		/// devant la toile.
+		Vec2 LongTent(World& w, Vec2 t, Vec2 u, double halfLen)
 		{
-			const Vec2 v{ -u.z, u.x };
-			const double th = thetaDeg * kPi / 180.0;
-			for (int p = 0; p < pairs; ++p)
-			{
-				const double along = (p - (pairs - 1) * 0.5) * 2.0 * s;
-				for (int side = -1; side <= 1; side += 2)
-				{
-					const Vec2 c = t + u * along + v * (side * s * std::cos(th));
-					const bool first = solid && p == 0 && side == -1;
-					Prop(w, "Overhang_Roof_Plaster", c, YawFacing(v * static_cast<double>(-side)), s,
-						first ? kSolid : 0u, 1, first ? s * std::cos(th) * 1.6 : 0.0,
-						PivotYOffset(w, "Overhang_Roof_Plaster", thetaDeg, s, s * std::sin(th) + 0.2 * s - 0.05), thetaDeg);
-				}
-			}
-			return t - u * (pairs * s + 1.2);
+			const double sc = halfLen / 4.82; // demi-longueur du mesh à l'échelle 1 (glTF)
+			Prop(w, "Tent_Pilgrim_Long_1", t, YawAlong(u), sc, kSolid, 0, 2.34 * sc * 0.95);
+			return t - u * (halfLen + 1.2);
 		}
 
-		/// Tente pyramidale : quatre panneaux inclinés à 60° (base carrée de 2·s m, sommet à
-		/// ≈ 1,73·s m), orientée par \p yaw0 (radians). Effet de bord : w.scatter.
-		void PyramidTent(World& w, Vec2 t, double yaw0, double s, bool solid)
+		/// Grand pavillon rond (\p mesh : Tent_Striped_1, Tent_Pavilion_1…) de \p halfBase m de rayon,
+		/// orienté par \p yaw0 (radians). \return hauteur de la pointe (m). Effet de bord : w.scatter.
+		double GreatPavilion(World& w, const char* mesh, Vec2 t, double yaw0, double halfBase)
 		{
-			const double th = 60.0 * kPi / 180.0;
-			for (int i = 0; i < 4; ++i)
-			{
-				const Vec2 v = Dir(yaw0 + i * kPi / 2.0);
-				Prop(w, "Overhang_Roof_Plaster", t + v * (s * std::cos(th)), YawFacing(v * -1.0), s,
-					(solid && i == 0) ? kSolid : 0u, 0, (solid && i == 0) ? s * 1.1 : 0.0,
-					PivotYOffset(w, "Overhang_Roof_Plaster", 60.0, s, s * std::sin(th) + 0.2 * s - 0.05), 60.0);
-			}
+			const double sc = halfBase / 3.0; // rayon des pavillons à l'échelle 1 : 3,0 m ; pointe à 4,4 m
+			Prop(w, mesh, t, yaw0 * 180.0 / kPi, sc, kSolid, 0, halfBase * 0.92);
+			return 4.4 * sc;
 		}
 
 		/// Étal (Stall_Empty, ou charrette Stall_Cart_Empty si \p cart) dont le comptoir regarde
@@ -610,7 +606,12 @@ namespace tools::world_gen
 		w.roads.push_back(sw);
 		exits.push_back(aMain);
 		// Rocher et pied d'escaliers réservés (pas de végétation, pas de tente).
-		w.Occupy(o, kBoulderMaxR + 8.0);
+		// Playtest ORA-65 (25/12/2026, « large bande de sable vide entre le rocher et les tentes ») :
+		// l'emprise suit le pied réel du rocher (+ 3 m) au lieu d'un cercle, pour que les tentes
+		// viennent buter contre lui comme dans la BD (T3 p.5).
+		for (double qx = -kBoulderMaxR - 4.0; qx <= kBoulderMaxR + 4.0; qx += 1.5)
+			for (double qz = -kBoulderMaxR - 4.0; qz <= kBoulderMaxR + 4.0; qz += 1.5)
+				if (std::hypot(qx, qz) < BoulderFootR(std::atan2(qz, qx)) + 3.0) w.Occupy(o + Vec2{ qx, qz }, 1.1);
 		for (int k = 0; k < 8; ++k)
 			if (IsDoorFacet(k))
 				w.OccupyRect(o + FacetN(k) * (S.r[k] + 24.0), kLandHalfW + 1.0, 28.0, YawFacing(FacetN(k)));
@@ -633,11 +634,12 @@ namespace tools::world_gen
 						PivotYOffset(w, "Stairs_Exterior_Straight", 0.0, 1.5, S.plainY + RampH(s) - 0.75 - w.HeightAt(p)));
 				}
 			}
-			// Socle sans collision (on le traverse comme une dalle). Playtest ORA-29 (13/12/2026,
+			// Socle marchable (25/12/2026, ORA-64 : boîte du catalogue de pièces ; avant, sans
+			// collision, on marchait sur le relief qui le perçait). Playtest ORA-29 (13/12/2026,
 			// « le bas de la porte n'est pas aligné avec le palier ») : dessus du socle AU NIVEAU
 			// du palier (avant : 0,2 m au-dessus) et porte posée sur ce même niveau.
 			const Vec2 podium = o + n * (S.r[k] + kPodiumS);
-			Prop(w, "Oracle_Door_Podium", podium, YawFacing(n), 1.0, 0, 0, 0.0, S.plainY + kDoorH - 1.2 - w.HeightAt(podium));
+			Prop(w, "Oracle_Door_Podium", podium, YawFacing(n), 1.0, kStairFlags, 0, 0.0, S.plainY + kDoorH - 1.2 - w.HeightAt(podium));
 			// Grande porte (face peinte vers l'extérieur), dos contre la paroi de cristal.
 			const Vec2 door = o + n * (S.r[k] + kDoorS);
 			const Vec2 back = o + n * (S.r[k] + kBackWallS);
@@ -713,6 +715,7 @@ namespace tools::world_gen
 				const double b = (k + 0.5) * kPi / 4.0 + (q ? 0.12 : -0.12) + rng.Range(-0.04, 0.04);
 				const Vec2 f = o + Dir(b) * (BoulderFootR(b) + rng.Range(4.0, 12.0));
 				Prop(w, kRocks[(k + q) % 3], f, rng.Range(0.0, 360.0), rng.Range(2.2, 3.6), kSolid, 0, 3.0, -0.4);
+				w.Occupy(f, 4.0); // ORA-65 : les tentes contournent les éboulis
 			}
 		}
 
@@ -728,19 +731,22 @@ namespace tools::world_gen
 				const Vec2 p = o + Dir(a) * 190.0;
 				const bool big = kGaps[g] == 2 || kGaps[g] == 3; // de part et d'autre du SO (135°)
 				const double ts = big ? (g == 0 ? 12.0 : 10.0) : 3.4;
-				PyramidTent(w, p, a + kPi / 4.0, ts, true);
+				// ORA-59 : pavillons modélisés (temple rayé, l'autre blanc ; petits bleus et verts).
+				static const char* kGreat[5] = { "Tent_Striped_1", "Tent_Round_Blue_1", "Tent_Pavilion_1", "Tent_Round_Green_1", "Tent_Round_Blue_1" };
+				const double tip = GreatPavilion(w, kGreat[g], p, a + kPi / 4.0, big ? ts : 5.0);
 				w.Occupy(p, big ? ts * 1.1 : 5.5);
-				if (big) // fanion blanc à la pointe (sommet à ≈ 1,73·s m)
-					Prop(w, "Pennant_Pole_1", p, rng.Range(0.0, 360.0), 1.0, 0, 0, 0.0, ts * 1.73 - 0.6);
+				if (big) // fanion blanc à la pointe
+					Prop(w, "Pennant_Pole_1", p, rng.Range(0.0, 360.0), 1.0, 0, 0, 0.0, tip - 0.3);
 				if (g == 0) // temple : autel et cierges devant l'entrée (côté chemin de ronde)
 				{
 					const Vec2 out = Dir(a);
 					// Playtest ORA-02 : bannière du temple sur mât, devant la tente, hors de son emprise.
 					ServiceBanner(w, "temple", p + out * (ts * 1.1 + 2.0) + Vec2{ -out.z, out.x } * 4.0, out);
-					Prop(w, "Table_Large", p + out * 0.5, YawFacing(out), 1.0, kSolid, 1, 1.2);
-					Prop(w, "Chalice", p + out * 0.5, 0.0, 1.0, 0, 2, 0.0, 0.81);
+					// Autel devant l'entrée (le pavillon est plein).
+					Prop(w, "Table_Large", p + out * (ts + 1.8), YawFacing(out), 1.0, kSolid, 1, 1.2);
+					Prop(w, "Chalice", p + out * (ts + 1.8), 0.0, 1.0, 0, 2, 0.0, 0.81);
 					for (int side = -1; side <= 1; side += 2)
-						Prop(w, "CandleStick_Stand", p + out * (ts * 0.5 + 1.6) + Vec2{ -out.z, out.x } * (side * 2.2), 0.0, 1.2, 0, 1);
+						Prop(w, "CandleStick_Stand", p + out * (ts + 1.6) + Vec2{ -out.z, out.x } * (side * 2.2), 0.0, 1.2, 0, 1);
 				}
 			}
 		}
@@ -813,7 +819,7 @@ namespace tools::world_gen
 			const double a = aMain + 0.085;
 			const Vec2 u = Dir(a), p = o + u * 236.0;
 			// v1.0.141 : pavillon agrandi (faîte à ≈ 4 m : retour du 25/11/2026, tentes trop basses).
-			L.innDoor = RidgeTent(w, p, u, 3.4, 3, 50.0, true);
+			L.innDoor = LongTent(w, p, u, 10.2);
 			w.OccupyRect(p, 5.0, 11.0, YawFacing(u));
 			const Vec2 side{ -u.z, u.x };
 			Prop(w, "Table_Large", L.innDoor + side * 3.4 + u * 0.6, YawFacing(side), 1.0, kSolid, 1, 1.2);
@@ -883,7 +889,7 @@ namespace tools::world_gen
 				const double along = 168.0 + 140.0 * k;
 				const int side = k ? -1 : 1;
 				const Vec2 p = swAt(along) + swSide * (side * 9.5);
-				const Vec2 door = RidgeTent(w, p, swSide * static_cast<double>(side), 2.6, 1, 55.0, true);
+				const Vec2 door = LongTent(w, p, swSide * static_cast<double>(side), 3.4);
 				w.OccupyRect(p, 3.4, 3.6, YawFacing(swSide));
 				L.homeDoors.push_back(door);
 			}
@@ -1248,6 +1254,51 @@ namespace tools::world_gen
 				}
 			}
 
+			// 2 bis. Playtest ORA-65 (25/12/2026) : rangs intérieurs, du pied du rocher au chemin de
+			//    ronde, qui épousent son contour. Devant chaque escalier, un passage dégagé de 10 m
+			//    (22 m devant la grande porte du sud-ouest) mène au chemin de ronde (ORA-40).
+			//    Tirages propres (graine dédiée) : le reste du camp ne bouge pas.
+			int innerTents = 0;
+			{
+				Rng irng(Hash(w.master.seed, HashString(c.id.c_str()), 2512));
+				for (int k = 0; k < 8; ++k)
+				{
+					const double foot = S.r[k] + kLandOut + kStairRun, half = k == kMainFacet ? 11.0 : 5.0;
+					for (double d = foot; d <= kRingR + 2.0; d += 2.0)
+						for (double l = -half; l <= half; l += 2.0)
+							w.Occupy(o + FacetN(k) * d + FacetT(k) * l, 1.2);
+				}
+				for (int row = 0; row < 8; ++row)
+				{
+					double a = irng.Range(0.0, 2.0 * kPi);
+					const double aEnd = a + 2.0 * kPi;
+					while (a < aEnd)
+					{
+						const bool isRound = irng.Chance(0.3);
+						const TentKind& kind = isRound ? kRound[irng.Below(4)] : kPilgrim[irng.Below(5)];
+						const double hx = kind.halfZ * kind.scale, hz = kind.halfX * kind.scale;
+						const double base = BoulderFootR(a) + 4.0 + hz + row * kRowDepth;
+						const double aMid = a + (hx + kTentGap * 0.5) / base;
+						const double rT = BoulderFootR(aMid) + 4.0 + hz + row * kRowDepth + irng.Range(-0.8, 0.8);
+						const Vec2 t = o + Dir(aMid) * rT, u = Dir(aMid + irng.Range(-0.3, 0.3));
+						// Le chemin de ronde reste libre (test de route) ; rien au-delà.
+						if (rT + hz > kRingR - 3.0 || !w.InPlayableBounds(t, 40.0) || RoadGap(w, t) < hz + 1.0
+							|| w.IsOccupiedRect(t, std::max(1.0, hx - 0.6), std::max(1.0, hz - 0.6), YawFacing(u)))
+						{
+							a += 1.0 / base;
+							continue;
+						}
+						a = aMid + (hx + kTentGap * 0.5) / base;
+						// Entrée (-X) vers l'extérieur : on sort de sa tente face au camp.
+						Prop(w, kind.mesh, t, YawAlong(u * -1.0), kind.scale * irng.Range(0.97, 1.0), kSolid, 0, std::max(hx, hz) * 0.8);
+						w.OccupyRect(t, std::max(1.0, hx - 0.6), std::max(1.0, hz - 0.6), YawFacing(u));
+						++tents;
+						++innerTents;
+					}
+				}
+			}
+			if (innerTents < 150) w.Warn("camp de l'Oracle : seulement " + std::to_string(innerTents) + " tentes au pied du rocher");
+
 			// 3. Vie des petites places : un feu (allumé la nuit), un mât à fanion ou une bannière,
 			//    quelques bagages ; les pèlerins y ont leurs points d'attache (homeDoors).
 			static const char* kCamp[] = { "Barrel", "Crate_Wooden", "Bag", "Bucket_Wooden_1", "Pot_1", "PackSaddle_1" };
@@ -1425,6 +1476,31 @@ namespace tools::world_gen
 					Prop(w, "Stairs_Exterior_Straight", p, grandYaw, 1.5, kStairFlags, 0, 0.0,
 						PivotYOffset(w, "Stairs_Exterior_Straight", 0.0, 1.5, S.plainY + h - 0.75 - w.HeightAt(p)));
 				}
+			}
+			// Playtest ORA-61 (25/12/2026, personnage enlisé dans la dune à gauche de l'escalier) : la
+			// pente du relief entre le couloir et le dallage débouchait de part et d'autre du haut de
+			// l'escalier ; on y glissait sous les marches. Deux joues de pierre sculptée, solides,
+			// bordent les 11 derniers mètres et ferment ce creux jusqu'aux parois de la salle.
+			for (int side = -1; side <= 1; side += 2)
+			{
+				constexpr double kCheekSc = 0.6; // 11,3 m de long, 24 m de haut
+				const Vec2 wp = o + nSO * (kHallR - 0.5 - 9.4 * kCheekSc) + tSO * (side * (kGrandHalfW + 0.1 + 1.84 * kCheekSc));
+				Prop(w, "Oracle_Hall_Wall", wp, YawFacing(tSO * static_cast<double>(-side)), kCheekSc,
+					static_cast<uint8_t>(kSolid | kPiece), 0, 0.0, floorY - w.HeightAt(wp));
+			}
+			// Playtest ORA-63 (25/12/2026, couloir noir à 22 h) : torches murales des deux côtés, comme
+			// dans la salle, allumées jour et nuit.
+			{
+				int t = 0;
+				for (double s = kHallR + 5.0; s < corrEnd - 1.0; s += 8.0, ++t)
+					for (int side = -1; side <= 1; side += 2)
+					{
+						const Vec2 in = tSO * static_cast<double>(-side);
+						const Vec2 tp = o + nSO * s + tSO * (side * (kCorrHalfW - 0.116 * 1.5));
+						Prop(w, "Wall_Torch_Bracket_1", tp, YawFacing(in), 1.5, 0, 0, 0.0, doorY + 1.6 - w.HeightAt(tp));
+						Light(w, c.id + "_torche_couloir_" + std::to_string(t) + (side > 0 ? "d" : "g"), tp + in * 0.4,
+							doorY + 2.7, 14.0, 2.4, 1.0, 0.58, 0.22, "torch");
+					}
 			}
 			// Haut du couloir. 09/12/2026 : plus de porte intérieure ni de paroi de fond, le
 			// couloir rejoint à pied la porte sud-ouest ouverte (voir la boucle des portes).

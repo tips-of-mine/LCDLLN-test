@@ -87,7 +87,23 @@ namespace engine::gameplay
 
 		// Detect water/flying mode (using optional water query + input flags).
 		IWorldCollider::WaterQuery wq{};
-		const bool inWater = world.QueryWater(m_positionCenter, wq) && wq.inWater;
+		bool inWater = world.QueryWater(m_positionCenter, wq) && wq.inWater;
+		// CTL-10 (25/12/2026) — hystérésis à la surface : un nageur porté juste au-dessus de l'eau
+		// (houle, poussée d'Archimède) reste en nage au lieu d'alterner nage et chute à chaque image.
+		// La sonde est abaissée de la marge ; la profondeur est ramenée au vrai centre (négative ou
+		// nulle au-dessus de la surface : la poussée ne s'applique plus, la pesanteur réduite ramène
+		// le nageur). Sortie immédiate dès qu'il a pied.
+		if (!inWater && m_mode == MovementMode::Water && !m_isGrounded && m_cfg.waterExitMarginM > 0.0f)
+		{
+			IWorldCollider::WaterQuery below{};
+			const engine::math::Vec3 probe = m_positionCenter - engine::math::Vec3(0.0f, m_cfg.waterExitMarginM, 0.0f);
+			if (world.QueryWater(probe, below) && below.inWater)
+			{
+				wq = below;
+				wq.depth = below.depth - m_cfg.waterExitMarginM;
+				inWater = true;
+			}
+		}
 		// ADM.1 — le vol de MJ (/fly) ne consomme pas d'endurance.
 		const bool wantFly = m_cfg.enableFlying && input.flyPressed && (!inWater) && (m_staminaSec > 0.0f || m_gmFlight);
 		const bool isFlying = wantFly;

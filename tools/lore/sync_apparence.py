@@ -10,7 +10,7 @@
 #   et restes de siège).
 #
 # Valeurs admises (contrôlées ici et par le générateur, qui refuse une valeur inconnue) :
-#   enceinte : "rempart_bois" ; donjon : "tour_fleche" ; bati : "planches" ;
+#   enceinte : "rempart_bois" ; donjon : "tour_fleche" ; bati : "planches" ou "ardoise" ;
 #   vestiges_siege : true / false.
 #
 # Règles :
@@ -37,7 +37,7 @@ MASTER = os.path.join(REPO, "game", "data", "world", "royaumes", "world_master.j
 ALLOWED = {
     "enceinte": {"rempart_bois"},
     "donjon": {"tour_fleche"},
-    "bati": {"planches"},
+    "bati": {"planches", "ardoise"},
 }
 ORDER = ("enceinte", "donjon", "bati", "vestiges_siege")
 

@@ -9,7 +9,9 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 #include <string>
+#include <utility>
 #include <vector>
 
 #if defined(_WIN32)
@@ -933,7 +935,32 @@ namespace engine::render
 		// authOptionsAccountTagId restent vides — l'onglet Account sera masque en jeu (ST6).
 		RenderModel rmMinimal{};
 		LnWidgets::BeginFullscreenOverlay(vpW, vpH, 1.0f);
-		RenderOptionsScreen(rmMinimal, vpW, vpH, /*inGame=*/true);
+		{
+			// Playtest HUD-10 (25/12/2026) : en jeu, les Options prennent le parchemin des autres fenêtres.
+			const LnTheme::ScopedPalette parchment(LnTheme::Parchment::kPalette);
+			const std::pair<ImGuiCol, LnTheme::Rgba> colors[] = {
+				{ ImGuiCol_Text, LnTheme::Parchment::kInk },
+				{ ImGuiCol_TextDisabled, LnTheme::Parchment::kInkSoft },
+				{ ImGuiCol_PopupBg, LnTheme::Parchment::kBg },
+				{ ImGuiCol_Border, LnTheme::Parchment::kGold },
+				{ ImGuiCol_Separator, LnTheme::Parchment::kGold },
+				{ ImGuiCol_FrameBg, LnTheme::Parchment::kRow },
+				{ ImGuiCol_FrameBgHovered, LnTheme::Parchment::kRowHover },
+				{ ImGuiCol_FrameBgActive, LnTheme::Parchment::kRowActive },
+				{ ImGuiCol_Button, LnTheme::Parchment::kRow },
+				{ ImGuiCol_ButtonHovered, LnTheme::Parchment::kRowHover },
+				{ ImGuiCol_ButtonActive, LnTheme::Parchment::kRowActive },
+				{ ImGuiCol_Header, LnTheme::Parchment::kRowActive },
+				{ ImGuiCol_HeaderHovered, LnTheme::Parchment::kRowHover },
+				{ ImGuiCol_HeaderActive, LnTheme::Parchment::kRowActive },
+				{ ImGuiCol_CheckMark, LnTheme::Parchment::kInk },
+				{ ImGuiCol_ScrollbarBg, LnTheme::Parchment::kRow },
+				{ ImGuiCol_ScrollbarGrab, LnTheme::Parchment::kGold } };
+			for (const auto& [slot, rgba] : colors)
+				ImGui::PushStyleColor(slot, ToImVec4(rgba));
+			RenderOptionsScreen(rmMinimal, vpW, vpH, /*inGame=*/true);
+			ImGui::PopStyleColor(static_cast<int>(std::size(colors)));
+		}
 		ImGui::End();
 
 		// Etat d'ouverture cote presenter : true = encore ouvert, false = ferme (Retour/Echap).

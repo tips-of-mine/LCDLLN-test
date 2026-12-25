@@ -136,10 +136,12 @@ void main()
         float u = vLocal.x;
         float time = pc.right.w;
         float across = exp(-u * u * 5.0);                                   // ≈ 0 au bord du plan
-        float along = smoothstep(0.0, 0.18, v) * (1.0 - smoothstep(0.35, 1.0, v));
+        // FX-05 (25/12/2026) : plein dès les semelles (fondu bas de 2 % au lieu de 18 %) et contact
+        // au sol resserré (0,12 m au lieu de 0,4 m), sinon mollets et pieds restaient sans halo.
+        float along = smoothstep(0.0, 0.02, v) * (1.0 - smoothstep(0.45, 1.0, v));
         float streaks = SmokeFbm(vec2(u * 5.0, v * 1.4 - time * 1.6));
         float sparkle = smoothstep(0.80, 0.96, SmokeFbm(vec2(u * 13.0, v * 8.0 - time * 3.0)));
-        float soft = clamp((LinearViewDepth(sceneZ) - LinearViewDepth(gl_FragCoord.z)) / 0.4, 0.0, 1.0);
+        float soft = clamp((LinearViewDepth(sceneZ) - LinearViewDepth(gl_FragCoord.z)) / 0.12, 0.0, 1.0);
         float density = across * along * (0.25 + 0.75 * streaks) * soft;
         vec3 green = vec3(0.12, 1.0, 0.28);
         vec3 col = green * (density * 0.45 + sparkle * across * along * 0.9);

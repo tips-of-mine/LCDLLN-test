@@ -12,6 +12,7 @@
 
 #include "WorldGenContext.h"
 #include "Random.h"
+#include "Toolbox.h"
 
 #include "src/shared/world/instances/Buildings.h"
 
@@ -68,6 +69,7 @@ namespace tools::world_gen
 			return 0u;
 		}
 		constexpr uint32_t kTraveller = 205;
+		constexpr size_t kOraclePilgrimsMax = 120; ///< borne des pèlerins postés du camp de l'Oracle (ORA-62)
 		constexpr uint32_t kImperialPatrol = 206;
 
 		int VillagersFor(const CityDef& c)
@@ -674,6 +676,21 @@ namespace tools::world_gen
 					s.hasFacePoint = true;
 					s.facePoint = g + dir * (8.0 / std::max(1.0, dl));
 				}
+				else if (graph3D && k >= 2)
+				{
+					// MAG-12 : la place d'une ville-tour (5 m de rayon) ne tient que deux rondes ; les
+					// autres gardes veillent devant un logis, sur un palier, à son altitude réelle.
+					const size_t di = (static_cast<size_t>(k) * doors.size()) / static_cast<size_t>(guards);
+					s.id = "amb_" + c.id + "_palier_" + std::to_string(k);
+					s.position = doors[di];
+					s.routineKind = "post"; s.wanderRadiusM = 0.4;
+					s.pauseMinSec = 6.0; s.pauseMaxSec = 20.0;
+					s.schedule = "always";
+					s.realHeight = true;
+					s.y = std::isnan(doorY[di]) ? w.HeightAt(doors[di]) + 0.05 : doorY[di];
+					s.path = { doors[di] };
+					s.pathY = { s.y };
+				}
 				else
 				{
 					s.id = "amb_" + c.id + "_ronde_" + std::to_string(k);
@@ -687,6 +704,10 @@ namespace tools::world_gen
 						loop.insert(loop.end(), ext.begin(), ext.end());
 					}
 					if (k % 2 == 1) std::reverse(loop.begin(), loop.end());
+					// Playtest MAG-12 / LUN-06 (25/12/2026) : toutes les rondes partaient du même point de la
+					// place (six gardes en tas au débarcadère de Magistrya, sept à l'arrivée sur la Lune) ;
+					// les départs sont répartis le long de la boucle.
+					std::rotate(loop.begin(), loop.begin() + static_cast<std::ptrdiff_t>(static_cast<size_t>(k) * loop.size() / static_cast<size_t>(guards)), loop.end());
 					s.position = loop.front();
 					s.routineKind = "patrol"; s.path = loop;
 					s.pauseMinSec = 2.0; s.pauseMaxSec = 6.0; s.pauseChance = 0.15;
@@ -694,6 +715,31 @@ namespace tools::world_gen
 				}
 				addSpawner(s);
 				++w.report.ambientNpcs;
+			}
+			// Playtest ORA-62 (25/12/2026, « camp désert à hauteur d'homme ») — pèlerins autour des feux
+			// des petites places de l'océan de tentes, de jour comme de nuit. Postés (pas d'agenda :
+			// aucun trajet en ligne droite à travers les tentes ou le rocher, ORA-53).
+			if (c.layout == "oracle")
+			{
+				size_t pilgrim = 0;
+				for (const Vec2& home : L->homeDoors)
+				{
+					if (pilgrim >= kOraclePilgrimsMax) break;
+					for (int q = 0; q < 2; ++q, ++pilgrim)
+					{
+						SpawnerDef s;
+						s.id = "amb_" + c.id + "_pelerin_" + std::to_string(pilgrim);
+						s.archetypeId = pilgrim % 9 == 8 ? ids.merchant : pilgrim % 3 == 2 ? kTraveller : ids.villagerM;
+						const double a = cr.Range(0.0, 6.28318530717958647692);
+						s.position = home + Vec2{ std::cos(a), std::sin(a) } * (q == 0 ? 0.4 : 1.1);
+						s.count = 1; s.respawnSec = 30; s.leashM = 40.0;
+						s.routineKind = "post"; s.wanderRadiusM = 1.0;
+						s.pauseMinSec = 8.0; s.pauseMaxSec = 30.0;
+						s.schedule = "always";
+						addSpawner(s);
+						++w.report.ambientNpcs;
+					}
+				}
 			}
 			// Marchands (jour) devant les étals, aubergiste devant l'auberge.
 			for (size_t k = 0; k < L->stallFronts.size(); ++k)
@@ -1038,9 +1084,97 @@ namespace tools::world_gen
 					s.count = 8u + br.Below(5); // 8 à 12 sangliers par groupe
 					s.respawnSec = 60; s.leashM = 24.0;
 					addSpawner(s);
+					// Playtest MOB-03 (25/12/2026, demande du propriétaire : « inclure un mini chef dans ce
+					// type de groupe ») : un vieux mâle par harde, plus gros et plus résistant ; il compte
+					// aussi parmi les sangliers à abattre (behavior.countsAs) et a sa propre quête.
+					SpawnerDef chief = s;
+					chief.id = "quete_" + c.id + "_vieux_male_" + std::to_string(made);
+					chief.archetypeId = 108;
+					chief.count = 1u;
+					chief.respawnSec = 120; chief.leashM = 18.0;
+					addSpawner(chief);
 					++made;
 					++w.report.creatures;
 				}
+			}
+		}
+
+		// ---- Playtest QST-16 (25/12/2026, « plus aucune quête au niveau 1 après les deux de
+		//      Marn ») : lieux des quêtes de niveau 1 d'Orhendal (quest_definitions.json, préfixe
+		//      orhendal_). Parcours en boucle autour du hameau : sacs perdus (ruelles), traces du
+		//      vieux mâle (lisière est), ronde du guet (trois points de vue), campement froid des
+		//      bandits (sud).
+		for (const CityDef& c : w.cities)
+		{
+			if (c.id != "hameau_dawnmere" || !w.OwnsPoint(c.center)) continue;
+			namespace tb = toolbox;
+			// Sol libre le plus proche du point visé (angle en degrés : 0 = est, 90 = sud), hors
+			// eau, pente, chaussée et décor ; spirale de 3 m en 3 m jusqu'à 45 m.
+			auto freeSpot = [&](double angleDeg, double dist, double clear) {
+				const double a = angleDeg * 3.14159265358979 / 180.0;
+				const Vec2 want = c.center + Vec2{ std::cos(a), std::sin(a) } * dist;
+				for (double r = 0.0; r <= 45.0; r += 3.0)
+					for (int k = 0; k < (r > 0.0 ? 12 : 1); ++k)
+					{
+						const double b = k * 2.0 * 3.14159265358979 / 12.0;
+						const Vec2 p = want + Vec2{ std::cos(b), std::sin(b) } * r;
+						if (!w.InPlayableBounds(p, 30.0) || w.IsWater(p) || w.SlopeDegAt(p) > 20.0 || w.IsOccupied(p, clear)) continue;
+						const int ri = w.roadDist.IndexX(p.x), rj = w.roadDist.IndexZ(p.z);
+						if (w.roadDist.InBounds(ri, rj) && w.roadDist.At(ri, rj) < 1.5f) continue;
+						return p;
+					}
+				w.Warn("Orhendal : pas de sol libre pour un lieu de quete a " + std::to_string(static_cast<int>(dist)) + " m");
+				return want;
+			};
+			auto object = [&](const char* id, const char* label, const char* message, Vec2 p, double yaw, const char* mesh) {
+				tb::PlaceQuestObject(w, id, label, message, p, w.HeightAt(p), yaw, mesh);
+			};
+			// Des sacs sur le chemin (ambiance) : trois sacs tombés dans les ruelles.
+			object("orhendal_sac_a", "Sac de farine", "Un sac marqué au nom de Marn. La couture a tenu, la farine est sauve.",
+				freeSpot(200.0, 24.0, 1.2), 20.0, "meshes/props/Bag.gltf");
+			object("orhendal_sac_b", "Sac de sel", "Du sel gris de la côte. Il vaut plus cher qu'il n'en a l'air.",
+				freeSpot(320.0, 34.0, 1.2), 140.0, "meshes/props/Bag.gltf");
+			object("orhendal_sac_c", "Sac de semences", "Des grains triés à la main : la récolte de l'an prochain.",
+				freeSpot(95.0, 40.0, 1.2), 260.0, "meshes/props/Bag.gltf");
+			// Traces à la lisière (secondaire) : la piste du vieux mâle, vers les hardes de l'est.
+			object("orhendal_trace_a", "Tronc lacéré", "L'écorce est arrachée à hauteur de poitrine. Aucun sanglier ordinaire n'est aussi grand.",
+				freeSpot(12.0, 110.0, 2.0), 35.0, "meshes/props/Log_Fallen_1.gltf");
+			const Vec2 fence = freeSpot(-14.0, 155.0, 2.5);
+			object("orhendal_trace_b", "Clôture défoncée", "Les planches sont brisées vers l'intérieur : il a chargé sans ralentir. On peut passer par la brèche.",
+				fence, 70.0, "meshes/props/Prop_WoodenFence_Single.gltf");
+			for (int sg = -1; sg <= 1; sg += 2)
+				for (int q = 1; q <= 3; ++q)
+				{
+					const Vec2 fp = fence + Vec2{ 0.0, sg * (1.4 + 2.06 * q) };
+					if (!w.IsWater(fp) && !w.IsOccupied(fp, 0.8)) tb::PlaceProp(w, "Prop_WoodenFence_Single", fp, 90.0, 1.0, tb::kSolid, tb::kCullMedium, 0.0);
+				}
+			object("orhendal_trace_c", "Os piétinés", "Un chien de berger, piétiné. Les empreintes, larges comme la main, vont vers l'est.",
+				freeSpot(3.0, 205.0, 2.0), 110.0, "meshes/props/Bones_Scatter_1.gltf");
+			// La ronde d'Ysmar (principale) : trois postes de guet, cairn et bannière.
+			struct Post { const char* id; const char* name; double angle, dist; const char* mesh; };
+			const Post posts[] = {
+				{ "orhendal_guet_nord", "Poste de guet du nord", 270.0, 135.0, "Grave_Cairn_1" },
+				{ "orhendal_guet_ouest", "Poste de guet de l'ouest", 185.0, 160.0, "Grave_Cairn_2" },
+				{ "orhendal_guet_sud", "Poste de guet du sud", 100.0, 145.0, "Grave_Cairn_3" },
+			};
+			for (const Post& g : posts)
+			{
+				const Vec2 p = freeSpot(g.angle, g.dist, 3.0);
+				tb::PlaceProp(w, g.mesh, p, g.angle, 1.4, tb::kSolid, tb::kCullMedium, 1.0);
+				tb::PlaceProp(w, "Banner_Standing_1", p + Vec2{ 1.6, 0.0 }, 90.0, 1.0, tb::kSolid, tb::kCullMedium, 0.15);
+				w.Occupy(p, 2.5);
+				tb::PlaceQuestSpot(w, g.id, g.name, p, w.HeightAt(p), 6.0);
+			}
+			// Fumée froide (principale) : campement abandonné des bandits, au sud.
+			{
+				const Vec2 p = freeSpot(118.0, 260.0, 6.0);
+				tb::PlaceProp(w, "Tent_Awning_1", p + Vec2{ -3.4, -1.0 }, 60.0, 1.0, tb::kSolid, tb::kCullMedium, 1.4);
+				tb::PlaceProp(w, "Log_Fallen_2", p + Vec2{ 1.2, 2.6 }, 15.0, 0.8, tb::kSolid, tb::kCullMedium, 0.6);
+				object("orhendal_camp_feu", "Foyer éteint", "Les cendres sont froides, mais le bois est coupé d'hier. Ils étaient cinq ou six.",
+					p, 0.0, "meshes/props/Bonfire_Stack_1.gltf");
+				object("orhendal_camp_besace", "Besace oubliée", "Une carte grossière d'Orhendal. Quelqu'un a marqué chaque porte d'une croix.",
+					p + Vec2{ 3.0, -2.2 }, 200.0, "meshes/props/Bag.gltf");
+				w.Occupy(p, 5.0);
 			}
 		}
 

@@ -5,6 +5,7 @@
 // comportement) : découpage d'une fonction de ~6 000 lignes en sous-fonctions
 // nommées. La documentation de chaque fonction est dans Engine.h.
 
+#include "src/client/ui_common/TalkPrompt.h"
 #include "src/client/app/Engine.h"
 #include "src/client/world/cells/CellSeaFallback.h"
 #include "src/client/app/EngineHelpers.h"
@@ -1494,7 +1495,7 @@ namespace engine
 					if (ambientId != m_ambientNpcInRange)
 						m_ambientNpcInRange = ambientId;
 					if (ambientNpc && !m_dialogueActive)
-						m_interactPromptText = "E : parler \xC3\xA0 " + ambientApp->name;
+						m_interactPromptText = engine::client::TalkPrompt(ambientApp->name); // TXT-12
 					if (interactPressed && nearestI < 0 && ambientNpc && !m_dialogueActive)
 					{
 						if (!ambientApp->dialogueId.empty())

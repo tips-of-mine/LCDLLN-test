@@ -680,6 +680,11 @@ namespace engine::render
 			const float f = engine::client::WorldMapUnrollFraction(view.unrollElapsedS, engine::client::kWorldMapUnrollSeconds);
 			const float minH = ImGui::GetTextLineHeightWithSpacing() + 2.0f * (RollH() * 0.75f + 6.0f) + 8.0f;
 			ImGui::SetNextWindowSize(ImVec2(view.fullW, engine::client::WorldMapUnrollHeight(f, minH, view.fullH)), ImGuiCond_Always);
+			// Playtest MAP-06 (25/12/2026, carte coupée en bas à la première ouverture) : la position
+			// était fixée avant que la taille soit connue ; elle est posée, bord haut fixe, d'après la
+			// taille pleine pendant tout le déroulé.
+			ImGui::SetNextWindowPos(ImVec2(std::max(0.0f, (in.viewportW - view.fullW) * 0.5f),
+				std::max(0.0f, (in.viewportH - view.fullH) * 0.5f)), ImGuiCond_Always);
 			if (f >= 1.0f)
 				view.unrollDone = true;
 		}

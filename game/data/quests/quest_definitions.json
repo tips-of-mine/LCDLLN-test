@@ -28,6 +28,74 @@
       "rewards": {"xp": 7, "gold": 4, "items": []}
     },
     {
+      "_comment": "Playtest QST-16 (25/12/2026) — six quêtes de niveau 1 à Orhendal ; lieux posés par tools/world_gen/lib/Population.cpp.",
+      "id": "orhendal_sacs",
+      "giver": "npc:elder_marn",
+      "turnIn": "npc:elder_marn",
+      "prereqs": [],
+      "steps": [
+        {"type": "investigate", "target": "object:orhendal_sac_a", "requiredCount": 1},
+        {"type": "investigate", "target": "object:orhendal_sac_b", "requiredCount": 1},
+        {"type": "investigate", "target": "object:orhendal_sac_c", "requiredCount": 1}
+      ],
+      "rewards": {"xp": 7, "gold": 4, "items": []}
+    },
+    {
+      "id": "orhendal_chaudron",
+      "giver": "npc:elder_marn",
+      "turnIn": "npc:elder_marn",
+      "prereqs": [],
+      "steps": [
+        {"type": "deliver", "target": "npc:elder_marn", "requiredCount": 3, "item": 6007}
+      ],
+      "rewards": {"xp": 14, "gold": 10, "items": [{"itemId": 2002, "quantity": 2}]}
+    },
+    {
+      "id": "orhendal_traces",
+      "giver": "npc:guard_captain",
+      "turnIn": "npc:guard_captain",
+      "prereqs": [],
+      "steps": [
+        {"type": "investigate", "target": "object:orhendal_trace_a", "requiredCount": 1},
+        {"type": "investigate", "target": "object:orhendal_trace_b", "requiredCount": 1},
+        {"type": "investigate", "target": "object:orhendal_trace_c", "requiredCount": 1}
+      ],
+      "rewards": {"xp": 14, "gold": 10, "items": []}
+    },
+    {
+      "id": "orhendal_vieux_male",
+      "giver": "npc:elder_marn",
+      "turnIn": "npc:elder_marn",
+      "prereqs": ["kill_10_boars", "orhendal_traces"],
+      "steps": [
+        {"type": "kill", "target": "mob:108", "requiredCount": 1}
+      ],
+      "rewards": {"xp": 21, "gold": 16, "items": [{"itemId": 2003, "quantity": 1}]}
+    },
+    {
+      "id": "orhendal_ronde",
+      "giver": "npc:guard_captain",
+      "turnIn": "npc:guard_captain",
+      "prereqs": [],
+      "steps": [
+        {"type": "explore", "target": "spot:orhendal_guet_nord", "requiredCount": 1},
+        {"type": "explore", "target": "spot:orhendal_guet_ouest", "requiredCount": 1},
+        {"type": "explore", "target": "spot:orhendal_guet_sud", "requiredCount": 1}
+      ],
+      "rewards": {"xp": 21, "gold": 16, "items": []}
+    },
+    {
+      "id": "orhendal_fumee",
+      "giver": "npc:guard_captain",
+      "turnIn": "npc:guard_captain",
+      "prereqs": ["orhendal_ronde"],
+      "steps": [
+        {"type": "investigate", "target": "object:orhendal_camp_feu", "requiredCount": 1},
+        {"type": "investigate", "target": "object:orhendal_camp_besace", "requiredCount": 1}
+      ],
+      "rewards": {"xp": 21, "gold": 16, "items": []}
+    },
+    {
       "_comment": "Contenu Feyhin lot 1 (2026-07-20) — 6 nouvelles quetes : deux chaines (Marn : soie -> alpha ; Rendal : loups puis bandits -> Varek) + une collecte libre (cerfs).",
       "id": "wolf_cull",
       "giver": "npc:guard_captain",

@@ -234,9 +234,11 @@ namespace engine::server
 				// 13/12/2026 (playtest ORA-17) : point d'arrivée du lieu s'il en a un (Camp de
 				// l'Oracle : dallage de la salle, pas le trou du dais au centre).
 				const float tx = p.TeleportX(), tz = p.TeleportZ();
-				if (!Teleport(*actor, tx, kGroundSnapY, tz, true, true, p.map))
+				// MAG-13 (25/12/2026) : altitude imposée si le lieu est bâti au-dessus du relief.
+				const float ty = p.hasArrivalY ? p.arrivalY : kGroundSnapY;
+				if (!Teleport(*actor, tx, ty, tz, !p.hasArrivalY, true, p.map))
 					return;
-				Say("Téléporté vers " + p.name + " (" + p.detail + ") — " + FormatPosition(tx, kGroundSnapY, tz) + ".");
+				Say("Téléporté vers " + p.name + " (" + p.detail + ") — " + FormatPosition(tx, ty, tz) + ".");
 				if (places.size() > 1u)
 				{
 					std::string others = "Autres lieux proches du nom :";

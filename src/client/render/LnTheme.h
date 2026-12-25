@@ -294,18 +294,39 @@ namespace LnTheme
 		inline constexpr Rgba kBg        {0.925f, 0.878f, 0.769f, 0.98f}; ///< fond parchemin
 		inline constexpr Rgba kGold      {0.659f, 0.510f, 0.227f, 1.f};   ///< cadre, filets, pastilles
 		inline constexpr Rgba kInk       {0.227f, 0.165f, 0.090f, 1.f};   ///< texte principal
-		inline constexpr Rgba kInkSoft   {0.431f, 0.353f, 0.235f, 1.f};   ///< didascalies, libellés
+		inline constexpr Rgba kInkSoft   {0.330f, 0.255f, 0.150f, 1.f};   ///< didascalies, libellés (HUD-24, 25/12/2026 : contraste 8:1 sur kBg, 5:1 avant)
 		inline constexpr Rgba kRow       {0.953f, 0.914f, 0.824f, 1.f};   ///< ligne de choix
 		inline constexpr Rgba kRowHover  {0.937f, 0.878f, 0.741f, 1.f};   ///< ligne survolée
 		inline constexpr Rgba kRowActive {0.902f, 0.827f, 0.651f, 1.f};   ///< ligne sélectionnée
 		inline constexpr Rgba kQuestNew  {0.722f, 0.537f, 0.173f, 1.f};   ///< « ! » nouvelle quête / objectif en cours
 		inline constexpr Rgba kQuestDone {0.247f, 0.420f, 0.200f, 1.f};   ///< « ? » à rendre, objectif atteint
 		inline constexpr Rgba kQuestKill {0.847f, 0.290f, 0.235f, 1.f};   ///< créature à abattre
-		inline constexpr Rgba kLocked    {0.608f, 0.569f, 0.498f, 1.f};   ///< conditions non remplies
+		inline constexpr Rgba kLocked    {0.435f, 0.396f, 0.325f, 1.f};   ///< conditions non remplies (HUD-24 : 4,5:1 sur kBg)
 		inline constexpr Rgba kDanger    {0.541f, 0.227f, 0.141f, 1.f};   ///< abandon de quête
 		inline constexpr Rgba kBannerBg  {0.875f, 0.906f, 0.788f, 1.f};   ///< bandeau de confirmation
 		inline constexpr Rgba kBannerInk {0.184f, 0.290f, 0.110f, 1.f};
 		inline constexpr Rgba kMarkInk   {1.0f, 0.97f, 0.9f, 1.f};        ///< lettre dans une pastille
+
+		/// Playtest HUD-10 (25/12/2026) — rôles du thème en version parchemin, pour l'écran Options
+		/// ouvert en jeu (même écran que celui de la connexion, qui garde le thème choisi).
+		inline constexpr Palette kPalette{
+			/*primary   */ kRowActive, /*secondary */ kRow, /*accent    */ {0.478f, 0.310f, 0.086f, 1.f},
+			/*background */ kBg, /*surface   */ kRow, /*panel     */ kRowHover,
+			/*text      */ kInk, /*muted     */ kInkSoft, /*border    */ kGold,
+			/*success   */ kQuestDone, /*warning   */ {0.545f, 0.310f, 0.040f, 1.f}, /*errorCol  */ kDanger};
 	}
+
+	/// Remplace le thème actif le temps d'une portée (les alias kXxx suivent), puis le rétablit.
+	class ScopedPalette final
+	{
+	public:
+		explicit ScopedPalette(const Palette& palette) : m_saved(detail::ActiveStorage()) { detail::ActiveStorage() = palette; }
+		~ScopedPalette() { detail::ActiveStorage() = m_saved; }
+		ScopedPalette(const ScopedPalette&) = delete;
+		ScopedPalette& operator=(const ScopedPalette&) = delete;
+
+	private:
+		Palette m_saved;
+	};
 
 } // namespace LnTheme

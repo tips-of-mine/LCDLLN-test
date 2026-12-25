@@ -227,6 +227,10 @@ namespace engine::render
 			ImGui::Separator();
 
 			// --- Bandeau de confirmation (quête acceptée / rendue) ---
+			// Playtest HUD-23 (25/12/2026, bandeau affiché à nouveau plusieurs minutes après) : il
+			// s'efface seul au bout de kBannerSeconds, même si le joueur ferme la fenêtre sans choix.
+			if (!m_bannerText.empty() && ImGui::GetTime() - m_bannerSince > kBannerSeconds)
+				m_bannerText.clear();
 			if (!m_bannerText.empty())
 			{
 				ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -439,6 +443,7 @@ namespace engine::render
 					{
 						m_bannerText = "Quête acceptée : " + title + ". Elle est inscrite au journal.";
 					}
+					m_bannerSince = ImGui::GetTime();
 					m_page = Page::Conversation;
 					m_giverAction(qid, turnIn ? 1u : 0u);
 				}

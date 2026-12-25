@@ -1,4 +1,5 @@
 #include "src/client/combat/AdvancedCombatUi.h"
+#include "src/client/combat/CombatHud.h"
 
 #include "src/shared/core/Log.h"
 
@@ -401,8 +402,7 @@ namespace engine::client
 	void AdvancedCombatPresenter::RememberEntityNames(const UIModel& model)
 	{
 		// Borne : la table ne grossit pas sans fin au fil des zones traversées.
-		if (m_entityNames.size() > 512u)
-			m_entityNames.clear();
+		PruneEntityNames(m_entityNames, model.combatLog); // CMB-07 (25/12/2026)
 		for (const UIRemoteEntity& entity : model.remoteEntities)
 		{
 			std::string name = entity.displayName;

@@ -64,6 +64,10 @@ namespace engine::server
 		/// Playtest MOB-02 (20/12/2026 soir) : 15 m et sans limite, toute la harde (8 à 10
 		/// sangliers) tombait sur un personnage de niveau 1, mort en quelques secondes.
 		std::string packGroup;
+		/// Playtest MOB-03 (25/12/2026) — `behavior.countsAs` : archétype dont cette créature vaut aussi
+		/// une victime pour les quêtes (le mini-chef d'une harde compte parmi les sangliers à abattre).
+		/// 0 = aucun.
+		uint32_t countsAsArchetypeId = 0;
 		float assistRadiusMeters = 8.0f;
 		/// Congénères qui peuvent aider à la fois contre un même joueur (en plus de l'animal attaqué).
 		static constexpr uint32_t kMaxPackHelpers = 3u;

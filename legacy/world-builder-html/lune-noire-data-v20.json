@@ -1,8 +1,9 @@
 {
   "meta": {
     "source": "Chroniques de la Lune Noire -- Tomes 0-14 (Ledroit/Pontet/Froideval, Dargaud)",
-    "version": "1.0.161",
+    "version": "1.0.162",
     "notes": [
+      "v1.0.162 : [DÉCISION] Playtest du 25/12/2026 et réponses du propriétaire : Feyhin Lokcthat est couverte d'ardoise bleue et bâtie de pierre grise, comme dans la BD (champ `apparence`, bati « ardoise » ; aucune autre ville ne change) ; les maisons du bord du plateau sont hautes et la pente reste sans arbres, la cité se voit depuis la vallée ; la contrée de Feyhin et de Kendrhir s'affiche « Les Marches » sur la carte du jeu (la Forêt elfique reste une région à part, à l'ouest) ; le Camp de l'Oracle est serré contre le rocher et habité de pèlerins autour des feux ; à Orhendal, six quêtes [GD] de niveau 1 (Des sacs sur le chemin, Le chaudron de la place, Traces à la lisière, Le vieux mâle, La ronde d'Ysmar, Fumée froide) et un vieux mâle par harde de sangliers.",
       "v1.0.161 : [DÉCISION] Playtest du 21/12/2026 et réponses du propriétaire (trois lieux d'après la BD) : Feyhin Lokcthat est une grande ville (taille grande_ville : services et PNJ de service complétés), le colisée est au sommet de la butte et la cathédrale à côté, la ville descend tout autour de la butte (plus de ville basse au pied d'une falaise), la rivière s'étale en lac sous le long pont avec un îlot rocheux en aval (vue d'arrivée de la BD) ; Magistrya : tour de 400 m (au lieu de 600) plantée dans un marais peu profond et plus petit (240 m de rayon), sans quai circulaire : les maisons du bas plongent dans l'eau, une galerie de bois sur pilotis court à leur pied, l'auberge reste au milieu de la tour, l'exploit du plongeoir devient « Quatre Cents Mètres de Foi » ; Mont des Neuf Pics : île hérissée de neuf pics noirs au milieu d'un lac, monolithe des Grands Vents au centre, pont de pierre à arches depuis la rive (positions posées : arène de Feyhin au sommet, Mont des Neuf Pics au centre de son île).",
       "v1.0.160 : [DÉCISION] Playtest et atelier du propriétaire du 18/12/2026 : le capitaine du guet d'Orhendal (hameau de départ des Chevaliers de la Lumière) porte le nom propre Ysmar Hautvent (choix du propriétaire), il confie les quêtes des loups de l'ouest et du camp du sud ; les loups gris de la quête « Les loups de l'ouest » vivent à l'ouest d'Orhendal, entre 300 et 600 m du hameau (choix du propriétaire) ; un marchand rachète le butin lié à son métier (peaux à l'armurerie et cuirs, défenses, soie et bois de cerf au comptoir des artisans, bourses volées et pattes de lapin au marchand général) ; une journée du monde dure 2 heures réelles (choix du propriétaire, au lieu d'1 heure) ; les noms des techniques suivent la typographie française (une seule majuscule, « Frappe précise », sauf noms propres comme la Lune Noire), le palier est séparé par un tiret cadratin (« Frappe précise — Implacable »).",
       "v1.0.159 : [DÉCISION] Playtest du camp de l'Oracle du 13/12/2026 (ORA-17) et demande du propriétaire du même jour, d'après le tome 1 (p.3 case 1 : la salle ; p.4 cases 1-4 : l'Oracle qui monte ; p.5 case 1 : l'Oracle sorti) : le dais de la salle de l'Oracle mesure 100 m de diamètre (rayon de 50 m, choix du propriétaire), presque au ras du dallage (une petite marche), et il est percé d'un grand trou central de 20 m. Couronne de grandes dalles sombres, disque clair et lumineux gravé d'anneaux, de rayons et de glyphes inventés. Du trou monte seulement une petite fumée : la grande colonne bleue de la BD est l'Oracle lui-même qui sort, pas un décor permanent (précision du propriétaire) ; la colonne de brume et de lumière est retirée. On monte sur le dais ; un garde-fou invisible empêche de tomber dans le trou. La téléportation des maîtres de jeu vers le camp (/tp oracle) arrive sur le dallage de la salle, entre le dais et le grand escalier, et non plus au centre. LORE_BD §16.85.",
@@ -10531,6 +10532,9 @@
         "ecole_magie",
         "cimetiere"
       ],
+      "apparence": {
+        "bati": "ardoise"
+      },
       "features": [
         "colisée central",
         "ville perchée sur montagne",
@@ -10567,7 +10571,8 @@
         "[DÉCISION] (v1.0.106) Feyhin Lokcthat (case isolée) est reliée à pied à Whispers Hill (000238) et à Mhozrak (000094) : cases de passage ouvertes (LORE_BD §16.35).",
         "[DÉCISION] (v1.0.144) Ville perchée d'après le Tome 2 (demande du propriétaire du 26/11/2026, arbitrages Q1 a, Q2 a) : éperon de trois gradins (90 m au-dessus de la ville basse, talus praticables, revers en falaise sur la rivière), ville haute de 150 m de rayon sur la butte, ville basse au pied de la falaise ; ville posée à la main dans la boucle de la Rivière des deux lacs (le relief suit la ville). [BD-T2] p.7 (vue d'arrivée), p.8, p.10, p.12 (intérieur de la ville). Monde jouable : relief `acropole_feyhin` du master ; LORE_BD §16.70.",
         "[DÉCISION] (v1.0.144) Long pont de pierre à arches sur la route d'arrivée (arbitrage Q3 a) : rivière élargie à 60 m sur 140 m sous le pont, plaine basse autour (la rivière ne coule plus en gorge à cet endroit), piles à avant-becs. [BD-T2] p.7. LORE_BD §16.70.",
-        "[DÉCISION] (v1.0.144) Arène dans la ville basse, près du pont (arbitrage Q4 a), geôles en vrai sous-sol creusé sous les gradins et couvert (arbitrage Q5 b, méthode « creuser et couvrir » retenue le 26/11/2026 : pas de masque de trous) ; cathédrale à haute flèche au sommet, portant le service temple (Q6 a) ; bannières unies sans blason (Q8 a) ; aux geôles, chaînes et anneaux seulement, pas de croix de contention (Q9 b) ; gargouilles génériques (Q10 a). LORE_BD §16.70."
+        "[DÉCISION] (v1.0.144) Arène dans la ville basse, près du pont (arbitrage Q4 a), geôles en vrai sous-sol creusé sous les gradins et couvert (arbitrage Q5 b, méthode « creuser et couvrir » retenue le 26/11/2026 : pas de masque de trous) ; cathédrale à haute flèche au sommet, portant le service temple (Q6 a) ; bannières unies sans blason (Q8 a) ; aux geôles, chaînes et anneaux seulement, pas de croix de contention (Q9 b) ; gargouilles génériques (Q10 a). LORE_BD §16.70.",
+        "[DÉCISION] (v1.0.162) Toits d'ardoise bleue et murs de pierre grise (BD-T2 p.7) : décision du propriétaire du 25/12/2026, pour Feyhin seulement. Maisons hautes au bord du plateau, pente sans arbres."
       ],
       "dimensions_estimees": {
         "hauteur": "éperon de 90 m au-dessus de la ville basse ; flèche de la cathédrale de 52 m",
@@ -23174,7 +23179,8 @@
         "[GD] (v1.0.61) Nom proposé, à valider par le propriétaire. Hameau des Chevaliers de la Lumière dans la plaine à l'est d'Altenberg : les novices y sont formés avant d'entrer dans la citadelle.",
         "[INFÉRÉ] (v1.0.61) Cellule N005_W011 : Plaine de la Première Province à l'est d'Altenberg (N005_W012) ; ouest et sud d'Altenberg sont côte et plage.",
         "[GD] (v1.0.61) Population : humains ; services d'un hameau (grille game_design.cities_services).",
-        "[DÉCISION] (v1.0.93) Nom affiché « Orhendal » (décision du propriétaire du 12/11/2026, lot 21 : noms propres ni français ni anglais, style BD) ; l'ancien nom « Dawnmere » est gardé en alias. Identifiant inchangé (hameau_dawnmere) (LORE_BD §16.22)."
+        "[DÉCISION] (v1.0.93) Nom affiché « Orhendal » (décision du propriétaire du 12/11/2026, lot 21 : noms propres ni français ni anglais, style BD) ; l'ancien nom « Dawnmere » est gardé en alias. Identifiant inchangé (hameau_dawnmere) (LORE_BD §16.22).",
+        "[GD] (v1.0.162) Six quêtes de niveau 1 autour du hameau, données par Marn (doyen) et Ysmar Hautvent (capitaine du guet) : Des sacs sur le chemin, Le chaudron de la place, Traces à la lisière, Le vieux mâle, La ronde d'Ysmar, Fumée froide. Des bandits préparent un coup contre le hameau : carte d'Orhendal trouvée dans leur campement."
       ],
       "taille": "hameau",
       "service_npcs": [
@@ -173444,7 +173450,8 @@
         "Résistance aux blessures mineures"
       ],
       "notes": [
-        "[BD-T00 p.35] Un esprit des vents foudroie un sanglier."
+        "[BD-T00 p.35] Un esprit des vents foudroie un sanglier.",
+        "[DÉCISION] (v1.0.162) Une harde de sangliers a un meneur, le « vieux mâle » (plus grand, plus résistant, meilleur butin) : demande du propriétaire du 25/12/2026 ; il compte parmi les sangliers à abattre."
       ],
       "familier_famille": "familier_sanglier",
       "habitat": "Forêts des Terres du Nord.",
@@ -180003,7 +180010,8 @@
         "[INFÉRÉ] (v1.0.90) 1 case(s) sans région rattachée(s) (lot 18 du propriétaire (priorité 3, 12/11/2026) ; LORE_BD §16.19) : île de Dyprokh (N012_E002), jumelle de N012_E003 déjà dans la boîte foret_elfique du master : repère 10-30. Cases : N012_E002. Aucune boîte du master ajoutée ni modifiée.",
         "[DÉCISION] (v1.0.92) Région de référence du hors-série « L'Empire de la Négation » (carte p.4, nom HS « Forêt elfique ») : 40 cases terrestres (`cells[].region_id`) ; aucune province (LORE_BD §16.21).",
         "[GD] (v1.0.103) niveau_par_faction rempli selon la règle de rule_niveaux_par_faction : maître = faction_hauts_elfes (region_ids des Hauts Elfes) ; territoire ennemi (+5, au moins 20) pour faction_dragon_knights, faction_dwarves, Hors-La-Loi ; référence 10-30 pour les autres (LORE_BD §16.32).",
-        "[DÉCISION] (v1.0.106) 11 case(s) ouverte(s) au jeu (lot 30b du propriétaire (12/11/2026) ; LORE_BD §16.35) : passages des routes du lore entre deux zones jouables et trous intérieurs (N002_W001, N003_E000, N003_W001, N003_W002, N004_E000, N004_E001, N005_E001, N005_E002, N006_E001, N006_E002, N007_E001) ; lieux [GD] 12-26."
+        "[DÉCISION] (v1.0.106) 11 case(s) ouverte(s) au jeu (lot 30b du propriétaire (12/11/2026) ; LORE_BD §16.35) : passages des routes du lore entre deux zones jouables et trous intérieurs (N002_W001, N003_E000, N003_W001, N003_W002, N004_E000, N004_E001, N005_E001, N005_E002, N006_E001, N006_E002, N007_E001) ; lieux [GD] 12-26.",
+        "[DÉCISION] (v1.0.162) Sur la carte du jeu, le rectangle N005-N016 / E003-E012 (Feyhin, Kendrhir), qui portait le nom « Forêt elfique », s'affiche « Les Marches » : le propriétaire l'a tranché le 25/12/2026. L'identifiant et les niveaux ne changent pas ; la forêt des elfes garde son nom et sa place dans le lore."
       ],
       "niveau_ref": {
         "min": 10,

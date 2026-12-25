@@ -47,6 +47,8 @@ GOLD_AT_0 = 100 / GOLD_GROWTH ** 15
 # quête → (type, multiplicateur) ; le niveau est le `minLevel` du fichier.
 QUESTS = {
     "kill_10_boars": ("P", 1), "hunt_collect_enter": ("S", 1), "report_to_guard": ("A", 1),
+    "orhendal_sacs": ("A", 1), "orhendal_chaudron": ("S", 1), "orhendal_traces": ("S", 1),
+    "orhendal_vieux_male": ("P", 1), "orhendal_ronde": ("P", 1), "orhendal_fumee": ("P", 1),
     "wolf_cull": ("S", 1), "spider_silk": ("S", 1), "alpha_trophy": ("P", 1),
     "bandit_menace": ("P", 1), "bandit_leader": ("P", 1), "stag_offering": ("A", 1),
     "elfes_accueil": ("A", 1), "elfes_chasse": ("P", 1), "elfes_epreuve": ("P", 1),

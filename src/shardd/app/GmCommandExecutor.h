@@ -232,7 +232,7 @@ namespace engine::server
 		void SetLevel(ConnectedClient& target, uint32_t level);
 		/// Bascule (ou fixe avec on/off) un pouvoir booléen de GmPlayerState.
 		/// \param field membre visé (invincible, invisible, noCost).
-		void TogglePower(bool gm::GmPlayerState::* field, const char* label, const char* syntax);
+		void TogglePower(bool gm::GmPlayerState::* field, const char* label, const char* agreement, const char* syntax);
 		void CmdLevel();       ///< /level <n> [joueur]
 		void CmdXp();          ///< /xp <points> [joueur]
 		void CmdHeal();        ///< /heal [joueur]

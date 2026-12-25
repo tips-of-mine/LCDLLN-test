@@ -1448,7 +1448,9 @@ def dais_glow(name="Floor_Oracle_Dais", seed=127, size=2048):
     # Playtest ORA-33 (13/12/2026, « la couleur du dais est beaucoup trop claire ») : pierre
     # gris-bleu moyenne au lieu d'un quasi-blanc ; les gravures restent plus sombres.
     # Playtest 15/12/2026 : encore trop clair dans la salle sombre, pierre gris-bleu foncé.
-    col = colorize(n, [(0, (64, 80, 92)), (0.5, (78, 94, 106)), (1, (94, 110, 122))])
+    # Playtest ORA-66 (25/12/2026, « le plus proche possible de la BD, mais pas trop clair ») : la
+    # salle est désormais sombre et le dais paraissait noir ; gris clair adouci, à peine bleuté.
+    col = colorize(n, [(0, (126, 134, 140)), (0.5, (145, 153, 158)), (1, (163, 170, 174))])
     col = col * (1 - 0.42 * glyph[..., None])
     col[..., 2] = np.minimum(255.0, col[..., 2] * (1 + 0.08 * glyph))  # gravures bleutées
     hgt = (1 - glyph) * (0.85 + 0.15 * n)

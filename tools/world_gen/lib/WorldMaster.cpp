@@ -259,7 +259,7 @@ namespace tools::world_gen
 				{ err = "master: apparence.enceinte inconnue pour '" + d.id + "' : " + d.apparence.enceinte; return false; }
 				if (!d.apparence.donjon.empty() && d.apparence.donjon != "tour_fleche")
 				{ err = "master: apparence.donjon inconnu pour '" + d.id + "' : " + d.apparence.donjon; return false; }
-				if (!d.apparence.bati.empty() && d.apparence.bati != "planches")
+				if (!d.apparence.bati.empty() && d.apparence.bati != "planches" && d.apparence.bati != "ardoise")
 				{ err = "master: apparence.bati inconnu pour '" + d.id + "' : " + d.apparence.bati; return false; }
 			}
 			out.cities.push_back(std::move(d));

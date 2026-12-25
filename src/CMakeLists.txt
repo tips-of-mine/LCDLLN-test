@@ -1480,6 +1480,10 @@ lcdlln_add_simple_test(party_system_mirror_tests
   lcdlln_add_simple_test(aerial_fog_range_tests
     ${CMAKE_SOURCE_DIR}/src/client/render/tests/AerialFogRangeTests.cpp)
 
+  # HUD-21 (25/12/2026) — Échap ferme la dernière fenêtre ouverte (WindowOpenOrder.h).
+  lcdlln_add_simple_test(window_open_order_tests
+    ${CMAKE_SOURCE_DIR}/src/client/ui_common/WindowOpenOrderTests.cpp)
+
   # Catalogue de collision des bâtiments : parse JSON (via Config), passable,
   # multi-boîtes, mesh absent -> nullptr, JSON invalide -> echec.
   lcdlln_add_simple_test(building_collision_catalog_tests

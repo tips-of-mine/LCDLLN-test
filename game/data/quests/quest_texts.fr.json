@@ -7,9 +7,45 @@
   },
   "hunt_collect_enter": {
     "title": "Sur les traces de l'ancien",
-    "description": "L'ancien Marn a besoin d'aide : traquer une bête et récupérer un objet perdu.",
-    "completion": "Tu as accompli tout ce que je t'avais demandé. L'ancien Marn t'en est reconnaissant — prends ceci.",
-    "steps": ["Bête traquée : {current}/{required}", "Objet récupéré : {current}/{required}"]
+    "description": "Un pillard m'a volé une vieille lame, et les sangliers l'ont piétiné dans les prés de l'est. Abats un sanglier des collines et rapporte-moi une Épée rouillée : les bêtes en traînent parfois une dans leur bauge.",
+    "completion": "La voilà ! Elle ne vaut plus rien, sauf pour moi. Prends ce médaillon : je le portais quand je servais encore la Lumière.",
+    "steps": ["Sanglier des collines abattu : {current}/{required}", "Épée rouillée rapportée : {current}/{required}"]
+  },
+  "orhendal_sacs": {
+    "title": "Des sacs sur le chemin",
+    "description": "Le chariot du meunier a versé dans la descente : trois sacs sont tombés entre les maisons, la farine, le sel et les semences. Retrouve-les avant la pluie.",
+    "completion": "Les trois ! Tu viens de sauver le pain de l'hiver et la récolte de l'an prochain.",
+    "steps": ["Sac de farine retrouvé : {current}/{required}", "Sac de sel retrouvé : {current}/{required}", "Sac de semences retrouvé : {current}/{required}"]
+  },
+  "orhendal_chaudron": {
+    "title": "Le chaudron de la place",
+    "description": "Le chaudron de la place chante creux. Rapporte-moi trois quartiers de viande de sanglier : ce soir, tout le hameau mangera à sa faim, toi compris.",
+    "completion": "Sens-moi ça ! Assieds-toi près du feu, Chevalier, et garde ces potions pour la route.",
+    "steps": ["Viandes de sanglier remises à Marn : {current}/{required}"]
+  },
+  "orhendal_traces": {
+    "title": "Traces à la lisière",
+    "description": "Une bête rôde à l'est. Un tronc lacéré, une clôture défoncée, des os piétinés : examine tout cela et dis-moi à quoi nous avons affaire.",
+    "completion": "Un vieux mâle, donc. Le plus gros depuis des années. Préviens Marn : c'est lui qui paie pour ce genre de peau.",
+    "steps": ["Tronc lacéré examiné : {current}/{required}", "Clôture défoncée examinée : {current}/{required}", "Os piétinés examinés : {current}/{required}"]
+  },
+  "orhendal_vieux_male": {
+    "title": "Le vieux mâle",
+    "description": "Voilà des saisons que ce vieux mâle mène les hardes des prés de l'est. Il a tué deux chiens et renversé un homme. Il est plus grand que les autres : tu le reconnaîtras. Ne l'affronte pas sans potion.",
+    "completion": "Le vieux mâle est tombé ? Alors les enfants pourront retourner aux champs. Orhendal se souviendra de ton nom, Chevalier.",
+    "steps": ["Vieux mâle abattu : {current}/{required}"]
+  },
+  "orhendal_ronde": {
+    "title": "La ronde d'Ysmar",
+    "description": "Mes hommes ne suffisent plus. Fais la ronde à leur place : le poste du nord, celui de l'ouest, puis celui du sud. Monte à chaque cairn et ouvre l'œil.",
+    "completion": "Rien au nord, rien à l'ouest… et de la fumée au sud, dis-tu ? Cela ne me plaît pas.",
+    "steps": ["Poste de guet du nord : {current}/{required}", "Poste de guet de l'ouest : {current}/{required}", "Poste de guet du sud : {current}/{required}"]
+  },
+  "orhendal_fumee": {
+    "title": "Fumée froide",
+    "description": "Depuis le poste du sud, on a vu de la fumée, et aucun berger ne dort là-bas. Trouve ce campement et rapporte-moi ce que tu y apprends.",
+    "completion": "Une carte d'Orhendal, chaque porte marquée d'une croix… Des bandits. Ils ne rôdent pas : ils préparent quelque chose. Reviens me voir quand tu seras plus aguerri.",
+    "steps": ["Foyer éteint examiné : {current}/{required}", "Besace oubliée fouillée : {current}/{required}"]
   },
   "report_to_guard": {
     "title": "Rapport au capitaine",

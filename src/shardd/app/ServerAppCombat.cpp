@@ -210,6 +210,10 @@ namespace engine::server
 				    target.positionMetersZ,
 				    target.xpReward != 0u ? target.xpReward : kBaseXpPerMobKill);
 			ApplyQuestEvent(attacker, QuestStepType::Kill, std::string("mob:") + std::to_string(target.archetypeId), 1, "kill");
+			// MOB-03 (25/12/2026) : le mini-chef d'une harde vaut aussi un sanglier ordinaire.
+			if (const CreatureArchetype* killed = m_archetypeLibrary.Find(target.archetypeId);
+				killed != nullptr && killed->countsAsArchetypeId != 0u && killed->countsAsArchetypeId != target.archetypeId)
+				ApplyQuestEvent(attacker, QuestStepType::Kill, std::string("mob:") + std::to_string(killed->countsAsArchetypeId), 1, "kill");
 		}
 
 		CombatEventMessage combatEvent{};

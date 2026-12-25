@@ -47,6 +47,24 @@ namespace engine::client
 		bool active = false;
 	};
 
+	/// Durée d'affichage (s) du journal de combat après le dernier coup, fondu compris.
+	inline constexpr float kCombatLogVisibleSeconds = 10.0f;
+	inline constexpr float kCombatLogFadeSeconds = 2.0f;
+
+	/// Playtest CMB-07 (25/12/2026) : borne d'une table de noms d'entités (512) SANS perdre ceux que le
+	/// journal affiche encore (« Frappe sur la cible » remplaçait le nom de la créature).
+	/// \p names : table (id d'entité → nom), \p log : entrées retenues par le modèle.
+	template <class Names, class Log>
+	void PruneEntityNames(Names& names, const Log& log)
+	{
+		if (names.size() <= 512u) return;
+		Names kept;
+		for (const auto& entry : log)
+			for (const uint64_t id : { static_cast<uint64_t>(entry.attackerEntityId), static_cast<uint64_t>(entry.targetEntityId) })
+				if (const auto it = names.find(id); it != names.end()) kept.insert(*it);
+		names = std::move(kept);
+	}
+
 	/// Fully resolved MVP combat HUD state ready for a UI layer to render.
 	struct CombatHudState
 	{
@@ -62,6 +80,9 @@ namespace engine::client
 		std::string targetLabel;
 		HudRect combatLogBounds{};
 		std::vector<HudCombatLogLine> combatLogLines;
+		/// Playtest HUD-20 (25/12/2026, « ne s'efface pas ») : opacité du bloc [0, 1] ; 0 une fois
+		/// passées kCombatLogVisibleSeconds sans nouveau coup.
+		float combatLogAlpha = 0.0f;
 		std::vector<HudCooldownWidget> cooldowns;
 		/// M35.1 — top-right wallet strip (gold icon label + amount).
 		HudRect walletBounds{};
@@ -140,6 +161,8 @@ namespace engine::client
 		uint32_t m_viewportWidth = 0;
 		uint32_t m_viewportHeight = 0;
 		uint64_t m_lastCombatSequence = 0;
+		uint64_t m_lastShownSequence = 0;   ///< dernier coup affiché (HUD-20)
+		float m_combatLogAgeSeconds = 1.0e6f; ///< temps depuis ce coup (s)
 		bool m_initialized = false;
 	};
 }

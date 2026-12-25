@@ -116,6 +116,8 @@ namespace engine::client
 		m_viewportWidth = 0;
 		m_viewportHeight = 0;
 		m_lastCombatSequence = 0;
+		m_lastShownSequence = 0;
+		m_combatLogAgeSeconds = 1.0e6f;
 		LOG_INFO(Core, "[CombatHudPresenter] Destroyed");
 	}
 
@@ -182,6 +184,9 @@ namespace engine::client
 			LOG_WARN(Core, "[CombatHudPresenter] Tick FAILED: negative delta {}", deltaSeconds);
 			return false;
 		}
+
+		m_combatLogAgeSeconds = std::min(m_combatLogAgeSeconds + deltaSeconds, 1.0e6f);
+		m_state.combatLogAlpha = std::clamp((kCombatLogVisibleSeconds - m_combatLogAgeSeconds) / kCombatLogFadeSeconds, 0.0f, 1.0f);
 
 		bool changed = false;
 		for (HudCooldownWidget& cooldown : m_state.cooldowns)
@@ -330,12 +335,19 @@ namespace engine::client
 			line.incoming = entry.playerWasTarget;
 			m_state.combatLogLines.push_back(std::move(line));
 		}
+		// HUD-20 (25/12/2026) : un nouveau coup rallume le bloc, Tick l'éteint ensuite.
+		const uint64_t newest = model.combatLog.empty() ? 0u : model.combatLog.back().sequence;
+		if (newest != 0u && newest != m_lastShownSequence)
+		{
+			m_combatLogAgeSeconds = 0.0f;
+			m_state.combatLogAlpha = 1.0f;
+		}
+		m_lastShownSequence = newest;
 	}
 
 	void CombatHudPresenter::RememberEntityNames(const UIModel& model)
 	{
-		if (m_entityNames.size() > 512u)
-			m_entityNames.clear();
+		PruneEntityNames(m_entityNames, model.combatLog); // CMB-07
 		for (const UIRemoteEntity& entity : model.remoteEntities)
 		{
 			std::string name = entity.displayName;

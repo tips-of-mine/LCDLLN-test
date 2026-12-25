@@ -205,12 +205,20 @@ namespace engine::render
 
 			const auto& lines = m_chat->History().Lines();
 
+			// Playtest CHT-07 (25/12/2026) : tant que le joueur lit l'historique, compter les lignes
+			// arrivées depuis (l'historique étant borné, l'horodatage le plus récent fait foi).
+			uint64_t newestTs = 0;
+			size_t unread = 0;
+
 			// Filtre côté renderer : on saute les lignes hors mask sans toucher au presenter.
 			for (const auto& msg : lines)
 			{
 				const auto chBit = static_cast<uint8_t>(msg.channel);
 				if (chBit < 10u && (mask & (1u << chBit)) == 0u)
 					continue;
+				newestTs = std::max(newestTs, static_cast<uint64_t>(msg.timestampUnixMs));
+				if (!m_stickToBottom && static_cast<uint64_t>(msg.timestampUnixMs) > m_lastReadTs)
+					++unread;
 
 				const ImVec4 color = ArgbToIm(engine::net::ChannelColorArgb(msg.channel));
 				// Prefixe horaire "HH:MM " seulement si l'option est activee.
@@ -261,7 +269,30 @@ namespace engine::render
 			{
 				ImGui::SetScrollHereY(1.f);
 			}
+			if (m_stickToBottom)
+				m_lastReadTs = newestTs;
 			ImGui::EndChild();
+
+			// CHT-07 : bouton posé en bas de l'historique, seulement quand des messages sont arrivés
+			// hors de vue ; il ramène à la fin.
+			if (unread > 0)
+			{
+				char unreadLabel[96];
+				std::snprintf(unreadLabel, sizeof(unreadLabel), unread > 1
+					? "%zu nouveaux messages###chat_unread"
+					: "%zu nouveau message###chat_unread", unread);
+				const ImVec2 histMin = ImGui::GetItemRectMin();
+				const ImVec2 histMax = ImGui::GetItemRectMax();
+				const ImVec2 after = ImGui::GetCursorScreenPos();
+				const float bw = ImGui::CalcTextSize(unreadLabel, nullptr, true).x + 20.f;
+				ImGui::SetCursorScreenPos(ImVec2((histMin.x + histMax.x - bw) * 0.5f, histMax.y - 26.f));
+				ImGui::BeginChild("##chat_unread_box", ImVec2(bw, 24.f), false,
+					ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBackground);
+				if (ImGui::Button(unreadLabel, ImVec2(bw, 22.f)))
+					m_stickToBottom = true;
+				ImGui::EndChild();
+				ImGui::SetCursorScreenPos(after);
+			}
 
 			ImGui::Separator();
 

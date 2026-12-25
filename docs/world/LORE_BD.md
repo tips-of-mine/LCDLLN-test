@@ -6304,6 +6304,24 @@ seulement (`world_master.json`), lore inchangé (v1.0.161).
 - **Magistrya** (MAG-07 à MAG-09) : arrivée sur le débarcadère ; plus de liseré de roche au pied de la tour ; eau de marais
   sombre, îlots herbeux, roseaux visibles.
 
+### 16.89 Playtest du 25/12/2026 : Feyhin d'ardoise, Les Marches, camp de l'Oracle, quêtes d'Orhendal
+
+**Réponses du propriétaire du 25/12/2026** (comparaison du jeu avec les cases de la BD).
+
+- **Feyhin Lokcthat** (FEY-21, FEY-22) `[DÉCISION]` : pierre grise et **toits d'ardoise bleue**, pour cette ville
+  seulement (`apparence.bati` = `ardoise`) ; maisons hautes au bord du plateau, couronne et pente sans arbres : la
+  cité se voit depuis la rivière.
+- **Les Marches** (MAP-10) `[DÉCISION]` : le rectangle N005-N016 / E003-E012 du master (identifiant `foret_elfique`),
+  qui contient Feyhin et Kendrhir, s'affiche « Les Marches ». Identifiant et niveaux inchangés. La région du lore
+  « Forêt elfique » garde son nom.
+- **Camp de l'Oracle** (ORA-62, ORA-65, ORA-66) : tentes serrées jusqu'au pied du rocher, pèlerins autour des feux ;
+  dais au plus près de la BD, sans être trop clair `[DÉCISION]`.
+- **Orhendal** (QST-16, MOB-03) `[GD]` : six quêtes de niveau 1 données par Marn et Ysmar Hautvent ; chaque harde de
+  sangliers est menée par un **vieux mâle** `[DÉCISION]`, qui compte parmi les sangliers à abattre.
+
+**Lore** : v1.0.161 → v1.0.162 ; apparence de Feyhin, notes de Feyhin, d'Orhendal, de la Forêt elfique et du sanglier ;
+1 note de version.
+
 ## 17. Questions ouvertes
 
 - **Liste consolidée (v1.0.108)** de tous les points encore ouverts ou à valider, branche carte comprise : [`CHANGELOG_CARTE_v1.0.72-v1.0.108.md`](CHANGELOG_CARTE_v1.0.72-v1.0.108.md) §4.

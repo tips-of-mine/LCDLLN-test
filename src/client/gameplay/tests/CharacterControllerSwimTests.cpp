@@ -87,6 +87,49 @@ namespace
 		REQUIRE(y < 40.6f);
 	}
 
+	/// Playtest CTL-10 (25/12/2026) : un nageur qui avance dans la houle (surface qui monte et
+	/// descend de 15 cm) ne quitte jamais la nage une fois entré dans l'eau.
+	void Test_Surface_No_Flicker()
+	{
+		CharacterController::Config cfg{};
+		cfg.gravity = -20.0f;
+		cfg.enableFlying = false;
+		CharacterController cc(cfg);
+		cc.Init(Vec3(0.0f, 39.6f, 0.0f));
+		MoveInput in{};
+		in.moveDirXZ = Vec3(1.0f, 0.0f, 0.0f);
+		const float dt = 1.0f / 60.0f;
+		// Houle seule : jamais de sortie. Puis une poussée vers le haut toutes les 2 s (15 en 30 s) :
+		// un bond hors de l'eau est voulu, mais il n'en sort qu'une fois, sans alternance.
+		for (const int leaps : { 0, 15 })
+		{
+			int exits = 0;
+			bool wasIn = false;
+			for (int i = 0; i < 60 * 30; ++i)
+			{
+				const float surface = 40.0f + 0.15f * std::sin(static_cast<float>(i) * dt * 3.0f);
+				in.swimUpPressed = leaps > 0 && (i % 120) < 20;
+				cc.Update(dt, in, Sea(33.0f, surface));
+				if (wasIn && !cc.IsInWater()) ++exits;
+				wasIn = cc.IsInWater();
+			}
+			std::fprintf(stderr, "[INFO] sorties de nage en 30 s : %d (%d bonds)\n", exits, leaps);
+			REQUIRE(exits <= leaps);
+		}
+	}
+
+	/// La marge ne retient pas un joueur qui a pied : hauteur d'eau aux genoux -> pas de nage.
+	void Test_Shallow_Is_Not_Swimming()
+	{
+		CharacterController::Config cfg{};
+		cfg.gravity = -20.0f;
+		cfg.enableFlying = false;
+		CharacterController cc(cfg);
+		cc.Init(Vec3(0.0f, 33.95f, 0.0f));
+		for (int i = 0; i < 120; ++i) cc.Update(1.0f / 60.0f, MoveInput{}, Sea(33.0f, 33.5f));
+		REQUIRE(!cc.IsInWater());
+	}
+
 	void Test_Dive_Goes_Down()
 	{
 		const float y = Simulate(/*dive*/ true, 5.0f, 39.8f);
@@ -99,6 +142,8 @@ int main()
 {
 	Test_Floats_Up_To_Surface();
 	Test_Dive_Goes_Down();
+	Test_Surface_No_Flicker();
+	Test_Shallow_Is_Not_Swimming();
 	if (g_failed == 0)
 		std::printf("character_controller_swim_tests: OK\n");
 	return g_failed == 0 ? 0 : 1;

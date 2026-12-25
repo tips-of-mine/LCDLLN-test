@@ -346,8 +346,8 @@ namespace tools::world_gen
 					auto hangDescent = [&](size_t q) {
 						return !r.descent.empty() && r.descent[q] && r.profileY[q] - w.HeightAt(r.points[q]) > kViaductClearM;
 					};
-					while (a > 0 && hangDescent(a)) --a;
-					while (b + 1 < n && hangDescent(b)) ++b;
+					for (int ext = 0; ext < 10 && a > 0 && hangDescent(a); ++ext) --a;
+					for (int ext = 0; ext < 10 && b + 1 < n && hangDescent(b); ++ext) ++b;
 					if (r.viaduct.empty()) r.viaduct.assign(n, 0);
 					std::fill(r.viaduct.begin() + static_cast<long>(a), r.viaduct.begin() + static_cast<long>(b) + 1, uint8_t(1));
 					k = std::max(k, b);
@@ -424,9 +424,19 @@ namespace tools::world_gen
 					for (size_t i = 1; i < m; ++i) prof[i] = Clamp(prof[i], prof[i - 1] - maxDy, prof[i - 1] + maxDy);
 					for (size_t i = m - 1; i-- > 0;) prof[i] = Clamp(prof[i], prof[i + 1] - maxDy, prof[i + 1] + maxDy);
 				}
+				// Épinglage des extrémités sur une fenêtre COURTE (~60 m) : une correction étalée
+				// sur toute la longueur ferait flotter le milieu des lacets au-dessus du sol
+				// (CI : +2,5 m au milieu → tout re-marqué en viaduc). Près de la culée le profil
+				// reste au tablier pendant que le sol descend dessous : surplomb localisé.
 				const double c0 = anchorY - prof.front(), c1 = deckY - prof.back();
+				const double win = std::min(15.0, static_cast<double>(m) - 1.0);
 				for (size_t i = 0; i < m; ++i)
-					prof[i] += Lerp(c0, c1, m > 1 ? static_cast<double>(i) / static_cast<double>(m - 1) : 0.0);
+					prof[i] += c0 * std::max(0.0, 1.0 - static_cast<double>(i) / win)
+						+ c1 * std::max(0.0, 1.0 - static_cast<double>(m - 1 - i) / win);
+				// Dernier clampage depuis la tête épinglée : la fenêtre ne doit pas raidir le
+				// profil au-delà de la pente des routes.
+				prof[m - 1] = deckY;
+				for (size_t i = m - 1; i-- > 0;) prof[i] = Clamp(prof[i], prof[i + 1] - maxDy, prof[i + 1] + maxDy);
 				return prof;
 			};
 

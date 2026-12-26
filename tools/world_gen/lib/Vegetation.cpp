@@ -112,6 +112,20 @@ namespace tools::world_gen
 			return broadleaf;
 		}
 
+		/// Playtest FEY-21 (25/12/2026, « un anneau d'arbres cache les maisons ») : vrai si \p p est sur
+		/// la couronne ou la pente d'une ville en plateau (jusqu'à 25 m au-delà du talus) : ni arbre ni
+		/// forêt, la cité se voit depuis la rivière (BD-T2 p.7). Buissons, herbes et rochers restent.
+		bool OnPlateauRim(const World& w, Vec2 p)
+		{
+			for (const CityDef& c : w.cities)
+			{
+				if (!c.acropole.enabled || !c.acropole.plateau) continue;
+				const double d = std::hypot(p.x - c.acropole.plateauCenter.x, p.z - c.acropole.plateauCenter.z);
+				if (d < c.acropole.PlateauRadiusM() + c.acropole.bankM + 25.0) return true;
+			}
+			return false;
+		}
+
 		const std::vector<Species>& BushesFor(char c)
 		{
 			static const std::vector<Species> forest = {
@@ -263,6 +277,7 @@ namespace tools::world_gen
 					if (!elfGrove) continue;
 				}
 				if (w.IsOccupied(p, 1.8 + px * 0.5) || w.SlopeDegAt(p) > 34.0) continue;
+				if (!meadow && OnPlateauRim(w, p)) meadow = true; // FEY-21 : prairie au lieu de forêt
 				if (meadow)
 				{
 					w.forestMask[static_cast<size_t>(j) * N + i] = engine::world::instances::kForestMaskMeadowValue;
@@ -356,6 +371,7 @@ namespace tools::world_gen
 									elfGrove = w.urban.At(ui, uj) == 1;
 						if (!elfGrove) continue;
 					}
+					if (cp.cls == VegClass::Tree && OnPlateauRim(w, p)) continue; // FEY-21
 					if (w.IsOccupied(p, cp.clearOccupy)) continue;
 					if (w.SlopeDegAt(p) > cp.maxSlope) continue;
 					// Pas d'arbre au-dessus de la limite des forêts (v1.0.130 : ≈ 2 100 m, Pyrénées).

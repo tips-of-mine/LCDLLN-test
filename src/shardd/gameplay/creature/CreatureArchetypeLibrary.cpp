@@ -707,6 +707,17 @@ namespace engine::server
 					}
 					archetype.packGroup = pack->stringValue;
 				}
+				if (const JsonValue* counts = FindObjectMember(*behavior, "countsAs"); counts != nullptr)
+				{
+					if (counts->type != JsonType::Number || counts->numberValue < 1.0 || counts->numberValue > 65535.0
+						|| counts->numberValue != std::floor(counts->numberValue))
+					{
+						outError = entryLabel + ": behavior.countsAs must be an archetype id";
+						m_archetypes.clear();
+						return false;
+					}
+					archetype.countsAsArchetypeId = static_cast<uint32_t>(counts->numberValue);
+				}
 				if (const JsonValue* assist = FindObjectMember(*behavior, "assistRadius"); assist != nullptr)
 				{
 					if (!TryGetFloat(*assist, archetype.assistRadiusMeters) || archetype.assistRadiusMeters < 1.0f

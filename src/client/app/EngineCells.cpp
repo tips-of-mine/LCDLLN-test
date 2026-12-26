@@ -1302,7 +1302,14 @@ namespace engine
 		const float camX = out.camera.position.x, camY = out.camera.position.y, camZ = out.camera.position.z;
 		for (const SmokeColumn& sc : m_smokeColumns)
 		{
-			const float baseY = sc.baseY + kWellDepthM - kBaseBelowFloorM;
+			// NPK-06 (25/12/2026) : les Grands Vents — trois voiles pâles et rapides qui montent autour
+			// du monolithe, légers (on voit l'autel au travers).
+			static constexpr Layer kWindLayers[] = {
+				{ 5.0f, 24.0f, 0.42f, 3.1f, 1.6f },
+				{ 8.0f, 30.0f, 0.30f, 23.7f, -2.4f },
+				{ 12.0f, 36.0f, 0.20f, 47.9f, 3.0f },
+			};
+			const float baseY = sc.wind ? sc.baseY - 1.0f : sc.baseY + kWellDepthM - kBaseBelowFloorM;
 			const float dx = sc.x - camX, dz = sc.z - camZ, dy = baseY + 20.0f - camY;
 			if (dx * dx + dy * dy + dz * dz > kDrawRangeM * kDrawRangeM)
 				continue;
@@ -1310,7 +1317,7 @@ namespace engine
 			const float len = std::sqrt(dx * dx + dz * dz);
 			const float rx = len > 1e-3f ? -dz / len : 1.0f;
 			const float rz = len > 1e-3f ? dx / len : 0.0f;
-			for (const Layer& layer : kLayers)
+			for (const Layer& layer : sc.wind ? kWindLayers : kLayers)
 			{
 				engine::render::VortexDraw d{};
 				d.mode = 2u;
@@ -1322,7 +1329,7 @@ namespace engine
 				d.right[0] = rx; d.right[1] = 0.0f; d.right[2] = rz;
 				// Bleu fumée (lueur du puits, playtest du 18/12/2026 : plus bleu, moins blanc) ;
 				// HDR modéré, la salle est sombre.
-				d.color[0] = 0.40f; d.color[1] = 0.55f; d.color[2] = 0.80f;
+				d.color[0] = sc.wind ? 0.62f : 0.40f; d.color[1] = sc.wind ? 0.80f : 0.55f; d.color[2] = sc.wind ? 1.00f : 0.80f;
 				d.glow = layer.density;
 				d.timeOffset = layer.timeOffset;
 				out.vortices.push_back(d);
@@ -1416,13 +1423,13 @@ namespace engine
 		const float t = (engine::helpers::EngineNowSec() - m_healFxStartSec) / kHealFxDurationS;
 		if (t < 0.0f || t > 1.0f)
 			return;
-		// Playtest FX-02 (20/12/2026 soir, « il n'est pas vert, et il a commencé à la hauteur des
-		// genoux ») : la position du contrôleur EST celle des pieds (l'avatar est posé dessus) —
-		// l'ancien « − 0,9 m » enterrait le pied de la flamme, qui montait ensuite de 1,1 m. Halo
-		// (mode 4) posé au sol, de 2,3 m, entièrement vert, qui ne monte plus : ce sont ses filets
-		// qui défilent vers le haut.
+		// Halo (mode 4) posé au sol, entièrement vert, dont les filets défilent vers le haut (FX-02,
+		// 20/12/2026). Playtest FX-05 (25/12/2026, « l'effet ne s'affiche pas au niveau des pieds et
+		// des mollets ») : la position du contrôleur est le CENTRE de la capsule (l'avatar est dessiné
+		// 0,9 m plus bas, EngineInit) ; le halo partait donc des hanches. Il part des semelles.
 		const engine::math::Vec3 p = m_characterController.GetPosition();
-		const float feetY = p.y;
+		constexpr float kCapsuleHalfHeightM = 0.9f;
+		const float feetY = p.y - kCapsuleHalfHeightM;
 		const float camX = out.camera.position.x, camZ = out.camera.position.z;
 		const float dx = p.x - camX, dz = p.z - camZ;
 		const float len = std::sqrt(dx * dx + dz * dz);
@@ -1864,6 +1871,28 @@ namespace engine
 	{
 		return std::any_of(m_cellTiles.begin(), m_cellTiles.end(),
 			[](const CellRenderTile& t) { return t.terrain && t.terrain->IsValid(); });
+	}
+
+	void Engine::UpdateLandShare(double dtS)
+	{
+		// Mesure deux fois par seconde (72 sondes de hauteur), lissée sur ≈ 2 s.
+		m_landShareTimerS -= dtS;
+		if (m_landShareTimerS <= 0.0)
+		{
+			m_landShareTimerS = 0.5;
+			m_landShareTarget = 0.0f;
+			float seaLevelY = 0.0f;
+			if (m_cellWorld && !IsLunarMapActive() && m_clientWaterScene
+				&& cells::FindSeaLevel(m_clientWaterScene->lakes, seaLevelY))
+			{
+				const engine::math::Vec3 p = m_characterController.GetPosition();
+				const float reach = std::clamp(m_cellTerrainDrawDistanceM > 0.0f ? m_cellTerrainDrawDistanceM : 900.0f, 300.0f, 2500.0f);
+				m_landShareTarget = engine::render::LandShareAroundCamera(
+					[this](float x, float z) { return m_terrainCollider.GroundHeightAt(x, z); },
+					p.x, p.z, seaLevelY, reach);
+			}
+		}
+		m_landShare += (m_landShareTarget - m_landShare) * (1.0f - std::exp(-static_cast<float>(dtS) / 2.0f));
 	}
 
 	float Engine::SampleGroundHeight(float x, float z) const

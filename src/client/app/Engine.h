@@ -69,6 +69,7 @@
 #include "src/shared/platform/Input.h"
 #include "src/shared/platform/Window.h"
 #include "src/client/render/AerialFogRange.h"
+#include "src/client/ui_common/WindowOpenOrder.h"
 #include "src/client/render/AssetRegistry.h"
 #include "src/client/render/CameraOcclusionFade.h"
 #include "src/client/world/scatter/ScatterField.h"
@@ -623,6 +624,10 @@ namespace engine
 		/// de ne pas ouvrir la pause par-dessus.
 		/// \return vrai si l'appui a été consommé par une fenêtre.
 		bool HandleEscapeForOpenWindows();
+		/// Playtest HUD-21 (25/12/2026) — relève quelles fenêtres (Personnage, Atelier, Journal, Combat
+		/// avancé, partage du butin) sont ouvertes, une fois par image : Échap ferme la dernière
+		/// ouverte. Effet de bord : m_windowOpenOrder.
+		void TrackWindowOpenOrder();
 		/// Termine la session in-game et ramene le client a l'ecran de connexion :
 		/// ferme la connexion UDP gameplay, marque l'auth UI comme non complete,
 		/// repositionne sur Phase::Login. Le master/shard handshake recommencera
@@ -946,6 +951,7 @@ namespace engine
 		/// game.worldclock.drift_check_sec (defaut 300). <=0 desactive la re-sync.
 		float m_worldClockDriftCheckSec = 300.0f;
 
+		bool m_iblLastDaytime = true; ///< jour (vrai) ou nuit à la dernière capture IBL (RND-10, 25/12/2026).
 		std::array<float, 3> m_iblLastSunDir { 0.0f, 1.0f, 0.0f }; ///< dernière dir soleil capturée pour l'IBL (suivi jour/nuit).
 		float m_iblRegenTimer = 0.0f;                              ///< throttle de re-capture IBL (s).
 
@@ -2105,6 +2111,10 @@ namespace engine
 		/// Hauteur du sol (m) en coordonnées de rendu : cellules en monde « Royaumes »,
 		/// terrain historique sinon.
 		float SampleGroundHeight(float x, float z) const;
+		/// Playtest RND-09 (25/12/2026) — met à jour \c m_landShare : la mer est-elle en vue au bord
+		/// du relief affiché ? Sinon le bas du ciel et l'eau prennent la brume du relief, même au sol.
+		/// Carte sans mer (Enfers, Lune, intérieurs) : 0, rien ne change. \param dtS durée de l'image (s).
+		void UpdateLandShare(double dtS);
 		/// Libère toutes les ressources du monde en cellules (shutdown, avant le device).
 		void ShutdownCellWorld();
 
@@ -2793,6 +2803,7 @@ namespace engine
 		engine::client::HarvestCastBarPresenter m_harvestBar{};
 		engine::client::CraftingUiPresenter m_craftingUi{};
 		bool m_craftingVisible = false;
+		engine::client::WindowOpenOrder<5> m_windowOpenOrder; ///< HUD-21 : 0 Personnage, 1 Atelier, 2 Journal, 3 Combat avancé, 4 partage du butin
 		/// Validation v12 — compte à rebours (s) de l'indication « Hors de
 		/// portee » sous le cadre cible. Armé quand T part alors que la cible
 		/// est au-delà de la portée de mêlée : le serveur rejette ces attaques
@@ -2860,6 +2871,10 @@ namespace engine
 		/// Assombrissement courant [0, 1] (lissé dans le temps), lu par la passe Lighting via
 		/// le RenderState et par l'auto-exposition. Main thread.
 		float m_ambianceDarkness = 0.0f;
+		/// RND-09 (25/12/2026) — part de terre au bord du relief affiché [0, 1], lissée (LandShareAroundCamera).
+		float m_landShare = 0.0f;
+		float m_landShareTarget = 0.0f;   ///< dernière mesure (deux fois par seconde)
+		double m_landShareTimerS = 0.0;   ///< temps restant avant la prochaine mesure (s)
 		/// ORA-57 : adaptation de l'œil dans une salle close (plafond d'exposition). Main thread.
 		engine::render::InteriorEyeAdaptation m_interiorEye;
 		/// 06/12/2026 — vortex de portail chargés (cellules résidentes de la carte active).
@@ -2888,6 +2903,9 @@ namespace engine
 		struct SmokeColumn
 		{
 			float x = 0.0f, baseY = 0.0f, z = 0.0f; ///< fond du puits (repère de rendu, m)
+			/// Playtest NPK-06 (25/12/2026) : tourbillon de vent (sommet des Neuf Pics) au lieu de la
+			/// fumée du puits ; décor posé à une échelle < 0,9, pied à \c baseY.
+			bool wind = false;
 		};
 		std::vector<SmokeColumn> m_smokeColumns;
 		/// Playtest ORA-40 (18/12/2026) : foyers des lumières de type « fire » (bûchers du camp de

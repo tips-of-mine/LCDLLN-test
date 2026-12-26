@@ -64,6 +64,10 @@ namespace engine::server::gm
 		bool hasArrival = false;
 		float arrivalX = 0.0f;   ///< position monde d'arrivée (m), si hasArrival.
 		float arrivalZ = 0.0f;
+		/// Playtest MAG-13 (25/12/2026) — altitude d'arrivée (`tp_y`, centre du joueur, m) d'un lieu
+		/// bâti au-dessus du relief (palais au sommet de Magistrya). Faux : arrivée au sol.
+		bool hasArrivalY = false;
+		float arrivalY = 0.0f;
 
 		/// Point où pose une téléportation vers ce lieu : l'arrivée si elle existe, sinon (x, z).
 		float TeleportX() const { return hasArrival ? arrivalX : x; }

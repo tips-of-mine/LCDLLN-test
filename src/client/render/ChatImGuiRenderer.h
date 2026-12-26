@@ -43,6 +43,8 @@ namespace engine::render
 		/// Playtest CHT-03 (18/12/2026) : faux dès que le joueur remonte l'historique à la
 		/// molette (le chat ne se recolle plus en bas à chaque image), vrai quand il revient en bas.
 		bool m_stickToBottom = true;
+		/// Horodatage (ms) du dernier message lu en bas de l'historique (CHT-07, 25/12/2026).
+		uint64_t m_lastReadTs = 0;
 
 		/// Phase 3.11.3 — Buffer mutable consommé par \c ImGui::InputText.
 		/// Synchronisé avec \c ChatUiPresenter::InputLine chaque frame.

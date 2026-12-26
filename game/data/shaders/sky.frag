@@ -227,8 +227,18 @@ float StarHash13(vec3 p)
     return fract((p.x + p.y) * p.z);
 }
 
+// RND-11 (25/12/2026, « rouge sombre et noir étoilé sous l'horizon » au coucher du soleil, vu de
+// haut) : plancher du lointain quand le soleil est bas, à la couleur d'horizon du cycle jour /
+// nuit. Même formule que la teinte de brume du relief (lighting.frag).
+vec3 DuskFloor(vec3 col, float sunY)
+{
+    return max(col, pc.horizonColor * 0.35 * (1.0 - smoothstep(0.05, 0.30, sunY)));
+}
+
 vec3 Stars(vec3 viewDir, float nightFactor)
 {
+    // RND-11 : pas d'étoile sur le lointain (elles descendaient 3° sous l'horizon).
+    nightFactor *= smoothstep(0.0, 0.03, viewDir.y);
     if (nightFactor <= 0.001 || viewDir.y < -0.05) return vec3(0.0);
     // Échelle angulaire : ~220 cellules par unité de direction (étoiles
     // ponctuelles d'environ un quart de degré).
@@ -484,6 +494,7 @@ void main()
         vec3 horizonSky = pc.skyModel > 0.5
             ? AnalyticSky(normalize(vec3(viewDir.x, 0.0, viewDir.z)), normalize(pc.lightDir))
             : pc.horizonColor;
+        horizonSky = DuskFloor(horizonSky, normalize(pc.lightDir).y);
         float belowT  = clamp(-viewDir.y / 0.006, 0.0, 1.0);
         vec3 farHaze  = horizonSky * vec3(0.50, 0.60, 0.74) * mix(1.0, 0.72, smoothstep(0.0, 0.25, -viewDir.y));
         // Playtest RND-09 (23/12/2026) : vu de haut, ce qui s'étend au-delà du relief affiché n'est
@@ -494,6 +505,7 @@ void main()
             vec3  haze    = AerialHorizon(viewDir, normalize(pc.lightDir));
             float hazeLum = dot(haze, vec3(0.2126, 0.7152, 0.0722));
             haze    = mix(haze, hazeLum * vec3(0.92, 0.97, 1.06), 0.45);
+            haze    = DuskFloor(haze, normalize(pc.lightDir).y);
             farHaze = mix(farHaze, haze, clamp(pc.cameraPos.w, 0.0, 1.0));
         }
         skyColor = mix(skyColor, farHaze, belowT);

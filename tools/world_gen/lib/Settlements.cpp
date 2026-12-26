@@ -131,6 +131,12 @@ namespace tools::world_gen
 				return { House("maison_planches_4x6", 2.5), House("maison_planches_6x8", 2.5), House("maison_haute_planches_6x8", 2.0),
 					House("echoppe_planches_4x8", 1.2), House("maison_4x6", 1.0), House("maison_6x6", 1.0), House("echoppe_4x8", 0.6),
 					House("maison_haute_6x8", 0.5), House("grande_maison_8x10", 0.4) };
+			// Playtest FEY-22 (25/12/2026) — bâti d'ardoise (Feyhin Lokcthat, BD-T2 p.7) : pierre grise et
+			// toits d'ardoise bleue, quelques maisons à colombages sous ardoise pour varier.
+			if (c.apparence.bati == "ardoise")
+				return { House("maison_pierre_ardoise_6x6", 2.4), House("maison_haute_pierre_ardoise_6x8", 2.2),
+					House("grande_maison_pierre_ardoise_8x10", 1.3), House("echoppe_pierre_ardoise_4x8", 1.4),
+					House("maison_ardoise_6x6", 1.2), House("maison_haute_ardoise_6x8", 0.9) };
 			if (c.race == "nains")
 				return { House("maison_6x6", 3), House("manoir_8x12", 1), House("caserne_8x14", 0.6), House("forge_6x6", 0.8), House("echoppe_4x8", 1) };
 			if (c.race == "orcs")
@@ -2615,6 +2621,7 @@ namespace tools::world_gen
 			// chaque rive avance d'une demi-largeur de la maison posée plus une demi-largeur de la
 			// suivante, sans jardin ni ruelle, emprise réduite sur la largeur (TryPlaceBuilding).
 			const bool rowHouses = c.acropole.enabled && c.acropole.plateau;
+			const TemplateRef rimHouse = House("maison_haute_pierre_ardoise_6x8", 1.0); // FEY-21
 			for (const auto& st : streets)
 			{
 				const std::vector<Vec2> pts = ResamplePolyline(st, 1.0);
@@ -2625,7 +2632,15 @@ namespace tools::world_gen
 						double edge = rng.Range(0.0, 2.0); // abscisse du pignon libre (m)
 						while (true)
 						{
-							const TemplateRef& t = PickWeighted(pal, rng.Next());
+							const TemplateRef* pick = &PickWeighted(pal, rng.Next());
+							// Playtest FEY-21 (25/12/2026, ville invisible depuis la vallée) : au bord du
+							// plateau, les maisons les plus hautes, qu'on voit d'en bas (BD-T2 p.7).
+							{
+								const Vec2& here = pts[std::min(pts.size() - 1, static_cast<size_t>(edge))];
+								const double rim = std::hypot(here.x - c.acropole.plateauCenter.x, here.z - c.acropole.plateauCenter.z);
+								if (c.apparence.bati == "ardoise" && rim > c.acropole.PlateauRadiusM() - 45.0) pick = &rimHouse;
+							}
+							const TemplateRef& t = *pick;
 							const double along = edge + t.halfW;
 							if (along > static_cast<double>(pts.size()) - 2.0) break;
 							const size_t k = static_cast<size_t>(along);

@@ -985,7 +985,10 @@ namespace
 		Check(kendrhir && kendrhir->apparence.enceinte == "rempart_bois" && kendrhir->apparence.donjon == "tour_fleche"
 			&& kendrhir->apparence.bati == "planches" && kendrhir->apparence.vestigesSiege,
 			"apparence v1.0.142 : Kendrhir (rempart de bois, donjon, planches, vestiges)");
-		Check(withAppearance == 1, "apparence v1.0.142 : aucune autre ville ne change");
+		// Playtest FEY-22 (25/12/2026) : ardoise bleue à Feyhin, et là seulement.
+		bool feyhin = false;
+		for (const auto& c : m.cities) feyhin = feyhin || (c.id == "ville_feyhin_lokcthat" && c.apparence.bati == "ardoise");
+		Check(feyhin && withAppearance == 2, "FEY-22 : Feyhin en ardoise, Kendrhir en planches, aucune autre ville ne change");
 		// Valeur inconnue : le chargement échoue avec un message explicite.
 		const fs::path root = fs::temp_directory_path() / "lcdlln_world_gen_tests_apparence";
 		std::error_code ec;
@@ -3676,6 +3679,36 @@ namespace
 				hens = hens || (sp.id.rfind("poules_", 0) == 0 && sp.archetypeId == 277u && sp.count >= 3u && sp.count <= 5u
 					&& orh != nullptr && std::hypot(sp.position.x - orh->center.x, sp.position.z - orh->center.z) < orh->radiusM + 10.0);
 			Check(hens, "ORH-23 : des poules autour du poulailler d'Orhendal");
+			// Playtest MOB-03 (25/12/2026) : un vieux mâle par harde, au même endroit qu'elle.
+			size_t chiefs = 0;
+			for (const SpawnerDef& sp : w->spawners)
+			{
+				if (sp.id.rfind("quete_hameau_dawnmere_vieux_male_", 0) != 0) continue;
+				for (const SpawnerDef* b : boars)
+					chiefs += sp.archetypeId == 108u && sp.count == 1u
+						&& std::hypot(sp.position.x - b->position.x, sp.position.z - b->position.z) < 0.5 ? 1u : 0u;
+			}
+			Check(!boars.empty() && chiefs == boars.size(), "MOB-03 : un vieux male par harde de sangliers");
+			// Playtest QST-16 (25/12/2026) : chaque lieu des quêtes de niveau 1 est posé une fois, à
+			// portée de marche du hameau, au sec.
+			static const char* kQuestPlaces[] = { "orhendal_sac_a", "orhendal_sac_b", "orhendal_sac_c",
+				"orhendal_trace_a", "orhendal_trace_b", "orhendal_trace_c", "orhendal_guet_nord",
+				"orhendal_guet_ouest", "orhendal_guet_sud", "orhendal_camp_feu", "orhendal_camp_besace" };
+			bool questPlaces = orh != nullptr;
+			for (const char* id : kQuestPlaces)
+			{
+				int n = 0;
+				for (const QuestSpotGenDef& q : w->questSpots)
+				{
+					if (q.id != id) continue;
+					++n;
+					const double dc = orh ? std::hypot(q.position.x - orh->center.x, q.position.z - orh->center.z) : 1e9;
+					questPlaces = questPlaces && dc < 420.0 && !w->IsWater(q.position);
+				}
+				if (n != 1) std::printf("  lieu de quete %s : %d\n", id, n);
+				questPlaces = questPlaces && n == 1;
+			}
+			Check(questPlaces, "QST-16 : les onze lieux des quetes d'Orhendal sont poses autour du hameau");
 		}
 		fs::remove_all(tmp, ec);
 	}
@@ -5065,6 +5098,24 @@ namespace
 			}
 		}
 		std::printf("  plateau : ecart des batiments %.2f m, pente du bord max %.2f (%.0f deg)\n", devPlateau, steepest, std::atan(steepest) * 57.2958);
+		// Playtest FEY-22 / FEY-21 (25/12/2026) : maisons sous l'ardoise ; maisons hautes au bord.
+		{
+			int slate = 0, houses = 0, tallRim = 0;
+			for (const BuildingPlacementDef& b : w->buildings)
+			{
+				if (b.cityId != "ville_feyhin_lokcthat" || b.templateType != "maison") continue;
+				++houses;
+				slate += b.variantId.find("ardoise") != std::string::npos ? 1 : 0;
+				tallRim += b.variantId == "maison_haute_pierre_ardoise_6x8"
+					&& std::hypot(b.position.x - a.plateauCenter.x, b.position.z - a.plateauCenter.z) > a.PlateauRadiusM() - 45.0 ? 1 : 0;
+			}
+			std::printf("  ardoise : %d maisons sur %d, %d maisons hautes au bord du plateau\n", slate, houses, tallRim);
+			Check(houses > 200 && slate == houses && tallRim >= 20, "feyhin FEY-22 / FEY-21 : ville d'ardoise, maisons hautes au bord du plateau");
+			const auto ara = w->poiArrivals.find("poi_arene_feyhin_lokcthat"), aca = w->poiArrivals.find("poi_cathedrale_feyhin_lokcthat");
+			Check(ara != w->poiArrivals.end() && aca != w->poiArrivals.end()
+					&& std::hypot(ara->second.pos.x - aca->second.pos.x, ara->second.pos.z - aca->second.pos.z) > 40.0,
+				"feyhin FEY-20 : arrivees distinctes devant l'arene et devant la cathedrale");
+		}
 		Check(devPlateau < 1.0, "feyhin FEY-12 : toute la ville au meme niveau sur le plateau");
 		Check(steepest < 2.75, "feyhin FEY-12 : bord du plateau en pente raide, sans falaise verticale");
 		// La rivière garde sa boucle autour du plateau (pas de lit dans la ville).
@@ -5375,6 +5426,32 @@ namespace
 		std::printf("  pont : %d dalles (%d au-dessus de l'eau, degagement %.1f m), %d piles, %d arches\n", deck, overWater, minClear, piers, arches);
 		Check(deck >= 3 * static_cast<int>((lake->radiusM - R) / 2.0) && overWater > 150 && minClear > 2.5 && piers >= 10 && arches >= 20,
 			"neuf pics NPK-01 : pont de pierre a arches de l'ile a la rive");
+		// Playtest NPK-04 (25/12/2026) : on franchit le pont à pied, de la rive à l'île (marches sous
+		// le pas de 30 cm, aucun trou dans l'axe).
+		{
+			std::vector<std::pair<double, double>> axis; // (distance le long de l'axe, dessus de la dalle)
+			for (const ScatterDef& sd : w->scatter)
+			{
+				if (sd.mesh.find("/Bridge_Stone_Deck_1.gltf") == std::string::npos) continue;
+				const Vec2 d = sd.position - o;
+				const double along = d.x * r->dir.x + d.z * r->dir.z, side = std::fabs(-d.x * r->dir.z + d.z * r->dir.x);
+				if (along > R - 60.0 && side < 1.05) axis.emplace_back(along, w->HeightAt(sd.position) + sd.yOffset);
+			}
+			std::sort(axis.begin(), axis.end());
+			double maxStep = 0.0, maxHole = 0.0;
+			for (size_t k = 1; k < axis.size(); ++k)
+			{
+				if (axis[k].first - axis[k - 1].first < 0.3) continue; // dalles côte à côte
+				maxStep = std::max(maxStep, std::fabs(axis[k].second - axis[k - 1].second));
+				maxHole = std::max(maxHole, axis[k].first - axis[k - 1].first);
+			}
+			const auto sill = [&](const std::pair<double, double>& e, double out) {
+				return axis.empty() ? 1e9 : std::fabs(e.second - w->HeightAt(o + r->dir * (e.first + out)));
+			};
+			const double sillIsland = axis.empty() ? 1e9 : sill(axis.front(), -1.5), sillShore = axis.empty() ? 1e9 : sill(axis.back(), 1.5);
+			std::printf("  pont a pied : marche max %.2f m, ecart max entre dalles %.2f m, seuils %.2f / %.2f m\n", maxStep, maxHole, sillIsland, sillShore);
+			Check(maxStep <= 0.3 && maxHole <= 2.1 && sillIsland < 0.6 && sillShore < 0.6, "neuf pics NPK-04 : pont franchissable a pied de la rive a l'ile");
+		}
 		Check(near("/Rock_Water_", o, lake->radiusM) >= 12, "neuf pics NPK-01 : rochers a demi immerges autour de l'ile");
 		// Arrivée des téléportations (places.json) : au pied de l'escalier du pic central, sol sec.
 		const Vec2 arr = NeufPicsArrival(o, r->dir);
@@ -6226,7 +6303,8 @@ namespace
 		Check(stairsNoCollision == 0, "oracle 06/12/2026 : marches des escaliers solides (on ne s'y enfonce plus)");
 		Check(stones >= 18 && stones <= 22 && giantStones == stones && blueStones >= 9,
 			"oracle v1.0.146 : une vingtaine de menhirs geants (40 m) meles aux tentes");
-		Check(canvas >= 20 && canvasAirborne == 0, "oracle v1.0.146 : pans de toile poses au sol (aucune tente en l'air)");
+		// Playtest ORA-59 (25/12/2026) : plus de tente assemblée de pans de toit, ils flottaient.
+		Check(canvas == 0 && canvasAirborne == 0, "ORA-59 : aucune tente assemblee de pans de toit (toiles flottantes)");
 		Check(stallsSw >= 8, "oracle v1.0.136 : echoppes des faux devins le long du chemin du sud-ouest");
 		// Rocher : sommet ≥ 50 m au-dessus de la plaine, paroi raide, plaine plate.
 		const double plain = w->HeightAt(o + Vec2{ 0.0, 400.0 });
@@ -6345,7 +6423,8 @@ namespace
 		std::fprintf(stderr, "  oracle v1.0.141 : parois %d, voutes %d, tentes rouges %d, bleues %d, fanions %d, abreuvoirs %d, dalles %d\n",
 			walls, vaults, colored4, colored5, pennants, troughs, slabs);
 		// v1.0.146 : 32 panneaux moins l'ouverture du grand escalier, une voûte.
-		Check(walls == 31 && vaults == 1 && dais == 24 && pillar == 1,
+		// 31 parois de la salle + 2 joues de l'escalier intérieur (ORA-61, 25/12/2026).
+		Check(walls == 33 && vaults == 1 && dais == 24 && pillar == 1,
 			"oracle ORA-17 : salle habillee (parois, voute, dais de 24 secteurs marchables, fumee du fond du puits)");
 		Check(daisColumns == 12 && torches == 28,
 			"oracle ORA-34 : 12 colonnes autour du dais, torches sur 16 colonnes de paroi et les 12 colonnes du dais");
@@ -6478,6 +6557,26 @@ namespace
 					const double cx = a.x + ab.x * t, cz = a.z + ab.z * t;
 					chordsOutside = chordsOutside && std::sqrt(cx * cx + cz * cz) > 150.0;
 				}
+		}
+		// Playtest ORA-62 / ORA-64 / ORA-65 (25/12/2026) : pèlerins postés autour des feux ; tentes
+		// jusqu'au pied du rocher ; socles de porte présents.
+		{
+			int pilgrims = 0, podiums = 0, nearTents = 0;
+			bool still = true;
+			for (const SpawnerDef& s : w->spawners)
+				if (s.id.rfind("amb_" + c->id + "_pelerin_", 0) == 0)
+				{
+					++pilgrims;
+					still = still && s.agendaPlaces.empty() && dist(s.position) > 150.0;
+				}
+			for (const ScatterDef& sd : w->scatter)
+			{
+				podiums += sd.mesh.find("/Oracle_Door_Podium") != std::string::npos ? 1 : 0;
+				nearTents += sd.mesh.find("/Tent_") != std::string::npos && dist(sd.position) < 210.0 ? 1 : 0;
+			}
+			std::printf("  camp : %d pelerins postes, %d socles, %d tentes a moins de 210 m\n", pilgrims, podiums, nearTents);
+			Check(pilgrims >= 40 && pilgrims <= 120 && still, "ORA-62 : pelerins postes entre les tentes, hors du rocher");
+			Check(podiums >= 2 && nearTents >= 100, "ORA-64 / ORA-65 : socles aux portes, tentes serrees contre le rocher");
 		}
 		Check(chordsOutside, "ORA-53 : aucun trajet d'agenda des PNJ du camp ne traverse le rocher");
 		Check(raid == 0, "oracle v1.0.146 : plus de raid dans le rocher (salle des Echos instanciee)");

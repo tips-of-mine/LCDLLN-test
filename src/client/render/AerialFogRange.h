@@ -7,7 +7,12 @@
 // dépassait alors la distance de dessin du relief : son bord restait net, et l'eau (qui n'a pas de
 // brume) apparaissait au-delà. La fin est désormais bornée au bord du relief dessiné, et
 // \c highHaze (0 au sol, 1 en vol) dit à l'eau et au bas du ciel de prendre part au même fondu.
-// Au sol rien ne change (horizon de la mer net : MER-03, MER-06, MER-07).
+// Au bord de la mer rien ne change (horizon net : MER-03, MER-06, MER-07).
+//
+// Playtest du 25/12/2026 (RND-09 toujours présent au sol à l'Oracle, à Kendrhir et à Feyhin) : la
+// hauteur était mesurée au-dessus du terrain SOUS la caméra ; debout sur un plateau, elle valait
+// 2 m et le bas du ciel restait couleur de mer derrière le bord du relief. À l'intérieur des
+// terres (\p landShare), l'eau et le bas du ciel prennent désormais la brume même au sol.
 //
 // Module PUR, testé en CI (aerial_fog_range_tests).
 
@@ -31,11 +36,15 @@ namespace engine::render
 	/// \param startM, endM    portée au sol (déjà bornée par le préréglage graphique).
 	/// \param aboveM          hauteur de la caméra au-dessus du terrain (m).
 	/// \param terrainDrawM    distance HORIZONTALE de dessin du relief (m ; 0 = illimitée).
+	/// \param landShare       part de terre au bord du relief affiché (LandShareAroundCamera) : 1 à
+	///                        l'intérieur des terres, 0 quand la mer est en vue.
 	/// \param farM            plan lointain de la caméra (m ; 0 = ignoré).
-	inline AerialFogRange ResolveAerialFogRange(float startM, float endM, float aboveM, float terrainDrawM, float farM)
+	inline AerialFogRange ResolveAerialFogRange(float startM, float endM, float aboveM, float terrainDrawM, float farM,
+		float landShare = 0.0f)
 	{
-		AerialFogRange r{ startM, endM, 0.0f };
-		if (endM <= startM) return r;
+		const float land = std::clamp(landShare, 0.0f, 1.0f);
+		AerialFogRange r{ startM, endM, land };
+		if (endM <= startM) { r.highHaze = 0.0f; return r; }
 		const float above = std::clamp(aboveM, 0.0f, 2000.0f);
 		if (above <= 20.0f) return r;
 		r.startM += above - 20.0f;
@@ -49,7 +58,31 @@ namespace engine::render
 			r.startM = std::min(r.startM, above + 0.4f * (limit - above));
 		}
 		const float t = std::clamp((above - kHighHazeFromM) / (kHighHazeToM - kHighHazeFromM), 0.0f, 1.0f);
-		r.highHaze = t * t * (3.0f - 2.0f * t);
+		r.highHaze = std::max(land, t * t * (3.0f - 2.0f * t));
 		return r;
+	}
+
+	/// RND-09 (25/12/2026) — part de terre autour de la caméra : 1 si aucun point sondé n'est sous la
+	/// mer, 0 dès qu'un dixième l'est (la mer se voit alors : son horizon doit rester net).
+	/// \param groundY    hauteur du sol (m) en (x, z).
+	/// \param seaLevelY  niveau de la mer (m).
+	/// \param reachM     distance du bord du relief affiché (m) ; sondes à 40, 70 et 100 %.
+	template <class GroundFn>
+	float LandShareAroundCamera(GroundFn&& groundY, float camX, float camZ, float seaLevelY, float reachM)
+	{
+		constexpr int kDirections = 24;
+		int sea = 0, total = 0;
+		for (int d = 0; d < kDirections; ++d)
+		{
+			const float a = 6.2831853f * static_cast<float>(d) / static_cast<float>(kDirections);
+			for (const float k : { 0.4f, 0.7f, 1.0f })
+			{
+				++total;
+				if (groundY(camX + std::cos(a) * reachM * k, camZ + std::sin(a) * reachM * k) < seaLevelY - 0.5f)
+					++sea;
+			}
+		}
+		const float t = std::clamp(static_cast<float>(sea) / static_cast<float>(total) / 0.1f, 0.0f, 1.0f);
+		return 1.0f - t * t * (3.0f - 2.0f * t);
 	}
 }

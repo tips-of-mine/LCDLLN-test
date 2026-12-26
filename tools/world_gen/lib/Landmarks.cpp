@@ -795,14 +795,27 @@ namespace tools::world_gen
 				if (std::fabs(std::remainder(a - ag, 2.0 * kPi)) < 38.0 * kPi / 180.0)
 					PieceAbs(w, "Arena_Foundation_1", mp, y0 - 5.2 * sc, YawFront(dir), sc, 0u);
 			}
-			// Poteaux à braseros au bord de la piste (tous les 30°, hors de l'entrée), un sur trois allumé.
+			// Poteaux à braseros au bord de la piste (tous les 30°, hors de l'entrée), un sur deux allumé (FEY-25).
 			for (int k = 1; k < 12; ++k)
 			{
 				const double a = a0 + (k * 30.0) * kPi / 180.0;
 				const Vec2 dir{ std::cos(a), std::sin(a) };
 				const Vec2 pp = A + dir * ((kArenaPisteR - 0.6) * sc);
 				PieceAbs(w, "Arena_Post_Brazier_1", pp, y0, YawFront(dir), sc, kSolid, 1);
-				if (k % 3 == 0) Flame(w, p.id + "_brasero_" + std::to_string(k), pp, y0 + 4.9 * sc, 16.0, 2.4);
+				if (k % 2 == 0) Flame(w, p.id + "_brasero_" + std::to_string(k), pp, y0 + 4.9 * sc, 16.0, 2.4);
+			}
+			// Playtest FEY-20 (25/12/2026) : `/tp arène` devant l'entrée (avant : repère commun avec la
+			// cathédrale, entre les deux monuments).
+			w.poiArrivals[p.id] = { A + u * ((kArenaStandsR + 7.0) * sc) };
+			// Playtest FEY-25 (25/12/2026, arène « sans vie ») : couronne de mâts à fanions et de
+			// bannières unies au sommet du mur (12,5 m), entre les modules (T2 p.9-10, éléments
+			// génériques, aucun blason).
+			for (int k = 0; k < 24; ++k)
+			{
+				const double a = a0 + (k + 0.5) * kSectorDeg * kPi / 180.0;
+				const Vec2 dir{ std::cos(a), std::sin(a) };
+				const char* mast = k % 2 == 0 ? "Pennant_Pole_1" : (k % 4 == 1 ? "Banner_Standing_1" : "Banner_Standing_2");
+				PieceAbs(w, mast, A + dir * ((kArenaStandsR - 0.7) * sc), y0 + 12.4 * sc, YawFront(dir * -1.0), 1.5, 0u, 0);
 			}
 			// Enseigne du service « arene » devant l'entrée (pictogramme, Sign_Service_arene).
 			{
@@ -1011,8 +1024,25 @@ namespace tools::world_gen
 				constexpr double kBasaltMainH = 43.8, kBasaltSideH = 42.3; // Rock_Spire_Basalt_3 / _2 à l'échelle 1
 				for (const Peak& pk : peaks)
 				{
-					const double base = w.HeightAt(pk.p) - 2.0;
-					const double mainScale = std::max(0.8, (pk.h - (base - water)) / kBasaltMainH);
+					// Playtest NPK-05 (25/12/2026, pics « posés en surplomb » : base large visible au-dessus
+					// de la pente) : l'aiguille descend jusqu'au sol le plus bas de son pourtour. Deux
+					// passes : son échelle (donc son pourtour) dépend de sa base.
+					auto lowestUnder = [&](Vec2 at, double radius) {
+						double lo = w.HeightAt(at);
+						for (int q = 0; q < 16; ++q)
+						{
+							const double a = q * 2.0 * kPi / 16.0;
+							lo = std::min(lo, w.HeightAt(at + Vec2{ std::cos(a), std::sin(a) } * radius));
+						}
+						return lo - 1.0;
+					};
+					double base = w.HeightAt(pk.p) - 2.0;
+					double mainScale = std::max(0.8, (pk.h - (base - water)) / kBasaltMainH);
+					for (int pass = 0; pass < 2; ++pass)
+					{
+						base = std::max(lowestUnder(pk.p, 7.5 * mainScale), water - 3.0);
+						mainScale = std::max(0.8, (pk.h - (base - water)) / kBasaltMainH);
+					}
 					PieceAbs(w, "Rock_Spire_Basalt_3", pk.p, base, rng.Next() * 360.0, mainScale, kSolid, 0);
 					++spires;
 					for (int s2 = 0; s2 < 3; ++s2)
@@ -1020,7 +1050,8 @@ namespace tools::world_gen
 						const double a = (s2 + rng.Next() * 0.6) * 2.0 * kPi / 3.0;
 						const Vec2 q = pk.p + Vec2{ std::cos(a), std::sin(a) } * (0.16 * mainScale * 14.0 + 3.0 * rng.Next());
 						const double sideH = (pk.h - (base - water)) * (0.45 + 0.25 * rng.Next());
-						PieceAbs(w, "Rock_Spire_Basalt_2", q, w.HeightAt(q) - 2.0, rng.Next() * 360.0, std::max(0.6, sideH / kBasaltSideH), kSolid, 0);
+						const double sideScale = std::max(0.6, sideH / kBasaltSideH);
+						PieceAbs(w, "Rock_Spire_Basalt_2", q, std::max(lowestUnder(q, 5.5 * sideScale), water - 3.0), rng.Next() * 360.0, sideScale, kSolid, 0);
 						++spires;
 					}
 					w.Occupy(pk.p, 26.0);
@@ -1105,28 +1136,61 @@ namespace tools::world_gen
 					PieceAbs(w, "Brazier_Column_1", q, topY, 0.0, 1.0, kSolid, 1);
 					Flame(w, r.id + "_autel_" + (sd > 0 ? "d" : "g"), q, topY + 2.0, 12.0, 2.0);
 				}
+				// Playtest NPK-06 (25/12/2026, BD : les Grands Vents tournent au sommet dans un éclat bleu ;
+				// en jeu rien ne bougeait) : tourbillon pâle autour du monolithe (le client dessine
+				// Oracle_Hole_Smoke réduit comme un vent, SmokeColumn::wind) et lueur bleue jour et nuit.
+				PieceAbs(w, "Oracle_Hole_Smoke", o, topY, 0.0, 0.3, 0u, 0);
+				for (int k = 0; k < 2; ++k)
+				{
+					PointLightDef glow;
+					glow.id = r.id + "_vents_" + std::to_string(k);
+					glow.position = o + bdir * (k ? -3.0 : 3.0);
+					glow.y = topY + (k ? 14.0 : 3.5);
+					glow.radiusM = k ? 40.0 : 18.0; glow.intensity = k ? 4.0 : 3.0;
+					glow.r = 0.35; glow.g = 0.62; glow.b = 1.0;
+					w.pointLights.push_back(glow);
+				}
 				w.Occupy(o, kNeufPicsFootRadiusM + 2.0);
 				// --- 4. Pont de pierre à arches, de l'île à la rive.
 				double shoreR = lake->radiusM * 0.9;
 				while (shoreR < lake->radiusM * 1.35 && w.HeightAt(o + bdir * shoreR) < water + 0.4) shoreR += 2.0;
-				const double r0 = R - 8.0, r1 = shoreR + 8.0;
+				// Playtest NPK-04 (25/12/2026, « infranchissable à pied depuis la rive ») : la rampe montait
+				// de ≈ 4 m sur 16 m avec une dalle tous les 2 m, soit des marches de 0,77 m pour 0,30 m
+				// franchissables. Rampes de kNeufPicsBridgeRampM commencées dans les terres, dalles tous les
+				// mètres (marche ≤ 0,25 m), portées par un remblai jusqu'à l'eau.
+				const double r0 = R - 18.0, r1 = shoreR + 18.0;
 				const double deck = water + 4.5;
 				const double yA = w.HeightAt(o + bdir * r0), yB = w.HeightAt(o + bdir * r1);
 				auto deckAt = [&](double rr) {
-					const double y0 = Lerp(yA, deck, SmoothStep(r0, r0 + 16.0, rr));
-					return Lerp(y0, yB, SmoothStep(r1 - 16.0, r1, rr));
+					const double y0 = Lerp(yA, deck, SmoothStep(r0, r0 + kNeufPicsBridgeRampM, rr));
+					return Lerp(y0, yB, SmoothStep(r1 - kNeufPicsBridgeRampM, r1, rr));
 				};
+				// Remblai : le sol monte sous la rampe, talus de 5 m de part et d'autre.
+				ForEachSample(w, o, r1 + 2.0, [&](int i, int j, double) {
+					const Vec2 d{ w.height.WorldX(i) - o.x, w.height.WorldZ(j) - o.z };
+					const double along = d.x * bdir.x + d.z * bdir.z, lat = std::fabs(d.x * bside.x + d.z * bside.z);
+					const bool island = along >= r0 && along <= R - 2.0, shore = along >= shoreR + 2.0 && along <= r1;
+					if ((!island && !shore) || lat > 9.0) return;
+					double& h = w.height.At(i, j);
+					const double fill = deckAt(along) - 0.45;
+					if (fill > h) h = Lerp(fill, h, SmoothStep(4.0, 9.0, lat));
+				});
 				const uint8_t kDeck = static_cast<uint8_t>(kSolid | kPiece);
 				const double yaw = YawAlong(bdir);
 				int deckTiles = 0;
-				for (double rr = r0 + 1.0; rr < r1; rr += 2.0)
+				for (double rr = r0 + 1.0; rr < r1; rr += 1.0)
 				{
+					// Sur la rampe, une dalle tous les mètres ; sur le tablier plat, tous les deux mètres.
+					const bool flat = std::fabs(deckAt(rr - 1.0) - deckAt(rr + 1.0)) < 0.02;
+					const bool second = static_cast<int>(std::lround(rr - r0 - 1.0)) % 2 != 0;
+					if (flat && second) continue;
 					const double y = deckAt(rr);
 					for (int v = -1; v <= 1; ++v)
 					{
 						PieceAbs(w, "Bridge_Stone_Deck_1", o + bdir * rr + bside * (v * 2.0), y, yaw, 1.0, kDeck, 0);
 						++deckTiles;
 					}
+					if (second) continue; // parapets et emprise : tous les deux mètres
 					for (int sd = -1; sd <= 1; sd += 2)
 						PieceAbs(w, "Bridge_Stone_Parapet_1", o + bdir * rr + bside * (sd * 3.2), y, yaw, 1.0, kDeck, 0);
 					w.Occupy(o + bdir * rr, 4.0);
@@ -1209,6 +1273,7 @@ namespace tools::world_gen
 				PieceAbs(w, "Gargoyle_1", at(8.9, sg * 7.2), y + 15.2, YawFront(v * static_cast<double>(sg)), 1.0, 0u, 1);
 				PieceAbs(w, "Gargoyle_1", at(-20.9, sg * 7.2), y + 15.2, YawFront(v * static_cast<double>(sg)), 1.0, 0u, 1);
 			}
+			w.poiArrivals[p.id] = { at(27.0, 0.0) }; // FEY-20 (25/12/2026) : parvis, face au clocher
 			// Parvis : bancs, braseros allumés, enseigne du temple à droite du clocher.
 			for (int sg = -1; sg <= 1; sg += 2)
 			{
@@ -1315,6 +1380,13 @@ namespace tools::world_gen
 					double summitY = 0.0;
 					for (const CityDef& c : w.cities)
 						if (&c.tower == tw) summitY = c.plateauY + tw->heightM;
+					// Playtest MAG-13 (25/12/2026, « /tp palais du magister » enfoncé dans le tapis) : le
+					// relief sous le palais est plus bas que son dallage ; arrivée sur le parvis, devant le
+					// portail, à l'altitude du dallage (centre du joueur : + 0,9 m, marge 0,15 m).
+					{
+						const Vec2 out{ std::cos(tw->entryRad), std::sin(tw->entryRad) };
+						w.poiArrivals[p.id] = { tw->center + out * (0.6 * tw->topRadiusM + 5.0), summitY + 1.05 };
+					}
 					// Pierre ocre orangé comme toute la ville (BD-T2 p.19-20) : les murs gris du kit
 					// (tours et murs communs aux châteaux) passent au grès de Magistrya.
 					const std::string grey = "/Wall_UnevenBrick_", ochre = "/Wall_Sandstone_";

@@ -693,6 +693,8 @@ namespace tools::world_gen
 	inline constexpr double kNeufPicsTopRadiusM = 10.0;
 	inline constexpr double kNeufPicsFootRadiusM = 34.0;
 	inline constexpr double kNeufPicsStairSlope = 0.6;
+	/// Longueur (m) de chaque rampe du pont (NPK-04, 25/12/2026 : franchissable à pied).
+	inline constexpr double kNeufPicsBridgeRampM = 28.0;
 	inline constexpr double kNeufPicsStairHalfWidthM = 4.5;
 	/// Distance (m) du centre au pied de l'escalier, dans l'axe du pont : la rampe descend aussi
 	/// les ~4 m du dôme de l'île entre le centre et ce pied (le générateur la prolonge jusqu'au sol).
@@ -914,6 +916,11 @@ namespace tools::world_gen
 		/// ComputeFreeArrivals tant que la grille d'occupation et le relief existent (ils sont
 		/// libérés avant les sorties globales, qui ne voyaient donc plus les maisons).
 		std::map<std::string, Vec2> freeArrivals;
+		/// Playtest MAG-13 / FEY-20 (25/12/2026) — arrivée des téléportations vers un LIEU bâti
+		/// (palais au sommet de Magistrya, arène et cathédrale de Feyhin), posée par son
+		/// constructeur (Landmarks.cpp) ; \c y : altitude du centre du joueur (m), NaN = au sol.
+		struct PoiArrival { Vec2 pos; double y = std::numeric_limits<double>::quiet_NaN(); };
+		std::map<std::string, PoiArrival> poiArrivals;
 		std::vector<ScatterDef> scatter;
 		std::vector<SettlementLayout> layouts;
 		std::vector<SpawnerDef> spawners;

@@ -220,7 +220,7 @@ namespace engine::world::instances
 			static const std::vector<ForestFillerSpecies> v = {
 				{ "Grass_Common_Tall", 3.0, 0.8, 1.3, 0 }, { "Grass_Common_Short", 2.5, 0.9, 1.4, 0 },
 				{ "Grass_Wispy_Tall", 2.0, 0.8, 1.25, 0 }, { "Grass_Wispy_Short", 1.5, 0.9, 1.3, 0 },
-				{ "Clover_1", 0.6, 0.8, 1.2, 0 }, { "Clover_2", 0.6, 0.8, 1.2, 0 },
+				{ "Clover_1", 0.6, 0.22, 0.35, 0 }, { "Clover_2", 0.6, 0.22, 0.35, 0 }, // ORH-14 : ≈ 0,3-0,4 m (1,2 m à l'échelle 1)
 				{ "Pebble_Round_2", 0.15, 0.7, 1.3, 0 }, { "Pebble_Square_3", 0.12, 0.7, 1.3, 0 } };
 			return v;
 		}
@@ -228,8 +228,10 @@ namespace engine::world::instances
 		inline const std::vector<ForestFillerSpecies>& GroundFlowers()
 		{
 			static const std::vector<ForestFillerSpecies> v = {
-				{ "Flower_3_Group", 1.0, 0.8, 1.2, 0 }, { "Flower_4_Group", 1.0, 0.8, 1.2, 0 },
-				{ "Flower_3_Single", 0.6, 0.9, 1.3, 0 }, { "Flower_4_Single", 0.6, 0.9, 1.3, 0 },
+				// Playtest ORH-14 (25/12/2026, « fleurs jaunes de la taille d'un humain ») : Flower_4_*
+				// (low-poly, 2,4 m de haut) remplacées par les marguerites et de petites molènes peintes.
+				{ "Flower_3_Group", 1.6, 0.8, 1.2, 0 }, { "Flower_3_Single", 1.2, 0.9, 1.3, 0 },
+				{ "Plant_Mullein_1", 0.12, 0.4, 0.55, 0 },
 				{ "Bush_Common_Flowers", 0.25, 0.6, 1.0, 0 } };
 			return v;
 		}
@@ -249,7 +251,9 @@ namespace engine::world::instances
 		{
 			static const std::vector<ForestFillerSpecies> v = {
 				{ "Fern_1", 3.0, 0.85, 1.2, 0 }, { "Bush_Common", 1.5, 0.8, 1.4, 0 },
-				{ "Plant_1_Big", 0.6, 0.55, 0.85, 0 }, { "Plant_7_Big", 0.6, 0.7, 1.1, 0 } };
+				// Playtest VEG-01 (25/12/2026, « broméliades géantes ») : Plant_1_Big (3,8 m, feuilles
+				// tropicales) et Plant_7_Big remplacées par des fougères et de jeunes buissons.
+				{ "Fern_2", 0.8, 0.6, 0.9, 0 }, { "Bush_Common", 0.4, 0.45, 0.7, 0 } };
 			return v;
 		}
 		inline const ForestFillerSpecies& Pick(const std::vector<ForestFillerSpecies>& v, double u)

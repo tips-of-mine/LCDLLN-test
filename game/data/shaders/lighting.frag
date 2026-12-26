@@ -730,6 +730,15 @@ void main()
         // Avant, seul l'ambiant de repli était assombri : sous la voûte, le ciel
         // éclairait encore la salle comme en plein air.
         float iblScale = clamp(2.0 - pc.useIBL, 0.0, 1.0);
+        // Playtest RND-05 / ORH-12 (25/12/2026, « image délavée de jour ») : au même endroit de
+        // Lhynn, l'image était contrastée tant que l'ambiance de nuit restait active, et gris-vert
+        // pâle dès que celle du jour revenait. En plein jour, la part de ciel remplissait trop les
+        // ombres, dans une teinte froide : elle est réduite et réchauffée (sol et façades au soleil
+        // renvoient une lumière chaude que le ciel capturé ignore). Nul à l'aube, au crépuscule et
+        // la nuit ; sans effet sur la Lune (pas de ciel analytique).
+        float dayFill = pc.aerialSkyModel >= 0.5 ? smoothstep(0.10, 0.45, pc.aerialSunY) : 0.0;
+        diffuseIBL *= mix(vec3(1.0), vec3(0.66, 0.60, 0.53), dayFill);
+        specIBL    *= mix(1.0, 0.75, dayFill);
         ambient = (diffuseIBL + specIBL) * ao_final * iblScale * (1.0 - 0.88 * zoneDk);
     }
     else
@@ -825,6 +834,10 @@ void main()
             // de l'heure (luminance) mais à dominante blanc bleuté.
             float hazeLum = dot(tintBase, vec3(0.2126, 0.7152, 0.0722));
             tintBase = mix(tintBase, hazeLum * vec3(0.92, 0.97, 1.06), kAerialHazeDesat);
+            // RND-11 (25/12/2026) : soleil à l'horizon, le ciel rasant calculé en 4 pas s'éteint
+            // (rouge sombre puis noir). Plancher : la couleur d'horizon du cycle jour / nuit.
+            // Même ligne dans sky.frag (DuskFloor) : modifier les deux ensemble.
+            tintBase = max(tintBase, pc.skyColor.rgb * 0.35 * (1.0 - smoothstep(0.05, 0.30, aerialSun.y)));
             sunAmt *= 0.3;
         }
         else

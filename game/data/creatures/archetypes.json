@@ -89,6 +89,25 @@
       "behavior": {"pack": "sanglier"}
     },
     {
+      "_comment": "Playtest MOB-03 (25/12/2026, demande du propriétaire) : mini-chef d'une harde de sangliers, un par groupe. countsAs : compte aussi comme un Sanglier des collines (quête kill_10_boars).",
+      "id": 108,
+      "name": "Vieux mâle",
+      "category": "animal",
+      "level": 3,
+      "stats": {
+        "hp": 130,
+        "damage": 7,
+        "accuracy": 82.0,
+        "rangeMeters": 2.8,
+        "critRate": 4.0,
+        "critMult": 1.6,
+        "attackPeriodMs": 2300
+      },
+      "xpReward": 36,
+      "model": {"mesh": "orcs", "scale": 1.3, "prop": "sanglier"},
+      "behavior": {"pack": "sanglier", "countsAs": 100}
+    },
+    {
       "_comment": "Contenu Feyhin lot 1 (2026-07-20) — 105-107. Rapide et fragile : l'araignee mord vite mais tombe vite.",
       "id": 105,
       "name": "Araignée des sous-bois",

@@ -175,7 +175,8 @@ int main()
 		  "cities": [ { "id": "ville_oracle_camp", "name": "Camp de l'Oracle", "kind": "camp", "x": -250, "z": -1500,
 		                "tp_x": -293.84, "tp_z": -1456.16 },
 		              { "id": "ville_sans_tp", "name": "Bourg demi", "kind": "bourg", "x": 10, "z": 20, "tp_x": 99 } ],
-		  "pois": [ { "id": "poi_tp", "name": "Rocher test", "kind": "monolithe", "x": 1, "z": 2, "tp_x": 3, "tp_z": 4 } ] })", err),
+		  "pois": [ { "id": "poi_tp", "name": "Rocher test", "kind": "monolithe", "x": 1, "z": 2, "tp_x": 3, "tp_z": 4 },
+		              { "id": "poi_haut", "name": "Palais test", "kind": "palais", "x": 5, "z": 6, "tp_x": 7, "tp_z": 8, "tp_y": 420.5 } ] })", err),
 			"ajout de lieux avec arrivée : " + err);
 		const auto camp = dir.Search("camp de l'oracle");
 		Check(!camp.empty() && camp[0]->hasArrival && std::fabs(camp[0]->TeleportX() + 293.84f) < 0.01f
@@ -185,7 +186,10 @@ int main()
 		Check(!half.empty() && !half[0]->hasArrival && std::fabs(half[0]->TeleportX() - 10.0f) < 0.01f,
 			"arrivée incomplète (tp_x seul) ignorée : centre du lieu");
 		const auto rock = dir.Search("rocher test");
-		Check(!rock.empty() && rock[0]->hasArrival && std::fabs(rock[0]->TeleportZ() - 4.0f) < 0.01f, "lieu avec arrivée");
+		Check(!rock.empty() && rock[0]->hasArrival && std::fabs(rock[0]->TeleportZ() - 4.0f) < 0.01f && !rock[0]->hasArrivalY, "lieu avec arrivée au sol");
+		const auto high = dir.Search("palais test");
+		Check(!high.empty() && high[0]->hasArrivalY && std::fabs(high[0]->arrivalY - 420.5f) < 0.01f,
+			"MAG-13 : altitude d'arrivée d'un lieu bâti au-dessus du relief");
 		const auto marn = dir.Search("Marn");
 		Check(!marn.empty() && !marn[0]->hasArrival && std::fabs(marn[0]->TeleportX() - marn[0]->x) < 0.01f,
 			"lieu sans arrivée : téléportation au centre");

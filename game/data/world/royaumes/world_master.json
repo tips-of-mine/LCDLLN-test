@@ -505,7 +505,7 @@
     },
     {
       "id": "foret_elfique",
-      "name": "Forêt elfique",
+      "name": "Les Marches",
       "e_min": 3,
       "e_max": 12,
       "n_min": 5,
@@ -1074,6 +1074,7 @@
       "state": "intact",
       "faction": "neutre",
       "services": ["auberge", "potions", "armes", "armures", "forgeron", "marche", "ecurie", "temple", "banque", "guilde", "infirmerie", "bibliotheque", "prison", "arene", "ecole_magie", "cimetiere"],
+      "apparence": {"bati": "ardoise"},
       "start_for": [],
       "source": "[BD] BD-T2",
       "description": "Première cité visitée par Wismerhill et ses compagnons dans le Tome 2."

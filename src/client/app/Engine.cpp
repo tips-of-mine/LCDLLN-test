@@ -1580,9 +1580,15 @@ namespace engine
 		const float dotSun = dn.lightDir[0]*m_iblLastSunDir[0]
 		                   + dn.lightDir[1]*m_iblLastSunDir[1]
 		                   + dn.lightDir[2]*m_iblLastSunDir[2];
-		if ((m_iblRegenTimer >= kIblMinRegenInterval && dotSun < kIblSunCosThreshold) || m_iblForceRegen)
+		// Playtest RND-10 (25/12/2026, faces à l'ombre noires après 22:00 puis 10:00) : la lune est
+		// à 12 h du soleil, donc la lune de 22 h a la MÊME direction que le soleil de 10 h : l'écart
+		// d'angle ne voyait pas le passage de la nuit au jour et l'ambiance de nuit restait. Le
+		// changement jour <-> nuit déclenche désormais une nouvelle capture, sans attendre.
+		const bool dayNightFlip = dn.isDaytime != m_iblLastDaytime;
+		if ((m_iblRegenTimer >= kIblMinRegenInterval && dotSun < kIblSunCosThreshold) || dayNightFlip || m_iblForceRegen)
 		{
 			m_iblForceRegen = false;
+			m_iblLastDaytime = dn.isDaytime;
 			engine::render::SkyCaptureParams iblSky{};
 			for (int i = 0; i < 3; ++i)
 			{
@@ -1647,6 +1653,9 @@ namespace engine
 		if (std::fabs(m_ambianceDarkness - target) < 1e-3f)
 			m_ambianceDarkness = target;
 	}
+
+	TrackWindowOpenOrder(); // HUD-21 (25/12/2026)
+	UpdateLandShare(dt); // RND-09 (25/12/2026) : bas du ciel à l'intérieur des terres
 
 	const float  mouseSensitivity = static_cast<float>(m_cfg.GetDouble("camera.mouse_sensitivity", 0.002));
 		const bool invertY = m_cfg.GetBool("controls.invert_y", false);
@@ -4483,6 +4492,16 @@ namespace engine
 		m_quitRequested = true;
 	}
 
+	void Engine::TrackWindowOpenOrder()
+	{
+		m_windowOpenOrder.Update({
+			m_characterWindowImGui && m_characterWindowImGui->IsVisible(),
+			m_craftingVisible,
+			m_questImGui && m_questImGui->IsJournalVisible(),
+			m_advancedCombatVisible,
+			m_lootRollVisible });
+	}
+
 	bool Engine::HandleEscapeForOpenWindows()
 	{
 		// Ordre = du plus « au premier plan » au plus « de fond ».
@@ -4516,31 +4535,18 @@ namespace engine
 			m_worldMapVisible = false;
 			return true;
 		}
-		if (m_characterWindowImGui && m_characterWindowImGui->IsVisible())
+		// Playtest HUD-21 (25/12/2026) : Personnage, Atelier, Journal, Combat avancé et partage du
+		// butin se ferment dans l'ordre inverse de leur ouverture (avant : ordre fixe, l'Atelier
+		// ouvert par-dessus la fiche restait affiché).
+		TrackWindowOpenOrder();
+		switch (m_windowOpenOrder.Top())
 		{
-			m_characterWindowImGui->SetVisible(false);
-			return true;
-		}
-		// Atelier (F3) : il restait ouvert quand on appuyait sur Echap.
-		if (m_craftingVisible)
-		{
-			m_craftingVisible = false;
-			return true;
-		}
-		if (m_questImGui && m_questImGui->IsJournalVisible())
-		{
-			m_questImGui->SetJournalVisible(false);
-			return true;
-		}
-		if (m_advancedCombatVisible)
-		{
-			m_advancedCombatVisible = false;
-			return true;
-		}
-		if (m_lootRollVisible)
-		{
-			m_lootRollVisible = false;
-			return true;
+		case 0: m_characterWindowImGui->SetVisible(false); return true;
+		case 1: m_craftingVisible = false; return true;
+		case 2: m_questImGui->SetJournalVisible(false); return true;
+		case 3: m_advancedCombatVisible = false; return true;
+		case 4: m_lootRollVisible = false; return true;
+		default: break;
 		}
 		return false;
 	}

@@ -240,7 +240,7 @@ namespace engine::server
 			+ std::to_string(target->maxResource) + ".");
 	}
 
-	void GmCommandExecutor::TogglePower(bool gm::GmPlayerState::* field, const char* label, const char* syntax)
+	void GmCommandExecutor::TogglePower(bool gm::GmPlayerState::* field, const char* label, const char* agreement, const char* syntax)
 	{
 		(void)syntax;
 		// « [on|off] [joueur] » : un nom seul bascule ce joueur.
@@ -261,13 +261,14 @@ namespace engine::server
 		// Devenir invisible ou invincible : les mobs qui le visaient l'oublient.
 		if (on)
 			app.PurgeThreatForEntity(target->entityId);
-		Say(std::string(label) + (on ? " activé" : " désactivé") + " pour " + NameOf(*target) + ".");
+		// Playtest TXT-10 (25/12/2026, « Invincibilité désactivé ») : accord avec le libellé.
+		Say(std::string(label) + (on ? " activé" : " désactivé") + agreement + " pour " + NameOf(*target) + ".");
 		NotifyTarget(*target, std::string("Un maître de jeu a ") + (on ? "activé" : "désactivé") + " : " + label + ".");
 	}
 
-	void GmCommandExecutor::CmdInvincible() { TogglePower(&gm::GmPlayerState::invincible, "Invincibilité", "/invincible [on|off] [joueur]"); }
-	void GmCommandExecutor::CmdInvisible() { TogglePower(&gm::GmPlayerState::invisible, "Invisibilité", "/invisible [on|off] [joueur]"); }
-	void GmCommandExecutor::CmdNoCost() { TogglePower(&gm::GmPlayerState::noCost, "Sorts sans coût ni recharge", "/nocost [on|off] [joueur]"); }
+	void GmCommandExecutor::CmdInvincible() { TogglePower(&gm::GmPlayerState::invincible, "Invincibilité", "e", "/invincible [on|off] [joueur]"); }
+	void GmCommandExecutor::CmdInvisible() { TogglePower(&gm::GmPlayerState::invisible, "Invisibilité", "e", "/invisible [on|off] [joueur]"); }
+	void GmCommandExecutor::CmdNoCost() { TogglePower(&gm::GmPlayerState::noCost, "Sorts sans coût ni recharge", "s", "/nocost [on|off] [joueur]"); }
 
 	void GmCommandExecutor::CmdCooldown()
 	{

@@ -504,7 +504,7 @@
   "options.imgui.hint.allow_insecure_dev": "For development environments only.",
   "options.audio.voice": "Voice / UI",
   "options.imgui.section.keybinds": "KEYBOARD SHORTCUTS",
-  "options.imgui.hint.mouse_sensitivity_pct": "Sensitivity from 10 pct to 100 pct (classic menu also supports mouse wheel on the row).",
+  "options.imgui.hint.mouse_sensitivity_pct": "Mouse sensitivity, from 10% to 100%.",
   "options.keybind.forward": "Move forward",
   "options.keybind.strafe_left": "Strafe left",
   "options.keybind.backward": "Move backward",

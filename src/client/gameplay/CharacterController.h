@@ -153,6 +153,11 @@ namespace engine::gameplay
 			float waterBuoyancyAccel = 10.0f;
 			/// Amortissement vertical dans l'eau (1/s) : pas de rebond à la surface.
 			float waterVerticalDamping = 2.5f;
+			/// Playtest CTL-10 (25/12/2026, 207 bascules nage / chute en 67 s de traversée d'un lac) :
+			/// le même seuil (centre au ras de la surface) servait à entrer dans l'eau et à en sortir.
+			/// Un nageur reste en nage tant que son centre n'est pas à plus de cette hauteur (m)
+			/// au-dessus de la surface, sans saut ni sol sous les pieds.
+			float waterExitMarginM = 0.35f;
 
 			// Flying parameters (optional).
 			bool enableFlying = true;

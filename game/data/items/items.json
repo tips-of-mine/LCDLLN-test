@@ -4,7 +4,7 @@
     {
       "id": 2001,
       "name": "Épée rouillée",
-      "description": "Une lame de fer rouillée, lâchée par les ennemis du début.",
+      "description": "Une lame de fer rouillée. Elle a connu de meilleures mains, mais elle coupe encore.",
       "icon": "ui/icons/item_2001.png",
       "type": "weapon",
       "slot": "mainhand",
@@ -355,6 +355,24 @@
       "name": "Bois de cerf",
       "description": "Une ramure élégante, tombée ou prise. L'ancien Marn en fait des manches d'outils.",
       "icon": "items/bois_cerf.png",
+      "type": "misc",
+      "slot": "none"
+    },
+    {
+      "_comment": "Playtest QST-16 (25/12/2026) — quête « Le chaudron de la place » (Orhendal, niveau 1).",
+      "id": 6007,
+      "name": "Viande de sanglier",
+      "description": "Un beau quartier de viande sauvage. Le chaudron d'Orhendal n'attend que ça.",
+      "icon": "items/viande_sanglier.png",
+      "type": "misc",
+      "slot": "none"
+    },
+    {
+      "_comment": "Playtest QST-17 (25/12/2026) — récompense de « Sur les traces de l'ancien » ; l'objet n'avait ni fiche ni icône.",
+      "id": 3001,
+      "name": "Relique du doyen",
+      "description": "Un médaillon d'argent terni, gravé d'un soleil. Marn le portait quand il servait encore la Lumière.",
+      "icon": "items/relique_doyen.png",
       "type": "misc",
       "slot": "none"
     },

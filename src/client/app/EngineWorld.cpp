@@ -412,7 +412,8 @@ namespace engine
 		// jamais dépasser le bord du relief dessiné (AerialFogRange.h).
 		const float above = rs.camera.position.y
 			- m_terrainCollider.GroundHeightAt(rs.camera.position.x, rs.camera.position.z);
-		return engine::render::ResolveAerialFogRange(fogStart, fogEnd, above, m_cellTerrainDrawDistanceM, rs.camera.farZ);
+		return engine::render::ResolveAerialFogRange(fogStart, fogEnd, above, m_cellTerrainDrawDistanceM, rs.camera.farZ,
+			m_landShare);
 	}
 
 	Engine::InstanceTarget Engine::LegacyInstanceTarget()
@@ -490,7 +491,7 @@ namespace engine
 					known = known || (std::fabs(sc.x - sx) < 1.0f && std::fabs(sc.z - sz) < 1.0f);
 				if (!known)
 				{
-					m_smokeColumns.push_back(SmokeColumn{ sx, baseY, sz });
+					m_smokeColumns.push_back(SmokeColumn{ sx, baseY, sz, in.scale < 0.9f });
 					LOG_INFO(Render, "[Scatter] fumee du puits de l'Oracle : colonne animee ({:.1f}, {:.1f}, {:.1f})", sx, baseY, sz);
 				}
 				continue;

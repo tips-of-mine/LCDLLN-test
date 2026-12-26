@@ -79,6 +79,8 @@ namespace engine::render
 
 		Page        m_page = Page::Conversation;
 		std::string m_pageQuestId;     ///< quête de la page de détail
+		static constexpr double kBannerSeconds = 8.0; ///< durée du bandeau de confirmation (HUD-23)
+		double      m_bannerSince = 0.0; ///< instant ImGui de la dernière confirmation (s)
 		std::string m_bannerText;      ///< confirmation « Quête acceptée / rendue » (vide = aucune)
 		std::string m_sessionNpc;      ///< PNJ de la session courante (détecte un changement)
 		std::string m_prevNodeId;      ///< nœud quitté au dernier choix (repère « Revenir »)

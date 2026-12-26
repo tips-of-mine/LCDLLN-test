@@ -10,6 +10,15 @@
 100 2002 1 owner 45 1 2
 100 2001 1 owner 20
 
+# Viande : quête « Le chaudron de la place » (QST-16, 25/12/2026)
+100 6007 1 owner 60
+
+# 108 — Vieux mâle, mini-chef de harde (MOB-03, 25/12/2026) : défense garantie, meilleur butin
+108 6003 1 owner 100 2 3
+108 6007 1 owner 100 1 2
+108 2002 1 owner 80 1 2
+108 5001 1 owner 10
+
 # 101 — Loup gris
 101 6001 1 owner 85 1 2
 101 2002 1 owner 15

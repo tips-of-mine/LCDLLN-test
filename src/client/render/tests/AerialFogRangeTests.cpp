@@ -41,6 +41,17 @@ int main()
 	Check(ordered, "debut < fin");
 	Check(ResolveAerialFogRange(120.0f, 420.0f, 250.0f, 900.0f, 900.0f).highHaze == 1.0f, "en vol : eau et ciel dans la brume");
 
+	// RND-09 (25/12/2026) : à l'intérieur des terres, brume du bas du ciel même au sol, portée inchangée.
+	{
+		const AerialFogRange r = ResolveAerialFogRange(120.0f, 420.0f, 1.8f, 900.0f, 900.0f, 1.0f);
+		Check(r.startM == 120.0f && r.endM == 420.0f && r.highHaze == 1.0f, "terres : bas du ciel dans la brume au sol");
+		Check(ResolveAerialFogRange(120.0f, 120.0f, 1.8f, 900.0f, 900.0f, 1.0f).highHaze == 0.0f, "brume coupee : rien");
+		const auto inland = [](float, float) { return 60.0f; };
+		const auto coast = [](float x, float) { return x < 0.0f ? 20.0f : 60.0f; };
+		Check(LandShareAroundCamera(inland, 0.0f, 0.0f, 40.0f, 900.0f) == 1.0f, "interieur : terre partout");
+		Check(LandShareAroundCamera(coast, 0.0f, 0.0f, 40.0f, 900.0f) == 0.0f, "cote : horizon de mer net");
+	}
+
 	// Salle de l'Oracle : même plafond final de jour et de nuit ; éblouissement de nuit seulement.
 	Check(InteriorFactor(0.92f) == 1.0f && InteriorFactor(0.90f) == 1.0f && InteriorFactor(0.75f) == 0.0f, "salle close : Oracle et Echos, pas le gouffre");
 	auto run = [](float night, float outdoorMax, float seconds, float& first) {

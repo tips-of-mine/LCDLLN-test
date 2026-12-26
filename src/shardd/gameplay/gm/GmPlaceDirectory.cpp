@@ -74,6 +74,9 @@ namespace engine::server::gm
 			p.hasArrival = true;
 			p.arrivalX = x;
 			p.arrivalZ = z;
+			const float y = c.Has(b + "tp_y") ? GetF(c, b + "tp_y", NAN) : NAN;
+			p.hasArrivalY = std::isfinite(y);
+			p.arrivalY = p.hasArrivalY ? y : 0.0f;
 		}
 
 		/// Playtest MAG-01 (14/12/2026) : vrai si \p p est une ville dont l'identifiant porte le

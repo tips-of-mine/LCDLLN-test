@@ -80,6 +80,12 @@ namespace tools::world_gen
 			// serrées, et ruine de planches (quartiers incendiés de la ville en reconstruction).
 			{ "maison_haute_planches_6x8", "Maison haute de planches (6x8 m, 3 niveaux)", 6, 8, 3, WallStyle::Plank, false },
 			{ "ruine_planches_6x8",   "Ruine de planches (6x8 m)",             6,  8, 1, WallStyle::Plank,    true  },
+			// Playtest FEY-22 (25/12/2026, BD T2 p.7 : cité de pierre grise et d'ardoise bleue) :
+			// apparence `bati: ardoise`, Feyhin Lokcthat seulement (décision du propriétaire).
+			{ "maison_pierre_ardoise_6x6", "Maison de pierre et d'ardoise (6x6 m, 2 niveaux)", 6, 6, 2, WallStyle::Brick, false, true },
+			{ "maison_haute_pierre_ardoise_6x8", "Maison haute de pierre a tourelle (6x8 m, 3 niveaux)", 6, 8, 3, WallStyle::Brick, false, true },
+			{ "grande_maison_pierre_ardoise_8x10", "Grande maison de pierre et d'ardoise (8x10 m, 3 niveaux)", 8, 10, 3, WallStyle::Brick, false, true },
+			{ "echoppe_pierre_ardoise_4x8", "Echoppe de pierre et d'ardoise (4x8 m, 2 niveaux)", 4, 8, 2, WallStyle::Brick, false, true },
 		};
 		return k;
 	}

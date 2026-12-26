@@ -2399,7 +2399,16 @@ namespace tools::world_gen
 				// camp) : un camp ou un sanctuaire porte son décor au centre (BuildCamp, autel,
 				// Landmarks.cpp, emprise de 12 m) ; la téléportation par le nom arrive 13 m à l'est.
 				std::string tp;
-				if (p.kind == "camp" || p.kind == "sanctuaire")
+				// Playtest MAG-13 / FEY-20 (25/12/2026) : arrivée posée par le constructeur du lieu.
+				const World::PoiArrival* built = nullptr;
+				for (const World* w : cells)
+					if (const auto it = w->poiArrivals.find(p.id); it != w->poiArrivals.end()) { built = &it->second; break; }
+				if (built)
+				{
+					tp = ", \"tp_x\": " + Num(built->pos.x) + ", \"tp_z\": " + Num(built->pos.z);
+					if (std::isfinite(built->y)) tp += ", \"tp_y\": " + Num(built->y);
+				}
+				else if (p.kind == "camp" || p.kind == "sanctuaire")
 					tp = ", \"tp_x\": " + Num(p.center.x + 13.0) + ", \"tp_z\": " + Num(p.center.z);
 				// Playtest NPK-01 (21/12/2026) : le lieu au centre du Mont des Neuf Pics porte le pic
 				// central (NPK-03, 22/12/2026 : butte de l'autel) : arrivée au pied de son escalier,
@@ -2863,8 +2872,15 @@ namespace tools::world_gen
 				for (const SpawnerDef& d : w->spawners)
 					if (d.id.rfind("quete_", 0) == 0) pois["mob:" + std::to_string(d.archetypeId)].push_back(d.position);
 				for (const InteractableDef& d : w->interactables)
-					if (!d.npcTargetId.empty() && d.npcTargetId.rfind("npc:", 0) == 0 && !pois.count(d.npcTargetId))
-						pois[d.npcTargetId].push_back({ d.x, d.z });
+					// Playtest QST-09 (25/12/2026, repère à 28 km alors que Marn est à 20 m) : le repère du
+					// contenu importé (hameau_marn) empêchait celui du même donneur dans une autre
+					// ville. Tous sont écrits ; le radar vise le plus proche.
+					if (!d.npcTargetId.empty() && d.npcTargetId.rfind("npc:", 0) == 0)
+					{
+						std::vector<Vec2>& at = pois[d.npcTargetId];
+						if (std::none_of(at.begin(), at.end(), [&d](const Vec2& q) { return std::hypot(q.x - d.x, q.z - d.z) < 5.0; }))
+							at.push_back({ d.x, d.z });
+					}
 				// Lot 3 (08/12/2026) — cibles des nouveaux objectifs : points et objets de quête.
 				// Les objets à deux états n'y figurent pas : ce fichier est livré au client et
 				// révélerait les leviers et coffres cachés des donjons.

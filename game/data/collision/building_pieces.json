@@ -377,6 +377,8 @@
       "box_0": { "cx": 0.0, "cy": 20.0, "cz": 0.0, "hx": 9.4, "hy": 20.0, "hz": 1.0 }
     },
     "_comment_oracle_dais": "13/12/2026 (playtest ORA-17) : secteur de 15 degres du dais de la salle de l'Oracle (Oracle_Hall_Dais_Sector, origine au centre du disque et au DESSUS du dais, secteur centre sur +X). Quatre boites marchables (dessus a 0, 0,5 m d'epaisseur) qui couvrent le secteur de 10 a 50 m ; 24 instances tournees font le disque. Le trou central (10 m) n'a pas de collision : la fumee Oracle_Hole_Smoke (cylindre plein de 10,5 m) empeche d'y tomber.",
+    "_comment_podium": "25/12/2026 (ORA-64) : dallage des paliers de l'Oracle, marchable ; le relief passe 0,4 m dessous (tools/world_gen/lib/Oracle.cpp).",
+    "oracle_door_podium": { "walkable": true, "box_count": 1, "box_0": { "cx": 0.0, "cy": 0.6, "cz": 0.0, "hx": 9.1, "hy": 0.6, "hz": 6.05 } },
     "oracle_hall_dais_sector": {
       "walkable": true,
       "box_count": 4,

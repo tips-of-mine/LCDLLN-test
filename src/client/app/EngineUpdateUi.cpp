@@ -996,8 +996,10 @@ namespace engine
 
 				// --- Log combat HUD (bas-droite) : dernieres lignes formatees par
 				// le CombatHudPresenter (suffixes critique/rate inclus).
-				if (!hudState.combatLogLines.empty())
+				// HUD-20 (25/12/2026) : le bloc s'efface 10 s après le dernier coup (avant : jamais).
+				if (!hudState.combatLogLines.empty() && hudState.combatLogAlpha > 0.01f)
 				{
+					const auto faded = [&hudState](int a) { return static_cast<int>(static_cast<float>(a) * hudState.combatLogAlpha); };
 					constexpr size_t kHudLogMaxLines = 6u;
 					const size_t lineCount = std::min(hudState.combatLogLines.size(), kHudLogMaxLines);
 					const float lineH = ImGui::GetTextLineHeight() + 2.0f;
@@ -1010,12 +1012,12 @@ namespace engine
 							widest = std::max(widest, ImGui::CalcTextSize(hudState.combatLogLines[li].text.c_str()).x);
 						fg->AddRectFilled(ImVec2(dw - widest - 32.0f, ly - 4.0f),
 							ImVec2(dw - 16.0f, ly + lineH * static_cast<float>(lineCount) + 2.0f),
-							IM_COL32(10, 10, 14, 165), 6.0f);
+							IM_COL32(10, 10, 14, faded(165)), 6.0f);
 					}
 					for (size_t li = hudState.combatLogLines.size() - lineCount; li < hudState.combatLogLines.size(); ++li)
 					{
 						const engine::client::HudCombatLogLine& logLine = hudState.combatLogLines[li];
-						const ImU32 col = logLine.incoming ? IM_COL32(255, 140, 120, 230) : IM_COL32(220, 220, 180, 230);
+						const ImU32 col = logLine.incoming ? IM_COL32(255, 140, 120, faded(230)) : IM_COL32(220, 220, 180, faded(230));
 						const ImVec2 lts = ImGui::CalcTextSize(logLine.text.c_str());
 						fg->AddText(ImVec2(dw - lts.x - 24.0f, ly), col, logLine.text.c_str());
 						ly += lineH;
@@ -2922,20 +2924,33 @@ namespace engine
 		if (m_advancedCombatVisible)
 		{
 			const engine::client::AdvancedCombatState& acs = m_advancedCombat.GetState();
-			// Playtest HUD-02 (15/12/2026) : la fenêtre s'ouvrait sous le radar (coin haut-droit).
-			// Elle s'ouvre désormais à GAUCHE du radar ; nouvel identifiant ImGui pour que la
-			// position enregistrée de l'ancienne fenêtre (« Combat avance ») ne s'applique plus.
-			const engine::client::RadarScreenRect combatRadar =
-				engine::client::ComputeRadarScreenRect(m_cfg, dw, ImGui::GetIO().DisplaySize.y);
-			const float combatPanelX = combatRadar.enabled
-				? std::max(16.0f, combatRadar.x0 - 380.0f - 16.0f)
-				: std::max(16.0f, dw - 420.0f);
-			const float combatPanelY = combatRadar.enabled ? combatRadar.y0 : 90.0f;
+			// Playtest HUD-22 (25/12/2026) : à côté du radar (HUD-02, 15/12/2026), la fenêtre cachait le
+			// suivi des quêtes ; elle s'ouvre à gauche de l'écran. Nouvel identifiant ImGui : la
+			// position enregistrée de l'ancienne fenêtre ne s'applique plus.
+			const float combatPanelX = std::max(16.0f, dw * 0.02f);
+			const float combatPanelY = 96.0f;
+			// Nom coupé avant la colonne de la valeur, valeur alignée à droite (« Sanglier des
+			// collines » passait sous le chiffre).
+			auto nameAndValue = [](const std::string& name, const std::string& value, const ImVec4* color)
+			{
+				const float avail = ImGui::GetContentRegionAvail().x;
+				const float valueW = ImGui::CalcTextSize(value.c_str()).x;
+				const ImVec2 at = ImGui::GetCursorScreenPos();
+				const ImU32 ink = color != nullptr ? ImGui::ColorConvertFloat4ToU32(*color) : ImGui::GetColorU32(ImGuiCol_Text);
+				const float lineH = ImGui::GetTextLineHeight();
+				const float nameMax = std::max(20.0f, avail - valueW - 14.0f);
+				ImDrawList* list = ImGui::GetWindowDrawList();
+				list->PushClipRect(at, ImVec2(at.x + nameMax, at.y + lineH + 2.0f), true);
+				list->AddText(at, ink, name.c_str());
+				list->PopClipRect();
+				list->AddText(ImVec2(at.x + avail - valueW, at.y), ink, value.c_str());
+				ImGui::Dummy(ImVec2(avail, lineH));
+			};
 			ImGui::SetNextWindowPos(ImVec2(combatPanelX, combatPanelY), ImGuiCond_FirstUseEver);
 			ImGui::SetNextWindowSize(ImVec2(380.0f, 420.0f), ImGuiCond_FirstUseEver);
 			{ static int s_lastDrawnFrame = -10; engine::client::FocusWindowOnOpen(s_lastDrawnFrame); } // HUD-09
 			PushParchmentPanelStyle(); // HUD-10
-			if (ImGui::Begin("Combat avanc\xC3\xA9###combat_avance_v2", &m_advancedCombatVisible))
+			if (ImGui::Begin("Combat avanc\xC3\xA9###combat_avance_v3", &m_advancedCombatVisible))
 			{
 				// Playtest CMB-05/TXT-05/TXT-06 (18/12/2026) : textes français, virgule décimale.
 				const std::string elapsedTxt = engine::client::FormatDecimalFr(acs.fightElapsedSec, 1);
@@ -2944,10 +2959,8 @@ namespace engine
 				ImGui::TextUnformatted("D\xC3\xA9g\xC3\xA2ts par seconde");
 				for (const engine::client::DpsMeterEntry& row : acs.dpsMeter)
 				{
-					ImGui::Text("%u. %s", row.rank, row.displayName.c_str());
-					ImGui::SameLine(200.0f);
-					const std::string dpsTxt = engine::client::FormatDecimalFr(row.dps, 1);
-					ImGui::Text("%s /s", dpsTxt.c_str());
+					nameAndValue(std::to_string(row.rank) + ". " + row.displayName,
+						engine::client::FormatDecimalFr(row.dps, 1) + " /s", nullptr);
 					ImGui::ProgressBar(row.barFraction, ImVec2(-1.0f, 6.0f), "");
 				}
 				// Combat SP4 — menace sur la cible courante (ThreatUpdate).
@@ -2962,9 +2975,8 @@ namespace engine
 							: (threatRow.color == engine::client::ThreatColor::Yellow)
 								? ImVec4(0.58f, 0.42f, 0.05f, 1.0f)
 								: ImVec4(0.18f, 0.40f, 0.16f, 1.0f);
-						ImGui::TextColored(rowColor, "%s", threatRow.displayName.c_str());
-						ImGui::SameLine(200.0f);
-						ImGui::TextColored(rowColor, "%.0f %%", threatRow.threatPercent);
+						nameAndValue(threatRow.displayName,
+							engine::client::FormatDecimalFr(threatRow.threatPercent, 0) + " %", &rowColor);
 						ImGui::ProgressBar(threatRow.barFraction, ImVec2(-1.0f, 6.0f), "");
 					}
 				}

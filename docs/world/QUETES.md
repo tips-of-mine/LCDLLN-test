@@ -60,7 +60,7 @@ sont.
 
 | `type` | `target` | `requiredCount` | Crédité quand |
 |---|---|---|---|
-| `kill` | `mob:<archétype>` | nombre | la créature est tuée |
+| `kill` | `mob:<archétype>` | nombre | la créature est tuée (ou une créature dont `behavior.countsAs` désigne cet archétype : le vieux mâle compte parmi les sangliers) |
 | `collect` | `item:<id>` | nombre | l'objet est ramassé |
 | `talk` | `npc:<id>` | 1 | le joueur parle au PNJ |
 | `enter` | `zone:<id>`, `instance:<modèle>` | 1 | le joueur entre dans la zone ou l'exemplaire |

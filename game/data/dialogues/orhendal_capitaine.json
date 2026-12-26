@@ -59,10 +59,10 @@
       "lines": {
         "count": 2,
         "0": {
-          "text": "Choisis ton front, Chevalier : les loups ou les bandits."
+          "text": "Voici ce que le guet peut te confier, Chevalier. Si une mission est grisée, c'est qu'elle te dépasse encore."
         },
         "1": {
-          "text": "(Pour t'engager, choisis « Accepter » ci-dessous, sans quitter la conversation.)",
+          "text": "(Les missions à ta portée apparaissent ci-dessous. Les autres s'ouvriront quand tu auras gagné en expérience.)",
           "cue": true
         }
       },

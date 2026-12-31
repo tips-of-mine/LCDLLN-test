@@ -155,6 +155,7 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/world/ZoneTransitions.cpp
     # Monde « Royaumes » — cellules de 10 km, régions actives, points de départ.
     ${CMAKE_SOURCE_DIR}/src/shared/world/WorldCells.cpp
+    ${CMAKE_SOURCE_DIR}/src/shared/weather/WeatherSchedule.cpp  # METEO.1
     # ETAPE2.5 : carte à découvrir calculée par le shard (server_app WIN32 ne linke pas engine_core).
     ${CMAKE_SOURCE_DIR}/src/shared/world/MapDiscovery.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/world/MapDiscoveryTracker.cpp

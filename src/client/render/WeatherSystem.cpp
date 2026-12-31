@@ -1,3 +1,4 @@
+// METEO.1 — voir WeatherSystem.h.
 #include "src/client/render/WeatherSystem.h"
 
 #include "src/shared/core/Log.h"
@@ -7,355 +8,150 @@
 
 namespace engine::render
 {
-	// -------------------------------------------------------------------------
-	// WeatherSystem::Init
-	// -------------------------------------------------------------------------
+	namespace
+	{
+		constexpr float kPi = 3.14159265359f;
+		constexpr float kMinStrikeGapS = 12.0f;
+		constexpr float kMaxStrikeGapS = 40.0f;
+
+		/// Rapproche \p value de \p target d'au plus \p step.
+		void Approach(float& value, float target, float step)
+		{
+			value = value < target ? std::min(target, value + step) : std::max(target, value - step);
+		}
+
+		float SmoothStep(float a, float b, float x)
+		{
+			const float t = std::clamp((x - a) / std::max(b - a, 1e-4f), 0.0f, 1.0f);
+			return t * t * (3.0f - 2.0f * t);
+		}
+	}
 
 	void WeatherSystem::Init(const WeatherConfig& config)
 	{
-		if (m_initialized)
-		{
-			Shutdown();
-		}
-
-		m_cfg          = config;
-		m_current      = WeatherState::Clear;
-		m_target       = WeatherState::Clear;
-		m_intensity    = 0.0f;
-		m_transTimer   = 0.0f;
-		m_transitioning = false;
-		m_spawnAccRain  = 0.0f;
-		m_spawnAccSnow  = 0.0f;
-		m_rng           = 0x9E3779B9u;
-
-		// Pre-allocate particle pools to avoid mid-frame allocations.
-		m_rain.reserve(config.rainMaxParticles);
-		m_rain.assign(config.rainMaxParticles, WeatherParticle{});
-		m_snow.reserve(config.snowMaxParticles);
-		m_snow.assign(config.snowMaxParticles, WeatherParticle{});
-
-		m_initialized = true;
-
-		LOG_INFO(Render, "[WeatherSystem] Init OK (rainPool={} snowPool={} transitionDuration={:.1f}s)",
-		         config.rainMaxParticles, config.snowMaxParticles, config.transitionDuration);
+		*this = WeatherSystem{};
+		m_cfg = config;
+		LOG_INFO(Render, "[WeatherSystem] Init OK (fondu={:.0f}s, eclairs={})", config.transitionDuration, config.lightning);
 	}
 
-	// -------------------------------------------------------------------------
-	// WeatherSystem::Shutdown
-	// -------------------------------------------------------------------------
-
-	void WeatherSystem::Shutdown()
+	void WeatherSystem::SetWeather(WeatherState target, float strength, bool immediate)
 	{
-		if (!m_initialized)
+		m_strength = std::clamp(strength, 0.0f, 1.0f);
+		if (target != m_target)
 		{
-			return;
+			// Changement pendant un fondu : repartir de l'état le plus présent à l'écran.
+			if (m_intensity >= 0.5f)
+				m_current = m_target;
+			m_target = target;
+			m_intensity = 0.0f;
+			LOG_INFO(Render, "[WeatherSystem] temps -> {} (intensite {:.2f})", static_cast<int>(target), m_strength);
 		}
-
-		m_rain.clear();
-		m_snow.clear();
-		m_initialized = false;
-
-		LOG_INFO(Render, "[WeatherSystem] Shutdown complete");
-	}
-
-	// -------------------------------------------------------------------------
-	// WeatherSystem::SetWeather
-	// -------------------------------------------------------------------------
-
-	void WeatherSystem::SetWeather(WeatherState target)
-	{
-		if (target == m_target)
+		if (immediate)
 		{
-			return;
-		}
-
-		m_target       = target;
-		m_transitioning = true;
-		m_transTimer   = 0.0f;
-		m_intensity    = 0.0f; // Always fade in from zero on state change.
-
-		LOG_INFO(Render, "[WeatherSystem] Weather change requested → state={}",
-		         static_cast<uint8_t>(target));
-	}
-
-	// -------------------------------------------------------------------------
-	// WeatherSystem::Tick
-	// -------------------------------------------------------------------------
-
-	void WeatherSystem::Tick(float deltaSeconds, float cameraX, float cameraY, float cameraZ)
-	{
-		if (!m_initialized)
-		{
-			return;
-		}
-
-		// ---- Transition / intensity update ----------------------------------
-
-		if (m_transitioning)
-		{
-			m_transTimer += deltaSeconds;
-			const float progress = m_cfg.transitionDuration > 0.0f
-			                     ? m_transTimer / m_cfg.transitionDuration
-			                     : 1.0f;
-
-			m_intensity = std::min(progress, 1.0f);
-
-			if (m_intensity >= 1.0f)
-			{
-				m_current       = m_target;
-				m_transitioning = false;
-				m_transTimer    = 0.0f;
-				m_intensity     = 1.0f;
-				LOG_INFO(Render, "[WeatherSystem] Transition complete → state={}",
-				         static_cast<uint8_t>(m_current));
-			}
-		}
-
-		// ---- Particle simulation --------------------------------------------
-
-		// Compute effective spawn rates scaled by current intensity.
-		const float rainRate = m_intensity * GetRainSpawnRate();
-		const float snowRate = m_intensity * GetSnowSpawnRate();
-
-		if (rainRate > 0.0f)
-		{
-			TickRain(deltaSeconds, cameraX, cameraY, cameraZ, rainRate);
-		}
-		else
-		{
-			// Deactivate all rain particles when not raining.
-			for (auto& p : m_rain)
-			{
-				p.active = false;
-			}
-		}
-
-		if (snowRate > 0.0f)
-		{
-			TickSnow(deltaSeconds, cameraX, cameraY, cameraZ, snowRate);
-		}
-		else
-		{
-			// Deactivate all snow particles when not snowing.
-			for (auto& p : m_snow)
-			{
-				p.active = false;
-			}
+			m_current = m_target;
+			m_intensity = 1.0f;
+			Tick(1.0e6f);
+			m_wetness = std::max(m_precipitation * (1.0f - m_forcedSnow), 0.0f);
+			m_flash = 0.0f;
+			m_strikeAgeS = 10.0f;
+			m_nextStrikeS = kMinStrikeGapS;
+			m_thunderInS = -1.0f;
+			m_thunderReady = false;
 		}
 	}
 
-	// -------------------------------------------------------------------------
-	// WeatherSystem::GetFogDensity
-	// -------------------------------------------------------------------------
-
-	float WeatherSystem::GetFogDensity() const
+	void WeatherSystem::SetWind(float speedMps, float yawRad, bool immediate)
 	{
-		if (!m_initialized)
+		m_windSpeedTarget = std::clamp(std::isfinite(speedMps) ? speedMps : 0.0f, 0.0f, 40.0f);
+		m_windYawTarget = std::isfinite(yawRad) ? yawRad : 0.0f;
+		if (immediate)
 		{
-			return 0.0f;
-		}
-
-		switch (m_target)
-		{
-		case WeatherState::Rain:
-			// Rain adds moderate fog (half maximum density).
-			return m_cfg.fogDensityMax * 0.5f * m_intensity;
-
-		case WeatherState::Fog:
-			// Fog state uses full density.
-			return m_cfg.fogDensityMax * m_intensity;
-
-		case WeatherState::Storm:
-			// Storm: full density fog + heavy rain.
-			return m_cfg.fogDensityMax * m_intensity;
-
-		case WeatherState::Snow:
-			// Snow adds light haze.
-			return m_cfg.fogDensityMax * 0.25f * m_intensity;
-
-		case WeatherState::Clear:
-		default:
-			return 0.0f;
+			m_windSpeed = m_windSpeedTarget;
+			m_windYaw = m_windYawTarget;
 		}
 	}
 
-	// -------------------------------------------------------------------------
-	// WeatherSystem::GetAudioVolume
-	// -------------------------------------------------------------------------
-
-	float WeatherSystem::GetAudioVolume() const
+	float WeatherSystem::SnowShare(float altitudeM) const
 	{
-		if (!m_initialized)
-		{
-			return 0.0f;
-		}
-
-		// Only rain and storm produce a rain sound (spec step 6).
-		switch (m_target)
-		{
-		case WeatherState::Rain:
-			return m_intensity;
-
-		case WeatherState::Storm:
-			// Storm: louder than regular rain.
-			return std::min(m_intensity * 1.5f, 1.0f);
-
-		default:
-			return 0.0f;
-		}
+		const float byAltitude = SmoothStep(m_snowLineM - m_cfg.snowBandM, m_snowLineM + m_cfg.snowBandM, altitudeM);
+		return std::max(byAltitude, m_forcedSnow);
 	}
 
-	// -------------------------------------------------------------------------
-	// WeatherSystem private helpers
-	// -------------------------------------------------------------------------
+	float WeatherSystem::WindDirX() const { return std::cos(m_windYaw); }
+	float WeatherSystem::WindDirZ() const { return std::sin(m_windYaw); }
 
-	/// Effective rain spawn rate for the current target state.
-	float WeatherSystem::GetRainSpawnRate() const
+	bool WeatherSystem::ConsumeThunder()
 	{
-		switch (m_target)
-		{
-		case WeatherState::Rain:   return m_cfg.rainSpawnRate;
-		case WeatherState::Storm:  return m_cfg.rainSpawnRate * 2.0f; // heavier
-		default:                   return 0.0f;
-		}
-	}
-
-	/// Effective snow spawn rate for the current target state.
-	float WeatherSystem::GetSnowSpawnRate() const
-	{
-		switch (m_target)
-		{
-		case WeatherState::Snow: return m_cfg.snowSpawnRate;
-		default:                 return 0.0f;
-		}
-	}
-
-	void WeatherSystem::TickRain(float dt, float camX, float camY, float camZ, float spawnRate)
-	{
-		// ---- Advance existing rain particles --------------------------------
-		for (auto& p : m_rain)
-		{
-			if (!p.active)
-			{
-				continue;
-			}
-
-			p.x   += p.vx * dt;
-			p.y   += p.vy * dt;
-			p.z   += p.vz * dt;
-			p.age += dt;
-
-			if (p.age >= p.lifetime)
-			{
-				p.active = false;
-			}
-		}
-
-		// ---- Spawn new rain particles ---------------------------------------
-		m_spawnAccRain += spawnRate * dt;
-		const auto toSpawn = static_cast<uint32_t>(m_spawnAccRain);
-		m_spawnAccRain -= static_cast<float>(toSpawn);
-
-		for (uint32_t i = 0; i < toSpawn; ++i)
-		{
-			WeatherParticle* slot = AllocateParticle(m_rain, m_cfg.rainMaxParticles);
-			if (!slot)
-			{
-				break; // Pool full.
-			}
-
-			// Random position within spawn radius around camera, at spawn height.
-			slot->x = camX + RandomRange(-m_cfg.spawnRadius, m_cfg.spawnRadius);
-			slot->y = camY + m_cfg.spawnHeight;
-			slot->z = camZ + RandomRange(-m_cfg.spawnRadius, m_cfg.spawnRadius);
-
-			// Vertical fast fall (spec: vertical, fast).
-			slot->vx = RandomRange(-0.5f, 0.5f); // slight horizontal drift
-			slot->vy = RandomRange(-20.0f, -10.0f); // fast downward
-			slot->vz = RandomRange(-0.5f, 0.5f);
-
-			slot->age      = 0.0f;
-			slot->lifetime = m_cfg.rainLifetime; // 2 s (spec)
-			slot->active   = true;
-		}
-	}
-
-	void WeatherSystem::TickSnow(float dt, float camX, float camY, float camZ, float spawnRate)
-	{
-		// ---- Advance existing snow particles --------------------------------
-		for (auto& p : m_snow)
-		{
-			if (!p.active)
-			{
-				continue;
-			}
-
-			p.x   += p.vx * dt;
-			p.y   += p.vy * dt;
-			p.z   += p.vz * dt;
-			p.age += dt;
-
-			if (p.age >= p.lifetime)
-			{
-				p.active = false;
-			}
-		}
-
-		// ---- Spawn new snow particles ----------------------------------------
-		m_spawnAccSnow += spawnRate * dt;
-		const auto toSpawn = static_cast<uint32_t>(m_spawnAccSnow);
-		m_spawnAccSnow -= static_cast<float>(toSpawn);
-
-		for (uint32_t i = 0; i < toSpawn; ++i)
-		{
-			WeatherParticle* slot = AllocateParticle(m_snow, m_cfg.snowMaxParticles);
-			if (!slot)
-			{
-				break; // Pool full.
-			}
-
-			// Random position within spawn radius around camera, at spawn height.
-			slot->x = camX + RandomRange(-m_cfg.spawnRadius, m_cfg.spawnRadius);
-			slot->y = camY + m_cfg.spawnHeight;
-			slot->z = camZ + RandomRange(-m_cfg.spawnRadius, m_cfg.spawnRadius);
-
-			// Slow fall with lateral drift (spec: slow, lateral drift).
-			slot->vx = RandomRange(-1.5f, 1.5f); // gentle lateral drift
-			slot->vy = RandomRange(-2.0f, -1.0f);  // slow downward
-			slot->vz = RandomRange(-1.5f, 1.5f);
-
-			slot->age      = 0.0f;
-			slot->lifetime = m_cfg.snowLifetime; // 5 s (spec)
-			slot->active   = true;
-		}
-	}
-
-	WeatherParticle* WeatherSystem::AllocateParticle(std::vector<WeatherParticle>& pool, uint32_t maxCount)
-	{
-		// Cycle through the pool to find an inactive slot.
-		const uint32_t sz = static_cast<uint32_t>(pool.size());
-		const uint32_t limit = std::min(sz, maxCount);
-		for (uint32_t i = 0; i < limit; ++i)
-		{
-			if (!pool[i].active)
-			{
-				return &pool[i];
-			}
-		}
-		return nullptr; // Pool full.
+		const bool ready = m_thunderReady;
+		m_thunderReady = false;
+		return ready;
 	}
 
 	float WeatherSystem::NextRandom()
 	{
-		// Linear congruential generator (same pattern as ParticleSystem).
 		m_rng = m_rng * 1664525u + 1013904223u;
-		const uint32_t mantissa = (m_rng >> 8u) & 0x00FFFFFFu;
-		return static_cast<float>(mantissa) / static_cast<float>(0x01000000u);
+		return static_cast<float>(m_rng >> 8) / static_cast<float>(1u << 24);
 	}
 
-	float WeatherSystem::RandomRange(float lo, float hi)
+	void WeatherSystem::Tick(float dt)
 	{
-		return lo + (hi - lo) * NextRandom();
-	}
+		if (!(dt > 0.0f))
+			return;
+		const float step = m_cfg.transitionDuration > 0.0f ? dt / m_cfg.transitionDuration : 1.0f;
+		m_intensity = std::min(1.0f, m_intensity + step);
+		if (m_intensity >= 1.0f)
+			m_current = m_target;
 
-} // namespace engine::render
+		// Cibles du temps visé. Pluie : de la bruine à l'averse ; orage : toujours fort.
+		float precipitation = 0.0f, forcedSnow = m_forcedSnow, sand = 0.0f, fog = 0.0f, storm = 0.0f;
+		switch (m_target)
+		{
+		case WeatherState::Rain:      precipitation = 0.25f + 0.50f * m_strength; forcedSnow = 0.0f; break;
+		case WeatherState::Snow:      precipitation = 0.30f + 0.70f * m_strength; forcedSnow = 1.0f; break;
+		case WeatherState::Storm:     precipitation = 0.70f + 0.30f * m_strength; forcedSnow = 0.0f; storm = 1.0f; fog = 0.15f; break;
+		case WeatherState::Fog:       fog = 0.40f + 0.60f * m_strength; break;
+		case WeatherState::Sandstorm: sand = 0.40f + 0.60f * m_strength; break;
+		default: break; // fin de neige : forcedSnow gardé, sinon elle finirait en pluie
+		}
+		// Rien ne tombe encore : la nature des précipitations se choisit d'un coup, avant la
+		// première goutte. En cours de chute, la neige devient pluie (ou l'inverse) en fondu.
+		if (m_precipitation <= 0.0f)
+			m_forcedSnow = m_target == WeatherState::Snow ? 1.0f : 0.0f;
+		else
+			Approach(m_forcedSnow, forcedSnow, step);
+		Approach(m_precipitation, precipitation, step);
+		Approach(m_sand, sand, step);
+		Approach(m_fog, fog, step);
+		Approach(m_storm, storm, step);
+
+		const float wetTarget = std::min(1.0f, m_precipitation * 1.35f) * (1.0f - m_forcedSnow);
+		Approach(m_wetness, wetTarget, dt / std::max(wetTarget > m_wetness ? m_cfg.wetSeconds : m_cfg.drySeconds, 0.01f));
+
+		// Vent : vitesse en ≈ 6 s, direction par le plus court chemin.
+		const float k = 1.0f - std::exp(-dt / 6.0f);
+		m_windSpeed += (m_windSpeedTarget - m_windSpeed) * k;
+		m_windYaw += std::remainder(m_windYawTarget - m_windYaw, 2.0f * kPi) * k;
+
+		// Éclairs.
+		m_strikeAgeS = std::min(m_strikeAgeS + dt, 10.0f);
+		if (m_storm > 0.5f)
+		{
+			m_nextStrikeS -= dt;
+			if (m_nextStrikeS <= 0.0f)
+			{
+				m_nextStrikeS = kMinStrikeGapS + (kMaxStrikeGapS - kMinStrikeGapS) * NextRandom();
+				m_strikeAgeS = 0.0f;
+				m_thunderInS = 1.0f + 4.0f * NextRandom(); // l'éclair est loin : le son arrive après
+			}
+		}
+		if (m_thunderInS >= 0.0f)
+		{
+			m_thunderInS -= dt;
+			if (m_thunderInS < 0.0f)
+				m_thunderReady = true;
+		}
+		const float rise = std::clamp(m_strikeAgeS / 0.06f, 0.0f, 1.0f);
+		const float fall = 1.0f - std::clamp((m_strikeAgeS - 0.06f) / 0.40f, 0.0f, 1.0f);
+		m_flash = m_cfg.lightning ? rise * fall * fall : 0.0f;
+	}
+}

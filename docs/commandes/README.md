@@ -105,7 +105,8 @@ Chantier : [ADM.0](ADM.0_socle_commandes.md) (socle), [ADM.1](ADM.1_deplacement.
 | `/cleanup` |  | MJ | `/cleanup [rayon]` | Retirer les mobs apparus par un maître de jeu. |
 | `/respawn` |  | MJ | `/respawn [rayon]` | Faire réapparaître tout de suite les mobs des spawners proches. |
 | `/revealmap` |  | MJ | `/revealmap [all] [joueur]` | Révéler la carte à découvrir (cellule courante ou monde entier). |
-| `/setweather` |  | MJ | `/setweather <clear\|rain\|snow\|storm\|fog> [zone]` | *(prévue)* Imposer la météo d'une zone (prévue). |
+| `/setweather` |  | MJ | `/setweather [clair\|pluie\|orage\|neige\|brouillard\|sable\|auto] [intensité 5-100] [minutes 1-240]` | Changer la météo de la région où vous êtes. |
+| `/setseason` |  | MJ | `/setseason [neutre\|printemps\|ete\|automne\|hiver\|cycle]` | Changer la saison du monde (ce shard). |
 | `/object` |  | MJ | `/object add\|delete\|move\|activate` | *(prévue)* Ajouter, supprimer ou déplacer un objet du monde (prévue). |
 
 ## Quêtes et événements

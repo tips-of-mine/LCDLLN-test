@@ -104,6 +104,10 @@ namespace engine::world::scatter
 		void GatherNearSegment(const engine::math::Vec3& a, const engine::math::Vec3& b,
 			float margin, std::vector<uint32_t>& out) const;
 
+		/// METEO.1 — collecte TOUTES les instances dont le centre est à moins de \p radius m de
+		/// (\p x, \p z), quel que soit leur genre (abri de la pluie).
+		void GatherNearXZ(float x, float z, float radius, std::vector<uint32_t>& out) const;
+
 	private:
 		void RebuildGrid() const;
 		static int64_t Key(int32_t cx, int32_t cz)

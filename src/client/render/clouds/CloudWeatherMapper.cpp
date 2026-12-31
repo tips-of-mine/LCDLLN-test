@@ -32,6 +32,11 @@ namespace engine::render
 			p.baseAltMeters = 600.0f; p.topAltMeters = 3000.0f; // cumulonimbus
 			p.tintR = 0.42f; p.tintG = 0.44f; p.tintB = 0.5f;
 			break;
+		case WeatherState::Sandstorm: // METEO.1 : voile ocre, ciel bas
+			p.coverage = 0.55f; p.density = 0.6f;
+			p.baseAltMeters = 500.0f; p.topAltMeters = 1600.0f;
+			p.tintR = 0.95f; p.tintG = 0.80f; p.tintB = 0.58f;
+			break;
 		default:
 			break; // garde les defauts de CloudParams (clear-ish).
 		}

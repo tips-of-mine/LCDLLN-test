@@ -282,6 +282,9 @@ namespace engine::server
 		void CmdCleanup();    ///< /cleanup [rayon]
 		void CmdRespawn();    ///< /respawn [rayon]
 		void CmdRevealMap();  ///< /revealmap [all] [joueur]
+		// METEO.1 (ServerAppWeather.cpp)
+		void CmdSetWeather(); ///< /setweather [temps|auto] [intensité] [minutes]
+		void CmdSetSeason();  ///< /setseason [saison|cycle]
 
 		// ---- ADM.7 — quêtes et événements (ServerAppGmQuests.cpp) ---------------
 		/// Envoie le changement de \p changed et les conséquences de la

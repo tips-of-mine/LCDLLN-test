@@ -83,15 +83,20 @@ namespace engine::server
 
 	const gm::GmPlaceDirectory& GmCommandExecutor::Places()
 	{
-		if (!app.m_gmPlacesLoaded)
+		return app.PlaceDirectory();
+	}
+
+	const gm::GmPlaceDirectory& ServerApp::PlaceDirectory()
+	{
+		if (!m_gmPlacesLoaded)
 		{
-			app.m_gmPlacesLoaded = true;
+			m_gmPlacesLoaded = true;
 			// Villes de départ (toujours présentes sur un shard « Royaumes ») ; la Citadelle
 			// de la Légion est sur la seconde carte (Les Enfers). Une ville peut porter un
 			// départ de faction ET un repli de race (v1.0.61) : un seul lieu par ville et
 			// par carte, le détail liste factions puis races.
 			std::vector<gm::GmPlace> starts;
-			for (const engine::world::StartLocation& start : app.m_worldStarts.All())
+			for (const engine::world::StartLocation& start : m_worldStarts.All())
 			{
 				const std::string who = start.faction.empty() ? "race " + start.race : "faction " + start.faction;
 				auto same = std::find_if(starts.begin(), starts.end(), [&](const gm::GmPlace& q) {
@@ -113,28 +118,28 @@ namespace engine::server
 					starts.push_back(std::move(p));
 			}
 			for (gm::GmPlace& p : starts)
-				app.m_gmPlaces.Add(std::move(p));
+				m_gmPlaces.Add(std::move(p));
 			std::string error;
-			const std::string world = app.m_config.GetString("world.active_zone", "");
-			if (!world.empty() && !app.m_gmPlaces.LoadFromContent(app.m_config, world, error))
-				LOG_WARN(Net, "[GmCommand] ADM.1 annuaire des lieux : {} ({} départ(s) seulement)", error, app.m_gmPlaces.Size());
+			const std::string world = m_config.GetString("world.active_zone", "");
+			if (!world.empty() && !m_gmPlaces.LoadFromContent(m_config, world, error))
+				LOG_WARN(Net, "[GmCommand] ADM.1 annuaire des lieux : {} ({} départ(s) seulement)", error, m_gmPlaces.Size());
 			else
-				LOG_INFO(Net, "[GmCommand] ADM.1 annuaire des lieux chargé ({} lieux)", app.m_gmPlaces.Size());
+				LOG_INFO(Net, "[GmCommand] ADM.1 annuaire des lieux chargé ({} lieux)", m_gmPlaces.Size());
 			// Autres cartes : les lieux des Enfers et, depuis la v1.0.149, de la Lune s'ajoutent
 			// (téléport inter-carte). Les Intérieurs (exemplaires par groupe) n'en ont pas.
-			if (app.m_cellWorld)
+			if (m_cellWorld)
 			{
 				for (const engine::world::cells::CellMap other : { engine::world::cells::CellMap::Enfers,
 						engine::world::cells::CellMap::Lune })
 				{
 					std::string otherError;
 					const std::string world(engine::world::cells::WorldIdOf(other));
-					if (!app.m_gmPlaces.AppendFromContent(app.m_config, world, otherError))
+					if (!m_gmPlaces.AppendFromContent(m_config, world, otherError))
 						LOG_WARN(Net, "[GmCommand] ADM.1 lieux de la carte '{}' : {}", world, otherError);
 				}
 			}
 		}
-		return app.m_gmPlaces;
+		return m_gmPlaces;
 	}
 
 	bool GmCommandExecutor::Teleport(ConnectedClient& client, float x, float y, float z, bool groundSnap, bool saveBack,

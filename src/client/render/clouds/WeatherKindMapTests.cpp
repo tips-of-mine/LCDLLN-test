@@ -15,7 +15,7 @@ void TestServerKindMapping()
     assert(MapServerKindToWeatherState(1) == WeatherState::Rain);
     assert(MapServerKindToWeatherState(2) == WeatherState::Snow);
     assert(MapServerKindToWeatherState(3) == WeatherState::Storm); // serveur Storm=3
-    assert(MapServerKindToWeatherState(4) == WeatherState::Storm); // Sandstorm -> Storm (repli)
+    assert(MapServerKindToWeatherState(4) == WeatherState::Sandstorm);
     assert(MapServerKindToWeatherState(5) == WeatherState::Fog);   // serveur Fog=5
     assert(MapServerKindToWeatherState(99) == WeatherState::Clear);// inconnu -> Clear
     std::puts("[OK] TestServerKindMapping");

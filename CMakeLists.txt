@@ -296,7 +296,6 @@ add_library(engine_core
   src/client/combat/TargetReticleSystem.cpp
   src/client/combat/BuffBarPresenter.cpp
   src/client/combat/AuraFXSystem.cpp
-  src/client/fx/FXManager.cpp
   src/client/inventory/InventoryUi.cpp
   src/client/trade/TradeWindowUi.cpp
   src/client/crafting/HarvestCastBar.cpp
@@ -382,6 +381,7 @@ add_library(engine_core
   src/client/app/EngineWorld.cpp
   src/client/app/EngineAudio.cpp
   src/client/app/EngineVisual.cpp
+  src/client/app/EngineWeather.cpp
   src/client/app/EngineCells.cpp
   src/client/app/EngineUpdateUi.cpp
   src/client/app/EngineUpdateGameplay.cpp
@@ -393,6 +393,7 @@ add_library(engine_core
   src/client/world/discovery/MapDiscoveryClient.cpp   # carte à découvrir (client)
   # Monde « Royaumes » (client) : convention des cellules + repère de rendu.
   src/shared/world/WorldCells.cpp
+  src/shared/weather/WeatherSchedule.cpp  # METEO.1 (météo par région)
   src/shared/world/MapDiscovery.cpp       # carte à découvrir (cases de 125 m)
   src/client/world/cells/CellWorldFrame.cpp
   src/client/world/cells/CellHeightFields.cpp
@@ -464,7 +465,8 @@ add_library(engine_core
   src/client/render/DecalSystem.cpp
   src/client/render/DecalPass.cpp
   src/client/render/ParticleSystem.cpp
-  src/client/render/ParticleBillboardPass.cpp
+  src/client/render/WeatherShelter.cpp      # METEO.1 (abri de la pluie)
+  src/client/render/WeatherFxPass.cpp       # METEO.1 (pluie, neige, particules)
   src/client/render/UnderwaterPass.cpp
   src/client/render/WaterMeshGpu.cpp
   src/client/render/WaterPass.cpp
@@ -509,8 +511,6 @@ add_library(engine_core
   src/client/render/VolumetricFogPass.cpp
   src/client/render/CloudPass.cpp
   src/client/render/DepthOfFieldPass.cpp
-  src/client/render/ImpostorPass.cpp
-  src/client/render/ImpostorAsset.cpp
   src/client/render/TonemapPass.cpp
   src/client/render/BloomPass.cpp
   src/client/render/AutoExposure.cpp
@@ -2361,9 +2361,6 @@ endif()
 
 # M09.4: HLOD builder (offline tool, no Vulkan)
 add_subdirectory(tools/hlod_builder)
-# M45.4: Impostor builder (offline tool, no Vulkan) — pré-rend un atlas
-# d'impostors octaédriques depuis un mesh glTF.
-add_subdirectory(tools/impostor_builder)
 # M100.3: Zone builder library (statique, partagée par l'exécutable offline et
 # le futur exporter éditeur — anti-duplication des writers binaires).
 # Doit être déclarée AVANT add_subdirectory(tools/zone_builder) pour que la

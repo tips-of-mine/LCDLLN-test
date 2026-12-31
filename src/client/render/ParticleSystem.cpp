@@ -1,304 +1,209 @@
+// METEO.1 — voir ParticleSystem.h.
 #include "src/client/render/ParticleSystem.h"
 
+#include "src/shared/core/Config.h"
 #include "src/shared/core/Log.h"
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
+#include <sstream>
 
 namespace engine::render
 {
 	namespace
 	{
-		bool HasIndexedKey(const engine::core::Config& cfg, const std::string& prefix, size_t index)
-		{
-			return cfg.Has(prefix + "[" + std::to_string(index) + "].id");
-		}
-
-		float NextUnitRandom(uint32_t& state)
-		{
-			state = state * 1664525u + 1013904223u;
-			const uint32_t mantissa = (state >> 8u) & 0x00FFFFFFu;
-			return static_cast<float>(mantissa) / static_cast<float>(0x01000000u);
-		}
-
-		float RandomRange(uint32_t& state, float minValue, float maxValue)
-		{
-			return minValue + (maxValue - minValue) * NextUnitRandom(state);
-		}
-
-		engine::math::Vec3 ReadVec3(const engine::core::Config& cfg, const std::string& prefix)
-		{
-			return engine::math::Vec3(
-				static_cast<float>(cfg.GetDouble(prefix + "[0]", 0.0)),
-				static_cast<float>(cfg.GetDouble(prefix + "[1]", 0.0)),
-				static_cast<float>(cfg.GetDouble(prefix + "[2]", 0.0)));
-		}
-	}
-
-	ParticleSystem::~ParticleSystem()
-	{
-		Shutdown();
+		constexpr size_t kMaxEmitters = 64;
 	}
 
 	bool ParticleSystem::Init(const engine::core::Config& config)
 	{
-		Shutdown();
-		m_config = config;
-		m_definitionsRelativePath = config.GetString("particles.definitions", "particles/explosion.json");
-		if (!LoadDefinitions())
+		const std::string path = config.GetString("paths.content", "game/data") + "/particles/combat_fx.json";
+		std::ifstream in(path, std::ios::binary);
+		std::ostringstream text;
+		if (in)
+			text << in.rdbuf();
+		if (!in || !LoadFromText(text.str()))
 		{
-			LOG_ERROR(Render, "[ParticleSystem] Init FAILED: unable to load '{}'", m_definitionsRelativePath);
+			LOG_WARN(Render, "[ParticleSystem] {} absent ou invalide : coups et sorts sans particules", path);
 			return false;
 		}
-
-		m_initialized = true;
-		LOG_INFO(Render, "[ParticleSystem] Init OK (definitions='{}', emitters={})",
-			m_definitionsRelativePath, static_cast<uint32_t>(m_definitions.size()));
+		LOG_INFO(Render, "[ParticleSystem] {} effet(s) charge(s)", m_definitions.size());
 		return true;
 	}
 
-	void ParticleSystem::Shutdown()
+	bool ParticleSystem::LoadFromText(std::string_view json)
 	{
+		engine::core::Config cfg;
+		if (!cfg.LoadFromString(json))
+			return false;
+		Clear(); // les particules vivantes pointent vers les anciennes définitions
 		m_definitions.clear();
-		m_emitters.clear();
-		m_definitionsRelativePath.clear();
-		m_initialized = false;
-		LOG_INFO(Render, "[ParticleSystem] Shutdown complete");
-	}
-
-	bool ParticleSystem::SpawnEmitter(std::string_view emitterId)
-	{
-		if (!m_initialized)
+		for (size_t i = 0; cfg.Has("emitters[" + std::to_string(i) + "].id"); ++i)
 		{
-			LOG_WARN(Render, "[ParticleSystem] SpawnEmitter ignored: system not initialized");
-			return false;
-		}
-
-		const auto it = m_definitions.find(std::string(emitterId));
-		if (it == m_definitions.end())
-		{
-			LOG_WARN(Render, "[ParticleSystem] SpawnEmitter failed: unknown emitter '{}'", emitterId);
-			return false;
-		}
-
-		ParticleEmitterRuntime runtime{};
-		runtime.definition = it->second;
-		runtime.particles.resize(runtime.definition.maxParticles);
-		runtime.active = true;
-		m_emitters.push_back(std::move(runtime));
-		LOG_INFO(Render, "[ParticleSystem] Spawned emitter '{}' (max_particles={}, rate={:.2f})",
-			emitterId, it->second.maxParticles, it->second.emissionRate);
-		return true;
-	}
-
-	bool ParticleSystem::Tick(float deltaSeconds)
-	{
-		if (!m_initialized)
-		{
-			LOG_WARN(Render, "[ParticleSystem] Tick ignored: system not initialized");
-			return false;
-		}
-
-		if (deltaSeconds <= 0.0f)
-		{
-			LOG_WARN(Render, "[ParticleSystem] Tick ignored: invalid dt={:.4f}", deltaSeconds);
-			return false;
-		}
-
-		for (ParticleEmitterRuntime& emitter : m_emitters)
-		{
-			if (!emitter.active)
+			const std::string b = "emitters[" + std::to_string(i) + "].";
+			const auto num = [&](const std::string& key, float fallback) {
+				return static_cast<float>(cfg.GetDouble(b + key, static_cast<double>(fallback)));
+			};
+			ParticleEmitterDefinition d;
+			d.id = cfg.GetString(b + "id", "");
+			d.count = static_cast<uint32_t>(std::clamp<int64_t>(cfg.GetInt(b + "count", 0), 0, 256));
+			d.durationSeconds = std::clamp(num("duration_s", 0.0f), 0.0f, 10.0f);
+			d.lifetimeMin = std::clamp(num("lifetime_min_s", d.lifetimeMin), 0.02f, 10.0f);
+			d.lifetimeMax = std::clamp(num("lifetime_max_s", d.lifetimeMax), d.lifetimeMin, 10.0f);
+			d.startSize = std::max(0.0f, num("start_size_m", d.startSize));
+			d.endSize = std::max(0.0f, num("end_size_m", d.endSize));
+			d.spawnRadius = std::max(0.0f, num("spawn_radius_m", d.spawnRadius));
+			d.speedMin = num("speed_min", d.speedMin);
+			d.speedMax = std::max(d.speedMin, num("speed_max", d.speedMax));
+			d.upSpeed = num("up_speed", d.upSpeed);
+			d.gravity = num("gravity", d.gravity);
+			d.drag = std::max(0.0f, num("drag", d.drag));
+			d.stretch = std::max(0.0f, num("stretch_s", d.stretch));
+			d.glow = std::clamp(num("glow", d.glow), 0.0f, 1.0f);
+			for (int c = 0; c < 4; ++c)
 			{
+				d.colorStart[c] = std::max(0.0f, num("color_start[" + std::to_string(c) + "]", d.colorStart[c]));
+				d.colorEnd[c] = std::max(0.0f, num("color_end[" + std::to_string(c) + "]", d.colorEnd[c]));
+			}
+			if (d.id.empty() || d.count == 0u)
+			{
+				LOG_WARN(Render, "[ParticleSystem] emitters[{}] ignore (id ou count manquant)", i);
 				continue;
 			}
-
-			EmitParticles(emitter, deltaSeconds);
-			UpdateParticles(emitter, deltaSeconds);
+			m_definitions[d.id] = d;
 		}
-
-		LOG_DEBUG(Render, "[ParticleSystem] Tick OK (emitters={}, dt={:.4f})",
-			static_cast<uint32_t>(m_emitters.size()), deltaSeconds);
-		return true;
-	}
-
-	void ParticleSystem::BuildBillboards(const engine::render::Camera& camera, std::vector<ParticleBillboard>& outBillboards) const
-	{
-		outBillboards.clear();
-		if (!m_initialized)
-		{
-			LOG_WARN(Render, "[ParticleSystem] BuildBillboards ignored: system not initialized");
-			return;
-		}
-
-		for (const ParticleEmitterRuntime& emitter : m_emitters)
-		{
-			if (!emitter.active)
-			{
-				continue;
-			}
-
-			for (const ParticleInstance& particle : emitter.particles)
-			{
-				if (!particle.active || particle.lifetimeSeconds <= 0.0f)
-				{
-					continue;
-				}
-
-				const float normalizedAge = std::clamp(particle.ageSeconds / particle.lifetimeSeconds, 0.0f, 1.0f);
-				const float size = particle.startSize + (particle.endSize - particle.startSize) * normalizedAge;
-				const engine::math::Vec3 toCamera = camera.position - particle.position;
-
-				ParticleBillboard billboard{};
-				billboard.center = particle.position;
-				billboard.size = size;
-				billboard.normalizedAge = normalizedAge;
-				billboard.distanceToCameraSq = toCamera.LengthSq();
-				outBillboards.push_back(billboard);
-			}
-		}
-
-		std::sort(outBillboards.begin(), outBillboards.end(),
-			[](const ParticleBillboard& a, const ParticleBillboard& b)
-			{
-				return a.distanceToCameraSq > b.distanceToCameraSq;
-			});
-
-		LOG_DEBUG(Render, "[ParticleSystem] Built {} billboards", static_cast<uint32_t>(outBillboards.size()));
-	}
-
-	bool ParticleSystem::LoadDefinitions()
-	{
-		m_definitions.clear();
-		const std::string contentRoot = m_config.GetString("paths.content", "game/data");
-		const std::string fullPath = contentRoot + "/" + m_definitionsRelativePath;
-
-		engine::core::Config definitionsConfig;
-		if (!definitionsConfig.LoadFromFile(fullPath))
-		{
-			LOG_ERROR(Render, "[ParticleSystem] Definition load FAILED: '{}'", fullPath);
-			return false;
-		}
-
-		size_t index = 0;
-		while (HasIndexedKey(definitionsConfig, "emitters", index))
-		{
-			const std::string prefix = "emitters[" + std::to_string(index) + "]";
-			ParticleEmitterDefinition definition{};
-			definition.id = definitionsConfig.GetString(prefix + ".id", "");
-			definition.atlasTexturePath = definitionsConfig.GetString(prefix + ".atlasTexturePath", "");
-			definition.maxParticles = static_cast<uint32_t>(definitionsConfig.GetInt(prefix + ".maxParticles", 0));
-			definition.emissionRate = static_cast<float>(definitionsConfig.GetDouble(prefix + ".emissionRate", 0.0));
-			definition.lifetimeSeconds = static_cast<float>(definitionsConfig.GetDouble(prefix + ".lifetimeSeconds", 0.0));
-			definition.startSize = static_cast<float>(definitionsConfig.GetDouble(prefix + ".startSize", 0.0));
-			definition.endSize = static_cast<float>(definitionsConfig.GetDouble(prefix + ".endSize", 0.0));
-			definition.spawnPosition = ReadVec3(definitionsConfig, prefix + ".spawnPosition");
-			definition.velocityMin = ReadVec3(definitionsConfig, prefix + ".velocityMin");
-			definition.velocityMax = ReadVec3(definitionsConfig, prefix + ".velocityMax");
-
-			if (definition.id.empty() || definition.maxParticles == 0u || definition.lifetimeSeconds <= 0.0f)
-			{
-				LOG_WARN(Render, "[ParticleSystem] Skipped invalid emitter definition at index {}", static_cast<uint32_t>(index));
-				++index;
-				continue;
-			}
-
-			m_definitions[definition.id] = definition;
-			LOG_INFO(Render, "[ParticleSystem] Loaded emitter '{}' from '{}'", definition.id, m_definitionsRelativePath);
-			++index;
-		}
-
-		if (m_definitions.empty())
-		{
-			LOG_WARN(Render, "[ParticleSystem] No valid emitter definitions in '{}'", fullPath);
-		}
-
 		return !m_definitions.empty();
 	}
 
-	void ParticleSystem::EmitParticles(ParticleEmitterRuntime& emitter, float deltaSeconds)
+	void ParticleSystem::Clear()
 	{
-		const ParticleEmitterDefinition& definition = emitter.definition;
-		if (definition.emissionRate <= 0.0f)
-		{
+		m_pool.resize(kMaxParticles);
+		m_emitters.clear();
+		m_emitters.reserve(kMaxEmitters);
+		m_alive = 0;
+	}
+
+	bool ParticleSystem::Spawn(std::string_view id, const engine::math::Vec3& position, float scale)
+	{
+		const auto it = m_definitions.find(std::string(id));
+		if (it == m_definitions.end())
+			return false;
+		Emitter e;
+		e.definition = &it->second;
+		e.position = position;
+		e.scale = std::clamp(scale, 0.1f, 10.0f);
+		if (it->second.durationSeconds <= 0.0f)
+			for (uint32_t i = 0; i < it->second.count; ++i)
+				Emit(e);
+		else if (m_emitters.size() < kMaxEmitters)
+			m_emitters.push_back(e);
+		return true;
+	}
+
+	void ParticleSystem::Emit(const Emitter& e)
+	{
+		if (m_alive >= m_pool.size())
+			return; // tampon plein : l'effet est simplement moins fourni
+		const ParticleEmitterDefinition& d = *e.definition;
+		// Direction uniforme sur la sphère.
+		const float y = Range(-1.0f, 1.0f);
+		const float a = Range(0.0f, 6.28318530718f);
+		const float r = std::sqrt(std::max(0.0f, 1.0f - y * y));
+		const engine::math::Vec3 dir{ r * std::cos(a), y, r * std::sin(a) };
+		Particle& p = m_pool[m_alive++];
+		p.definition = &d;
+		p.scale = e.scale;
+		p.position = e.position + dir * (d.spawnRadius * e.scale * NextRandom());
+		p.velocity = dir * (Range(d.speedMin, d.speedMax) * e.scale);
+		p.velocity.y += d.upSpeed * e.scale;
+		p.age = 0.0f;
+		p.lifetime = Range(d.lifetimeMin, d.lifetimeMax);
+	}
+
+	void ParticleSystem::Tick(float dt)
+	{
+		if (!(dt > 0.0f))
 			return;
-		}
-
-		emitter.spawnAccumulator += definition.emissionRate * deltaSeconds;
-		uint32_t spawnedCount = 0;
-		while (emitter.spawnAccumulator >= 1.0f)
+		dt = std::min(dt, 0.1f); // image longue : pas de saut
+		for (uint32_t i = 0; i < m_alive;)
 		{
-			if (emitter.totalSpawned >= definition.maxParticles)
+			Particle& p = m_pool[i];
+			p.age += dt;
+			if (p.age >= p.lifetime)
 			{
-				break;
+				p = m_pool[--m_alive]; // la dernière vivante prend la place
+				continue;
 			}
-
-			ParticleInstance* particle = AllocateParticle(emitter);
-			if (particle == nullptr)
-			{
-				LOG_WARN(Render, "[ParticleSystem] Emitter '{}' pool exhausted", definition.id);
-				break;
-			}
-
-			particle->position = definition.spawnPosition;
-			particle->velocity = engine::math::Vec3(
-				RandomRange(m_rngState, definition.velocityMin.x, definition.velocityMax.x),
-				RandomRange(m_rngState, definition.velocityMin.y, definition.velocityMax.y),
-				RandomRange(m_rngState, definition.velocityMin.z, definition.velocityMax.z));
-			particle->ageSeconds = 0.0f;
-			particle->lifetimeSeconds = definition.lifetimeSeconds;
-			particle->startSize = definition.startSize;
-			particle->endSize = definition.endSize;
-			particle->active = true;
-
-			emitter.spawnAccumulator -= 1.0f;
-			++emitter.totalSpawned;
-			++spawnedCount;
+			p.velocity.y -= p.definition->gravity * dt;
+			p.velocity = p.velocity * std::exp(-p.definition->drag * dt);
+			p.position = p.position + p.velocity * dt;
+			++i;
 		}
-
-		if (spawnedCount > 0u)
+		for (size_t i = 0; i < m_emitters.size();)
 		{
-			LOG_DEBUG(Render, "[ParticleSystem] Emitter '{}' spawned {}", definition.id, spawnedCount);
+			Emitter& e = m_emitters[i];
+			e.age += dt;
+			const float share = std::min(1.0f, e.age / e.definition->durationSeconds);
+			const uint32_t due = static_cast<uint32_t>(std::ceil(share * static_cast<float>(e.definition->count)));
+			for (; e.emitted < due; ++e.emitted)
+				Emit(e);
+			if (e.emitted >= e.definition->count)
+			{
+				m_emitters[i] = m_emitters.back();
+				m_emitters.pop_back();
+				continue;
+			}
+			++i;
 		}
 	}
 
-	void ParticleSystem::UpdateParticles(ParticleEmitterRuntime& emitter, float deltaSeconds)
+	void ParticleSystem::Build(const engine::math::Vec3& eye, std::vector<ParticleInstanceGpu>& out) const
 	{
-		uint32_t activeCount = 0;
-		for (ParticleInstance& particle : emitter.particles)
+		out.clear();
+		out.reserve(m_alive);
+		for (uint32_t i = 0; i < m_alive; ++i)
 		{
-			if (!particle.active)
-			{
-				continue;
-			}
-
-			particle.ageSeconds += deltaSeconds;
-			if (particle.ageSeconds >= particle.lifetimeSeconds)
-			{
-				particle.active = false;
-				continue;
-			}
-
-			particle.position += particle.velocity * deltaSeconds;
-			++activeCount;
+			const Particle& p = m_pool[i];
+			const ParticleEmitterDefinition& d = *p.definition;
+			const float t = std::clamp(p.age / p.lifetime, 0.0f, 1.0f);
+			ParticleInstanceGpu g{};
+			g.positionSize[0] = p.position.x;
+			g.positionSize[1] = p.position.y;
+			g.positionSize[2] = p.position.z;
+			g.positionSize[3] = (d.startSize + (d.endSize - d.startSize) * t) * p.scale;
+			for (int c = 0; c < 4; ++c)
+				g.color[c] = d.colorStart[c] + (d.colorEnd[c] - d.colorStart[c]) * t;
+			g.velocityGlow[0] = p.velocity.x * d.stretch;
+			g.velocityGlow[1] = p.velocity.y * d.stretch;
+			g.velocityGlow[2] = p.velocity.z * d.stretch;
+			g.velocityGlow[3] = d.glow;
+			out.push_back(g);
 		}
+		const auto dist2 = [&eye](const ParticleInstanceGpu& g) {
+			const float dx = g.positionSize[0] - eye.x, dy = g.positionSize[1] - eye.y, dz = g.positionSize[2] - eye.z;
+			return dx * dx + dy * dy + dz * dz;
+		};
+		std::sort(out.begin(), out.end(), [&](const auto& a, const auto& b) { return dist2(a) > dist2(b); });
+	}
 
-		if (activeCount == 0u && emitter.totalSpawned >= emitter.definition.maxParticles)
+	void ParticleSystem::Translate(float dx, float dz)
+	{
+		for (uint32_t i = 0; i < m_alive; ++i)
 		{
-			emitter.active = false;
-			LOG_INFO(Render, "[ParticleSystem] Emitter '{}' completed", emitter.definition.id);
+			m_pool[i].position.x += dx;
+			m_pool[i].position.z += dz;
+		}
+		for (Emitter& e : m_emitters)
+		{
+			e.position.x += dx;
+			e.position.z += dz;
 		}
 	}
 
-	ParticleInstance* ParticleSystem::AllocateParticle(ParticleEmitterRuntime& emitter)
+	float ParticleSystem::NextRandom()
 	{
-		for (ParticleInstance& particle : emitter.particles)
-		{
-			if (!particle.active)
-			{
-				return &particle;
-			}
-		}
-
-		return nullptr;
+		m_rng = m_rng * 1664525u + 1013904223u;
+		return static_cast<float>(m_rng >> 8) / static_cast<float>(1u << 24);
 	}
 }

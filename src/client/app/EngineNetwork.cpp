@@ -15,7 +15,6 @@
 #include "src/shared/network/ShardPayloads.h"
 #include "src/shared/network/ServerProtocol.h"
 #include "src/shared/network/UdpSecureChannel.h"
-#include "src/client/render/clouds/WeatherKindMap.h"
 #include "src/client/render/CharacterWindowImGuiRenderer.h"
 #include "src/client/render/skinned/PlaceholderPart.h"
 
@@ -620,12 +619,15 @@ namespace engine
 				return;
 			}
 			m_weatherUi.OnUpdateNotification(*parsed);
-			// Signal autoritaire unique -> pilote le visuel (particules + nuages).
-			// (Branchement absent jusqu'ici : la météo serveur n'affectait pas le rendu.)
-			// v1.0.149 — sur la Lune, ciel toujours dégagé : l'annonce est gardée pour le retour.
-			m_lastServerWeather = static_cast<uint8_t>(engine::render::MapServerKindToWeatherState(parsed->kind));
-			m_weatherSystem.SetWeather(IsLunarMapActive() ? engine::render::WeatherState::Clear
-				: engine::render::MapServerKindToWeatherState(parsed->kind));
+			// Ancien canal du master (handler retiré) : gardé pour un serveur plus ancien. La météo
+			// vient désormais du shard (WeatherUpdate, METEO.1), avec vent et limite de neige.
+			engine::server::WeatherUpdateMessage legacy = m_serverWeather;
+			legacy.kind = parsed->kind <= 5u ? parsed->kind : uint8_t{ 0 };
+			legacy.intensityPct = static_cast<uint8_t>(std::clamp(parsed->intensity, 0.0f, 1.0f) * 100.0f);
+			legacy.immediate = false;
+			if (!m_hasServerWeather)
+				legacy.snowLineM = 1900;
+			ApplyServerWeather(legacy);
 			return;
 		}
 		// CMANGOS.31 (Phase 5.31 step 3+4) — Dispatch des reponses

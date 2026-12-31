@@ -680,6 +680,8 @@ namespace engine::client
 		// Lot 3 bis — jauge d'alerte d'une infiltration.
 		case engine::server::MessageKind::StealthAlert:
 			return ApplyStealthAlert(packet);
+		case engine::server::MessageKind::WeatherUpdate:
+			return ApplyWeatherUpdate(packet);
 		// Validation v12 — butin auto-crédité à la mort d'un mob.
 		case engine::server::MessageKind::LootNotify:
 			return ApplyLootNotify(packet);
@@ -1306,6 +1308,19 @@ namespace engine::client
 		}
 		m_model.stealthAlert = message;
 		NotifyObservers(UIModelChangeWorld);
+		return true;
+	}
+
+	bool UIModelBinding::ApplyWeatherUpdate(std::span<const std::byte> packet)
+	{
+		engine::server::WeatherUpdateMessage message{};
+		if (!engine::server::DecodeWeatherUpdate(packet, message))
+		{
+			LOG_WARN(Net, "[UIModelBinding] WeatherUpdate FAILED: decode error");
+			return false;
+		}
+		m_model.weather = message;
+		++m_model.weatherRevision;
 		return true;
 	}
 

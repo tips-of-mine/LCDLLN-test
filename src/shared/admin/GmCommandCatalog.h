@@ -105,6 +105,8 @@ namespace engine::server::gm
 		{ "cleanup", GmRole::GameMaster },
 		{ "respawn", GmRole::GameMaster },
 		{ "revealmap", GmRole::GameMaster },
+		{ "setweather", GmRole::GameMaster }, // METEO.1
+		{ "setseason", GmRole::GameMaster },  // METEO.1
 		// ADM.7 — quêtes et événements
 		{ "gmquest", GmRole::GameMaster },
 		{ "questsearch", GmRole::GameMaster },

@@ -10,7 +10,7 @@ eau qui court près d'une rivière, rumeur et forge en ville, pluie et tonnerre.
 
 ## Principe : des couches qui se mélangent
 
-13 **couches** (boucles de 45 s sans couture) jouent en même temps, chacune à un
+14 **couches** (boucles de 45 s sans couture) jouent en même temps, chacune à un
 volume cible calculé deux fois par seconde. Les changements se font par fondus
 de 2,5 à 3 s : on ne « saute » jamais d'une ambiance à l'autre en franchissant
 une frontière, et une lisière forêt/plaine mélange naturellement les deux.
@@ -28,6 +28,7 @@ une frontière, et une lisière forêt/plaine mélange naturellement les deux.
 | `amb_coast` | vagues, vent du large | côte, ou mer à moins de ~30 m |
 | `amb_river` | eau qui court | rivière ou lac à moins de ~30 m (léger si le biome comporte une rivière) |
 | `amb_town` | rumeur des rues, forge lointaine | dans une ville / un village (plus calme la nuit) |
+| `amb_wind` | rafales de vent | vent du serveur au-delà de 5 m/s, étouffé à l'abri ([METEO.1](../meteo/METEO.1_meteo_du_monde.md)) |
 | `amb_rain_light` | pluie fine | pluie (volume = intensité) |
 | `amb_rain_heavy` | pluie battante | orage |
 

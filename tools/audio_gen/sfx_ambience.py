@@ -1,6 +1,6 @@
 """SND.4 — Boucles d'ambiance synthétisées (lieux, heure, météo).
 
-13 boucles stéréo de 45 s (sans couture : ce qui dépasse la fin est replié sur
+14 boucles stéréo de 45 s (sans couture : ce qui dépasse la fin est replié sur
 le début) + 3 coups de tonnerre + 3 vagues qui déferlent :
 
   amb_forest_day    feuillage au vent, chants d'oiseaux, pic-vert lointain
@@ -16,6 +16,7 @@ le début) + 3 coups de tonnerre + 3 vagues qui déferlent :
   amb_town          rumeur des rues, forge lointaine
   amb_rain_light    pluie fine
   amb_rain_heavy    pluie battante
+  amb_wind          vent qui forcit (pluie, orage)
   amb_thunder_1..3  tonnerre lointain (sons ponctuels)
   amb_surf_1..3     vague qui déferle sur la plage (sons ponctuels, EAU.6 :
                     joués à chaque arrivée d'une vague au rivage)
@@ -346,6 +347,12 @@ def make(sid: str) -> np.ndarray:
         out += dsp.pan(buzz.astype(np.float32), 0.3) * dsp.from_db(-34)
         out += stream_water(r, total) * dsp.from_db(-24)
         target = -24.0
+    elif sid == "amb_wind":
+        # METEO.1 — vent de plaine qui forcit (pluie, orage) : rafales larges, sans sifflement.
+        w = textures.wind(total, 131, lo=110, hi=1100, gust_hz=0.09)
+        g = textures.wind(total, 132, lo=70, hi=500, gust_hz=0.05)
+        out += w * 0.75 + g * 0.6
+        target = -22.0
     elif sid == "amb_mountain":
         w = textures.wind(total, 106, lo=150, hi=1800, gust_hz=0.11)
         t = _t(total)
@@ -413,7 +420,7 @@ def make(sid: str) -> np.ndarray:
 
 
 SOUNDS = ["amb_forest_day", "amb_forest_night", "amb_plains_day", "amb_plains_night", "amb_swamp", "amb_mountain",
-          "amb_snow", "amb_desert", "amb_coast", "amb_river", "amb_town", "amb_rain_light", "amb_rain_heavy",
+          "amb_snow", "amb_desert", "amb_coast", "amb_river", "amb_town", "amb_rain_light", "amb_rain_heavy", "amb_wind",
           "amb_thunder_1", "amb_thunder_2", "amb_thunder_3",
           "amb_surf_1", "amb_surf_2", "amb_surf_3"]
 

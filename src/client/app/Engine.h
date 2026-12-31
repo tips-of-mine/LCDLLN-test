@@ -74,7 +74,6 @@
 #include "src/client/render/CameraOcclusionFade.h"
 #include "src/client/world/scatter/ScatterField.h"
 #include "src/client/world/scatter/FarProxyRules.h"
-#include "src/client/render/ImpostorAsset.h"
 #include "src/client/render/InteriorEyeAdaptation.h"
 #include "src/client/render/DecalSystem.h"
 #include "src/client/render/FrameGraph.h"
@@ -103,6 +102,10 @@
 #include "src/client/render/gi/DdgiVolume.h"
 #include "src/client/render/gi/DdgiUpdatePass.h"
 #include "src/client/render/gi/DdgiQuality.h"
+#include "src/client/render/InteriorProbe.h"
+#include "src/client/render/ParticleSystem.h"
+#include "src/client/render/WeatherFxPass.h"
+#include "src/client/render/WeatherShelter.h"
 #include "src/client/render/WeatherSystem.h"
 #include "src/client/render/DynamicLightSystem.h"
 #include "src/shared/world/water/WaterSurfaces.h"
@@ -206,6 +209,14 @@ namespace engine::render
 
 namespace engine
 {
+	/// METEO.1 — pluie, neige, sable et particules de combat d'une image (WeatherFxPass).
+	struct WeatherFxFrame
+	{
+		engine::render::WeatherFxUbo ubo{};
+		engine::render::WeatherShelter shelter;
+		std::vector<engine::render::ParticleInstanceGpu> particles;
+	};
+
 	/// Minimal render state produced by Update and consumed by Render.
 	struct RenderState
 	{
@@ -240,6 +251,10 @@ namespace engine
 		/// 06/12/2026 — vortex de portail proches de la caméra (copie de Engine::m_portalVortices,
 		/// repère de rendu, éclat lissé), dessinés par la passe Water (VortexPass).
 		std::vector<engine::render::VortexDraw> vortices;
+		/// METEO.1 — précipitations et particules, dessinées en dernier par la passe Water.
+		WeatherFxFrame weatherFx;
+		/// METEO.1 — lumière ambiante de la salle close la plus proche (lighting.frag).
+		engine::render::InteriorProbe interiorProbe{};
 		float objectModelMatrix[16] = {
 			1.0f, 0.0f, 0.0f, 0.0f,
 			0.0f, 1.0f, 0.0f, 0.0f,
@@ -877,6 +892,8 @@ namespace engine
 		/// Playtest ORA-01/02 (12/12/2026) — indices des matériaux d'étoffe (MI_Decor_Cloth_*) :
 		/// leurs lots flottent au vent (InstanceBatch::windSway, gbuffer_geometry.vert).
 		std::unordered_set<uint32_t> m_windSwayMaterials;
+		/// METEO.1 — matériaux d'herbe, de culture et de feuillage (InstanceBatch::foliageSway).
+		std::unordered_set<uint32_t> m_foliageSwayMaterials;
 		std::vector<engine::render::InstanceBatch> m_transmissiveBatches; ///< lots de la frame en cours
 		VkBuffer m_transmissiveInstBuffer = VK_NULL_HANDLE;               ///< tampon d'instances de ces lots
 		/// Soleil et ambiance de la dernière passe d'éclairage (pour l'éclairage simple des
@@ -887,6 +904,11 @@ namespace engine
 		/// 06/12/2026 — vortex de portail (entrées de quête et de raid, sorties) : dessinés dans
 		/// la passe Water, après les décors transmissifs, depuis RenderState::vortices.
 		engine::render::VortexPass m_vortexPass;
+		/// METEO.1 — pluie, neige, sable, éclaboussures et particules de combat.
+		engine::render::WeatherFxPass m_weatherFxPass;
+		/// METEO.1 — déplacement des gouttes (rg = NDC, b = 1), lu par le TAA. Créée seulement si
+		/// WeatherFxPass est prête ; kInvalidResourceId sinon (le TAA garde la vélocité du décor).
+		engine::render::ResourceId m_fgFxVelocityId = engine::render::kInvalidResourceId;
 		/// Buffer GPU des meshes d'eau (lakes + rivers). Reconstruit à la demande
 		/// lorsque la WaterScene devient dirty (mode éditeur ou client).
 		engine::render::WaterMeshGpu m_waterMeshGpu;
@@ -963,7 +985,45 @@ namespace engine
 		engine::render::SkyPass m_skyPass;
 		bool                    m_skyPassReady = false;
 
-		/// M38.2: weather system (state machine, rain/snow particles, fog density, audio volume).
+		// ---- METEO.1 (EngineWeather.cpp) -----------------------------------------------
+		/// Applique une météo annoncée par le shard. Effet de bord : m_weatherSystem.
+		void ApplyServerWeather(const engine::server::WeatherUpdateMessage& message);
+		/// Rétablit sans fondu la dernière météo annoncée (changement de carte).
+		void ReapplyServerWeather();
+		/// Avance météo, particules, vent et abri. Main thread, une fois par image.
+		void UpdateWeather(float dt, const engine::render::Camera& camera, bool inGame);
+		/// Recalcule la carte des abris autour de \p eye (sol, toits, tentes, salles closes).
+		void RefreshWeatherShelter(const engine::math::Vec3& eye);
+		/// Remplit RenderState::weatherFx et interiorProbe (après les matrices et la zone d'ambiance).
+		void FillWeatherFx(RenderState& out, bool inGame);
+		void FillInteriorProbe(RenderState& out);
+		/// Dessine météo et particules dans la passe Water. Thread de rendu.
+		void RecordWeatherFx(VkCommandBuffer cmd, engine::render::Registry& reg, const RenderState& rs, uint32_t frameIdx);
+		/// Déclenche les particules d'un évènement de combat (identifiant du son, CombatFxRules.h).
+		void SpawnCombatFx(std::string_view soundId, const engine::math::Vec3& position);
+		/// Raccourcit la portée de vue par brouillard, sable, neige et pluie.
+		engine::render::AerialFogRange ApplyWeatherToFog(engine::render::AerialFogRange range) const;
+		/// Sol mouillé [0, 1] sous le joueur (reflets) : sèche en quelques minutes.
+		float CurrentWetness() const;
+
+		engine::render::ParticleSystem m_particles;
+		engine::render::WeatherShelter m_weatherShelter;
+		float m_weatherShelterX = 1.0e9f, m_weatherShelterZ = 1.0e9f; ///< centre du dernier calcul
+		float m_weatherShelterAgeS = 0.0f;
+		float m_weatherShelteredAmount = 0.0f;     ///< joueur à l'abri [0, 1] (son étouffé)
+		std::vector<uint8_t> m_weatherCoverMesh;   ///< par meshId : 1 = pièce couvrante
+		float m_weatherFall[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; ///< chute cumulée (m) et temps (s)
+		float m_weatherWindOffset[2] = { 0.0f, 0.0f };       ///< décalage cumulé du vent (m)
+		float m_weatherDt = 0.0f;                  ///< durée de la dernière image (s)
+		float m_windClock = 0.0f;                  ///< horloge des étoffes et feuillages (s)
+		float m_windStrength = 1.0f;               ///< force du vent (ClothWindStrengthForSpeed)
+		engine::server::WeatherUpdateMessage m_serverWeather{};
+		bool m_hasServerWeather = false;
+		uint32_t m_weatherRevisionApplied = 0;
+		engine::render::InteriorProbe m_interiorProbe{};
+		bool m_interiorProbeValid = false;
+
+		/// M38.2, METEO.1 — fondus de la météo (pluie, neige, vent, éclairs).
 		engine::render::WeatherSystem m_weatherSystem;
 
 		/// M38.3: dynamic point-light system (streetlamps, torches, window emissive).
@@ -1362,14 +1422,6 @@ namespace engine
 			/// Position monde (base) du prop, pour le culling de distance dans
 			/// RecordPropsGeometry (sommets cuits en monde, modelMatrix=identité).
 			engine::math::Vec3 worldPos{ 0.0f, 0.0f, 0.0f };
-			/// M45.5 — chemin du mesh source (relatif à paths.content), clé du cache
-			/// d'atlas d'impostors `m_impostorAtlases`. Vide pour les interactibles.
-			std::string meshPath;
-			/// M45.5 — centre monde de la sphère englobante du prop (= centre du
-			/// billboard impostor). Calculé au build depuis les sommets cuits.
-			engine::math::Vec3 impostorCenter{ 0.0f, 0.0f, 0.0f };
-			/// M45.5 — rayon (m) de la sphère englobante (demi-taille du billboard).
-			float impostorRadius = 0.0f;
 			/// Anti-occlusion caméra — centre monde de la sphère englobante (AABB des
 			/// sommets cuits). Utilisé par CameraOcclusionFade pour le fondu.
 			engine::math::Vec3 occluderCenter{ 0.0f, 0.0f, 0.0f };
@@ -1467,16 +1519,6 @@ namespace engine
 		float m_editorPreviewScale   = 1.0f;
 		bool  m_editorPreviewValid   = false;
 
-		/// M45.5 — atlas d'impostors par chemin de mesh (clé = PropRenderable::meshPath).
-		/// Peuplé à la demande dans BuildPropFromMesh quand world.impostor.enabled :
-		/// pour chaque mesh de DÉCOR, tente de charger `<même nom>.mipo` à côté du
-		/// .gltf. Absent => le prop n'aura pas d'impostor (fallback mesh). Les atlas
-		/// (textures GPU) appartiennent à m_assetRegistry.
-		std::unordered_map<std::string, engine::render::ImpostorAsset> m_impostorAtlases;
-		/// M45.5 — flag global impostors (lu depuis world.impostor.enabled au boot).
-		/// false par défaut => AUCUN code impostor ne s'exécute (rendu inchangé).
-		bool m_impostorEnabled = false;
-
 		/// fix/hiz-gate-off — flag global Hi-Z occlusion culling (lu depuis
 		/// render.hiz.enabled au boot). false par défaut : la passe HiZ_Build n'est
 		/// PAS enregistrée dans le frame graph (sinon HiZPyramidPass réécrit son
@@ -1486,12 +1528,6 @@ namespace engine
 		/// cull ne culait que le cube placeholder inerte. Réactivable (=true) si le
 		/// GPU-cull est un jour réellement branché sur plusieurs draw-items.
 		bool m_hiZEnabled = false;
-
-		/// M45.5 — tente de charger l'atlas `.mipo` associé à `meshPath` (à côté du
-		/// .gltf, même nom + extension `.mipo`) dans `m_impostorAtlases` s'il n'y est
-		/// pas déjà. No-op si !m_impostorEnabled. \return true si un atlas valide est
-		/// disponible pour ce mesh après l'appel.
-		bool EnsureImpostorAtlas(const std::string& meshPath);
 
 		/// Élément de décor solide non interactif (arbres, props nature) chargé depuis
 		/// world.scenery. Rendu comme un prop ; ne participe pas à l'interaction (touche E).
@@ -2131,8 +2167,6 @@ namespace engine
 		/// Lore v1.0.149 (décision 8b du 06/12/2026) — fondu de transition entre cartes : opacité
 		/// [0, 1] du voile posé sur l'écran au changement de carte, qui se dissipe en ≈ 1,2 s.
 		float m_mapTransitionFade = 0.0f;
-		/// v1.0.149 — dernière météo annoncée par le serveur, rétablie en quittant la Lune.
-		uint8_t m_lastServerWeather = 0;
 		/// v1.0.149 — demande une capture IBL immédiate (changement de ciel au changement de carte).
 		bool m_iblForceRegen = false;
 		/// v1.0.149 — dessine le voile de transition entre cartes sur \p fg (taille \p w × \p h)
@@ -2460,7 +2494,7 @@ namespace engine
 		/// Effet de bord : cache du calibrage d'exposition AgX. Thread de rendu (lambda FG).
 		void FillNaturalTonemap(engine::render::TonemapPass::TonemapParams& tp);
 		/// Rendu naturel — intensité de pluie [0, 1] (pluie ou orage) pour l'ambiance et
-		/// les sols mouillés (reflets). 0 sur la Lune et hors météo.
+		/// le son. 0 sur la Lune, sous la neige et hors météo.
 		float CurrentRainAmount() const;
 		/// Ambiance visuelle courante (fondue) ; neutre hors jeu.
 		engine::render::MoodGrade m_visualMood{};

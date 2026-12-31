@@ -14,6 +14,8 @@ layout(set = 0, binding = 1) uniform sampler2D uHistory;   // HistoryPrev
 layout(set = 0, binding = 2) uniform sampler2D uVelocity;  // GBufferVelocity .rg = NDC velocity
 layout(set = 0, binding = 3) uniform sampler2D uDepth;     // Depth
 
+layout(set = 0, binding = 4) uniform sampler2D uFxVelocity; // METEO.1 : gouttes et flocons (rg = NDC, b = 1), sinon uVelocity
+
 layout(push_constant) uniform PC {
     float alpha;
     float _pad0;
@@ -24,6 +26,10 @@ layout(push_constant) uniform PC {
 void main()
 {
     vec2 velocityNDC = texture(uVelocity, inUV).rg;
+    // METEO.1 — une goutte a son propre mouvement : suivre celui du décor derrière elle
+    // l'effacerait (dix images mêlées). Format à 2 canaux lié en repli : b vaut 0.
+    vec4 fx = texelFetch(uFxVelocity, ivec2(gl_FragCoord.xy), 0);
+    if (fx.b > 0.5) velocityNDC = fx.rg;
     // prevUV = currUV - velocityNDC * 0.5 (NDC to UV: delta_UV = delta_NDC * 0.5)
     vec2 uvHistory = inUV - velocityNDC * 0.5;
 

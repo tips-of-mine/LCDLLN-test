@@ -40,6 +40,7 @@ namespace engine::audio
 		Town,
 		RainLight,
 		RainHeavy,
+		Wind,
 		Count
 	};
 
@@ -83,6 +84,8 @@ namespace engine::audio
 		float daylight = 1.0f;       ///< 0 nuit … 1 plein jour
 		float rain = 0.0f;           ///< intensité de pluie 0..1
 		bool storm = false;          ///< orage (pluie forte, tonnerre)
+		float wind = 0.0f;           ///< vent au-dessus de la brise 0..1 (METEO.1)
+		float shelter = 0.0f;        ///< joueur sous un toit 0..1 (METEO.1)
 	};
 
 	/// Volume cible (0..1) de chaque couche.

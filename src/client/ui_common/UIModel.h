@@ -555,6 +555,10 @@ namespace engine::client
 		/// Lot 3 bis — jauge d'alerte de l'infiltration en cours (StealthAlert 115). État
 		/// Hidden et niveau 0 : rien à afficher.
 		engine::server::StealthAlertMessage stealthAlert{};
+		/// METEO.1 — dernière météo reçue du shard (WeatherUpdate 116). `weatherRevision` augmente à
+		/// chaque message : le moteur l'applique alors (0 = rien reçu dans cette session).
+		engine::server::WeatherUpdateMessage weather{};
+		uint32_t weatherRevision = 0;
 		/// Boîte à outils (07/12/2026) — objets à deux états OUVERTS de la carte où se trouve
 		/// le joueur (MechanismState 111), par identifiant ; un identifiant absent est fermé.
 		/// `mechanismRevision` augmente à chaque message reçu : le moteur resynchronise alors
@@ -820,6 +824,8 @@ namespace engine::client
 		bool ApplyLootRollResult(std::span<const std::byte> packet);
 		/// Lot 3 bis — StealthAlert : remplace la jauge d'alerte affichée.
 		bool ApplyStealthAlert(std::span<const std::byte> packet);
+		/// METEO.1 — WeatherUpdate : remplace la météo courante et avance weatherRevision.
+		bool ApplyWeatherUpdate(std::span<const std::byte> packet);
 		/// Lore v1.0.114 — DiscoveryEvent : compteur, lieu ajouté à la liste, événement mis
 		/// en file pour TakeDiscoveryEvents (au plus 64 en attente).
 		bool ApplyDiscoveryEvent(std::span<const std::byte> packet);

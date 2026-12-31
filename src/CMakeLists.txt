@@ -49,6 +49,7 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMobs.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWorld.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppInstances.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWeather.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMechanisms.cpp
     # Butin des gros coffres (08/12/2026) : tirage besoin / envie / passe.
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppLootRolls.cpp
@@ -1077,9 +1078,9 @@ elseif(UNIX)
   # Playtest 17/12/2026 : obstacles fixes du décor pour les mobs du shard (header-only).
   lcdlln_add_simple_test(static_obstacle_map_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/Movement/StaticObstacleMapTests.cpp)
-  # CMANGOS.42 (Phase 4.42a) : WeatherManager (header-only).
-  lcdlln_add_simple_test(weather_manager_tests
-    ${CMAKE_SOURCE_DIR}/src/shardd/weather/WeatherManagerTests.cpp)
+  # METEO.1 : calendrier de la météo par région (remplace WeatherManager, CMANGOS.42).
+  lcdlln_add_simple_test(weather_schedule_tests
+    ${CMAKE_SOURCE_DIR}/src/shared/weather/tests/WeatherScheduleTests.cpp)
   # CMANGOS.31 (Phase 5.31a) : GameEventManager (header-only, recurring events).
   lcdlln_add_simple_test(game_event_manager_tests
     ${CMAKE_SOURCE_DIR}/src/masterd/events/GameEventManagerTests.cpp)
@@ -1504,6 +1505,15 @@ lcdlln_add_simple_test(party_system_mirror_tests
 
   # Playtest ORA-01/02 (12/12/2026) : encodage du vent des étoffes (ClothWind.h,
   # en-tête pur) tel que le décode gbuffer_geometry.vert.
+  # METEO.1 : météo client, abri de la pluie, particules de combat, sonde des salles closes.
+  lcdlln_add_simple_test(weather_system_tests
+    ${CMAKE_SOURCE_DIR}/src/client/render/tests/WeatherSystemTests.cpp)
+  lcdlln_add_simple_test(weather_shelter_tests
+    ${CMAKE_SOURCE_DIR}/src/client/render/tests/WeatherShelterTests.cpp)
+  lcdlln_add_simple_test(particle_system_tests
+    ${CMAKE_SOURCE_DIR}/src/client/render/tests/ParticleSystemTests.cpp)
+  lcdlln_add_simple_test(interior_probe_tests
+    ${CMAKE_SOURCE_DIR}/src/client/render/tests/InteriorProbeTests.cpp)
   lcdlln_add_simple_test(cloth_wind_tests
     ${CMAKE_SOURCE_DIR}/src/client/render/tests/ClothWindTests.cpp)
 
@@ -1830,6 +1840,7 @@ lcdlln_add_simple_test(party_system_mirror_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMobs.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWorld.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppInstances.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWeather.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMechanisms.cpp
     # Butin des gros coffres (08/12/2026) : tirage besoin / envie / passe.
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppLootRolls.cpp

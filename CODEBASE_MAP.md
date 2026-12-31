@@ -432,7 +432,8 @@ RenderModel
 | `src/client/render/TaaPass.h/.cpp` | Anti-aliasing temporel. |
 | `src/client/render/TonemapPass.h/.cpp` | Tonemapping final (AgX par défaut depuis le 12/12/2026, ACES historique en option ; étalonnage de l'ambiance, vignettage). |
 | `src/client/render/CascadedShadowMaps.h/.cpp` | Ombres en cascade. |
-| `src/client/render/ParticleBillboardPass.h/.cpp` | Rendu particules. |
+| `src/client/render/WeatherFxPass.h/.cpp`, `WeatherSystem`, `WeatherShelter`, `ParticleSystem`, `InteriorProbe.h`, `src/client/app/EngineWeather.cpp` | METEO.1 (31/12/2026) : pluie, neige, sable, éclaboussures et particules de combat (`weather_fx.vert/.frag`), abri sous les toits, vent, sonde de lumière des salles closes. Doc : `docs/meteo/METEO.1_meteo_du_monde.md`. |
+| `src/shared/weather/WeatherSchedule.h/.cpp`, `src/shardd/app/ServerAppWeather.cpp`, `game/data/weather/weather_climates.json` | METEO.1 : calendrier de la météo par région et par saison, envoyé par le shard (`WeatherUpdate`, 116), `/setweather`, `/setseason`. |
 | `src/client/render/terrain/TerrainRenderer.h/.cpp` | Rendu terrain. |
 | `src/client/render/vk/VkDeviceContext.h/.cpp` | Device Vulkan (GPU, queues, allocateur). |
 | `src/client/render/vk/VkSwapchain.h/.cpp` | Swapchain (frames présentées à l'écran). |
@@ -464,7 +465,7 @@ Les clés utilisées dans les écrans auth commencent par `auth.`, `common.`, `l
 | `deploy/docker/config/server.config.json` | Idem prod : montée `:ro` sur master **ET** shard (`/app/config/server.config.json`). Source unique du bloc `db` → plus de duplication master/shard. |
 | `deploy/docker/config/master.config.json` | Config serveur master en production (rôle/ports ; **plus** de bloc db). Montée comme `/app/config.json`. |
 | `deploy/docker/config/shard.config.json` | Config serveur shard (rôle/ports + `world.active_zone`). Montée comme `/app/config.json`. |
-| `game/data/zones/<zone>/zone.json` | Contenu + réglages de zone (interactables, test_water, default_spawn, fog, volfog, dof, impostor, day_night, weather…). Chargé par client+éditeur via `LoadActiveZone()`. Clés `world.*` conservées. |
+| `game/data/zones/<zone>/zone.json` | Contenu + réglages de zone (interactables, test_water, default_spawn, fog, volfog, dof, day_night, weather…). Chargé par client+éditeur via `LoadActiveZone()`. Clés `world.*` conservées. |
 | `game/data/zones/<zone>/scenery.json` | Décor de la zone (`world.scenery`, 340+ instances). |
 | `game/data/zones/<zone>/respawn_points.txt` | Cimetières/auberges par-zone : `zone_id type x y z [faction] [neutral_radius_m]`. Lu par le shard (respawn faction-aware, cf. `RespawnRules.h`) et le client (marqueurs). |
 

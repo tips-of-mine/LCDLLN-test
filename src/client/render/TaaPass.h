@@ -37,10 +37,12 @@ namespace engine::render
 			VkPipelineCache pipelineCache = VK_NULL_HANDLE);
 
 		/// Records TAA: bind current LDR, history prev, velocity, depth; render to history next.
+		/// \param idFxVelocity METEO.1 — déplacement des gouttes (WeatherFxPass) ; invalide : aucun.
 		void Record(VkDevice device, VkCommandBuffer cmd, Registry& registry, VkExtent2D extent,
 			ResourceId idCurrentLDR, ResourceId idHistoryPrev, ResourceId idVelocity, ResourceId idDepth,
 			ResourceId idHistoryNext,
-			const TaaParams& params, uint32_t frameIndex);
+			const TaaParams& params, uint32_t frameIndex,
+			ResourceId idFxVelocity = kInvalidResourceId);
 
 		void Destroy(VkDevice device);
 

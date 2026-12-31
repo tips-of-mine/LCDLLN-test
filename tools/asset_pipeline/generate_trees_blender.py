@@ -15,8 +15,8 @@ Chaque arbre existe en 3 niveaux de détail :
            brindilles supprimées, cartes de feuillage plus grandes et moins nombreuses)
   - LOD2 : game/data/meshes/props/<Nom>_LOD2.gltf  (lointain : tronc et
            charpentières seules, une douzaine de grandes cartes de feuillage)
-Le « billboard » (impostor octaédrique `.mipo`) est cuit à partir du LOD0 par
-`tools/impostor_builder` (voir tools/asset_pipeline/README.md).
+Le billboard (`<mesh>_BB.gltf`) est produit par `decor/build_tree_billboards.py`
+(voir tools/asset_pipeline/README.md).
 
 Les textures (écorce + normal map, cartes de feuillage RGBA) sont, elles aussi,
 générées par ce script (bruit procédural NumPy) : aucune image externe, aucune

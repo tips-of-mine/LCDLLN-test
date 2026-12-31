@@ -1,7 +1,7 @@
 #pragma once
 // Conversion PURE du WeatherKind serveur (wire opcode 156, uint8) vers le
 // WeatherState client (engine::render::WeatherState). Les deux enums DIFFERENT
-// (indices Fog/Storm inversés ; pas de Sandstorm côté client) : mapping explicite,
+// (indices Fog/Storm inversés, Sandstorm en dernier côté client) : mapping explicite,
 // jamais un cast. Testable sans GPU.
 
 #include "src/client/render/WeatherSystem.h" // WeatherState
@@ -20,7 +20,7 @@ namespace engine::render
 		case 1: return WeatherState::Rain;
 		case 2: return WeatherState::Snow;
 		case 3: return WeatherState::Storm;      // serveur Storm
-		case 4: return WeatherState::Storm;      // serveur Sandstorm -> repli Storm
+		case 4: return WeatherState::Sandstorm;  // METEO.1 : tempête de sable, sans pluie
 		case 5: return WeatherState::Fog;        // serveur Fog
 		default: return WeatherState::Clear;
 		}

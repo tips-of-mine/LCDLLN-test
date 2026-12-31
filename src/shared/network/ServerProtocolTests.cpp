@@ -663,6 +663,24 @@ namespace
 		std::puts("[OK] TestStealthAlertRoundTrip");
 	}
 
+	/// METEO.1 — WeatherUpdate (116) : aller-retour, limite de neige négative, taille et bornes.
+	void TestWeatherUpdateRoundTrip()
+	{
+		engine::server::WeatherUpdateMessage m{};
+		m.kind = 3; m.season = 4; m.intensityPct = 80; m.immediate = true;
+		m.snowLineM = -100; m.windSpeedMps = 14; m.windYaw256 = 200;
+		const std::vector<std::byte> packet = engine::server::EncodeWeatherUpdate(m);
+		engine::server::WeatherUpdateMessage out{};
+		assert(engine::server::DecodeWeatherUpdate(packet, out) && out == m);
+		m.intensityPct = 180;
+		assert(engine::server::DecodeWeatherUpdate(engine::server::EncodeWeatherUpdate(m), out) && out.intensityPct == 100);
+		std::vector<std::byte> truncated(packet.begin(), packet.end() - 1);
+		assert(!engine::server::DecodeWeatherUpdate(truncated, out));
+		std::vector<std::byte> badKind = packet; badKind[badKind.size() - 8] = std::byte{ 6 };
+		assert(!engine::server::DecodeWeatherUpdate(badKind, out));
+		std::puts("[OK] TestWeatherUpdateRoundTrip");
+	}
+
 	void TestQuestLot3RoundTrip()
 	{
 		engine::server::QuestDeltaMessage d{};
@@ -1134,6 +1152,7 @@ int main()
 	TestQuestGiverListRoundTrip();
 	TestQuestLot3RoundTrip();
 	TestStealthAlertRoundTrip();
+	TestWeatherUpdateRoundTrip();
 	TestEquipRequestRoundTrip();
 	TestUnequipRequestRoundTrip();
 	TestEquipmentUpdateRoundTrip();

@@ -1089,8 +1089,9 @@ namespace engine::render
 			pushConstants.materialIndex = batch.materialIndex;
 			pushConstants.fade = batch.fade;
 			// Tissus au vent : seuls les lots d'étoffe reçoivent le temps (mot non nul).
-			pushConstants.padding1 = batch.windSway ? m_clothWindTimeBits : 0u;
-			pushConstants.padding2 = batch.windSway ? m_clothWindVector : 0u;
+			pushConstants.padding1 = batch.windSway ? m_clothWindTimeBits
+				: (batch.foliageSway ? PackFoliageWindTime(m_clothWindTimeBits) : 0u);
+			pushConstants.padding2 = batch.windSway || batch.foliageSway ? m_clothWindVector : 0u;
 			vkCmdPushConstants(cmd, m_pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
 				kPushConstantSize, &pushConstants);
 

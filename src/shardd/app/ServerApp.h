@@ -23,6 +23,7 @@
 #include "src/shardd/gameplay/gm/GmPlayerState.h"   // ADM.1
 #include "src/shardd/gameplay/ambient/AmbientRoutine.h"
 #include "src/shared/world/WorldClock.h"
+#include "src/shared/weather/WeatherSchedule.h"
 #include "src/shared/world/PopulationClass.h"
 #include "src/shardd/gameplay/creature/CreatureArchetypeLibrary.h"
 #include "src/shardd/gameplay/spell/SpellKitLibrary.h"
@@ -361,6 +362,11 @@ namespace engine::server
 		/// Lot 3 bis — instant (ms monotones) jusqu'auquel la jauge reste sur « alarme donnée »
 		/// après un échec d'infiltration (aucun autre StealthAlert n'est envoyé d'ici là).
 		uint64_t stealthGeneralUntilMs = 0;
+		/// METEO.1 — dernière météo envoyée (WeatherUpdate) : renvoyée seulement au changement.
+		/// weatherSent faux = jamais envoyée ; weatherMap = carte de cet envoi.
+		bool weatherSent = false;
+		engine::world::cells::CellMap weatherMap = engine::world::cells::CellMap::Royaumes;
+		WeatherUpdateMessage weatherLast{};
 		/// v1.0.123 — temps passé dans la lave des Enfers (mort à 3 s, LavaHazard).
 		LavaExposureState lavaExposure;
 		/// v1.0.125 — bateau à bord duquel est le joueur (index BoatFleet), -1 = à terre.
@@ -1728,6 +1734,18 @@ namespace engine::server
 
 		/// Tick des escortes et des gardes (5 Hz). \param nowMs horloge monotone (ms).
 		void TickQuestRoutes(uint64_t nowMs);
+		/// METEO.1 (ServerAppWeather.cpp) — charge les climats et les réglages game.weather.*.
+		/// Fichier absent ou invalide : temps clair partout (journalisé), le shard démarre.
+		void InitWeather();
+		/// METEO.1 — envoie à chaque joueur la météo de sa région quand elle change (0,5 Hz par
+		/// joueur, étalé). Lune, Enfers et cartes d'intérieur : temps clair.
+		void TickWeather();
+		/// METEO.1 — saison en cours (réglage, /setseason ou cycle).
+		engine::world::weather::Season CurrentSeason(uint64_t unixMs) const;
+		/// METEO.1 — région (identifiant de places.json) sous un point ; vide hors de toute région.
+		std::string WeatherRegionAt(float x, float z);
+		/// METEO.1 — météo d'une région, /setweather compris.
+		engine::world::weather::WeatherSample WeatherOfRegion(const std::string& regionId, uint64_t unixMs) const;
 
 		// --- Lot 4 (10/12/2026) — opérations multifactions (ServerAppOperations.cpp) ---
 
@@ -2679,6 +2697,22 @@ namespace engine::server
 		/// ADM.1 — annuaire des lieux (/tp <lieu>, /places), chargé au premier usage.
 		gm::GmPlaceDirectory m_gmPlaces;
 		bool m_gmPlacesLoaded = false;
+		/// ADM.1 — charge m_gmPlaces au premier appel (ServerAppGmMovement.cpp). Sert aussi aux
+		/// régions de la météo (METEO.1). Effet de bord : lecture disque au premier appel.
+		const gm::GmPlaceDirectory& PlaceDirectory();
+		/// METEO.1 — météo imposée par un maître de jeu à une région, jusqu'à untilUnixMs.
+		struct WeatherOverride
+		{
+			engine::world::weather::WeatherKind kind = engine::world::weather::WeatherKind::Clear;
+			float intensity = 0.0f;
+			uint64_t untilUnixMs = 0;
+		};
+		engine::world::weather::WeatherSchedule m_weather;
+		std::unordered_map<std::string, WeatherOverride> m_weatherOverrides;
+		/// Saison fixe, ou cycle des saisons si m_weatherSeasonCycle.
+		engine::world::weather::Season m_weatherSeason = engine::world::weather::Season::Neutral;
+		bool m_weatherSeasonCycle = false;
+		double m_weatherDaysPerSeason = 28.0; ///< jours de jeu par saison du cycle
 		/// Lore v1.0.114 — cimetières des Royaumes et lieux secrets (InitDiscoveryCatalog).
 		DiscoveryCatalog m_discoveryCatalog;
 		/// ADM.1 — favoris de position des MJ (/mark, /gomark), par personnage. En

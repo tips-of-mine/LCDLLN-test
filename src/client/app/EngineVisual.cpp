@@ -35,21 +35,6 @@ namespace engine
 			}
 		}
 
-		/// Vrai si l'état météo mouille le sol (pluie, orage).
-		bool IsRainy(engine::render::WeatherState s)
-		{
-			return s == engine::render::WeatherState::Rain || s == engine::render::WeatherState::Storm;
-		}
-	}
-
-	float Engine::CurrentRainAmount() const
-	{
-		if (IsLunarMapActive())
-			return 0.0f; // ni nuages ni météo sur la Lune
-		const float t = std::clamp(m_weatherSystem.GetIntensity(), 0.0f, 1.0f);
-		const float cur = IsRainy(m_weatherSystem.GetCurrentState()) ? 1.0f : 0.0f;
-		const float tgt = IsRainy(m_weatherSystem.GetTargetState()) ? 1.0f : 0.0f;
-		return std::clamp(cur * (1.0f - t) + tgt * t, 0.0f, 1.0f);
 	}
 
 	void Engine::UpdateVisualMood(float dt, bool inGame)
@@ -103,6 +88,14 @@ namespace engine
 			}
 			target = engine::render::MoodGradeFor(m_visualMoodKind);
 			target = engine::render::ApplyRain(target, CurrentRainAmount());
+			// METEO.1 — tempête de sable : lumière ocre, contraste écrasé.
+			if (const float sand = m_weatherSystem.SandAmount(); sand > 0.0f)
+			{
+				target.filter[0] *= 1.0f + 0.06f * sand;
+				target.filter[1] *= 1.0f - 0.05f * sand;
+				target.filter[2] *= 1.0f - 0.28f * sand;
+				target.contrast *= 1.0f - 0.12f * sand;
+			}
 			target = engine::render::ScaleMood(target, static_cast<float>(m_cfg.GetDouble("render.mood.strength", 1.0)));
 		}
 		const float tau = static_cast<float>(m_cfg.GetDouble("render.mood.transition_s", 4.0));

@@ -21,9 +21,22 @@ void TestServerKindMapping()
     std::puts("[OK] TestServerKindMapping");
 }
 
+// Ni pluie, ni orage, ni neige sur un désert ; sable et brouillard inchangés.
+void TestDryWeather()
+{
+    using engine::render::DryWeatherState;
+    assert(DryWeatherState(WeatherState::Rain) == WeatherState::Clear);
+    assert(DryWeatherState(WeatherState::Snow) == WeatherState::Clear);
+    assert(DryWeatherState(WeatherState::Storm) == WeatherState::Clear);
+    assert(DryWeatherState(WeatherState::Sandstorm) == WeatherState::Sandstorm);
+    assert(DryWeatherState(WeatherState::Fog) == WeatherState::Fog);
+    std::puts("[OK] TestDryWeather");
+}
+
 int main()
 {
     TestServerKindMapping();
+    TestDryWeather();
     std::puts("[ALL OK] WeatherKindMapTests");
     return 0;
 }

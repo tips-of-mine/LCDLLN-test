@@ -18,6 +18,12 @@ shards donnent le même temps.
 - **Neige** : la pluie devient neige au-dessus d'une altitude (`snow_line_m`), par
   climat et par saison. Sans saison (`neutral`, réglage livré) : montagnes et pays
   froids seulement. En hiver : presque partout.
+- **Déserts** (01/01/2027) : ni pluie, ni orage, ni neige, en aucune saison. Deux règles :
+  les régions au climat `aride` n'ont que des tempêtes de sable ; ailleurs, le client
+  n'affiche aucune précipitation quand le joueur est sur un biome de désert ou de terre
+  aride (blocs de 250 m de `audio.biome_grid`), car de nombreux déserts débordent sur des
+  régions tempérées (baronnie de Moork, Via Magna…). Fondu de 30 s en franchissant la
+  limite, immédiat après une téléportation. `/setweather` n'y change rien.
 - Pas de météo sur la Lune, dans les Enfers ni dans la zone historique.
 
 Message `WeatherUpdate` (116, canal fiable, 8 octets) : envoyé à l'entrée en jeu, puis

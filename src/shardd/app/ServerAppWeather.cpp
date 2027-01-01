@@ -177,7 +177,9 @@ namespace engine::server
 		o.untilUnixMs = nowMs + static_cast<uint64_t>(minutes) * 60000ull;
 		app.m_weatherOverrides[region] = o;
 		Say(regionName + " : " + weather::WeatherKindLabel(kind) + " pendant " + std::to_string(minutes)
-			+ " min (fondu d'environ 30 s) — /setweather auto pour revenir à la normale.");
+			+ " min (fondu d'environ 30 s) — /setweather auto pour revenir à la normale."
+			+ (kind == weather::WeatherKind::Rain || kind == weather::WeatherKind::Snow || kind == weather::WeatherKind::Storm
+				? " Rien ne tombe sur le désert." : ""));
 	}
 
 	void GmCommandExecutor::CmdSetSeason()

@@ -42,8 +42,11 @@ namespace engine
 		m_hasServerWeather = true;
 		// Lune : aucun temps (le shard l'annonce déjà clair ; garde pour un shard plus ancien).
 		const bool none = IsLunarMapActive();
-		const engine::render::WeatherState state = none ? engine::render::WeatherState::Clear
+		engine::render::WeatherState state = none ? engine::render::WeatherState::Clear
 			: engine::render::MapServerKindToWeatherState(message.kind);
+		// Il ne pleut ni ne neige jamais sur le désert, même quand la région est sous l'averse.
+		if (m_weatherInDesert)
+			state = engine::render::DryWeatherState(state);
 		m_weatherSystem.SetSnowLine(static_cast<float>(message.snowLineM));
 		m_weatherSystem.SetWind(none ? 0.0f : static_cast<float>(message.windSpeedMps),
 			static_cast<float>(message.windYaw256) / 256.0f * 6.28318530718f, message.immediate);
@@ -56,6 +59,49 @@ namespace engine
 			return;
 		engine::server::WeatherUpdateMessage message = m_serverWeather;
 		message.immediate = true;
+		ApplyServerWeather(message);
+	}
+
+	void Engine::UpdateWeatherDesert(float dt)
+	{
+		m_weatherDesertTimer -= dt;
+		if (m_weatherDesertTimer > 0.0f)
+			return;
+		m_weatherDesertTimer = 0.5f;
+		namespace cells = engine::world::cells;
+		const engine::math::Vec3 pos = m_characterController.GetPosition();
+		const double gx = m_renderFrame.ToGlobalX(pos.x);
+		const double gz = m_renderFrame.ToGlobalZ(pos.z);
+		// Téléportation, entrée en jeu : pas de fondu, sinon il pleuvrait 30 s sur le sable.
+		if (std::hypot(gx - m_weatherDesertX, gz - m_weatherDesertZ) > 150.0)
+			m_weatherDesertJump = true;
+		m_weatherDesertX = gx;
+		m_weatherDesertZ = gz;
+		bool desert = false;
+		if (m_cellWorld && m_activeCellMap == cells::CellMap::Royaumes)
+		{
+			const cells::CellCoord cell = cells::CellFromPosition(gx, gz);
+			const cells::CellPoint mn = cells::CellMinCorner(cell);
+			char code = '\0';
+			for (const CellRenderTile& tile : m_cellTiles)
+				if (tile.cell.n == cell.n && tile.cell.e == cell.e)
+				{
+					code = engine::audio::BiomeAt(tile.biomeGrid, tile.biomeGridSize, gx, gz, mn.x, mn.z, cells::kCellSizeMeters);
+					break;
+				}
+			if (code == '\0')
+				return; // cellule pas encore chargée : on garde l'état, et le saut en attente
+			desert = engine::audio::BiomeFamilyOf(code) == engine::audio::BiomeFamily::Desert;
+		}
+		const bool immediate = m_weatherDesertJump;
+		m_weatherDesertJump = false;
+		if (desert == m_weatherInDesert)
+			return;
+		m_weatherInDesert = desert;
+		if (!m_hasServerWeather)
+			return;
+		engine::server::WeatherUpdateMessage message = m_serverWeather;
+		message.immediate = immediate;
 		ApplyServerWeather(message);
 	}
 
@@ -142,6 +188,8 @@ namespace engine
 			m_weatherRevisionApplied = model.weatherRevision;
 			ApplyServerWeather(model.weather);
 		}
+		if (inGame)
+			UpdateWeatherDesert(dt);
 		m_weatherSystem.Tick(dt);
 		m_particles.Tick(dt);
 

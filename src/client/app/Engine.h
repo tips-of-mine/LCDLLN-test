@@ -992,6 +992,9 @@ namespace engine
 		void ReapplyServerWeather();
 		/// Avance météo, particules, vent et abri. Main thread, une fois par image.
 		void UpdateWeather(float dt, const engine::render::Camera& camera, bool inGame);
+		/// Note si le joueur est sur un biome de désert (blocs de 250 m, 2 fois par seconde) et
+		/// réapplique la météo quand cela change : ni pluie ni neige sur le désert.
+		void UpdateWeatherDesert(float dt);
 		/// Recalcule la carte des abris autour de \p eye (sol, toits, tentes, salles closes).
 		void RefreshWeatherShelter(const engine::math::Vec3& eye);
 		/// Remplit RenderState::weatherFx et interiorProbe (après les matrices et la zone d'ambiance).
@@ -1019,6 +1022,10 @@ namespace engine
 		float m_windStrength = 1.0f;               ///< force du vent (ClothWindStrengthForSpeed)
 		engine::server::WeatherUpdateMessage m_serverWeather{};
 		bool m_hasServerWeather = false;
+		bool m_weatherInDesert = false;            ///< joueur sur un biome de désert
+		bool m_weatherDesertJump = true;           ///< déplacement brusque : changer sans fondu
+		float m_weatherDesertTimer = 0.0f;         ///< avant le prochain contrôle (s)
+		double m_weatherDesertX = 0.0, m_weatherDesertZ = 0.0; ///< position au dernier contrôle (repère global)
 		uint32_t m_weatherRevisionApplied = 0;
 		engine::render::InteriorProbe m_interiorProbe{};
 		bool m_interiorProbeValid = false;

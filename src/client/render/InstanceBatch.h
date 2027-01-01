@@ -44,5 +44,7 @@ namespace engine::render
 		/// selon le poids porté par COLOR_0 (poids = 1 − alpha : alpha 1 = attaché, immobile ;
 		/// alpha 0 = bord libre). Un mesh sans COLOR_0 (alpha 1) reste donc immobile.
 		bool windSway = false;
+		/// METEO.1 — lot de feuillage (herbe, culture, feuilles) : plie au vent selon sa hauteur.
+		bool foliageSway = false;
 	};
 }

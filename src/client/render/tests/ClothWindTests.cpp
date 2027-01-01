@@ -50,12 +50,14 @@ int main()
 	UnpackClothWindVector(PackClothWindVector(1.0f, 0.0f, -3.0f), dx, dz, s);
 	Check(Near(s, 0.0f, 1e-6f), "force negative -> 0");
 
-	// Météo : clair, pluie, tempête, neige (inchangée).
-	Check(Near(ClothWindStrengthForWeather(1.0f, 0, 1.0f), 1.0f, 1e-6f), "clair");
-	Check(Near(ClothWindStrengthForWeather(1.0f, 1, 1.0f), 1.4f, 1e-6f), "pluie");
-	Check(Near(ClothWindStrengthForWeather(1.0f, 4, 0.5f), 1.6f, 1e-6f), "tempete a mi-transition");
-	Check(Near(ClothWindStrengthForWeather(1.0f, 2, 1.0f), 1.0f, 1e-6f), "neige : inchangee");
-	Check(Near(ClothWindStrengthForWeather(0.0f, 4, 1.0f), 0.0f, 1e-6f), "force de base 0 : etoffes immobiles");
+	// METEO.1 : force selon la vitesse du vent, horloge et marque des feuillages.
+	Check(Near(ClothWindStrengthForSpeed(1.0f, 4.0f), 1.0f, 1e-6f), "brise de 4 m/s : force de base");
+	Check(Near(ClothWindStrengthForSpeed(1.0f, 0.0f), 0.3f, 1e-6f), "calme : presque immobile");
+	Check(Near(ClothWindStrengthForSpeed(1.0f, 40.0f), 3.0f, 1e-6f), "tempete : bornee a 3");
+	Check(Near(ClothWindStrengthForSpeed(0.0f, 20.0f), 0.0f, 1e-6f), "force de base 0 : etoffes immobiles");
+	Check(Near(ClothWindClockRate(1.0f), 1.0f, 1e-6f) && ClothWindClockRate(3.0f) > 1.3f, "horloge plus rapide par vent fort");
+	Check((PackFoliageWindTime(PackClothWindTime(12.5f)) & 0x7FFFFFFFu) == PackClothWindTime(12.5f)
+		&& (PackClothWindTime(12.5f) & 0x80000000u) == 0u, "marque des feuillages : bit de signe seul");
 
 	if (g_fail == 0) std::printf("cloth_wind_tests : OK\n");
 	return g_fail == 0 ? 0 : 1;

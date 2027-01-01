@@ -138,7 +138,7 @@ class AmbienceTests(unittest.TestCase):
                 self.assertLess(dsp.loudness_lufs(x.astype(np.float64)), -18.0, sid)
 
     def test_catalog_lists_every_layer(self):
-        self.assertEqual(len(sfx_ambience.SOUNDS), 19)
+        self.assertEqual(len(sfx_ambience.SOUNDS), 20)
 
 
 class CombatSoundTests(unittest.TestCase):

@@ -37,8 +37,9 @@ vec3 clothSway(float t, float w, vec3 n, vec2 windDir, float strength, float pha
 {
 	float s = clamp(strength, 0.0, 4.0);
 	if (s <= 0.0) return vec3(0.0); // render.wind.cloth_strength = 0 : étoffes immobiles
-	float wave = sin(t * (2.6 + 0.5 * s) + phase - localPos.y * 2.4 + localPos.x * 1.7)
-	           + 0.45 * sin(t * (5.3 + 0.7 * s) + phase * 1.7 - localPos.y * 4.1);
+	// METEO.1 : fréquences fixes ; c'est l'horloge t qui accélère avec le vent (ClothWindClockRate).
+	float wave = sin(t * 3.1 + phase - localPos.y * 2.4 + localPos.x * 1.7)
+	           + 0.45 * sin(t * 6.0 + phase * 1.7 - localPos.y * 4.1);
 	// Battement (m, au bord libre) : ≈ 10 cm par brise, plus fort sous la tempête. La poussée
 	// reste ≤ 16 cm : l'étoffe des bannières sur mât ne traverse pas le poteau.
 	float flutter = 0.10 * (0.6 + 0.4 * min(s, 3.0)) * wave;
@@ -47,23 +48,47 @@ vec3 clothSway(float t, float w, vec3 n, vec2 windDir, float strength, float pha
 	return w * (nn * flutter + vec3(windDir.x, 0.0, windDir.y) * lean);
 }
 
+// METEO.1 (31/12/2026) — herbes, cultures et feuillages au vent. La plante plie dans le sens du
+// vent d'autant plus que le sommet est haut (le pied reste planté), avec un balancement lent
+// commun à toute la plante et un frémissement propre à chaque feuille.
+vec3 foliageSway(float t, float height, vec2 windDir, float strength, vec3 world, float phase)
+{
+	float s = clamp(strength, 0.0, 3.0);
+	float w = 1.0 - exp(-max(height, 0.0) * 1.3);
+	float gust = 0.65 + 0.35 * sin(t * 0.7 + dot(world.xz, windDir) * -0.12); // rafales qui traversent le champ
+	float bend = s * gust * (0.035 + 0.030 * sin(t * 1.9 + phase));
+	float leaf = 0.010 * s * sin(t * 7.3 + dot(world, vec3(3.1, 2.3, 2.7)));
+	return w * (vec3(windDir.x, 0.0, windDir.y) * bend + vec3(-windDir.y, 0.35, windDir.x) * leaf);
+}
+
 void main() {
 	mat4 instanceMatrix = mat4(instanceRow0, instanceRow1, instanceRow2, instanceRow3);
 	vec4 worldPos = instanceMatrix * vec4(inPosition, 1.0);
 	vec4 prevWorldPos = worldPos;
 	float clothW = 1.0 - clamp(inColor.a, 0.0, 1.0);
-	if (pc.clothTime != 0u && clothW > 0.0)
+	// Bit de signe de clothTime : lot de feuillage (PackFoliageWindTime), sinon étoffe.
+	bool foliage = (pc.clothTime & 0x80000000u) != 0u;
+	if (pc.clothTime != 0u && (foliage || clothW > 0.0))
 	{
-		float t = uintBitsToFloat(pc.clothTime) - 1.0;
+		float t = uintBitsToFloat(pc.clothTime & 0x7FFFFFFFu) - 1.0;
 		float ang = float(pc.clothWind & 0xFFFFu) / 65535.0 * 6.28318530718;
 		float strength = float(pc.clothWind >> 16) / 1000.0;
 		vec2 windDir = vec2(cos(ang), sin(ang));
-		vec3 n = mat3(instanceMatrix) * vec3(0.0, 0.0, 1.0);
 		float phase = dot(instanceRow3.xz, vec2(0.37, 0.61));
-		worldPos.xyz += clothSway(t, clothW, n, windDir, strength, phase, inPosition);
-		// Position de la frame précédente (horloge de l'eau : 1/60 s par frame) pour des
-		// vecteurs de mouvement justes (TAA sans traînée).
-		prevWorldPos.xyz += clothSway(t - 1.0 / 60.0, clothW, n, windDir, strength, phase, inPosition);
+		// Horloge de l'image précédente (≈ 1/60 s) : vecteurs de mouvement justes, TAA sans traînée.
+		float tPrev = t - (0.8 + 0.2 * min(strength, 3.0)) / 60.0;
+		if (foliage)
+		{
+			float height = inPosition.y * length(instanceMatrix[1].xyz);
+			worldPos.xyz += foliageSway(t, height, windDir, strength, prevWorldPos.xyz, phase);
+			prevWorldPos.xyz += foliageSway(tPrev, height, windDir, strength, prevWorldPos.xyz, phase);
+		}
+		else
+		{
+			vec3 n = mat3(instanceMatrix) * vec3(0.0, 0.0, 1.0);
+			worldPos.xyz += clothSway(t, clothW, n, windDir, strength, phase, inPosition);
+			prevWorldPos.xyz += clothSway(tPrev, clothW, n, windDir, strength, phase, inPosition);
+		}
 	}
 	vec4 prevClip = pc.prevViewProj * prevWorldPos;
 	vec4 currClip = pc.viewProj * worldPos;

@@ -69,15 +69,24 @@ namespace engine::render
 		strength = static_cast<float>(packed >> 16) / 1000.0f;
 	}
 
-	/// Force du vent sur les étoffes selon la météo : \p base par temps clair, ×1,4 sous la
-	/// pluie, ×2,2 dans la tempête, interpolé par \p intensity (transition météo, 0..1).
-	/// \p state : 1 = pluie, 4 = tempête (valeurs de WeatherState), autre = clair.
-	inline float ClothWindStrengthForWeather(float base, int state, float intensity)
+	/// METEO.1 — force du vent sur les étoffes et les feuillages selon la vitesse du vent (m/s) :
+	/// \p base pour une brise de 4 m/s, presque rien par temps calme, ×3 au plus en tempête.
+	inline float ClothWindStrengthForSpeed(float base, float speedMps)
 	{
-		const float k = std::clamp(std::isfinite(intensity) ? intensity : 0.0f, 0.0f, 1.0f);
-		float factor = 1.0f;
-		if (state == 1) factor = 1.0f + 0.4f * k;
-		else if (state == 4) factor = 1.0f + 1.2f * k;
-		return std::clamp(base * factor, 0.0f, kClothWindStrengthMax);
+		const float v = std::isfinite(speedMps) ? speedMps : 4.0f;
+		return std::clamp(base * std::clamp(v / 4.0f, 0.3f, 3.0f), 0.0f, kClothWindStrengthMax);
 	}
+
+	/// METEO.1 — vitesse d'écoulement de l'horloge du vent (1 = brise). Les battements accélèrent
+	/// quand le vent forcit : l'accélération est intégrée ici dans le temps et non multipliée
+	/// dans le shader, sinon un changement de vent après une heure de jeu ferait défiler des
+	/// centaines de battements d'un coup.
+	inline float ClothWindClockRate(float strength)
+	{
+		return 0.8f + 0.2f * std::clamp(std::isfinite(strength) ? strength : 1.0f, 0.0f, 3.0f);
+	}
+
+	/// METEO.1 — marque l'horloge \p timeBits comme celle d'un feuillage (bit de signe) : le
+	/// shader plie alors la plante selon sa hauteur au lieu de lire le poids d'étoffe.
+	inline uint32_t PackFoliageWindTime(uint32_t timeBits) { return timeBits | 0x80000000u; }
 }

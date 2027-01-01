@@ -350,10 +350,11 @@ namespace engine
 	{
 		engine::render::WeatherConfig wCfg{};
 		wCfg.transitionDuration = static_cast<float>(m_cfg.GetDouble("world.weather.transition_duration", 30.0));
-		wCfg.rainSpawnRate      = static_cast<float>(m_cfg.GetDouble("world.weather.rain_spawn_rate",    1000.0));
-		wCfg.snowSpawnRate      = static_cast<float>(m_cfg.GetDouble("world.weather.snow_spawn_rate",     500.0));
-		wCfg.fogDensityMax      = static_cast<float>(m_cfg.GetDouble("world.weather.fog_density_max",      0.05));
+		wCfg.wetSeconds         = static_cast<float>(m_cfg.GetDouble("world.weather.wet_seconds", 45.0));
+		wCfg.drySeconds         = static_cast<float>(m_cfg.GetDouble("world.weather.dry_seconds", 180.0));
+		wCfg.lightning          = m_cfg.GetBool("render.weather.lightning", true);
 		m_weatherSystem.Init(wCfg);
+		(void)m_particles.Init(m_cfg); // absent : coups et sorts sans particules (journalisé)
 	}
 
 	// M38.3 — Initialise dynamic point-light system (streetlamps, torches, windows).
@@ -1022,6 +1023,7 @@ namespace engine
 			m_waterPass.Destroy(m_vkDeviceContext.GetDevice());
 			m_transmissivePass.Destroy(m_vkDeviceContext.GetDevice());
 			m_vortexPass.Destroy(m_vkDeviceContext.GetDevice());
+			m_weatherFxPass.Destroy(m_vkDeviceContext.GetDevice());
 			m_ssrPass.Destroy(m_vkDeviceContext.GetDevice());
 			// Textures muettes WaterPass (normalMap + skybox cube).
 			{
@@ -1437,6 +1439,7 @@ namespace engine
 				m_waterPass.InvalidateFramebufferCache(m_vkDeviceContext.GetDevice());
 				m_transmissivePass.InvalidateFramebufferCache(m_vkDeviceContext.GetDevice());
 				m_vortexPass.InvalidateFramebufferCache(m_vkDeviceContext.GetDevice());
+				m_weatherFxPass.InvalidateFramebufferCache(m_vkDeviceContext.GetDevice());
 				m_ssrPass.InvalidateFramebufferCache(m_vkDeviceContext.GetDevice());
 				// Audit 2026-06-10 (Lot B2) — UnderwaterPass cache désormais son
 				// framebuffer (pattern WaterPass) ; pas membre de DeferredPipeline,
@@ -1617,17 +1620,8 @@ namespace engine
 		}
 	}
 
-	// M38.2 — Advance weather system and propagate audio volume.
-	if (m_weatherSystem.IsInitialized())
-	{
-		const engine::render::Camera& cam = readState.camera;
-		m_weatherSystem.Tick(static_cast<float>(dt),
-		                     cam.position.x, cam.position.y, cam.position.z);
-
-		// Drive the "Weather" audio bus volume from rain intensity (spec step 6).
-		// Graceful no-op if the bus is not defined in the zone audio JSON.
-		m_audioEngine.SetBusVolume("Weather", m_weatherSystem.GetAudioVolume());
-	}
+	// METEO.1 — météo annoncée par le shard, abri, vent, particules (EngineWeather.cpp).
+	UpdateWeather(static_cast<float>(dt), readState.camera, m_authUi.IsInWorldShard() && !m_editorEnabled);
 
 	// M38.3 — Advance dynamic point-light system (streetlamps, torches, windows).
 	// Reads the current time-of-day from the day/night cycle to auto-trigger lights.
@@ -2156,6 +2150,7 @@ namespace engine
 			out.ambianceZoneY[0] = az->floorY;
 			out.ambianceZoneY[1] = az->topY;
 		}
+		FillWeatherFx(out, m_authUi.IsInWorldShard() && !m_editorEnabled); // METEO.1
 
 		for (int i = 0; i < 256; ++i)
 			(void)m_frameArena.alloc(64, alignof(std::max_align_t), engine::core::memory::MemTag::Temp);
@@ -3347,18 +3342,6 @@ namespace engine
 		}
 		prop.modelMatrix = engine::math::Mat4::Identity();  // sommets deja en espace monde
 
-		// M45.5 — sphère englobante monde du prop (centre du billboard impostor +
-		// rayon = demi-taille). Le centre XZ est (wx,wz) ; en Y, milieu entre le
-		// sol (groundY) et le sommet (topY). Le rayon couvre largeur (radiusAuto)
-		// ET hauteur (demi-hauteur), pour un quad qui englobe tout le mesh.
-		prop.meshPath = meshPath;
-		{
-			const float halfHeight = 0.5f * (topY - groundY);
-			prop.impostorCenter = engine::math::Vec3{ wx, groundY + halfHeight, wz };
-			prop.impostorRadius = std::max(radiusAuto, halfHeight);
-			if (prop.impostorRadius < 0.05f) prop.impostorRadius = 0.5f;
-		}
-
 		for (const auto& kv : idxByMat)
 		{
 			const std::string& matName = kv.first;
@@ -3720,7 +3703,7 @@ namespace engine
 		}
 		prop.modelMatrix = engine::math::Mat4::Identity(); // sommets déjà en espace monde
 
-		// Centre XZ = milieu de l'empreinte des sommets bakés (pour collision + impostor).
+		// Centre XZ = milieu de l'empreinte des sommets bakés (pour la collision).
 		const float cx = 0.5f * (minX + maxX);
 		const float cz = 0.5f * (minZ + maxZ);
 		float radiusAuto = 0.0f;
@@ -3729,14 +3712,6 @@ namespace engine
 			const float ddx = v.pos[0] - cx, ddz = v.pos[2] - cz;
 			const float r = std::sqrt(ddx*ddx + ddz*ddz);
 			if (r > radiusAuto) radiusAuto = r;
-		}
-
-		prop.meshPath = meshPath;
-		{
-			const float halfHeight = 0.5f * (maxY - minY);
-			prop.impostorCenter = engine::math::Vec3{ cx, minY + halfHeight, cz };
-			prop.impostorRadius = std::max(radiusAuto, halfHeight);
-			if (prop.impostorRadius < 0.05f) prop.impostorRadius = 0.5f;
 		}
 
 		// Anti-occlusion caméra — sphère englobante monde (AABB des sommets bakés,
@@ -3945,36 +3920,6 @@ namespace engine
 		// piece->passable : on n'ajoute rien (battant franchissable).
 	}
 
-	bool Engine::EnsureImpostorAtlas(const std::string& meshPath)
-	{
-		if (!m_impostorEnabled || meshPath.empty()) return false;
-		auto it = m_impostorAtlases.find(meshPath);
-		if (it != m_impostorAtlases.end())
-			return it->second.IsValid();
-
-		// Chemin de l'atlas : à côté du .gltf, même nom, extension `.mipo`.
-		// Ex. meshes/props/DeadTree_2.gltf -> <content>/meshes/props/DeadTree_2.mipo.
-		const std::string contentRoot = m_cfg.GetString("paths.content", "game/data");
-		std::string base = meshPath;
-		const auto dot = base.find_last_of('.');
-		if (dot != std::string::npos) base = base.substr(0, dot);
-		const std::string mipoPath = contentRoot + "/" + base + ".mipo";
-
-		engine::render::ImpostorAsset asset;
-		std::string err;
-		const bool ok = asset.LoadFromFile(mipoPath, m_assetRegistry, err);
-		if (!ok)
-		{
-			// Absence d'atlas = cas normal (tous les meshes n'en ont pas) -> Debug, pas Warn.
-			LOG_DEBUG(Render, "[Impostor] pas d'atlas pour '{}' ({})", meshPath, err);
-		}
-		// On insère même un asset invalide pour mémoriser l'échec (évite de retenter
-		// le chargement disque à chaque frame/prop partageant ce mesh).
-		auto [insIt, inserted] = m_impostorAtlases.emplace(meshPath, std::move(asset));
-		(void)inserted;
-		return insIt->second.IsValid();
-	}
-
 	void Engine::RecordPropsGeometry(VkCommandBuffer cmd, engine::render::Registry& reg,
 	                                 const engine::RenderState& rs)
 	{
@@ -3996,37 +3941,7 @@ namespace engine
 		const float cullDist2 = cullDist * cullDist;
 		const bool cullEnabled = cullDist > 0.0f;
 
-		// M45.5 — bascule mesh -> impostor. GATED world.impostor.enabled : par défaut
-		// false => `impostorActive` reste false et le chemin ci-dessous est STRICTEMENT
-		// l'historique (aucun changement de rendu). Quand actif : un prop de DÉCOR
-		// (interactableIndex<0) dont la distance XZ ∈ [impostorDist, cullDist] ET qui a
-		// un atlas chargé est rendu en impostor au lieu de son mesh ; en deçà
-		// d'impostorDist, mesh normal (inchangé).
-		const bool impostorPassValid = m_pipeline->GetImpostorPass().IsValid();
-		const bool impostorActive = m_impostorEnabled && impostorPassValid;
-		// Seuil de bascule mesh -> impostor : centralisé dans LodConfig (M45.5b),
-		// plus de duplication avec world.impostor.distance_m. Gated : si inactif,
-		// D = +inf => aucune des branches impostor ne s'active (historique strict).
-		const float impostorDist = impostorActive
-			? m_lodConfig.GetImpostorDistanceMax() : 1e30f;
-		// Largeur de la bande de cross-fade (m) juste après le seuil : le mesh et
-		// l'impostor coexistent, l'impostor monte en dither 0->1 (anti-popping).
-		const float impostorBand = impostorActive
-			? static_cast<float>(m_cfg.GetDouble("world.impostor.fade_band_m", 10.0)) : 0.0f;
-		const float impostorDist2 = impostorDist * impostorDist;
-		// Borne haute de la bande de fondu (au-delà : impostor seul, fadeAlpha=1).
-		const float impostorFadeEnd = impostorDist + impostorBand;
-		// Instances d'impostors accumulées, groupées par chemin de mesh (= clé atlas).
-		// Perf : conteneur réutilisé d'une frame à l'autre (clés et capacités
-		// conservées, comme les lots du décor) au lieu d'être réalloué à chaque frame ;
-		// les lots vidés sont ignorés au rendu.
-		static thread_local std::unordered_map<std::string, std::vector<engine::render::ImpostorInstance>> impostorBatchesStorage;
-		auto& impostorBatches = impostorBatchesStorage;
-		for (auto& kv : impostorBatches)
-			kv.second.clear();
-		bool anyImpostorInstance = false;
-
-		int drawn = 0, culled = 0, impostored = 0;
+		int drawn = 0, culled = 0;
 		// Boucle indexée : propIndex sert de clé FadeFor (anti-occlusion caméra). Cet
 		// index DOIT correspondre à l'id d'occulteur poussé dans la boucle Update
 		// (même conteneur m_props, même ordre → même frame).
@@ -4043,46 +3958,6 @@ namespace engine
 				if (dist2 > cullDist2)
 					{ ++culled; continue; }  // decor trop loin -> non dessine
 			}
-
-			// Cross-fade mesh <-> impostor (M45.5b, décor uniquement, atlas dispo).
-			// Trois régimes selon la distance XZ `dist` :
-			//   dist < D                : mesh seul (drawImpostorOnly=false, pas d'impostor).
-			//   D <= dist < D+band      : mesh PLEIN + impostor en dither montant (fadeAlpha
-			//                             = smoothstep(D, D+band, dist)) -> aucun pop.
-			//   dist >= D+band          : impostor SEUL (fadeAlpha=1), pas de mesh.
-			// Gated : si impostorActive est false, D = +inf => on n'entre jamais ici.
-			bool drawImpostorOnly = false;
-			if (impostorActive && prop.interactableIndex < 0 && dist2 >= impostorDist2)
-			{
-				if (EnsureImpostorAtlas(prop.meshPath))
-				{
-					const float dist = std::sqrt(dist2);
-					// smoothstep(D, D+band, dist) : 0 au seuil, 1 en fin de bande.
-					float fade = 1.0f;
-					if (impostorBand > 0.0f && dist < impostorFadeEnd)
-					{
-						const float t = std::clamp((dist - impostorDist) / impostorBand, 0.0f, 1.0f);
-						fade = t * t * (3.0f - 2.0f * t); // smoothstep
-					}
-					engine::render::ImpostorInstance inst;
-					inst.worldPos[0] = prop.impostorCenter.x;
-					inst.worldPos[1] = prop.impostorCenter.y;
-					inst.worldPos[2] = prop.impostorCenter.z;
-					inst.radius      = prop.impostorRadius;
-					inst.fadeAlpha   = fade;
-					impostorBatches[prop.meshPath].push_back(inst);
-					anyImpostorInstance = true;
-					++impostored;
-					// Hors de la bande de fondu : l'impostor REMPLACE le mesh (pas de mesh).
-					// Dans la bande : on dessine AUSSI le mesh par-dessous (drawImpostorOnly
-					// reste false) pour que l'impostor monte en fondu sans pop.
-					if (dist >= impostorFadeEnd)
-						drawImpostorOnly = true;
-				}
-				// Pas d'atlas pour ce mesh -> fallback mesh normal (dessin plus bas).
-			}
-			if (drawImpostorOnly)
-				continue; // NE PAS dessiner le mesh : l'impostor le remplace entièrement.
 
 			++drawn;
 			// Surbrillance (chantier C) : si ce prop est l'interactible a portee, on
@@ -4109,52 +3984,10 @@ namespace engine
 			}
 		}
 
-		// M45.5 — dessine les impostors accumulés DANS le GBuffer, via le render pass
-		// loadOp=LOAD de la GeometryPass (RecordTerrainChunkBatch ouvre exactement ce
-		// render pass + framebuffer + viewport/scissor). Un RecordInstances par atlas
-		// distinct (le descriptor de l'ImpostorPass est réécrit à chaque appel).
-		if (impostorActive && anyImpostorInstance)
-		{
-			auto& impostorPass = m_pipeline->GetImpostorPass();
-			geom.RecordTerrainChunkBatch(
-				m_vkDeviceContext.GetDevice(), cmd, reg, m_vkSwapchain.GetExtent(),
-				m_fgGBufferAId, m_fgGBufferBId, m_fgGBufferCId, m_fgGBufferVelocityId, m_fgDepthId,
-				[this, &impostorPass, &impostorBatches, &rs](VkCommandBuffer innerCmd) {
-					const float camPos3[3] = {
-						rs.camera.position.x, rs.camera.position.y, rs.camera.position.z };
-					// Échelle de parallax single-step (frag v2) ; gated par enabled.
-					const float parallaxScale = static_cast<float>(
-						m_cfg.GetDouble("world.impostor.parallax_scale", 0.08));
-					for (auto& kv : impostorBatches)
-					{
-						if (kv.second.empty())
-							continue;
-						auto atlasIt = m_impostorAtlases.find(kv.first);
-						if (atlasIt == m_impostorAtlases.end() || !atlasIt->second.IsValid())
-							continue;
-						const engine::render::ImpostorAsset& atlas = atlasIt->second;
-						engine::render::TextureAsset* albedo = atlas.Albedo().Get();
-						engine::render::TextureAsset* normal = atlas.Normal().Get();
-						engine::render::TextureAsset* orm    = atlas.Orm().Get();
-						if (albedo == nullptr || normal == nullptr || orm == nullptr
-							|| albedo->view == VK_NULL_HANDLE || normal->view == VK_NULL_HANDLE
-							|| orm->view == VK_NULL_HANDLE)
-							continue;
-						const VkSampler samp = impostorPass.GetSampler();
-						impostorPass.RecordInstances(
-							m_vkDeviceContext.GetDevice(), innerCmd, m_vkSwapchain.GetExtent(),
-							kv.second.data(), static_cast<uint32_t>(kv.second.size()),
-							albedo->view, samp, normal->view, samp, orm->view, samp,
-							rs.viewProjMatrix.m, rs.prevViewProjMatrix.m, camPos3,
-							atlas.Info().viewsPerAxis, atlas.Info().tileSize, parallaxScale);
-					}
-				});
-		}
-
 		// Diag throttle (1/60 frames) : visible uniquement en log.level=Debug.
 		if ((m_currentFrame % 60) == 0)
-			LOG_DEBUG(Render, "[Props] cull_dist={:.0f}m dessines={} impostors={} coupes={} (total={})",
-			          cullDist, drawn, impostored, culled, static_cast<int>(m_props.size()));
+			LOG_DEBUG(Render, "[Props] cull_dist={:.0f}m dessines={} coupes={} (total={})",
+			          cullDist, drawn, culled, static_cast<int>(m_props.size()));
 	}
 
 	void Engine::RecordRemoteAvatars(VkCommandBuffer cmd, engine::render::Registry& reg,

@@ -52,7 +52,7 @@ fi
 common=false;  match '^(CMakeLists\.txt|CMakePresets\.json|vcpkg\.json|cmake/|external/|src/shared/|src/CMakeLists\.txt|\.github/workflows/build-(linux|windows)\.yml|\.github/scripts/)' && common=true
 client=false;  match '^(src/client/|src/launcher/|game/data/|tools/compile_game_shaders\.ps1|config\.json|config/)' && client=true
 editor=false;  match '^(src/world_editor/|src/client/|tools/zone_builder/|tools/world_gen/)' && editor=true
-server=false;  match '^(src/masterd/|src/shardd/|sql/|deploy/|scripts/|config/|config\.json|tools/(migration_checksum|hlod_builder|gen_terrain_placeholders|load_tester|impostor_builder|release)/)' && server=true
+server=false;  match '^(src/masterd/|src/shardd/|sql/|deploy/|scripts/|config/|config\.json|tools/(migration_checksum|hlod_builder|gen_terrain_placeholders|load_tester|release)/)' && server=true
 world=false;   match '^(tools/world_gen/|tools/zone_builder/|src/shared/world/|src/shared/core/|src/shared/routine/|src/shared/platform/|src/client/world/terrain/|game/data/world/|game/data/buildings/|game/data/meshes/props/|game/data/zones/|game/data/instances/)' && world=true
 data=false;    match '^game/data/' && data=true
 if [ "$common" = true ]; then client=true; editor=true; server=true; fi

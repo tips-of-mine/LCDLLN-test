@@ -1839,8 +1839,16 @@ namespace engine
 									// 05/12/2026 — la passe porte aussi les décors transmissifs : elle est
 									// enregistrée dès que l'un des deux dessins est possible.
 									if ((m_waterPass.IsValid() && m_waterMeshGpu.IsValid()) || m_transmissivePass.IsValid() || m_vortexPass.IsValid()
-										|| m_ssrPass.IsValid())
+										|| m_ssrPass.IsValid() || m_weatherFxPass.IsValid())
 									{
+										// METEO.1 — cible de vélocité des gouttes, écrite par cette passe et lue par le TAA.
+										if (m_weatherFxPass.IsValid())
+										{
+											engine::render::ImageDesc fxVelDesc{};
+											fxVelDesc.format = engine::render::WeatherFxPass::kVelocityFormat;
+											fxVelDesc.usage  = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+											m_fgFxVelocityId = m_frameGraph.createImage("FxVelocity", fxVelDesc);
+										}
 										m_frameGraph.addPass("Water",
 											[this](engine::render::PassBuilder& b) {
 												b.read(m_fgSceneColorHDRId,           engine::render::ImageUsage::SampledRead);
@@ -1850,6 +1858,8 @@ namespace engine
 												b.read(m_fgGBufferBId,                engine::render::ImageUsage::SampledRead);
 												b.read(m_fgGBufferCId,                engine::render::ImageUsage::SampledRead);
 												b.write(m_fgSceneColorHDRPostWaterId, engine::render::ImageUsage::ColorWrite);
+												if (m_fgFxVelocityId != engine::render::kInvalidResourceId)
+													b.write(m_fgFxVelocityId, engine::render::ImageUsage::ColorWrite);
 											},
 											[this](VkCommandBuffer cmd, engine::render::Registry& reg) {
 												RecordWaterFramePass(cmd, reg);
@@ -2208,6 +2218,8 @@ namespace engine
 											b.read(m_fgHistoryBId,        engine::render::ImageUsage::SampledRead);
 											b.read(m_fgGBufferVelocityId, engine::render::ImageUsage::SampledRead);
 											b.read(m_fgDepthId,           engine::render::ImageUsage::SampledRead);
+											if (m_fgFxVelocityId != engine::render::kInvalidResourceId)
+												b.read(m_fgFxVelocityId,  engine::render::ImageUsage::SampledRead); // METEO.1
 											// Lecture supplémentaire pour init d'historique (copies image)
 											b.read(m_fgSceneColorLDRId,   engine::render::ImageUsage::TransferSrc);
 											// Historiques écrits uniquement par cette passe
@@ -2387,6 +2399,17 @@ namespace engine
 					LOG_INFO(Render, "[Boot] VortexPass init OK");
 				else
 					LOG_WARN(Render, "[Boot] VortexPass indisponible : vortex de portail non dessines");
+			}
+			// METEO.1 — pluie, neige, sable, éclaboussures et particules de combat : même cible.
+			{
+				std::vector<uint32_t> wVert = loadSpirv("shaders/weather_fx.vert.spv");
+				std::vector<uint32_t> wFrag = loadSpirv("shaders/weather_fx.frag.spv");
+				if (!wVert.empty() && !wFrag.empty()
+					&& m_weatherFxPass.Init(m_vkDeviceContext.GetDevice(), m_vkDeviceContext.GetPhysicalDevice(),
+						VK_FORMAT_R16G16B16A16_SFLOAT, wVert.data(), wVert.size(), wFrag.data(), wFrag.size(), 2u))
+					LOG_INFO(Render, "[Boot] WeatherFxPass init OK");
+				else
+					LOG_WARN(Render, "[Boot] WeatherFxPass indisponible : ni pluie, ni neige, ni particules");
 			}
 			// Rendu naturel (12/12/2026) — reflets en espace écran (sols mouillés, métal) :
 			// même cible que l'eau, dessinés avant elle. Sans cette passe, reflets de ciel seuls.
@@ -2963,11 +2986,6 @@ namespace engine
 			// du coffre (m_chestLoaded). Si le chargement skinne echoue, le coffre
 			// retombe sur le rendu statique (pas de disparition).
 			LoadAnimatedChest();
-			// M45.5 — flag global impostors végétation (défaut OFF). Lu une fois ici ;
-			// quand false, RecordPropsGeometry s'exécute exactement comme l'historique.
-			m_impostorEnabled = m_cfg.GetBool("world.impostor.enabled", false);
-			if (m_impostorEnabled)
-				LOG_INFO(Render, "[Impostor] M45.5 activé (world.impostor.enabled=true)");
 			// fix/hiz-gate-off — flag global Hi-Z occlusion (défaut OFF). Lu une fois
 			// ici. Quand false : la passe HiZ_Build n'est pas enregistrée (plus de
 			// réécriture de descriptor en vol => plus de violation de validation), et
@@ -3573,7 +3591,8 @@ namespace engine
 			m_fgDepthId,
 			GetTaaHistoryNextId(),
 			tp,
-			frameIdx);
+			frameIdx,
+			m_fgFxVelocityId);
 	}
 	// Ancien corps de lambda du constructeur — voir la documentation dans Engine.h.
 	void Engine::RecordCloudsFramePass(VkCommandBuffer cmd, engine::render::Registry& reg)
@@ -3879,7 +3898,7 @@ namespace engine
 			sp.cameraPos[2] = rs.camera.position.z;
 			sp.cameraPos[3] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.ssr.max_distance_m", 60.0)), 5.0f, 300.0f);
 			sp.params[0] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.ssr.intensity", 1.0)), 0.0f, 2.0f);
-			sp.params[1] = CurrentRainAmount() * std::clamp(static_cast<float>(m_cfg.GetDouble("render.ssr.rain_wetness", 0.8)), 0.0f, 1.0f);
+			sp.params[1] = CurrentWetness() * std::clamp(static_cast<float>(m_cfg.GetDouble("render.ssr.rain_wetness", 0.8)), 0.0f, 1.0f);
 			sp.params[2] = std::clamp(static_cast<float>(m_cfg.GetDouble("render.ssr.roughness_cutoff", 0.45)), 0.05f, 1.0f);
 			sp.params[3] = static_cast<float>(m_currentFrame % 64u);
 			m_ssrPass.Record(m_vkDeviceContext.GetDevice(), cmd, reg, m_vkSwapchain.GetExtent(), in, sp, m_currentFrame % 2);
@@ -3958,6 +3977,9 @@ namespace engine
 				m_fgSceneColorHDRId, m_fgDepthId, m_fgSceneColorHDRPostWaterId,
 				rs.viewProjMatrix.m, WaterTimeSeconds(),
 				rs.vortices.data(), static_cast<uint32_t>(rs.vortices.size()), frameIdx);
+
+		// (5) METEO.1 — pluie, neige, sable et particules de combat, par-dessus tout le reste.
+		RecordWeatherFx(cmd, reg, rs, frameIdx);
 	}
 	// Ancien corps de lambda du constructeur — voir la documentation dans Engine.h.
 	void Engine::RecordLightingFramePass(VkCommandBuffer cmd, engine::render::Registry& reg)
@@ -4059,6 +4081,14 @@ namespace engine
 				lp.lightColor[i]   *= sunFactor;
 				lp.ambientColor[i] *= ambFactor;
 			}
+		}
+		// METEO.1 — éclair : éclat bleuté de la lumière directionnelle, éteint dans les salles closes
+		// comme elle (lighting.frag, zones d'ambiance).
+		if (const float flash = m_weatherSystem.LightningFlash(); flash > 0.0f)
+		{
+			lp.lightColor[0] += 2.2f * flash;
+			lp.lightColor[1] += 2.5f * flash;
+			lp.lightColor[2] += 3.2f * flash;
 		}
 		// v1.0.118 — zone d'ambiance locale (fond du gouffre, zone.json
 		// world.ambiance_zones) : soleil presque éteint, ambiant réduit ;
@@ -4183,6 +4213,7 @@ namespace engine
 		// ORA-47 : zone d'ambiance éteinte au pixel (w = 0 : aucune).
 		std::memcpy(shadowUbo.ambianceZone, rs.ambianceZone, sizeof(shadowUbo.ambianceZone));
 		std::memcpy(shadowUbo.ambianceZoneY, rs.ambianceZoneY, sizeof(shadowUbo.ambianceZoneY));
+		std::memcpy(shadowUbo.roomProbe, rs.interiorProbe.axis, sizeof(shadowUbo.roomProbe)); // METEO.1
 
 		// UBO point lights (binding 12). Snapshot rs.pointLights (anti
 		// data-race) ; clamp 64 ; intensité globale world.point_lights.intensity_scale

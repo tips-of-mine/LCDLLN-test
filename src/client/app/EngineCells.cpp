@@ -230,8 +230,7 @@ namespace engine
 		// de la météo des autres cartes : sa dernière annonce est rétablie au retour).
 		m_mapTransitionFade = 1.0f;
 		m_iblForceRegen = true;
-		m_weatherSystem.SetWeather(map == cells::CellMap::Lune ? engine::render::WeatherState::Clear
-			: static_cast<engine::render::WeatherState>(m_lastServerWeather));
+		ReapplyServerWeather();
 
 		m_cellLoader.Start();
 		m_taaHistoryInvalid = true;
@@ -1700,11 +1699,11 @@ namespace engine
 			prop.modelMatrix.m[14] += dz;
 			prop.worldPos.x += dx;
 			prop.worldPos.z += dz;
-			prop.impostorCenter.x += dx;
-			prop.impostorCenter.z += dz;
 			prop.occluderCenter.x += dx;
 			prop.occluderCenter.z += dz;
 		}
+		m_particles.Translate(dx, dz); // METEO.1
+		m_weatherShelterAgeS = 1.0e6f; // abri à recalculer dans le nouveau repère
 		// Cylindres et boîtes des props (le terrain du collisionneur suit le repère seul).
 		m_worldCollider.Translate(dx, dz);
 	}

@@ -1,0 +1,198 @@
+{
+  "_comment": "METEO.1 - climats et affectation des regions (world_master.json). Lu par le shard seul (docs/meteo/METEO.1_meteo_du_monde.md). episode_chance : probabilite qu'un creneau de 50 min contienne un episode de 10 a 20 min. weights : poids relatifs pendant un episode. snow_line_m : altitude (m) au-dessus de laquelle la pluie est de la neige, par saison (neutral = pas de saison, reglage par defaut).",
+  "default_climate": "tempere",
+  "climates": [
+    {
+      "id": "tempere",
+      "_comment": "Plaines et cotes : 70 % de beau temps environ.",
+      "episode_chance": 1.0,
+      "weights": {
+        "rain": 0.68,
+        "storm": 0.17,
+        "fog": 0.15
+      },
+      "snow_line_m": {
+        "neutral": 1900,
+        "spring": 1700,
+        "summer": 2600,
+        "autumn": 1500,
+        "winter": 0
+      },
+      "wind_min": 2,
+      "wind_max": 6
+    },
+    {
+      "id": "foret",
+      "_comment": "Forets : pluies plus frequentes que les orages, brume.",
+      "episode_chance": 1.0,
+      "weights": {
+        "rain": 0.66,
+        "storm": 0.12,
+        "fog": 0.22
+      },
+      "snow_line_m": {
+        "neutral": 1900,
+        "spring": 1700,
+        "summer": 2600,
+        "autumn": 1500,
+        "winter": 0
+      },
+      "wind_min": 1,
+      "wind_max": 4
+    },
+    {
+      "id": "montagne",
+      "_comment": "Montagnes : neige en altitude en toute saison, pluie dans les vallees.",
+      "episode_chance": 1.0,
+      "weights": {
+        "rain": 0.72,
+        "storm": 0.18,
+        "fog": 0.1
+      },
+      "snow_line_m": {
+        "neutral": 1100,
+        "spring": 900,
+        "summer": 2000,
+        "autumn": 700,
+        "winter": -100
+      },
+      "wind_min": 3,
+      "wind_max": 9
+    },
+    {
+      "id": "froid",
+      "_comment": "Nord et extreme nord : il y neige, sauf en ete.",
+      "episode_chance": 1.0,
+      "weights": {
+        "rain": 0.85,
+        "storm": 0.05,
+        "fog": 0.1
+      },
+      "snow_line_m": {
+        "neutral": -100,
+        "spring": -100,
+        "summer": 900,
+        "autumn": -100,
+        "winter": -100
+      },
+      "wind_min": 3,
+      "wind_max": 9
+    },
+    {
+      "id": "marais",
+      "_comment": "Marais : brouillard dominant.",
+      "episode_chance": 1.0,
+      "weights": {
+        "rain": 0.4,
+        "storm": 0.1,
+        "fog": 0.5
+      },
+      "snow_line_m": {
+        "neutral": 1900,
+        "spring": 1700,
+        "summer": 2600,
+        "autumn": 1500,
+        "winter": 0
+      },
+      "wind_min": 1,
+      "wind_max": 3
+    },
+    {
+      "id": "aride",
+      "_comment": "Deserts : ciel clair, vents de sable, pluie rare.",
+      "episode_chance": 0.45,
+      "weights": {
+        "rain": 0.12,
+        "storm": 0.08,
+        "sandstorm": 0.8
+      },
+      "snow_line_m": {
+        "neutral": 3000,
+        "spring": 3000,
+        "summer": 3400,
+        "autumn": 3000,
+        "winter": 2200
+      },
+      "wind_min": 3,
+      "wind_max": 8
+    }
+  ],
+  "regions": [
+    {
+      "id": "terres_de_lempereur",
+      "climate": "tempere"
+    },
+    {
+      "id": "via_magna",
+      "climate": "tempere"
+    },
+    {
+      "id": "foret_elfique",
+      "climate": "foret"
+    },
+    {
+      "id": "territoires_orcques",
+      "climate": "tempere"
+    },
+    {
+      "id": "marches_du_nord",
+      "climate": "froid"
+    },
+    {
+      "id": "marches_du_nord_ouest",
+      "climate": "froid"
+    },
+    {
+      "id": "foret_occidentale",
+      "climate": "foret"
+    },
+    {
+      "id": "baronnie_de_moorks",
+      "climate": "tempere"
+    },
+    {
+      "id": "royaume_des_nains_de_lest",
+      "climate": "montagne"
+    },
+    {
+      "id": "royaumes_des_nains_du_sud",
+      "climate": "montagne"
+    },
+    {
+      "id": "terres_desolees",
+      "climate": "aride"
+    },
+    {
+      "id": "hishtarland",
+      "climate": "tempere"
+    },
+    {
+      "id": "desert_central",
+      "climate": "aride"
+    },
+    {
+      "id": "terres_des_gigantomorphes",
+      "climate": "froid"
+    },
+    {
+      "id": "rivage_des_geants",
+      "climate": "tempere"
+    },
+    {
+      "id": "confins_du_midi",
+      "climate": "tempere"
+    },
+    {
+      "id": "marche_de_lest",
+      "climate": "tempere"
+    },
+    {
+      "id": "marais_maudits",
+      "climate": "marais"
+    },
+    {
+      "id": "ile_de_la_treve",
+      "climate": "froid"
+    }
+  ]
+}

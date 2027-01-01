@@ -80,6 +80,8 @@ SERVER_ONLY = [
     "operations.json",
     # Boîte à outils (10/12/2026) — murs invisibles vérifiés par le shard (shard seul).
     "blockers.json",
+    # METEO.1 (31/12/2026) — climats et météo par région (shard seul).
+    "weather_climates.json",
 ]
 
 #: Fichiers de configuration : les modifications locales du joueur sont conservées.

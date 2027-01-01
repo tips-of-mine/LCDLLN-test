@@ -96,6 +96,7 @@ namespace engine::server
 		// Conditions lunaires (12/12/2026) : même période lunaire que le master.
 		m_worldClockParams.lunarPeriodGameSec =
 			m_config.GetDouble("game.worldclock.lunar_period_game_days", 16.0) * 86400.0;
+		InitWeather(); // METEO.1 — après l'horloge (cycle des saisons)
 		// Combat SP1 — le catalogue d'archétypes doit être chargé avant les
 		// spawners pour valider leurs références (politique stricte : catalogue
 		// absent/corrompu = le shard ne boote pas).

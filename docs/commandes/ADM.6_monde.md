@@ -12,7 +12,8 @@ Aide en jeu : `/help world`. Rôle : **maître de jeu**.
 | `/cleanup [rayon]` | | retire les mobs apparus par un MJ (tous, ou dans le rayon) |
 | `/respawn [rayon]` | | avance la réapparition des spawners proches (100 m par défaut) |
 | `/revealmap [all] [joueur]` | | révèle la carte à découvrir : cellule courante ou monde entier |
-| `/setweather …` | | **prévue** (météo pas encore simulée par le shard) |
+| `/setweather [temps\|auto] [intensité] [minutes]` | | météo de la région où l'on est ; voir [METEO.1](../meteo/METEO.1_meteo_du_monde.md) |
+| `/setseason [saison\|cycle]` | | saison du shard, jusqu'au redémarrage |
 | `/object …` | | **prévue** (objets interactifs pas encore gérés) |
 
 ## Mobs apparus par un maître de jeu

@@ -571,6 +571,16 @@
       "volume": 0.85
     },
     {
+      "id": "amb_wind",
+      "path": "audio/ambience/amb_wind.ogg",
+      "bus": "Ambience",
+      "minDistance": 0.0,
+      "maxDistance": 9999.0,
+      "loop": true,
+      "stream": true,
+      "volume": 0.85
+    },
+    {
       "id": "amb_snow",
       "path": "audio/ambience/amb_snow.ogg",
       "bus": "Ambience",

@@ -74,8 +74,8 @@ namespace engine::render
 			return false;
 		}
 
-		std::array<VkDescriptorSetLayoutBinding, 4> bindings{};
-		for (uint32_t i = 0; i < 4; ++i)
+		std::array<VkDescriptorSetLayoutBinding, 5> bindings{};
+		for (uint32_t i = 0; i < 5; ++i)
 		{
 			bindings[i].binding = i;
 			bindings[i].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
@@ -85,7 +85,7 @@ namespace engine::render
 
 		VkDescriptorSetLayoutCreateInfo layoutInfo{};
 		layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-		layoutInfo.bindingCount = 4;
+		layoutInfo.bindingCount = 5;
 		layoutInfo.pBindings = bindings.data();
 		if (vkCreateDescriptorSetLayout(device, &layoutInfo, nullptr, &m_setLayout) != VK_SUCCESS)
 		{
@@ -96,7 +96,7 @@ namespace engine::render
 
 		VkDescriptorPoolSize poolSize{};
 		poolSize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-		poolSize.descriptorCount = 4 * m_maxFrames;
+		poolSize.descriptorCount = 5 * m_maxFrames;
 		VkDescriptorPoolCreateInfo poolInfo{};
 		poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
 		poolInfo.poolSizeCount = 1;
@@ -242,7 +242,7 @@ namespace engine::render
 	void TaaPass::Record(VkDevice device, VkCommandBuffer cmd, Registry& registry, VkExtent2D extent,
 		ResourceId idCurrentLDR, ResourceId idHistoryPrev, ResourceId idVelocity, ResourceId idDepth,
 		ResourceId idHistoryNext,
-		const TaaParams& params, uint32_t frameIndex)
+		const TaaParams& params, uint32_t frameIndex, ResourceId idFxVelocity)
 	{
 		if (!IsValid() || extent.width == 0 || extent.height == 0) return;
 
@@ -258,14 +258,18 @@ namespace engine::render
 		uint32_t setIdx = frameIndex % m_maxFrames;
 		VkDescriptorSet ds = m_descriptorSets[setIdx];
 
-		std::array<VkDescriptorImageInfo, 4> imageInfos{};
+		std::array<VkDescriptorImageInfo, 5> imageInfos{};
 		imageInfos[0] = { m_sampler, viewCurrent, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
 		imageInfos[1] = { m_sampler, viewHistory, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
 		imageInfos[2] = { m_sampler, viewVel, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
 		imageInfos[3] = { m_sampler, viewDepth, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
 
-		std::array<VkWriteDescriptorSet, 4> writes{};
-		for (uint32_t i = 0; i < 4; ++i)
+		// METEO.1 — vélocité des gouttes ; sans elle, la vélocité du décor (2 canaux : b lu à 0).
+		const VkImageView viewFx = idFxVelocity != kInvalidResourceId ? registry.getImageView(idFxVelocity) : VK_NULL_HANDLE;
+		imageInfos[4] = { m_sampler, viewFx != VK_NULL_HANDLE ? viewFx : viewVel, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+
+		std::array<VkWriteDescriptorSet, 5> writes{};
+		for (uint32_t i = 0; i < 5; ++i)
 		{
 			writes[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
 			writes[i].dstSet = ds;
@@ -274,7 +278,7 @@ namespace engine::render
 			writes[i].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 			writes[i].pImageInfo = &imageInfos[i];
 		}
-		vkUpdateDescriptorSets(device, 4, writes.data(), 0, nullptr);
+		vkUpdateDescriptorSets(device, 5, writes.data(), 0, nullptr);
 
 		// Audit 2026-06-10 (Lot B2) — cache framebuffer (pattern WaterPass) :
 		// l'ancien framebuffer temporaire était détruit avant le vkQueueSubmit (UB).

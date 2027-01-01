@@ -151,7 +151,7 @@ namespace engine::render
 		TextureHandle LoadTexture(std::string_view relativePath, bool useSrgb = false);
 
 		/// M45.5 — Crée une texture GPU RGBA8 échantillonnable directement depuis un buffer
-		/// mémoire (sans fichier disque). Utilisée par les atlas d'impostors (ImpostorAsset)
+		/// mémoire (sans fichier disque). Utilisée autrefois par les atlas d'impostors (retirés le 31/12/2026)
 		/// dont les pixels sont décodés du format .mipo en RAM. Réutilise EXACTEMENT le chemin
 		/// de création d'image + view de \ref LoadTexture (image LINEAR host-visible, map +
 		/// memcpy par ligne via rowPitch) via le helper interne `createSampledRgba8Texture`.

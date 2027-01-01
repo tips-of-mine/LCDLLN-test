@@ -74,6 +74,18 @@
             "roughness_cutoff": 0.45,
             "rain_wetness": 0.8
         },
+        "weather": {
+            "_comment": "METEO.1 : pluie, neige et tempetes de sable (le temps est decide par le shard). density 0..2 : nombre de gouttes et de flocons ; lightning : eclairs pendant l'orage (un eclat doux, au plus un toutes les 12 s).",
+            "enabled": true,
+            "density": 1.0,
+            "lightning": true
+        },
+        "wind": {
+            "_comment": "METEO.1 : cloth_strength : force du vent sur les etoffes et les feuillages (0 = immobiles) ; foliage : herbes, cultures et feuilles au vent.",
+            "cloth_strength": 1.0,
+            "foliage": true
+        },
+        "combat_particles": true,
         "translucency": {
             "_comment": "foliage : lumiere a travers les feuilles et herbes a contre-jour ; skin : diffusion douce de la peau des personnages animes (0 = desactive).",
             "foliage": 0.8,
@@ -233,13 +245,12 @@
         "histogram_percentile_low": 0.10,
         "histogram_percentile_high": 0.90
     },
-    "_comment_lod": "Seuils de LOD lus par engine::world::LodConfig (M09.3). distance_lodX_max : distance max (m) du niveau de detail X (0 = plus detaille). distance_impostor_m (M45.5b) : distance (m) au-dela de laquelle un prop de DECOR (non interactible) bascule en impostor (billboard octaedrique) au lieu de son mesh, jusqu'a world.props.cull_distance_m. Remplace l'ancienne cle world.impostor.distance_m. Lu a l'init (LodConfig.Init).",
+    "_comment_lod": "Seuils de LOD lus par engine::world::LodConfig (M09.3). distance_lodX_max : distance max (m) du niveau de detail X (0 = plus detaille). Au loin, les billboards <mesh>_BB.gltf prennent le relais (world.scatter.billboard_m). Lu a l'init (LodConfig.Init).",
     "lod": {
         "distance_lod0_max": 25.0,
         "distance_lod1_max": 60.0,
         "distance_lod2_max": 150.0,
-        "distance_lod3_max": 400.0,
-        "distance_impostor_m": 60.0
+        "distance_lod3_max": 400.0
     },
     "world": {
         "active_zone": "royaumes",

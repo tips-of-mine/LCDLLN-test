@@ -1162,6 +1162,7 @@ namespace engine::server
 		TickFalls(); // v1.0.148 — dégâts de chute (l'eau amortit), défis de saut
 		TickInstances(); // v1.0.146 — cartes instanciées (issues, renvois, destructions)
 		TickQuests(NowMonotonicMs()); // lot 3 — délais, mort, points atteints, survie, défenses (1 Hz)
+		TickWeather(); // METEO.1 — météo de la région de chaque joueur
 		TickQuestRoutes(NowMonotonicMs()); // lot 3 bis — escortes, rondes et vision des gardes (5 Hz)
 		TickOperations(NowMonotonicMs());  // lot 4 — opérations multifactions (2 Hz)
 		TickBoats(); // v1.0.125 — bateaux et passagers

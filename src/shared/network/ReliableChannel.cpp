@@ -148,6 +148,7 @@ namespace engine::network::reliable
 		case MessageKind::LootRollOffer:  // gros coffres — proposition de tirage du butin
 		case MessageKind::LootRollResult: // gros coffres — résultat du tirage
 		case MessageKind::StealthAlert:   // lot 3 bis — jauge d'alerte (envoyée au changement)
+		case MessageKind::WeatherUpdate:  // METEO.1 — météo de la région (envoyée au changement)
 			return true;
 		default:
 			// Non fiable : Hello/Welcome/Goodbye (gérés à part), Input, Snapshot,

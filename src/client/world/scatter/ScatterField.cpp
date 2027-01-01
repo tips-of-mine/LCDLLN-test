@@ -132,6 +132,26 @@ namespace engine::world::scatter
 			}
 	}
 
+	void ScatterField::GatherNearXZ(float x, float z, float radius, std::vector<uint32_t>& out) const
+	{
+		out.clear();
+		if (m_items.empty()) return;
+		if (m_gridDirty) RebuildGrid();
+		const int32_t x0 = CellOf(x - radius), x1 = CellOf(x + radius);
+		const int32_t z0 = CellOf(z - radius), z1 = CellOf(z + radius);
+		for (int32_t cz = z0; cz <= z1; ++cz)
+			for (int32_t cx = x0; cx <= x1; ++cx)
+			{
+				auto it = m_grid.find(Key(cx, cz));
+				if (it == m_grid.end()) continue;
+				for (uint32_t idx : it->second)
+				{
+					const float dx = m_items[idx].center.x - x, dz = m_items[idx].center.z - z;
+					if (dx * dx + dz * dz <= radius * radius) out.push_back(idx);
+				}
+			}
+	}
+
 	engine::math::Mat4 ComposeInstanceMatrix(const engine::math::Vec3& position,
 		float yawDeg, float tiltDeg, float scale)
 	{

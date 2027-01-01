@@ -24,6 +24,7 @@ namespace engine::audio
 		case AmbienceLayer::Town: return "amb_town";
 		case AmbienceLayer::RainLight: return "amb_rain_light";
 		case AmbienceLayer::RainHeavy: return "amb_rain_heavy";
+		case AmbienceLayer::Wind: return "amb_wind";
 		case AmbienceLayer::Count: break;
 		}
 		return "";
@@ -123,7 +124,9 @@ namespace engine::audio
 		set(AmbienceLayer::River, river);
 		set(AmbienceLayer::Town, town * (0.45f + 0.55f * day)); // la ville dort la nuit
 		set(AmbienceLayer::RainLight, in.storm ? 0.0f : rain);
-		set(AmbienceLayer::RainHeavy, in.storm ? std::max(rain, 0.6f) : 0.0f);
+		set(AmbienceLayer::RainHeavy, in.storm ? std::max(rain, 0.6f * (1.0f - 0.55f * std::clamp(in.shelter, 0.0f, 1.0f))) : 0.0f);
+		// METEO.1 : le vent des montagnes, des neiges et des déserts a déjà sa boucle.
+		set(AmbienceLayer::Wind, in.wind * (1.0f - 0.6f * std::max({ mountain, snow, desert })));
 		return t;
 	}
 }

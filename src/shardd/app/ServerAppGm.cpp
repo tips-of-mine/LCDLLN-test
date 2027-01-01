@@ -126,6 +126,9 @@ namespace engine::server
 		{ "cleanup", &GmCommandExecutor::CmdCleanup },
 		{ "respawn", &GmCommandExecutor::CmdRespawn },
 		{ "revealmap", &GmCommandExecutor::CmdRevealMap },
+		// METEO.1 — météo et saison (ServerAppWeather.cpp)
+		{ "setweather", &GmCommandExecutor::CmdSetWeather },
+		{ "setseason", &GmCommandExecutor::CmdSetSeason },
 		// ADM.7 — quêtes et événements (ServerAppGmQuests.cpp)
 		{ "gmquest", &GmCommandExecutor::CmdGmQuest },
 		{ "questsearch", &GmCommandExecutor::CmdQuestSearch },

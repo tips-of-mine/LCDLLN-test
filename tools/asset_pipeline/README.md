@@ -101,9 +101,5 @@ avec `decor/build_tree_billboards.py` après toute régénération des arbres :
 blender -b -P tools/asset_pipeline/decor/build_tree_billboards.py
 ```
 
-L'impostor `.mipo` (non versionné, ≈ 3 Mo par arbre, affiché seulement si
-`world.impostor.enabled`) reste possible :
-
-```powershell
-impostor_builder.exe --input game/data/meshes/props/DarkOak_1.gltf --output game/data/meshes/props/DarkOak_1.mipo
-```
+Les billboards ont remplacé les impostors octaédriques (`.mipo`, `impostor_builder`), jamais
+activés et retirés le 31/12/2026.

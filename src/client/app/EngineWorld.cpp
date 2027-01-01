@@ -224,6 +224,11 @@ namespace engine
 			// portant un poids (COLOR_0 alpha < 1) bougent, les autres meshes d'étoffe restent fixes.
 			if (matName.rfind("MI_Decor_Cloth", 0) == 0 && idx != materialCache.GetDefaultMaterialIndex())
 				m_windSwayMaterials.insert(idx);
+			// METEO.1 — herbes, cultures et feuillages (les nénuphars et lentilles d'eau restent à plat).
+			if ((matName.rfind("Leaves", 0) == 0 || matName.rfind("Flowers", 0) == 0 || matName.rfind("MI_Decor_Leaves", 0) == 0
+					|| matName.rfind("MI_Decor_Plant", 0) == 0) && matName.find("Lily") == std::string::npos
+				&& matName.find("Duckweed") == std::string::npos && idx != materialCache.GetDefaultMaterialIndex())
+				m_foliageSwayMaterials.insert(idx);
 			m_scatterMatCache.emplace(key, idx);
 			return idx;
 		};
@@ -412,8 +417,8 @@ namespace engine
 		// jamais dépasser le bord du relief dessiné (AerialFogRange.h).
 		const float above = rs.camera.position.y
 			- m_terrainCollider.GroundHeightAt(rs.camera.position.x, rs.camera.position.z);
-		return engine::render::ResolveAerialFogRange(fogStart, fogEnd, above, m_cellTerrainDrawDistanceM, rs.camera.farZ,
-			m_landShare);
+		return ApplyWeatherToFog(engine::render::ResolveAerialFogRange(fogStart, fogEnd, above, m_cellTerrainDrawDistanceM,
+			rs.camera.farZ, m_landShare));
 	}
 
 	Engine::InstanceTarget Engine::LegacyInstanceTarget()
@@ -618,6 +623,7 @@ namespace engine
 		m_scatterMatCache.clear();
 		m_transmissiveMaterials.clear();
 		m_windSwayMaterials.clear();
+		m_foliageSwayMaterials.clear();
 		m_transmissiveBatches.clear();
 		m_transmissiveInstBuffer = VK_NULL_HANDLE;
 	}
@@ -851,6 +857,7 @@ namespace engine
 		if (!EnsureScatterInstanceBuffer(slot, needed) || m_scatterInstMapped[slot] == nullptr) return;
 		auto* dst = static_cast<uint8_t*>(m_scatterInstMapped[slot]);
 
+		const bool foliageSway = m_cfg.GetBool("render.wind.foliage", true);
 		// Écrit les matrices de \p list à partir de l'instance \p base et en fait des lots.
 		const auto buildBatches = [&](const std::vector<DrawRef>& list, uint32_t base,
 			std::vector<engine::render::InstanceBatch>& out) {
@@ -878,6 +885,7 @@ namespace engine
 				b.instanceBufferOffset = (base + i) * engine::render::kInstanceMatrixSizeBytes;
 				b.fade = list[i].fadeQ >= 16u ? 1.0f : static_cast<float>(list[i].fadeQ) / 15.0f;
 				b.windSway = m_windSwayMaterials.count(list[i].material) != 0u;
+				b.foliageSway = foliageSway && m_foliageSwayMaterials.count(list[i].material) != 0u;
 				out.push_back(b);
 				i = j;
 			}
@@ -892,12 +900,8 @@ namespace engine
 		m_perfScatter.batches = batches.size();
 		if (!batches.empty())
 		{
-			// Tissus au vent : direction du vent dominant (celle de la houle), horloge de l'eau,
-			// force réglable (render.wind.cloth_strength, 0 = étoffes immobiles) modulée par la météo.
-			const float clothBase = static_cast<float>(m_cfg.GetDouble("render.wind.cloth_strength", 1.0));
-			const float clothStrength = engine::render::ClothWindStrengthForWeather(clothBase,
-				static_cast<int>(m_weatherSystem.GetCurrentState()), m_weatherSystem.GetIntensity());
-			geom.SetClothWind(WaterTimeSeconds(), m_seaSwell.windDirX, m_seaSwell.windDirZ, clothStrength);
+			// Étoffes et feuillages : vent annoncé par le shard, horloge et force d'UpdateWeather.
+			geom.SetClothWind(m_windClock, m_weatherSystem.WindDirX(), m_weatherSystem.WindDirZ(), m_windStrength);
 		}
 		if (!batches.empty())
 			geom.RecordInstanced(m_vkDeviceContext.GetDevice(), cmd, reg, m_vkSwapchain.GetExtent(),

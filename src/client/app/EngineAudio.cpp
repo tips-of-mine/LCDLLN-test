@@ -174,15 +174,12 @@ namespace engine
 
 		// Heure du jour et météo.
 		in.daylight = engine::audio::DaylightAt(m_dayNight.GetState().timeOfDay);
-		const auto weather = m_weatherSystem.GetCurrentState();
-		const float intensity = m_weatherSystem.GetIntensity();
-		if (weather == engine::render::WeatherState::Rain)
-			in.rain = intensity;
-		else if (weather == engine::render::WeatherState::Storm)
-		{
-			in.rain = intensity;
-			in.storm = true;
-		}
+		// METEO.1 : pluie et vent étouffés quand le joueur est à l'abri d'un toit ou d'une tente.
+		const float muffle = 1.0f - 0.55f * m_weatherShelteredAmount;
+		in.rain = CurrentRainAmount() * muffle;
+		in.storm = m_weatherSystem.StormAmount() > 0.5f;
+		in.wind = std::clamp((m_weatherSystem.WindSpeed() - 5.0f) / 10.0f, 0.0f, 1.0f) * muffle;
+		in.shelter = m_weatherShelteredAmount;
 
 		if (!m_cellWorld || !m_cellHeights)
 			return in; // zone historique : pas de biome connu (plaine par défaut)
@@ -276,18 +273,6 @@ namespace engine
 				m_ambienceLevels[i] = 0.0f;
 			}
 		}
-
-		// Orage : un coup de tonnerre lointain toutes les 12 à 40 s.
-		if (inGame && targets[static_cast<size_t>(AmbienceLayer::RainHeavy)] > 0.01f)
-		{
-			m_thunderTimer -= 0.5f;
-			if (m_thunderTimer <= 0.0f)
-			{
-				static std::mt19937 rng{ 0x7468756Eu };
-				m_thunderTimer = std::uniform_real_distribution<float>(12.0f, 40.0f)(rng);
-				m_audioEngine.Play2D("amb_thunder");
-			}
-		}
 	}
 	void Engine::UpdateSurfAudio()
 	{
@@ -360,6 +345,7 @@ namespace engine
 			if (cue.entityId == 0 || cue.entityId == cur.playerId)
 			{
 				m_audioEngine.Play2D(cue.soundId, cue.volume);
+				SpawnCombatFx(cue.soundId, m_characterController.GetPosition()); // METEO.1
 				continue;
 			}
 			// Position de l'entité : lissée (TD.3) si connue, sinon brute du snapshot.
@@ -380,7 +366,10 @@ namespace engine
 						break;
 					}
 			if (found)
+			{
 				m_audioEngine.Play3D(pos, cue.soundId, cue.volume);
+				SpawnCombatFx(cue.soundId, pos); // METEO.1
+			}
 			else
 				m_audioEngine.Play2D(cue.soundId, cue.volume * 0.7f); // hors AoI : atténué
 		}

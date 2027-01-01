@@ -79,7 +79,17 @@ layout(set = 0, binding = 11) uniform ShadowUbo
     vec4 surfaceParams;
     vec4 ambianceZone;   // ORA-47 : x, z, rayon (m), assombrissement (0 = aucune zone)
     vec4 ambianceZoneY;  // x = plancher (m), y = plafond (m)
+    vec4 roomProbe[6];   // METEO.1 : sonde de la salle close (+X, -X, +Y, -Y, +Z, -Z), InteriorProbe.h
 } uShadow;
+
+// METEO.1 — lumière ambiante de la salle close dans la direction \p d (unitaire).
+vec3 RoomProbe(vec3 d)
+{
+    vec3 w = d * d;
+    return w.x * uShadow.roomProbe[d.x >= 0.0 ? 0 : 1].rgb
+         + w.y * uShadow.roomProbe[d.y >= 0.0 ? 2 : 3].rgb
+         + w.z * uShadow.roomProbe[d.z >= 0.0 ? 4 : 5].rgb;
+}
 
 // Playtest ORA-47 (22/12/2026) — assombrissement de la zone d'ambiance AU POINT ÉCLAIRÉ, même
 // formule que Engine::AmbianceDarknessAt (bord adouci sur le dernier quart du rayon et sur
@@ -752,8 +762,12 @@ void main()
     float interiorK = zoneDk * smoothstep(0.78, 0.88, uShadow.ambianceZone.w);
     if (interiorK > 0.0)
     {
-        vec3 roomGlow = vec3(0.055, 0.070, 0.100) * mix(0.65, 1.0, normalW.y * 0.5 + 0.5);
-        ambient = max(ambient, roomGlow * interiorK * albedo * ao_final);
+        // METEO.1 : la lueur constante est remplacée par la sonde de la salle (torches et cristaux,
+        // par direction) ; les reflets montrent la salle, plus le ciel.
+        vec3 roomDiffuse = RoomProbe(normalW) * albedo * (1.0 - metallic);
+        vec3 roomF = F0 + (max(vec3(1.0 - roughness), F0) - F0) * pow(1.0 - NdotV, 5.0);
+        vec3 roomSpec = RoomProbe(reflect(-V, normalW)) * roomF * mix(1.0, 0.35, roughness);
+        ambient = mix(ambient, max(ambient * 0.5, (roomDiffuse + roomSpec) * ao_final), interiorK);
     }
 
     // ---- M45.7 — Terme indirect DDGI dynamique (ADDITIF, gated) --------

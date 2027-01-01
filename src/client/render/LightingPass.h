@@ -73,8 +73,10 @@ namespace engine::render
 			/// est sombre et le dehors reste au soleil vu de l'intérieur).
 			float ambianceZone[4];       ///< x, z (repère de rendu), rayon (m), assombrissement [0,1] (0 = aucune zone).
 			float ambianceZoneY[4];      ///< x = plancher (m), y = plafond (m), zw réservés.
+			/// METEO.1 — sonde de la salle close : lumière ambiante par direction (InteriorProbe.h).
+			float roomProbe[6][4];       ///< +X, −X, +Y, −Y, +Z, −Z (rgb linéaire).
 		};
-		static_assert(sizeof(ShadowUbo) == 400, "ShadowUbo must be exactly 400 bytes (256 + 16 + 64 + 16 + 16 + 32)");
+		static_assert(sizeof(ShadowUbo) == 496, "ShadowUbo must be exactly 496 bytes (256 + 16 + 64 + 16 + 16 + 32 + 96)");
 
 		/// CPU-side de l'UBO point lights (binding 12, std140). SÉPARÉ de LightParams
 		/// (push-constant 224 o) et de ShadowUbo. count.x = nb lumières [0..64] ;

@@ -415,7 +415,11 @@ namespace engine::server
 		/// état de la zone gardée, secondes avant l'alarme). Envoyée à chaque changement au
 		/// joueur en infiltration, puis une fois à zéro quand elle cesse. Ajout rétro-additif :
 		/// un vieux client l'ignore (pas de bump de kProtocolVersion).
-		StealthAlert = 115
+		StealthAlert = 115,
+		/// METEO.1 (31/12/2026) — shard → client : météo de la région du joueur (temps, intensité,
+		/// limite de neige, vent, saison). Envoyée à l'entrée en jeu puis à chaque changement.
+		/// Ajout rétro-additif : un vieux client l'ignore (pas de bump de kProtocolVersion).
+		WeatherUpdate = 116
 	};
 
 	/// Initial client handshake sent before any other message.
@@ -1033,6 +1037,20 @@ namespace engine::server
 		uint8_t secondsToAlarm = 0;   ///< état Spotted : secondes pour faire taire le garde
 	};
 
+	/// METEO.1 — WeatherUpdate (116), shard → client. Charge utile : 8 octets.
+	struct WeatherUpdateMessage
+	{
+		uint8_t kind = 0;          ///< engine::world::weather::WeatherKind (0 clair … 5 brouillard)
+		uint8_t season = 0;        ///< engine::world::weather::Season (0 neutre … 4 hiver)
+		uint8_t intensityPct = 0;  ///< 0 à 100
+		bool immediate = false;    ///< vrai : sans fondu (entrée en jeu, changement de carte)
+		int16_t snowLineM = 0;     ///< altitude (m) au-dessus de laquelle la pluie est de la neige
+		uint8_t windSpeedMps = 0;  ///< vitesse du vent (m/s)
+		uint8_t windYaw256 = 0;    ///< direction vers laquelle il souffle, en 1/256 de tour (0 = +X, 64 = +Z)
+
+		bool operator==(const WeatherUpdateMessage&) const = default;
+	};
+
 	/// Lot 3 — préfixe de la cible d'un TalkRequest qui examine ou actionne un objet de quête
 	/// (world/<monde>/quest_spots.json, nature « object »).
 	inline constexpr std::string_view kQuestObjectTalkPrefix = "object:";
@@ -1313,6 +1331,11 @@ namespace engine::server
 	/// Lot 3 bis — décode un StealthAlert ; faux si l'en-tête, la taille (3 octets), le niveau
 	/// (> 100) ou l'état sont invalides.
 	bool DecodeStealthAlert(std::span<const std::byte> packet, StealthAlertMessage& outMessage);
+	/// METEO.1 — encode un WeatherUpdate (intensité bornée à 100).
+	std::vector<std::byte> EncodeWeatherUpdate(const WeatherUpdateMessage& message);
+	/// METEO.1 — décode un WeatherUpdate ; faux si l'en-tête, la taille (8 octets), le temps,
+	/// la saison ou l'intensité est hors bornes.
+	bool DecodeWeatherUpdate(std::span<const std::byte> packet, WeatherUpdateMessage& outMessage);
 
 	/// Encode a dynamic event state packet with the protocol header.
 	std::vector<std::byte> EncodeEventState(const EventStateMessage& message);

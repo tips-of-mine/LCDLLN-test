@@ -1230,6 +1230,43 @@ namespace engine::server
 		return true;
 	}
 
+	std::vector<std::byte> EncodeWeatherUpdate(const WeatherUpdateMessage& message)
+	{
+		std::vector<std::byte> packet = BeginPacket(MessageKind::WeatherUpdate, 8u);
+		WriteU8(packet, message.kind);
+		WriteU8(packet, message.season);
+		WriteU8(packet, message.intensityPct > 100u ? uint8_t{ 100 } : message.intensityPct);
+		WriteU8(packet, message.immediate ? 1u : 0u);
+		WriteU16(packet, static_cast<uint16_t>(message.snowLineM));
+		WriteU8(packet, message.windSpeedMps);
+		WriteU8(packet, message.windYaw256);
+		return packet;
+	}
+
+	bool DecodeWeatherUpdate(std::span<const std::byte> packet, WeatherUpdateMessage& outMessage)
+	{
+		std::span<const std::byte> payload;
+		if (!DecodeHeader(packet, MessageKind::WeatherUpdate, payload) || payload.size() != 8u)
+		{
+			return false;
+		}
+		const uint8_t kind = ReadU8(payload, 0);
+		const uint8_t season = ReadU8(payload, 1);
+		const uint8_t intensity = ReadU8(payload, 2);
+		if (kind > 5u || season > 4u || intensity > 100u)
+		{
+			return false;
+		}
+		outMessage.kind = kind;
+		outMessage.season = season;
+		outMessage.intensityPct = intensity;
+		outMessage.immediate = ReadU8(payload, 3) != 0u;
+		outMessage.snowLineM = static_cast<int16_t>(ReadU16(payload, 4));
+		outMessage.windSpeedMps = ReadU8(payload, 6);
+		outMessage.windYaw256 = ReadU8(payload, 7);
+		return true;
+	}
+
 	std::vector<std::byte> EncodeInstanceProgress(const InstanceProgressMessage& message)
 	{
 		std::vector<std::byte> packet = BeginPacket(MessageKind::InstanceProgress, 64u);

@@ -73,6 +73,20 @@ int main()
 	const float wet = WetShare(s, "via_magna", 60);
 	Check(wet > 0.26f && wet < 0.34f, "climat tempere : environ 70 % de beau temps");
 	Check(WetShare(s, "desert_central", 60) < 0.20f, "desert : nettement plus sec");
+	// Hubert, 01/01/2027 : ni pluie, ni orage, ni neige dans les déserts, hiver compris.
+	{
+		bool dry = true, sand = false;
+		for (const char* region : { "desert_central", "terres_desolees" })
+			for (const Season season : { Season::Neutral, Season::Spring, Season::Summer, Season::Autumn, Season::Winter })
+				for (uint64_t t = 0; t < 60u * 1440u; t += 5)
+				{
+					const WeatherKind k = s.At(region, kStart + t * kMinute, season).kind;
+					dry = dry && (k == WeatherKind::Clear || k == WeatherKind::Sandstorm);
+					sand = sand || k == WeatherKind::Sandstorm;
+				}
+		Check(dry, "desert : jamais de pluie, d'orage ni de neige, en toute saison");
+		Check(sand, "desert : tempetes de sable");
+	}
 	{
 		bool ok = true;
 		int episodes = 0;

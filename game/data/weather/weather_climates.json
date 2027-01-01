@@ -99,19 +99,17 @@
     },
     {
       "id": "aride",
-      "_comment": "Deserts : ciel clair, vents de sable, pluie rare.",
-      "episode_chance": 0.45,
+      "_comment": "Deserts : jamais de pluie, d'orage ni de neige, en aucune saison ; seulement des vents de sable.",
+      "episode_chance": 0.36,
       "weights": {
-        "rain": 0.12,
-        "storm": 0.08,
-        "sandstorm": 0.8
+        "sandstorm": 1.0
       },
       "snow_line_m": {
-        "neutral": 3000,
-        "spring": 3000,
-        "summer": 3400,
-        "autumn": 3000,
-        "winter": 2200
+        "neutral": 30000,
+        "spring": 30000,
+        "summer": 30000,
+        "autumn": 30000,
+        "winter": 30000
       },
       "wind_min": 3,
       "wind_max": 8

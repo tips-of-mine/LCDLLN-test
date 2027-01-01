@@ -25,4 +25,12 @@ namespace engine::render
 		default: return WeatherState::Clear;
 		}
 	}
+
+	/// Temps vu depuis un désert : la pluie, la neige et l'orage y deviennent du temps clair ;
+	/// le brouillard et la tempête de sable restent.
+	inline WeatherState DryWeatherState(WeatherState state)
+	{
+		return state == WeatherState::Rain || state == WeatherState::Snow || state == WeatherState::Storm
+			? WeatherState::Clear : state;
+	}
 }

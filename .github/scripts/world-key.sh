@@ -23,7 +23,7 @@ BUILD_ABS="$(realpath -m "$BUILD")"
 TARGET=lcdlln_world_gen
 
 # Dossiers de game/data jamais lus par le générateur (vérifié par le garde-fou).
-DENY='icons|shaders|ui|localization|email|fonts|themes|hud|animations|particles|editor|world_editor|logs|placeholders|persistence|auction|crafting|textures|gameplay|configuration|skills|settings|lights|collision|fx|assets|gathering|creatures|loot'
+DENY='icons|shaders|ui|localization|email|fonts|themes|hud|animations|particles|editor|world_editor|logs|placeholders|persistence|auction|crafting|textures|gameplay|configuration|skills|settings|lights|collision|fx|assets|gathering|creatures|loot|weather'
 
 # 1) Commandes de compilation de la cible et objets produits.
 CMDS=$(ninja -C "$BUILD" -t commands "$TARGET" | grep -E ' -c ' || true)

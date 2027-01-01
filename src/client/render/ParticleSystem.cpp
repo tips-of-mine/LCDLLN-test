@@ -84,7 +84,8 @@ namespace engine::render
 		m_alive = 0;
 	}
 
-	bool ParticleSystem::Spawn(std::string_view id, const engine::math::Vec3& position, float scale)
+	bool ParticleSystem::Spawn(std::string_view id, const engine::math::Vec3& position, float scale,
+		const engine::math::Vec3& drift)
 	{
 		const auto it = m_definitions.find(std::string(id));
 		if (it == m_definitions.end())
@@ -92,6 +93,7 @@ namespace engine::render
 		Emitter e;
 		e.definition = &it->second;
 		e.position = position;
+		e.drift = drift;
 		e.scale = std::clamp(scale, 0.1f, 10.0f);
 		if (it->second.durationSeconds <= 0.0f)
 			for (uint32_t i = 0; i < it->second.count; ++i)
@@ -117,6 +119,7 @@ namespace engine::render
 		p.position = e.position + dir * (d.spawnRadius * e.scale * NextRandom());
 		p.velocity = dir * (Range(d.speedMin, d.speedMax) * e.scale);
 		p.velocity.y += d.upSpeed * e.scale;
+		p.velocity = p.velocity + e.drift;
 		p.age = 0.0f;
 		p.lifetime = Range(d.lifetimeMin, d.lifetimeMax);
 	}

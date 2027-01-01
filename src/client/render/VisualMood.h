@@ -61,6 +61,12 @@ namespace engine::render
 	/// froide, contraste adouci, air plus chargé.
 	MoodGrade ApplyRain(const MoodGrade& m, float rain01);
 
+	/// METEO.2 — effet de la neige (\p snow01 : neige qui tombe ou au sol) : lumière froide, plus
+	/// de jaune du soleil ; et de l'orage (\p storm01, \p day01 = part de jour) : image
+	/// franchement plus sombre de jour, sans boucher la nuit.
+	MoodGrade ApplySnow(const MoodGrade& m, float snow01);
+	MoodGrade ApplyStorm(const MoodGrade& m, float storm01, float day01);
+
 	/// Facteur de fondu d'une frame (approche exponentielle) : fraction du chemin restant
 	/// parcourue en \p dt secondes pour une constante de temps \p tauSeconds.
 	/// \return [0, 1] ; 1 si tauSeconds <= 0 (bascule immédiate).

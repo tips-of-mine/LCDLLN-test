@@ -348,6 +348,17 @@ namespace engine
 				SpawnCombatFx(cue.soundId, m_characterController.GetPosition()); // METEO.1
 				continue;
 			}
+			// FX-06 (01/01/2027) — particules à mi-hauteur du corps, posé sur le sol : au-dessus du
+			// dos d'un sanglier, elles sortaient à hauteur de sa plaque de nom.
+			const auto impactPoint = [this, &m, &cue](const engine::math::Vec3& at) {
+				for (const engine::client::UIRemoteEntity& re : m.remoteEntities)
+					if (re.entityId == cue.entityId)
+					{
+						const float feetY = ResolveRemoteDisplayCenterY(re.playerClientId != 0u, at.y - 1.0f, at.x, at.z, re.stateFlags) - 0.9f;
+						return engine::math::Vec3{ at.x, feetY + 0.6f * EntityHeight(re), at.z };
+					}
+				return at;
+			};
 			// Position de l'entité : lissée (TD.3) si connue, sinon brute du snapshot.
 			bool found = false;
 			engine::math::Vec3 pos{};
@@ -368,7 +379,7 @@ namespace engine
 			if (found)
 			{
 				m_audioEngine.Play3D(pos, cue.soundId, cue.volume);
-				SpawnCombatFx(cue.soundId, pos); // METEO.1
+				SpawnCombatFx(cue.soundId, impactPoint(pos)); // METEO.1
 			}
 			else
 				m_audioEngine.Play2D(cue.soundId, cue.volume * 0.7f); // hors AoI : atténué

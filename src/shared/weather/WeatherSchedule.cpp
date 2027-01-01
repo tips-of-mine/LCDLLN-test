@@ -74,6 +74,7 @@ namespace engine::world::weather
 				outError = "climat sans identifiant ou en double (climates[" + std::to_string(i) + "])";
 				return false;
 			}
+			c.label = cfg.GetString(b + "label", c.id);
 			c.episodeChance = std::clamp(static_cast<float>(cfg.GetDouble(b + "episode_chance", 1.0)), 0.0f, 1.0f);
 			float total = 0.0f;
 			for (size_t k = 1; k < kWeatherKindCount; ++k)

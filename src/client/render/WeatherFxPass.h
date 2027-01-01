@@ -42,7 +42,7 @@ namespace engine::render
 	struct WeatherFxCounts
 	{
 		uint32_t rain = 24000;
-		uint32_t snow = 20000;
+		uint32_t snow = 34000;
 		uint32_t sand = 9000;
 		uint32_t splash = 1400;
 	};

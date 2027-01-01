@@ -109,6 +109,29 @@ namespace engine::render
 		return r;
 	}
 
+	MoodGrade ApplySnow(const MoodGrade& m, float snow01)
+	{
+		const float k = std::clamp(snow01, 0.0f, 1.0f);
+		MoodGrade r = m;
+		r.saturation *= 1.0f - 0.18f * k;
+		r.filter[0] *= 1.0f - 0.08f * k;
+		r.filter[1] *= 1.0f - 0.02f * k;
+		r.filter[2] *= 1.0f + 0.07f * k;
+		return r;
+	}
+
+	MoodGrade ApplyStorm(const MoodGrade& m, float storm01, float day01)
+	{
+		const float k = std::clamp(storm01, 0.0f, 1.0f) * std::clamp(day01, 0.0f, 1.0f);
+		MoodGrade r = m;
+		for (float& f : r.filter)
+			f *= 1.0f - 0.40f * k;
+		r.saturation *= 1.0f - 0.10f * k;
+		r.contrast *= 1.0f + 0.06f * k;
+		r.vignette += 0.08f * k;
+		return r;
+	}
+
 	float MoodBlendFactor(float dt, float tauSeconds)
 	{
 		if (tauSeconds <= 0.0f)

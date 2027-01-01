@@ -71,10 +71,19 @@ namespace engine::render
 		}
 	}
 
+	float WeatherSystem::SnowShareByAltitude(float altitudeM) const
+	{
+		return SmoothStep(m_snowLineM - m_cfg.snowBandM, m_snowLineM + m_cfg.snowBandM, altitudeM);
+	}
+
 	float WeatherSystem::SnowShare(float altitudeM) const
 	{
-		const float byAltitude = SmoothStep(m_snowLineM - m_cfg.snowBandM, m_snowLineM + m_cfg.snowBandM, altitudeM);
-		return std::max(byAltitude, m_forcedSnow);
+		return std::max(SnowShareByAltitude(altitudeM), m_forcedSnow);
+	}
+
+	float WeatherSystem::SnowCoverAt(float altitudeM) const
+	{
+		return std::max(m_coverAll, m_coverHigh * SnowShareByAltitude(altitudeM));
 	}
 
 	float WeatherSystem::WindDirX() const { return std::cos(m_windYaw); }
@@ -126,6 +135,17 @@ namespace engine::render
 
 		const float wetTarget = std::min(1.0f, m_precipitation * 1.35f) * (1.0f - m_forcedSnow);
 		Approach(m_wetness, wetTarget, dt / std::max(wetTarget > m_wetness ? m_cfg.wetSeconds : m_cfg.drySeconds, 0.01f));
+
+		// Neige au sol : s'accumule tant qu'il neige, fond ensuite, trois fois plus vite sous la
+		// pluie. Au-dessus de la limite de neige, toute précipitation s'accumule.
+		const float coverTarget = std::min(1.0f, m_precipitation * 1.35f);
+		const auto cover = [&](float& value, float goal, bool rained) {
+			const float seconds = goal > value ? m_cfg.snowCoverSeconds
+				: m_cfg.snowMeltSeconds / (m_meltRate * (rained ? 3.0f : 1.0f));
+			Approach(value, goal, dt / std::max(seconds, 0.01f));
+		};
+		cover(m_coverAll, coverTarget * m_forcedSnow, m_precipitation * (1.0f - m_forcedSnow) > 0.05f);
+		cover(m_coverHigh, coverTarget, false);
 
 		// Vent : vitesse en ≈ 6 s, direction par le plus court chemin.
 		const float k = 1.0f - std::exp(-dt / 6.0f);

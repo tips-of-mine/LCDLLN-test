@@ -63,6 +63,7 @@ namespace engine::world::weather
 	struct ClimateProfile
 	{
 		std::string id;
+		std::string label; ///< nom affiché (`/setweather`), identifiant par défaut
 		float episodeChance = 1.0f; ///< probabilité [0, 1] qu'un créneau contienne un épisode
 		/// Poids relatifs de chaque temps pendant un épisode (Clear ignoré).
 		std::array<float, kWeatherKindCount> weights{};

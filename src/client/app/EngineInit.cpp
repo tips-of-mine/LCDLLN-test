@@ -3698,8 +3698,8 @@ namespace engine
 		for (int i = 0; i < 3; ++i)
 		{
 			pc.sunDir[i]       = dn.lightDir[i];
-			pc.sunColor[i]     = dn.lightColor[i];
 			const float tint   = (i == 0 ? cp.tintR : (i == 1 ? cp.tintG : cp.tintB));
+			pc.sunColor[i]     = dn.lightColor[i] * tint; // METEO.2 : nuages d'orage sombres, pas blancs
 			pc.zenithColor[i]  = dn.skyZenith[i]  * tint;
 			pc.horizonColor[i] = dn.skyHorizon[i] * tint;
 		}
@@ -3721,7 +3721,8 @@ namespace engine
 		// Phase 2 — force des ombres de nuages au sol (0 = désactivé).
 		pc.shadowParams[0] = static_cast<float>(m_cfg.GetDouble("render.clouds.shadow_strength", 0.5));
 		// y = plafond de luminosité des nuages (anti-blowout vers le soleil) ; 0 = off.
-		pc.shadowParams[1] = static_cast<float>(m_cfg.GetDouble("render.clouds.max_luminance", 1.3));
+		pc.shadowParams[1] = static_cast<float>(m_cfg.GetDouble("render.clouds.max_luminance", 1.3))
+			* std::max({ cp.tintR, cp.tintG, cp.tintB });
 		// z = distance (m) de début d'estompage des nuages lointains (perspective
 		// aérienne) ; évite le mur blanc à l'horizon. 0 = désactivé.
 		pc.shadowParams[2] = static_cast<float>(m_cfg.GetDouble("render.clouds.fade_distance_m", 2500.0));
@@ -4052,6 +4053,10 @@ namespace engine
 			// abaissé à 0,6 / (fogEnd - fogStart) (world.fog.density_cap, 1 = réglage d'avant).
 			const float capK = static_cast<float>(std::clamp(m_cfg.GetDouble("world.fog.density_cap", 0.6), 0.05, 1.0));
 			lp.lightColor[3] = std::min(lp.lightColor[3], capK / (fogEnd - fogStart));
+			// METEO.2 — brouillard et sable : voile déjà épais à mi-distance, et non au seul bord.
+			const float thick = std::max(m_weatherSystem.FogAmount(), m_weatherSystem.SandAmount())
+				* (1.0f - std::clamp(m_ambianceDarkness, 0.0f, 1.0f));
+			lp.lightColor[3] = std::max(lp.lightColor[3], 2.4f * thick * thick / (fogEnd - fogStart));
 		}
 		const float probeIntensity = GetGlobalProbeIntensity(m_zoneProbes);
 		lp.ambientColor[0] = m_zoneAtmosphere.ambientColor[0] * probeIntensity;
@@ -4081,6 +4086,12 @@ namespace engine
 				lp.lightColor[i]   *= sunFactor;
 				lp.ambientColor[i] *= ambFactor;
 			}
+		}
+		// METEO.2 — soleil caché par le mauvais temps : plus d'ombres nettes sous l'orage.
+		{
+			const float sunK = WeatherSunFactor();
+			for (int i = 0; i < 3; ++i)
+				lp.lightColor[i] *= sunK;
 		}
 		// METEO.1 — éclair : éclat bleuté de la lumière directionnelle, éteint dans les salles closes
 		// comme elle (lighting.frag, zones d'ambiance).
@@ -4243,6 +4254,12 @@ namespace engine
 			m_transSunColor[i] = lp.lightColor[i];
 		}
 		m_transAmbient = 0.2126f * lp.ambientColor[0] + 0.7152f * lp.ambientColor[1] + 0.0722f * lp.ambientColor[2];
+		// METEO.2 — neige, flaques, ciel couvert et empreintes (binding 13).
+		engine::render::LightingPass::WeatherGround weatherGround{};
+		weatherGround.header = rs.weatherFx.ground;
+		weatherGround.shelter = &rs.weatherFx.shelter;
+		weatherGround.cells = &rs.weatherFx.printCells;
+		weatherGround.prints = &rs.weatherFx.prints;
 		const uint32_t frameIdx = m_currentFrame % 2;
 		m_pipeline->GetLightingPass().Record(
 			m_vkDeviceContext.GetDevice(), cmd, reg,
@@ -4253,6 +4270,7 @@ namespace engine
 			ddgiView, ddgiSamp,
 			shadowViews, shadowUbo,
 			pointLightUbo,
+			weatherGround,
 			lp, frameIdx);
 	}
 	// Ancien corps de lambda du constructeur — voir la documentation dans Engine.h.

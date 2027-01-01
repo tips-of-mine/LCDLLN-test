@@ -54,24 +54,7 @@ float Ign(vec2 pixel)
     return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
 }
 
-// Bruit de valeur 2D (motif des flaques, stable en espace monde).
-float Hash12(vec2 p)
-{
-    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-    p3 += dot(p3, p3.yzx + 33.33);
-    return fract((p3.x + p3.y) * p3.z);
-}
-float ValueNoise(vec2 p)
-{
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    float a = Hash12(i);
-    float b = Hash12(i + vec2(1.0, 0.0));
-    float c = Hash12(i + vec2(0.0, 1.0));
-    float d = Hash12(i + vec2(1.0, 1.0));
-    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
+float Luminance(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
 // Poids spéculaire d'environnement (split-sum : F_roughness × échelle + biais).
 vec3 EnvSpecWeight(vec3 F0, float NdotV, float roughness)
@@ -154,40 +137,67 @@ void main()
     float metallic = orm.b;
     vec3  albedo = texture(uGbufA, vUv).rgb;
     vec3  V = normalize(pc.cameraPos.xyz - P);
-    float NdotV = max(dot(N, V), 1e-4);
     float camDist = length(pc.cameraPos.xyz - P);
 
-    // Pluie : surfaces tournées vers le ciel mouillées, sauf métal. Les flaques (motif
-    // monde de quelques mètres) deviennent des miroirs ; ailleurs le sol est juste humide.
-    float wet = pc.params.y * smoothstep(0.55, 0.9, N.y) * (1.0 - metallic);
-    float puddle = smoothstep(0.45, 0.70, ValueNoise(P.xz * 0.35) * 0.7 + ValueNoise(P.xz * 1.3) * 0.3);
-    float roughWet = mix(roughDry, 0.06, wet * mix(0.35, 0.95, puddle));
+    // METEO.2 — alpha écrit par lighting.frag : [0, 1] = exposition à la pluie (0 sous un toit),
+    // ]1, 2] = 1 + flaque, négatif = neige (ni mouillé ni reflet).
+    vec4  sceneA = textureLod(uSceneColor, vUv, 0.0);
+    float snow   = clamp(-sceneA.a, 0.0, 1.0);
+    float puddle = clamp(sceneA.a - 1.0, 0.0, 1.0) * smoothstep(0.02, 0.25, pc.params.y);
+
+    // Pluie : surfaces tournées vers le ciel mouillées, sauf métal. Une flaque est un miroir
+    // plat ; ailleurs le sol est juste humide.
+    float wet = pc.params.y * smoothstep(0.55, 0.9, N.y) * (1.0 - metallic) * clamp(sceneA.a, 0.0, 1.0);
+    vec3  Nwet = normalize(mix(N, vec3(0.0, 1.0, 0.0), 0.97 * puddle));
+    float NdotV = max(dot(Nwet, V), 1e-4);
+    float roughWet = mix(roughDry, mix(0.06, 0.03, puddle), max(wet * 0.35, puddle));
 
     float cutoff = max(pc.params.z, 0.05);
     float smoothness = 1.0 - smoothstep(cutoff * 0.6, cutoff, roughWet);
-    if (smoothness <= 0.0 && wet <= 0.0)
+    if (snow > 0.5 || (smoothness <= 0.0 && wet <= 0.0))
         return; // surface rugueuse et sèche : rendu inchangé
 
     vec3 F0 = mix(vec3(kDielF0), albedo, metallic);
-    vec3 R  = reflect(-V, N);
+    vec3 R  = reflect(-V, Nwet);
+    R.y = mix(R.y, abs(R.y), puddle);
 
     vec4 hit = vec4(0.0);
-    if (smoothness > 0.0 && dot(R, N) > 0.0)
+    if (smoothness > 0.0 && dot(R, Nwet) > 0.0)
         hit = Trace(P, R, camDist);
     hit.a *= smoothness;
 
     float ao = orm.r;
-    vec3 envDry = EnvRadiance(R, roughDry) * EnvSpecWeight(F0, NdotV, roughDry);
+    vec3 envDry = EnvRadiance(reflect(-V, N), roughDry) * EnvSpecWeight(F0, max(dot(N, V), 1e-4), roughDry);
     vec3 envWet = EnvRadiance(R, roughWet);
-    vec3 refl   = mix(envWet, hit.rgb, hit.a) * EnvSpecWeight(F0, NdotV, roughWet);
-    vec3 correction = (refl - envDry) * ao * pc.params.x;
+    // Sous la pluie le ciel est gris : le reflet de la capture (ciel bleu) perd sa couleur.
+    float damp = max(wet, puddle);
+    envWet = mix(envWet, vec3(Luminance(envWet)) * 0.8, damp);
+    // Flaque : reflet un peu renforcé, pour se lire aussi quand on la regarde de haut.
+    vec3 weight = EnvSpecWeight(F0, NdotV, roughWet) + 0.10 * puddle;
+    vec3 refl   = mix(envWet, hit.rgb, hit.a) * weight;
+    vec3 correction = (refl - envDry) * ao * pc.params.x * (1.0 - snow);
 
-    // Sol mouillé plus sombre (diffus absorbé par le film d'eau).
-    vec3 scene = texture(uSceneColor, vUv).rgb;
-    correction -= scene * (0.3 * wet);
+    vec3 scene = sceneA.rgb;
+    // METEO.2 (retour du 01/01/2027, « couleurs fluo ») : remplacer un reflet bleu par un reflet
+    // gris, couleur par couleur, ôtait du bleu et ajoutait du rouge et du vert : le sol virait au
+    // jaune ou au vert vif. Sur le mouillé, la correction est donc soit un ajout de lumière de la
+    // teinte du reflet, soit un assombrissement qui garde la teinte du sol.
+    if (damp > 0.0)
+    {
+        float l = Luminance(correction);
+        vec3 even = l >= 0.0 ? refl * (l / max(Luminance(refl), 1e-4))
+                             : scene * max(l / max(Luminance(scene), 1e-4), -0.35);
+        correction = mix(correction, even, smoothstep(0.0, 0.05, damp));
+        // Sol mouillé plus sombre (diffus absorbé par le film d'eau).
+        correction -= scene * (0.3 * wet);
+        // Flaque : le fond se devine à peine, le reflet vient par-dessus.
+        correction = mix(correction, refl * ao * pc.params.x - scene * 0.62, puddle);
+    }
 
-    // Jamais en dessous du noir, jamais d'explosion (reflet d'un pixel très lumineux).
-    correction = clamp(correction, -scene, vec3(64.0));
+    // Jamais en dessous du noir : même réduction sur les trois couleurs, la teinte est gardée.
+    vec3 room = (scene * 0.95 + 1e-5) / max(-correction, vec3(1e-6));
+    float fit = min(1.0, min(room.r, min(room.g, room.b)));
+    correction = min(correction * (any(lessThan(correction, vec3(0.0))) ? fit : 1.0), vec3(64.0));
     if (any(isnan(correction)))
         correction = vec3(0.0);
     outColor = vec4(correction, 0.0);

@@ -2,6 +2,7 @@
 #include "src/client/render/PipelineCache.h"
 #include "src/shared/core/Log.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstring>
@@ -14,6 +15,15 @@ namespace engine::render
 
 	namespace
 	{
+		/// Tampon « météo au sol » (binding 13, std430) : en-tête, hauteurs, cases, empreintes.
+		/// Mêmes décalages que le bloc WeatherGround de lighting.frag.
+		constexpr size_t kWeatherHeights = WeatherShelter::kSize * WeatherShelter::kSize;
+		constexpr VkDeviceSize kWeatherHeightsAt = sizeof(WeatherGroundHeader);
+		constexpr VkDeviceSize kWeatherCellsAt = kWeatherHeightsAt + kWeatherHeights * sizeof(float);
+		constexpr VkDeviceSize kWeatherPrintsAt = kWeatherCellsAt + sizeof(SnowTracks::CellTable);
+		constexpr VkDeviceSize kWeatherBytes = kWeatherPrintsAt + SnowTracks::kMaxPrints * sizeof(SnowPrintGpu);
+		static_assert(kWeatherPrintsAt % 16 == 0, "empreintes alignées sur 16 octets (std430)");
+
 		/// Creates a VkShaderModule from SPIR-V words.
 		VkShaderModule CreateShaderModule(VkDevice device, const uint32_t* code, size_t wordCount)
 		{
@@ -158,7 +168,7 @@ namespace engine::render
 		{
 			// 0..9 : COMBINED_IMAGE_SAMPLER count=1. 10 : 4 shadow maps (count=4).
 			// 11 : UBO cascades. 12 : UBO point lights.
-			std::array<VkDescriptorSetLayoutBinding, 13> bindings{};
+			std::array<VkDescriptorSetLayoutBinding, 14> bindings{};
 			for (size_t i = 0; i < 10; ++i)
 			{
 				bindings[i].binding            = static_cast<uint32_t>(i);
@@ -184,6 +194,13 @@ namespace engine::render
 			bindings[12].stageFlags         = VK_SHADER_STAGE_FRAGMENT_BIT;
 			bindings[12].pImmutableSamplers = nullptr;
 
+			// 13 : météo au sol (METEO.2, std430).
+			bindings[13].binding            = 13;
+			bindings[13].descriptorType     = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+			bindings[13].descriptorCount    = 1;
+			bindings[13].stageFlags         = VK_SHADER_STAGE_FRAGMENT_BIT;
+			bindings[13].pImmutableSamplers = nullptr;
+
 			VkDescriptorSetLayoutCreateInfo layoutInfo{};
 			layoutInfo.sType        = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
 			layoutInfo.bindingCount = static_cast<uint32_t>(bindings.size());
@@ -204,11 +221,13 @@ namespace engine::render
 		{
 			// Par set : 10 (bindings 0-9) + 4 (binding 10) = 14 image samplers,
 			// + 1 UNIFORM_BUFFER (binding 11).
-			std::array<VkDescriptorPoolSize, 2> poolSizes{};
+			std::array<VkDescriptorPoolSize, 3> poolSizes{};
 			poolSizes[0].type            = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 			poolSizes[0].descriptorCount = 14 * m_maxFrames;
 			poolSizes[1].type            = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
 			poolSizes[1].descriptorCount = 2 * m_maxFrames; // binding 11 (cascades) + binding 12 (point lights)
+			poolSizes[2].type            = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+			poolSizes[2].descriptorCount = m_maxFrames; // binding 13 (météo au sol)
 
 			VkDescriptorPoolCreateInfo poolInfo{};
 			poolInfo.sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
@@ -405,6 +424,59 @@ namespace engine::render
 		}
 
 		// -----------------------------------------------------------------
+		// 5d. Météo au sol (binding 13, METEO.2), host-visible, un par frame, mappé en
+		// permanence. Même bloc que 5c, en tampon de stockage.
+		// -----------------------------------------------------------------
+		{
+			VkPhysicalDeviceMemoryProperties memProps{};
+			vkGetPhysicalDeviceMemoryProperties(physicalDevice, &memProps);
+			auto findMemoryType = [&](uint32_t typeBits, VkMemoryPropertyFlags want) -> uint32_t
+			{
+				for (uint32_t i = 0; i < memProps.memoryTypeCount; ++i)
+					if ((typeBits & (1u << i)) &&
+						(memProps.memoryTypes[i].propertyFlags & want) == want)
+						return i;
+				return UINT32_MAX;
+			};
+			m_weatherBuffers.resize(m_maxFrames, VK_NULL_HANDLE);
+			m_weatherMemory.resize(m_maxFrames, VK_NULL_HANDLE);
+			m_weatherMapped.resize(m_maxFrames, nullptr);
+			for (uint32_t f = 0; f < m_maxFrames; ++f)
+			{
+				VkBufferCreateInfo bi{};
+				bi.sType       = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+				bi.size        = kWeatherBytes;
+				bi.usage       = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
+				bi.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+				if (vkCreateBuffer(device, &bi, nullptr, &m_weatherBuffers[f]) != VK_SUCCESS)
+				{
+					LOG_ERROR(Render, "LightingPass: vkCreateBuffer (weather buffer) failed");
+					Destroy(device); return false;
+				}
+				VkMemoryRequirements memReq{};
+				vkGetBufferMemoryRequirements(device, m_weatherBuffers[f], &memReq);
+				const uint32_t memTypeIdx = findMemoryType(memReq.memoryTypeBits,
+					VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+				if (memTypeIdx == UINT32_MAX)
+				{
+					LOG_ERROR(Render, "LightingPass: no host-visible memory type for weather buffer");
+					Destroy(device); return false;
+				}
+				VkMemoryAllocateInfo ai{};
+				ai.sType           = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+				ai.allocationSize  = memReq.size;
+				ai.memoryTypeIndex = memTypeIdx;
+				if (vkAllocateMemory(device, &ai, nullptr, &m_weatherMemory[f]) != VK_SUCCESS ||
+					vkBindBufferMemory(device, m_weatherBuffers[f], m_weatherMemory[f], 0) != VK_SUCCESS ||
+					vkMapMemory(device, m_weatherMemory[f], 0, kWeatherBytes, 0, &m_weatherMapped[f]) != VK_SUCCESS)
+				{
+					LOG_ERROR(Render, "LightingPass: weather buffer alloc/bind/map failed");
+					Destroy(device); return false;
+				}
+			}
+		}
+
+		// -----------------------------------------------------------------
 		// 6. Pipeline layout: descriptor set 0 + push constants (132 bytes, fragment)
 		// -----------------------------------------------------------------
 		{
@@ -549,6 +621,7 @@ namespace engine::render
 		VkImageView ddgiIrradianceView, VkSampler ddgiSampler,
 		const VkImageView shadowViews[4], const ShadowUbo& shadowData,
 		const PointLightUbo& pointLightData,
+		const WeatherGround& weatherGround,
 		const LightParams& params, uint32_t frameIndex)
 	{
 		if (!IsValid() || extent.width == 0 || extent.height == 0)
@@ -623,7 +696,30 @@ namespace engine::render
 		pointLightBufInfo.offset = 0;
 		pointLightBufInfo.range  = sizeof(PointLightUbo);
 
-		std::array<VkWriteDescriptorSet, 13> writes{};
+		// Météo au sol : la grille et les empreintes ne sont copiées que si l'en-tête les annonce.
+		{
+			auto* dst = static_cast<uint8_t*>(m_weatherMapped[setIdx]);
+			WeatherGroundHeader header = weatherGround.header;
+			if (weatherGround.shelter == nullptr)
+				header.ground[1] = header.grid[3] = 0.0f;
+			if (weatherGround.cells == nullptr || weatherGround.prints == nullptr || weatherGround.prints->empty())
+				header.extra[0] = 0.0f;
+			std::memcpy(dst, &header, sizeof(header));
+			if (header.ground[1] > 0.0f)
+				std::memcpy(dst + kWeatherHeightsAt, weatherGround.shelter->Heights().data(), kWeatherHeights * sizeof(float));
+			if (header.extra[0] > 0.0f)
+			{
+				std::memcpy(dst + kWeatherCellsAt, weatherGround.cells->data(), sizeof(SnowTracks::CellTable));
+				std::memcpy(dst + kWeatherPrintsAt, weatherGround.prints->data(),
+					std::min(weatherGround.prints->size(), SnowTracks::kMaxPrints) * sizeof(SnowPrintGpu));
+			}
+		}
+		VkDescriptorBufferInfo weatherBufInfo{};
+		weatherBufInfo.buffer = m_weatherBuffers[setIdx];
+		weatherBufInfo.offset = 0;
+		weatherBufInfo.range  = kWeatherBytes;
+
+		std::array<VkWriteDescriptorSet, 14> writes{};
 		for (size_t i = 0; i < 10; ++i)
 		{
 			writes[i].sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
@@ -655,6 +751,13 @@ namespace engine::render
 		writes[12].descriptorCount = 1;
 		writes[12].descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
 		writes[12].pBufferInfo     = &pointLightBufInfo;
+		writes[13].sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+		writes[13].dstSet          = ds;
+		writes[13].dstBinding      = 13;
+		writes[13].dstArrayElement = 0;
+		writes[13].descriptorCount = 1;
+		writes[13].descriptorType  = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+		writes[13].pBufferInfo     = &weatherBufInfo;
 
 		vkUpdateDescriptorSets(device, static_cast<uint32_t>(writes.size()), writes.data(), 0, nullptr);
 
@@ -786,24 +889,34 @@ namespace engine::render
 		}
 		for (size_t f = 0; f < m_shadowUboBuffers.size(); ++f)
 		{
-			if (m_shadowUboMemory[f] != VK_NULL_HANDLE)
-				vkFreeMemory(device, m_shadowUboMemory[f], nullptr); // unmappe implicitement
 			if (m_shadowUboBuffers[f] != VK_NULL_HANDLE)
 				vkDestroyBuffer(device, m_shadowUboBuffers[f], nullptr);
+			if (m_shadowUboMemory[f] != VK_NULL_HANDLE)
+				vkFreeMemory(device, m_shadowUboMemory[f], nullptr); // unmappe implicitement
 		}
 		m_shadowUboBuffers.clear();
 		m_shadowUboMemory.clear();
 		m_shadowUboMapped.clear();
 		for (size_t f = 0; f < m_pointLightUboBuffers.size(); ++f)
 		{
-			if (m_pointLightUboMemory[f] != VK_NULL_HANDLE)
-				vkFreeMemory(device, m_pointLightUboMemory[f], nullptr);
 			if (m_pointLightUboBuffers[f] != VK_NULL_HANDLE)
 				vkDestroyBuffer(device, m_pointLightUboBuffers[f], nullptr);
+			if (m_pointLightUboMemory[f] != VK_NULL_HANDLE)
+				vkFreeMemory(device, m_pointLightUboMemory[f], nullptr);
 		}
 		m_pointLightUboBuffers.clear();
 		m_pointLightUboMemory.clear();
 		m_pointLightUboMapped.clear();
+		for (size_t f = 0; f < m_weatherBuffers.size(); ++f)
+		{
+			if (m_weatherBuffers[f] != VK_NULL_HANDLE)
+				vkDestroyBuffer(device, m_weatherBuffers[f], nullptr);
+			if (m_weatherMemory[f] != VK_NULL_HANDLE)
+				vkFreeMemory(device, m_weatherMemory[f], nullptr);
+		}
+		m_weatherBuffers.clear();
+		m_weatherMemory.clear();
+		m_weatherMapped.clear();
 		// Descriptor sets are implicitly freed when the pool is destroyed.
 		m_descriptorSets.clear();
 		if (m_descriptorPool != VK_NULL_HANDLE)

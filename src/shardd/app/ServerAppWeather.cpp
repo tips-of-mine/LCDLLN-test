@@ -143,7 +143,7 @@ namespace engine::server
 			return Say(regionName + " : " + weather::WeatherKindLabel(s.kind) + " (intensité "
 				+ engine::admin::FormatFixed(s.intensity * 100.0f, 0) + " %)" + (isForced ? ", imposée" : "") + ", vent "
 				+ engine::admin::FormatFixed(s.windSpeed, 0) + " m/s, neige au-dessus de " + engine::admin::FormatFixed(s.snowLineM, 0)
-				+ " m, climat " + app.m_weather.ClimateOf(region).id + ", saison "
+				+ " m, climat " + app.m_weather.ClimateOf(region).label + ", saison "
 				+ weather::SeasonLabel(app.CurrentSeason(nowMs)) + (app.m_weatherSeasonCycle ? " (cycle)" : "") + ".");
 		}
 		const std::string sub = engine::admin::ToLowerAscii(args[0]);

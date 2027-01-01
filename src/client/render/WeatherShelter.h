@@ -29,6 +29,15 @@ namespace engine::render
 		/// sol (m) au point donné, repère de rendu.
 		void Reset(float x, float z, const std::function<float(float, float)>& ground);
 
+		/// Même calcul, étalé sur plusieurs images (METEO.2) : Begin recentre la grille sans la
+		/// remplir, puis FillRows remplit \p count rangées à partir de \p firstRow.
+		/// \return la rangée suivante à remplir ; kSize quand le sol est complet.
+		void Begin(float x, float z);
+		int FillRows(int firstRow, int count, const std::function<float(float, float)>& ground);
+
+		/// Origine flottante du monde : la grille suit le décor de (\p dx, \p dz).
+		void Translate(float dx, float dz) { m_originX += dx; m_originZ += dz; }
+
 		/// Ajoute une pièce couvrante : boîte locale [\p lo, \p hi] placée par \p model. Seule son
 		/// empreinte au sol compte. La hauteur retenue est au tiers bas de la pièce : au-dessus,
 		/// la pente du toit cache elle-même la pluie (test de profondeur).

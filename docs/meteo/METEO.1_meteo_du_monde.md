@@ -87,7 +87,7 @@ font déjà ce travail. `FXManager`, `ParticleBillboardPass` et `WeatherManager`
 - `WeatherFxPass` dessinée hors écran sur une scène d'essai (GPU logiciel, couche de
   validation Vulkan) : aucune erreur, rien ne tombe sous l'auvent. **Le jeu complet n'a
   pas été vu à l'écran.**
-- La neige ne blanchit pas le sol et ne s'accumule pas.
+- Neige au sol, flaques, empreintes et respiration : `METEO.2_neige_flaques_empreintes.md`.
 - L'abri a une précision d'un mètre : au bord d'un toit, une goutte peut passer.
 
 ## Déploiement

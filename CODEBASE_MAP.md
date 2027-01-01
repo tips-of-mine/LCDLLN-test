@@ -433,6 +433,7 @@ RenderModel
 | `src/client/render/TonemapPass.h/.cpp` | Tonemapping final (AgX par défaut depuis le 12/12/2026, ACES historique en option ; étalonnage de l'ambiance, vignettage). |
 | `src/client/render/CascadedShadowMaps.h/.cpp` | Ombres en cascade. |
 | `src/client/render/WeatherFxPass.h/.cpp`, `WeatherSystem`, `WeatherShelter`, `ParticleSystem`, `InteriorProbe.h`, `src/client/app/EngineWeather.cpp` | METEO.1 (31/12/2026) : pluie, neige, sable, éclaboussures et particules de combat (`weather_fx.vert/.frag`), abri sous les toits, vent, sonde de lumière des salles closes. Doc : `docs/meteo/METEO.1_meteo_du_monde.md`. |
+| `src/client/render/SnowTracks.h/.cpp` | METEO.2 (01/01/2027) : empreintes dans la neige et paramètres « météo au sol » (neige, flaques, ciel couvert) lus par `lighting.frag` (binding 13) et transmis à `ssr.frag` par l'alpha de la scène. Doc : `docs/meteo/METEO.2_neige_flaques_empreintes.md`. |
 | `src/shared/weather/WeatherSchedule.h/.cpp`, `src/shardd/app/ServerAppWeather.cpp`, `game/data/weather/weather_climates.json` | METEO.1 : calendrier de la météo par région et par saison, envoyé par le shard (`WeatherUpdate`, 116), `/setweather`, `/setseason`. |
 | `src/client/render/terrain/TerrainRenderer.h/.cpp` | Rendu terrain. |
 | `src/client/render/vk/VkDeviceContext.h/.cpp` | Device Vulkan (GPU, queues, allocateur). |

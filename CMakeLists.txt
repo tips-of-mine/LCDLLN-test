@@ -466,6 +466,7 @@ add_library(engine_core
   src/client/render/DecalPass.cpp
   src/client/render/ParticleSystem.cpp
   src/client/render/WeatherShelter.cpp      # METEO.1 (abri de la pluie)
+  src/client/render/SnowTracks.cpp          # METEO.2 (empreintes dans la neige)
   src/client/render/WeatherFxPass.cpp       # METEO.1 (pluie, neige, particules)
   src/client/render/UnderwaterPass.cpp
   src/client/render/WaterMeshGpu.cpp

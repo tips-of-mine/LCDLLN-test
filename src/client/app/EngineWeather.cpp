@@ -115,8 +115,9 @@ namespace engine
 
 	float Engine::CurrentWetness() const
 	{
-		// Pas de flaques là où il neige.
-		return m_weatherSystem.Wetness() * (1.0f - m_weatherSystem.SnowShare(m_characterController.GetPosition().y));
+		// Sol mouillé sous la limite de neige : lighting.frag y retire, pixel par pixel, la part de
+		// neige due à l'altitude. SnowShare très bas = part du seul temps « neige ».
+		return m_weatherSystem.Wetness() * (1.0f - m_weatherSystem.SnowShare(-1.0e6f));
 	}
 
 	float Engine::CurrentSnowCover() const

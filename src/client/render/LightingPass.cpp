@@ -889,30 +889,30 @@ namespace engine::render
 		}
 		for (size_t f = 0; f < m_shadowUboBuffers.size(); ++f)
 		{
-			if (m_shadowUboMemory[f] != VK_NULL_HANDLE)
-				vkFreeMemory(device, m_shadowUboMemory[f], nullptr); // unmappe implicitement
 			if (m_shadowUboBuffers[f] != VK_NULL_HANDLE)
 				vkDestroyBuffer(device, m_shadowUboBuffers[f], nullptr);
+			if (m_shadowUboMemory[f] != VK_NULL_HANDLE)
+				vkFreeMemory(device, m_shadowUboMemory[f], nullptr); // unmappe implicitement
 		}
 		m_shadowUboBuffers.clear();
 		m_shadowUboMemory.clear();
 		m_shadowUboMapped.clear();
 		for (size_t f = 0; f < m_pointLightUboBuffers.size(); ++f)
 		{
-			if (m_pointLightUboMemory[f] != VK_NULL_HANDLE)
-				vkFreeMemory(device, m_pointLightUboMemory[f], nullptr);
 			if (m_pointLightUboBuffers[f] != VK_NULL_HANDLE)
 				vkDestroyBuffer(device, m_pointLightUboBuffers[f], nullptr);
+			if (m_pointLightUboMemory[f] != VK_NULL_HANDLE)
+				vkFreeMemory(device, m_pointLightUboMemory[f], nullptr);
 		}
 		m_pointLightUboBuffers.clear();
 		m_pointLightUboMemory.clear();
 		m_pointLightUboMapped.clear();
 		for (size_t f = 0; f < m_weatherBuffers.size(); ++f)
 		{
-			if (m_weatherMemory[f] != VK_NULL_HANDLE)
-				vkFreeMemory(device, m_weatherMemory[f], nullptr);
 			if (m_weatherBuffers[f] != VK_NULL_HANDLE)
 				vkDestroyBuffer(device, m_weatherBuffers[f], nullptr);
+			if (m_weatherMemory[f] != VK_NULL_HANDLE)
+				vkFreeMemory(device, m_weatherMemory[f], nullptr);
 		}
 		m_weatherBuffers.clear();
 		m_weatherMemory.clear();

@@ -702,13 +702,17 @@ void main()
     float zoneDk = AmbianceZoneDarkness(P);
     float weatherA = 1.0;
     float exposure = 1.0;
+    float snowShare = 0.0; // part de neige due à l'altitude de CE point, pas à celle du joueur
     if (uWeather.ground.y > 0.5)
-        weatherA = exposure = SkyExposure(P) * (1.0 - smoothstep(0.78, 0.88, zoneDk));
+    {
+        exposure = SkyExposure(P) * (1.0 - smoothstep(0.78, 0.88, zoneDk));
+        snowShare = smoothstep(uWeather.snow.z - uWeather.snow.w, uWeather.snow.z + uWeather.snow.w, P.y);
+        weatherA = exposure * (1.0 - snowShare); // là où il neige, le sol n'est pas mouillé
+    }
     if (uWeather.ground.y > 0.5 && surfaceClass != 1)
     {
         vec2  Q = P.xz + uWeather.ground.zw;
-        float share = smoothstep(uWeather.snow.z - uWeather.snow.w, uWeather.snow.z + uWeather.snow.w, P.y);
-        float cover = max(uWeather.snow.x, uWeather.snow.y * share);
+        float cover = max(uWeather.snow.x, uWeather.snow.y * snowShare);
         float snow = 0.0;
         if (cover > 0.003 && orm.a > 0.99) // pas sur la lave
         {
@@ -738,7 +742,7 @@ void main()
             float level = mix(0.80, 0.59, smoothstep(0.15, 0.95, uWeather.ground.x));
             float hollow = WeatherNoise(Q * 0.37 + 17.0) * 0.68 + WeatherNoise(Q * 1.3) * 0.32;
             float puddle = smoothstep(level, level + 0.07, hollow) * smoothstep(0.86, 0.96, normalW.y)
-                * smoothstep(0.8, 1.0, exposure) * (1.0 - metallic);
+                * smoothstep(0.8, 1.0, exposure * (1.0 - snowShare)) * (1.0 - metallic);
             if (puddle > 0.01) weatherA = 1.0 + puddle;
         }
     }

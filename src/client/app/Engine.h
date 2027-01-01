@@ -1032,7 +1032,7 @@ namespace engine
 		void SpawnCombatFx(std::string_view soundId, const engine::math::Vec3& position);
 		/// Raccourcit la portée de vue par brouillard, sable, neige et pluie.
 		engine::render::AerialFogRange ApplyWeatherToFog(engine::render::AerialFogRange range) const;
-		/// Sol mouillé [0, 1] sous le joueur (reflets) : sèche en quelques minutes.
+		/// Sol mouillé [0, 1] sous la limite de neige (reflets, flaques) : sèche en quelques minutes.
 		float CurrentWetness() const;
 
 		engine::render::ParticleSystem m_particles;

@@ -1703,7 +1703,13 @@ namespace engine
 			prop.occluderCenter.z += dz;
 		}
 		m_particles.Translate(dx, dz); // METEO.1
-		m_weatherShelterAgeS = 1.0e6f; // abri à recalculer dans le nouveau repère
+		// METEO.2 — l'abri affiché suit le décor ; un calcul en cours est repris à zéro.
+		m_snowTracks.Translate(dx, dz);
+		m_weatherShelter.Translate(dx, dz);
+		m_weatherShelterX += dx;
+		m_weatherShelterZ += dz;
+		m_weatherShelterRow = -1;
+		m_weatherShelterAgeS = 1.0e6f;
 		// Cylindres et boîtes des props (le terrain du collisionneur suit le repère seul).
 		m_worldCollider.Translate(dx, dz);
 	}

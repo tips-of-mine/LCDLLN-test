@@ -67,7 +67,9 @@ namespace engine::render
 
 		/// Déclenche l'effet \p id en \p position. \param scale échelle des tailles et vitesses.
 		/// \return false si l'effet est inconnu.
-		bool Spawn(std::string_view id, const engine::math::Vec3& position, float scale = 1.0f);
+		/// \param drift vitesse ajoutée à toutes les particules (m/s) : souffle dirigé.
+		bool Spawn(std::string_view id, const engine::math::Vec3& position, float scale = 1.0f,
+			const engine::math::Vec3& drift = engine::math::Vec3{ 0.0f, 0.0f, 0.0f });
 
 		/// Avance la simulation.
 		void Tick(float deltaSeconds);
@@ -97,6 +99,7 @@ namespace engine::render
 		{
 			const ParticleEmitterDefinition* definition = nullptr;
 			engine::math::Vec3 position{};
+			engine::math::Vec3 drift{};
 			float scale = 1.0f;
 			float age = 0.0f;
 			uint32_t emitted = 0;

@@ -111,6 +111,15 @@ namespace
 		Check(wet.saturation < desert.saturation && wet.aerialScale > desert.aerialScale
 			&& wet.filter[2] > desert.filter[2], "pluie : délavé, froid, brumeux");
 
+		// Neige : plus froid. Orage : plus sombre le jour, inchangé la nuit (METEO.2).
+		const MoodGrade plain = MoodGradeFor(MoodKind::Plain);
+		const MoodGrade snowy = ApplySnow(plain, 1.0f);
+		Check(snowy.filter[2] / snowy.filter[0] > 1.1f * plain.filter[2] / plain.filter[0] && snowy.saturation < plain.saturation,
+			"neige : lumière froide");
+		const MoodGrade storm = ApplyStorm(plain, 1.0f, 1.0f);
+		const MoodGrade stormNight = ApplyStorm(plain, 1.0f, 0.0f);
+		Check(storm.filter[1] < 0.65f * plain.filter[1] && stormNight.filter[1] == plain.filter[1], "orage : sombre de jour seulement");
+
 		// Facteur de fondu par frame.
 		Check(MoodBlendFactor(0.016f, 0.0f) == 1.0f, "fondu : tau nul = bascule immédiate");
 		Check(MoodBlendFactor(0.0f, 4.0f) == 0.0f, "fondu : dt nul = immobile");

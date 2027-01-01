@@ -9,16 +9,29 @@ namespace engine::render
 {
 	void WeatherShelter::Reset(float x, float z, const std::function<float(float, float)>& ground)
 	{
+		Begin(x, z);
+		(void)FillRows(0, kSize, ground);
+	}
+
+	void WeatherShelter::Begin(float x, float z)
+	{
 		const float half = 0.5f * static_cast<float>(kSize) * kCellM;
 		m_originX = std::floor((x - half) / kCellM) * kCellM;
 		m_originZ = std::floor((z - half) / kCellM) * kCellM;
-		for (int j = 0; j < kSize; ++j)
+		m_heights.fill(kNoGround);
+	}
+
+	int WeatherShelter::FillRows(int firstRow, int count, const std::function<float(float, float)>& ground)
+	{
+		const int end = std::min(kSize, firstRow + std::max(count, 0));
+		for (int j = std::max(firstRow, 0); j < end; ++j)
 			for (int i = 0; i < kSize; ++i)
 			{
 				const float h = ground ? ground(m_originX + (static_cast<float>(i) + 0.5f) * kCellM,
 					m_originZ + (static_cast<float>(j) + 0.5f) * kCellM) : kNoGround;
 				m_heights[static_cast<size_t>(j * kSize + i)] = std::isfinite(h) ? h : kNoGround;
 			}
+		return end;
 	}
 
 	void WeatherShelter::AddCover(const engine::math::Mat4& model, const engine::math::Vec3& lo, const engine::math::Vec3& hi)

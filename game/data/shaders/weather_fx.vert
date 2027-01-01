@@ -194,9 +194,9 @@ void main()
     }
     else if (pc.mode == 1u)
     {
-        float r = (farBox ? 0.030 : mix(0.009, 0.019, h2.y));
+        float r = (farBox ? 0.040 : mix(0.011, 0.026, h2.y));
         float w = max(r, pixel * 0.7);
-        vColor = vec4(fx.light.rgb * 1.6, 0.85 * fade * clamp((r * r) / (w * w), 0.2, 1.0));
+        vColor = vec4(max(fx.light.rgb * 2.3, vec3(dot(fx.light.rgb, vec3(0.2126, 0.7152, 0.0722)) * 2.3)) * vec3(0.96, 0.99, 1.04), 0.92 * fade * clamp((r * r) / (w * w), 0.2, 1.0));
         EmitSprite(center, w, motion, corner);
     }
     else

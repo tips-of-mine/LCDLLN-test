@@ -104,6 +104,7 @@
 #include "src/client/render/gi/DdgiQuality.h"
 #include "src/client/render/InteriorProbe.h"
 #include "src/client/render/ParticleSystem.h"
+#include "src/client/render/SnowTracks.h"
 #include "src/client/render/WeatherFxPass.h"
 #include "src/client/render/WeatherShelter.h"
 #include "src/client/render/WeatherSystem.h"
@@ -215,6 +216,10 @@ namespace engine
 		engine::render::WeatherFxUbo ubo{};
 		engine::render::WeatherShelter shelter;
 		std::vector<engine::render::ParticleInstanceGpu> particles;
+		/// METEO.2 — météo au sol lue par lighting.frag : neige, flaques, ciel couvert, empreintes.
+		engine::render::WeatherGroundHeader ground{};
+		engine::render::SnowTracks::CellTable printCells{};
+		std::vector<engine::render::SnowPrintGpu> prints;
 	};
 
 	/// Minimal render state produced by Update and consumed by Render.
@@ -995,8 +1000,29 @@ namespace engine
 		/// Note si le joueur est sur un biome de désert (blocs de 250 m, 2 fois par seconde) et
 		/// réapplique la météo quand cela change : ni pluie ni neige sur le désert.
 		void UpdateWeatherDesert(float dt);
-		/// Recalcule la carte des abris autour de \p eye (sol, toits, tentes, salles closes).
-		void RefreshWeatherShelter(const engine::math::Vec3& eye);
+		/// Tient à jour la carte des abris autour de \p eye (sol, toits, tentes, salles closes).
+		/// METEO.2 : calcul étalé, au plus kShelterBudgetMs par image ; la carte affichée n'est
+		/// remplacée qu'une fois la nouvelle complète. \param needed faux : rien à calculer.
+		void UpdateWeatherShelter(float dt, const engine::math::Vec3& eye, bool needed);
+		float WeatherSurfaceHeight(float x, float z);
+		struct ScatterLayer;
+		void AddWeatherCovers(const ScatterLayer& layer);
+		/// Empreintes dans la neige et respiration visible des personnages proches.
+		void UpdateSnowLife(float dt);
+		void BreatheAndWalk(uint64_t walkerId, const engine::math::Vec3& feet, float yaw, float heightM, float mouthForwardM,
+			bool walks, float strideM, float footLengthM, float dt);
+		/// Remplit RenderState::weatherFx.ground et les empreintes.
+		void FillWeatherGround(RenderState& out, bool inGame);
+		/// Manteau de neige [0, 1] à l'altitude du joueur.
+		float CurrentSnowCover() const;
+		/// Couleur et part du ciel couvert (rgb linéaire, [0, 1]).
+		void WeatherSky(float outRgbShare[4]) const;
+		/// Part du soleil (ou de la lune) qui traverse les nuages, le brouillard ou le sable.
+		float WeatherSunFactor() const;
+		/// Hauteur (m) d'une entité : 1,8 m à l'échelle du modèle, ou celle de l'animal.
+		float EntityHeight(const engine::client::UIRemoteEntity& re) const;
+		/// Écrit dans le journal les images trop longues (saccades), une ligne par seconde au plus.
+		void LogSlowFrame(float dt, bool inGame);
 		/// Remplit RenderState::weatherFx et interiorProbe (après les matrices et la zone d'ambiance).
 		void FillWeatherFx(RenderState& out, bool inGame);
 		void FillInteriorProbe(RenderState& out);
@@ -1013,6 +1039,19 @@ namespace engine
 		engine::render::WeatherShelter m_weatherShelter;
 		float m_weatherShelterX = 1.0e9f, m_weatherShelterZ = 1.0e9f; ///< centre du dernier calcul
 		float m_weatherShelterAgeS = 0.0f;
+		engine::render::WeatherShelter m_weatherShelterNext; ///< carte en cours de calcul
+		int m_weatherShelterRow = -1;              ///< prochaine rangée (-1 : aucun calcul en cours)
+		size_t m_weatherShelterLayer = 0;          ///< prochain champ de décor à parcourir
+		float m_weatherShelterNextX = 0.0f, m_weatherShelterNextZ = 0.0f;
+		std::unordered_map<uint64_t, float> m_weatherWaterY; ///< surface de l'eau par carré de 4 m (calcul en cours)
+		engine::render::SnowTracks m_snowTracks;
+		std::unordered_map<uint64_t, float> m_breathClock; ///< avant la prochaine expiration (s), par personnage
+		float m_weatherUpdateMs = 0.0f;            ///< durée d'UpdateWeather à la dernière image
+		float m_slowFrameMaxMs = 0.0f;             ///< image la plus longue depuis la dernière ligne
+		float m_slowFrameWeatherMs = 0.0f;
+		uint32_t m_slowFrameCount = 0;
+		float m_slowFrameAgeS = 0.0f;
+		float m_frameUsualMs = 16.7f;              ///< durée habituelle d'une image (moyenne glissante)
 		float m_weatherShelteredAmount = 0.0f;     ///< joueur à l'abri [0, 1] (son étouffé)
 		std::vector<uint8_t> m_weatherCoverMesh;   ///< par meshId : 1 = pièce couvrante
 		float m_weatherFall[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; ///< chute cumulée (m) et temps (s)

@@ -41,6 +41,20 @@ int main()
 	s.AddRoom(1010.0f, -510.0f, 5.0f, 40.0f);
 	Check(s.IsSheltered(1010.0f, 11.0f, -510.0f) && !s.IsSheltered(1016.5f, 11.8f, -510.0f), "salle close");
 
+	// METEO.2 : calcul étalé, identique au calcul d'un bloc ; la grille suit l'origine flottante.
+	{
+		const auto ground = [](float x, float z) { return 0.1f * x - 0.05f * z; };
+		WeatherShelter whole, sliced;
+		whole.Reset(10.0f, 20.0f, ground);
+		sliced.Begin(10.0f, 20.0f);
+		Check(sliced.SurfaceAt(10.0f, 20.0f) == WeatherShelter::kNoGround, "grille commencee : vide");
+		int row = 0, steps = 0;
+		while (row < WeatherShelter::kSize) { row = sliced.FillRows(row, 5, ground); ++steps; }
+		Check(steps == 13 && sliced.Heights() == whole.Heights(), "calcul etale = calcul d'un bloc");
+		sliced.Translate(-512.0f, 256.0f);
+		Check(sliced.SurfaceAt(10.0f - 512.0f, 20.0f + 256.0f) == whole.SurfaceAt(10.0f, 20.0f), "suit le changement de repere");
+	}
+
 	Check(WeatherShelter::IsCoverMesh("meshes/props/Roof_RoundTiles_6x8.gltf") && WeatherShelter::IsCoverMesh("meshes/props/Tent_Pilgrim_3.gltf")
 		&& WeatherShelter::IsCoverMesh("meshes/props/Oracle_Vault_1.gltf") && WeatherShelter::IsCoverMesh("a/Awning_Striped_1.gltf"), "pieces couvrantes");
 	Check(!WeatherShelter::IsCoverMesh("a/Roof_FrontSupports.gltf") && !WeatherShelter::IsCoverMesh("a/Wall_Plaster.gltf")

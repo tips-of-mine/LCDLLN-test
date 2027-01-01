@@ -88,6 +88,15 @@ namespace engine
 			}
 			target = engine::render::MoodGradeFor(m_visualMoodKind);
 			target = engine::render::ApplyRain(target, CurrentRainAmount());
+			// METEO.2 — neige (qui tombe ou au sol) froide, orage sombre de jour. Une salle close
+			// n'est pas concernée.
+			{
+				const float outside = 1.0f - std::clamp(m_ambianceDarkness, 0.0f, 1.0f);
+				const float y = m_characterController.GetPosition().y;
+				target = engine::render::ApplySnow(target, outside * std::max(m_weatherSystem.SnowAmount(y), 0.6f * CurrentSnowCover()));
+				target = engine::render::ApplyStorm(target, outside * m_weatherSystem.StormAmount(),
+					std::clamp(m_dayNight.GetState().dayFactor * 4.0f, 0.0f, 1.0f));
+			}
 			// METEO.1 — tempête de sable : lumière ocre, contraste écrasé.
 			if (const float sand = m_weatherSystem.SandAmount(); sand > 0.0f)
 			{
@@ -129,6 +138,12 @@ namespace engine
 		tp.filterSat[0] = m.filter[0];
 		tp.filterSat[1] = m.filter[1];
 		tp.filterSat[2] = m.filter[2];
+		// METEO.2 — un éclair éclaire toute l'image, ciel compris (invisible de plein jour sinon).
+		// Éclat unique et doux (WeatherSystem), atténué sous un toit, nul dans une salle close.
+		if (const float flash = m_weatherSystem.LightningFlash(); flash > 0.0f)
+			for (int i = 0; i < 3; ++i)
+				tp.filterSat[i] *= 1.0f + 0.75f * flash * (1.0f - 0.6f * m_weatherShelteredAmount)
+					* (1.0f - std::clamp(m_ambianceDarkness, 0.0f, 1.0f));
 		tp.filterSat[3] = m.saturation;
 		tp.shadowTint[0] = m.shadowTint[0];
 		tp.shadowTint[1] = m.shadowTint[1];

@@ -88,6 +88,36 @@ int main()
 	for (int i = 0; i < 1800; ++i) { w.Tick(1.0f / 60.0f); shortWay = shortWay && w.WindDirX() > 0.9f; }
 	Check(shortWay && std::fabs(w.WindSpeed() - 12.0f) < 0.2f, "le vent tourne par le plus court chemin");
 
+	// METEO.2 — neige au sol : plaques puis manteau complet, fonte lente, plus rapide sous la pluie.
+	{
+		WeatherSystem s;
+		s.Init(WeatherConfig{});
+		s.SetSnowLine(1900.0f);
+		s.SetWeather(WeatherState::Snow, 1.0f);
+		Run(s, 45.0f);
+		const float patches = s.SnowCoverAt(50.0f);
+		Check(patches > 0.15f && patches < 0.6f, "neige au sol : d'abord des plaques");
+		Run(s, 90.0f);
+		Check(s.SnowCoverAt(50.0f) >= 0.99f, "puis tout le decor est blanc");
+		s.SetWeather(WeatherState::Clear);
+		Run(s, 90.0f);
+		const float melting = s.SnowCoverAt(50.0f);
+		Check(melting > 0.5f && melting < 0.9f, "la neige fond lentement");
+		WeatherSystem rain = s, desert = s;
+		rain.SetWeather(WeatherState::Rain, 1.0f);
+		desert.SetMeltRate(6.0f);
+		Run(s, 40.0f); Run(rain, 40.0f); Run(desert, 40.0f);
+		Check(rain.SnowCoverAt(50.0f) < s.SnowCoverAt(50.0f) - 0.1f, "la pluie fait fondre plus vite");
+		Check(desert.SnowCoverAt(50.0f) == 0.0f, "fonte acceleree sur le desert");
+		Run(s, 200.0f);
+		Check(s.SnowCoverAt(50.0f) == 0.0f, "puis il n'en reste rien");
+		// Pluie en plaine, neige en montagne : le manteau suit l'altitude.
+		s.SetWeather(WeatherState::Rain, 1.0f, true);
+		Check(s.SnowCoverAt(50.0f) == 0.0f && s.SnowCoverAt(2500.0f) > 0.95f, "manteau seulement au-dessus de la limite de neige");
+		s.SetWeather(WeatherState::Snow, 1.0f, true);
+		Check(s.SnowCoverAt(50.0f) > 0.95f, "entree en jeu sous la neige : deja blanc");
+	}
+
 	// Changement en plein fondu, puis durées extrêmes : valeurs bornées.
 	w.SetWeather(WeatherState::Fog); Run(w, 3.0f);
 	w.SetWeather(WeatherState::Sandstorm); w.Tick(1.0e6f); w.Tick(0.0f); w.Tick(-1.0f);

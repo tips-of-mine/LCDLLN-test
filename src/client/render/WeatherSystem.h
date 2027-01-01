@@ -31,6 +31,9 @@ namespace engine::render
 		/// Durée (s) pour qu'un sol sec soit détrempé, puis pour qu'il sèche.
 		float wetSeconds = 45.0f;
 		float drySeconds = 180.0f;
+		/// Durée (s) pour que le manteau de neige soit complet, puis pour qu'il fonde (METEO.2).
+		float snowCoverSeconds = 100.0f;
+		float snowMeltSeconds = 240.0f;
 		/// Demi-hauteur (m) de la bande où la pluie devient neige, autour de la limite de neige.
 		float snowBandM = 60.0f;
 		/// Éclairs pendant l'orage (désactivable : lumière brève à l'écran).
@@ -74,6 +77,19 @@ namespace engine::render
 		/// Sol mouillé : monte plus lentement que la pluie, sèche encore plus lentement.
 		float Wetness() const { return m_wetness; }
 
+		// ---- Neige au sol (METEO.2) ----
+		/// Manteau [0, 1] laissé par un temps de neige, à toute altitude.
+		float SnowCoverAll() const { return m_coverAll; }
+		/// Manteau [0, 1] laissé par les précipitations au-dessus de la limite de neige : à
+		/// multiplier par la part de neige de l'altitude (lighting.frag le fait par pixel).
+		float SnowCoverHigh() const { return m_coverHigh; }
+		/// Manteau [0, 1] à l'altitude \p altitudeM.
+		float SnowCoverAt(float altitudeM) const;
+		float SnowLine() const { return m_snowLineM; }
+		float SnowBand() const { return m_cfg.snowBandM; }
+		/// Fonte accélérée (entrée dans un désert) : multiplie la vitesse de fonte.
+		void SetMeltRate(float rate) { m_meltRate = rate > 0.0f ? rate : 1.0f; }
+
 		// ---- Vent ----
 		float WindSpeed() const { return m_windSpeed; }
 		float WindDirX() const;
@@ -89,6 +105,8 @@ namespace engine::render
 
 	private:
 		float NextRandom();
+		/// Part de neige due à la seule altitude (limite de neige et sa bande).
+		float SnowShareByAltitude(float altitudeM) const;
 
 		WeatherConfig m_cfg{};
 		WeatherState m_current = WeatherState::Clear;
@@ -100,6 +118,8 @@ namespace engine::render
 		float m_precipitation = 0.0f; ///< pluie + neige
 		float m_forcedSnow    = 0.0f; ///< temps « neige » : neige à toute altitude
 		float m_sand = 0.0f, m_fog = 0.0f, m_storm = 0.0f, m_wetness = 0.0f;
+		float m_coverAll = 0.0f, m_coverHigh = 0.0f; ///< neige au sol (SnowCoverAll, SnowCoverHigh)
+		float m_meltRate = 1.0f;
 
 		float m_windSpeed = 2.0f, m_windSpeedTarget = 2.0f;
 		float m_windYaw = 0.0f, m_windYawTarget = 0.0f;

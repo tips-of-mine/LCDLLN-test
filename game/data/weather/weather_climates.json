@@ -4,6 +4,7 @@
   "climates": [
     {
       "id": "tempere",
+      "label": "tempéré",
       "_comment": "Plaines et cotes : 70 % de beau temps environ.",
       "episode_chance": 1.0,
       "weights": {
@@ -23,6 +24,7 @@
     },
     {
       "id": "foret",
+      "label": "forêt",
       "_comment": "Forets : pluies plus frequentes que les orages, brume.",
       "episode_chance": 1.0,
       "weights": {

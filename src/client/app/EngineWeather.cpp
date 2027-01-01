@@ -3,6 +3,7 @@
 // Le shard annonce le temps (WeatherUpdate) ; ce fichier le transmet à WeatherSystem (fondus),
 // tient la carte des abris autour de la caméra, cumule la chute et le vent, et prépare à chaque
 // image ce que dessine WeatherFxPass. Doc : docs/meteo/METEO.1_meteo_du_monde.md.
+// METEO.2 (01/01/2027) — neige au sol, flaques, empreintes, respiration, ciel couvert.
 
 #include "src/client/app/Engine.h"
 
@@ -14,6 +15,7 @@
 #include "src/shared/world/WorldCells.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <unordered_map>
@@ -98,6 +100,7 @@ namespace engine
 		if (desert == m_weatherInDesert)
 			return;
 		m_weatherInDesert = desert;
+		m_weatherSystem.SetMeltRate(desert ? 6.0f : 1.0f); // la neige ne tient pas sur le sable
 		if (!m_hasServerWeather)
 			return;
 		engine::server::WeatherUpdateMessage message = m_serverWeather;
@@ -116,72 +119,231 @@ namespace engine
 		return m_weatherSystem.Wetness() * (1.0f - m_weatherSystem.SnowShare(m_characterController.GetPosition().y));
 	}
 
-	void Engine::RefreshWeatherShelter(const engine::math::Vec3& eye)
+	float Engine::CurrentSnowCover() const
+	{
+		return m_weatherSystem.SnowCoverAt(m_characterController.GetPosition().y);
+	}
+
+	float Engine::WeatherSurfaceHeight(float x, float z)
 	{
 		// Les gouttes s'arrêtent au sol, ou à la surface d'un lac, d'une rivière ou de la mer. L'eau
 		// est cherchée une fois par carré de 4 m (elle est plane) ; sur la rive, le sol plus haut
 		// que l'eau l'emporte. Sonde très basse : la surface est rendue quel que soit le fond.
-		static constexpr float kWaterStepM = 4.0f;
-		static constexpr float kNoWaterY = -1.0e6f;
-		static thread_local std::unordered_map<uint64_t, float> waterY;
-		waterY.clear();
-		m_weatherShelter.Reset(eye.x, eye.z, [this](float x, float z) {
-			const int32_t i = static_cast<int32_t>(std::floor(x / kWaterStepM));
-			const int32_t j = static_cast<int32_t>(std::floor(z / kWaterStepM));
-			const uint64_t key = (static_cast<uint64_t>(static_cast<uint32_t>(i)) << 32) | static_cast<uint32_t>(j);
-			const auto [it, added] = waterY.try_emplace(key, kNoWaterY);
-			if (added)
-			{
-				engine::gameplay::IWorldCollider::WaterQuery q;
-				const engine::math::Vec3 probe{ (static_cast<float>(i) + 0.5f) * kWaterStepM, -1.0e5f, (static_cast<float>(j) + 0.5f) * kWaterStepM };
-				if (m_terrainCollider.QueryWater(probe, q))
-					it->second = q.surfaceY;
-			}
-			const float ground = SampleGroundHeight(x, z);
-			return std::isfinite(ground) ? std::max(ground, it->second) : ground;
-		});
+		constexpr float kWaterStepM = 4.0f;
+		constexpr float kNoWaterY = -1.0e6f;
+		const int32_t i = static_cast<int32_t>(std::floor(x / kWaterStepM));
+		const int32_t j = static_cast<int32_t>(std::floor(z / kWaterStepM));
+		const uint64_t key = (static_cast<uint64_t>(static_cast<uint32_t>(i)) << 32) | static_cast<uint32_t>(j);
+		const auto [it, added] = m_weatherWaterY.try_emplace(key, kNoWaterY);
+		if (added)
+		{
+			engine::gameplay::IWorldCollider::WaterQuery q;
+			const engine::math::Vec3 probe{ (static_cast<float>(i) + 0.5f) * kWaterStepM, -1.0e5f, (static_cast<float>(j) + 0.5f) * kWaterStepM };
+			if (m_terrainCollider.QueryWater(probe, q))
+				it->second = q.surfaceY;
+		}
+		const float ground = SampleGroundHeight(x, z);
+		return std::isfinite(ground) ? std::max(ground, it->second) : ground;
+	}
+
+	void Engine::AddWeatherCovers(const ScatterLayer& layer)
+	{
 		// Pièces couvrantes du décor (toits, tentes, auvents, étages) proches de la caméra.
 		constexpr float kReachM = 0.5f * engine::render::WeatherShelter::kSize * engine::render::WeatherShelter::kCellM + 12.0f;
+		if (layer.field == nullptr || layer.farProxy)
+			return;
+		static thread_local std::vector<uint32_t> nearItems;
+		nearItems.clear();
+		layer.field->GatherNearXZ(m_weatherShelterNextX - layer.offsetX, m_weatherShelterNextZ - layer.offsetZ, kReachM, nearItems);
+		for (const uint32_t index : nearItems)
+		{
+			const engine::world::scatter::ScatterItem& item = layer.field->Item(index);
+			if (item.meshId >= m_scatterMeshes.size() || item.meshId >= m_weatherCoverMesh.size()
+				|| m_weatherCoverMesh[item.meshId] == 0u || !m_scatterMeshes[item.meshId].valid)
+				continue;
+			engine::math::Mat4 model = item.model;
+			model.m[12] += layer.offsetX;
+			model.m[14] += layer.offsetZ;
+			m_weatherShelterNext.AddCover(model, m_scatterMeshes[item.meshId].localMin, m_scatterMeshes[item.meshId].localMax);
+		}
+	}
+
+	void Engine::UpdateWeatherShelter(float dt, const engine::math::Vec3& eye, bool needed)
+	{
+		// METEO.2 (retour du 01/01/2027, saccades toutes les 1 à 4 s sous la pluie) : le calcul
+		// complet (4 096 hauteurs de sol, eau, toits) se faisait en une seule image, toutes les 2 s
+		// ou tous les 4 m. Il avance maintenant d'un petit morceau par image.
+		constexpr float kShelterBudgetMs = 0.4f;
+		m_weatherShelterAgeS += dt;
+		if (!needed)
+		{
+			m_weatherShelterRow = -1;
+			return;
+		}
+		if (m_weatherShelterRow < 0)
+		{
+			const float moved = std::hypot(eye.x - m_weatherShelterX, eye.z - m_weatherShelterZ);
+			if (moved <= 4.0f && m_weatherShelterAgeS <= 2.0f)
+				return;
+			m_weatherShelterNext.Begin(eye.x, eye.z);
+			m_weatherShelterNextX = eye.x;
+			m_weatherShelterNextZ = eye.z;
+			m_weatherShelterRow = 0;
+			m_weatherShelterLayer = 0;
+			m_weatherWaterY.clear();
+		}
+		using Clock = std::chrono::steady_clock;
+		const Clock::time_point start = Clock::now();
+		const auto spent = [&start] { return std::chrono::duration<float, std::milli>(Clock::now() - start).count() > kShelterBudgetMs; };
+		const auto ground = [this](float x, float z) { return WeatherSurfaceHeight(x, z); };
+		while (m_weatherShelterRow < engine::render::WeatherShelter::kSize)
+		{
+			m_weatherShelterRow = m_weatherShelterNext.FillRows(m_weatherShelterRow, 1, ground);
+			if (spent())
+				return;
+		}
+		// Un mesh ne change pas de nature : réponse gardée par identifiant.
+		const std::vector<std::string>& paths = m_scatterField.MeshPaths();
+		for (size_t i = m_weatherCoverMesh.size(); i < paths.size(); ++i)
+			m_weatherCoverMesh.push_back(engine::render::WeatherShelter::IsCoverMesh(paths[i]) ? 1u : 0u);
+		// Liste relue à chaque image : une cellule peut se charger ou partir pendant le calcul (un
+		// champ manqué l'est jusqu'au calcul suivant, 2 s au plus).
 		static thread_local std::vector<ScatterLayer> layers;
 		layers.clear();
 		GatherScatterLayers(layers);
-		const std::vector<std::string>& paths = m_scatterField.MeshPaths();
-		// Un mesh ne change pas de nature : réponse gardée par identifiant.
-		if (m_weatherCoverMesh.size() < paths.size())
+		while (m_weatherShelterLayer < layers.size())
 		{
-			const size_t first = m_weatherCoverMesh.size();
-			m_weatherCoverMesh.resize(paths.size());
-			for (size_t i = first; i < paths.size(); ++i)
-				m_weatherCoverMesh[i] = engine::render::WeatherShelter::IsCoverMesh(paths[i]) ? 1u : 0u;
-		}
-		static thread_local std::vector<uint32_t> nearItems;
-		for (const ScatterLayer& layer : layers)
-		{
-			if (layer.field == nullptr || layer.farProxy)
-				continue;
-			const engine::math::Vec3 local{ eye.x - layer.offsetX, eye.y, eye.z - layer.offsetZ };
-			nearItems.clear();
-			layer.field->GatherNearXZ(local.x, local.z, kReachM, nearItems);
-			for (const uint32_t index : nearItems)
-			{
-				const engine::world::scatter::ScatterItem& item = layer.field->Item(index);
-				if (item.meshId >= m_scatterMeshes.size() || item.meshId >= m_weatherCoverMesh.size()
-					|| m_weatherCoverMesh[item.meshId] == 0u || !m_scatterMeshes[item.meshId].valid)
-					continue;
-				engine::math::Mat4 model = item.model;
-				model.m[12] += layer.offsetX;
-				model.m[14] += layer.offsetZ;
-				m_weatherShelter.AddCover(model, m_scatterMeshes[item.meshId].localMin, m_scatterMeshes[item.meshId].localMax);
-			}
+			AddWeatherCovers(layers[m_weatherShelterLayer++]);
+			if (spent())
+				return;
 		}
 		// Salles creusées dans le rocher (Oracle, Échos) : closes jusqu'à la voûte.
 		for (const AmbianceZone& az : m_ambianceZones)
 			if (az.darkness >= kClosedRoomDarkness)
-				m_weatherShelter.AddRoom(az.x, az.z, az.radiusM, az.topY);
+				m_weatherShelterNext.AddRoom(az.x, az.z, az.radiusM, az.topY);
+		m_weatherShelter = m_weatherShelterNext;
+		m_weatherShelterX = m_weatherShelterNextX;
+		m_weatherShelterZ = m_weatherShelterNextZ;
+		m_weatherShelterAgeS = 0.0f;
+		m_weatherShelterRow = -1;
+	}
+
+	void Engine::BreatheAndWalk(uint64_t walkerId, const engine::math::Vec3& feet, float yaw, float heightM, float mouthForwardM,
+		bool walks, float strideM, float footLengthM, float dt)
+	{
+		if (walks)
+			m_snowTracks.Walk(walkerId, feet.x, feet.y, feet.z, m_weatherSystem.SnowCoverAt(feet.y) > 0.15f, strideM, footLengthM);
+		if (m_weatherSystem.SnowAmount(feet.y) <= 0.05f)
+			return;
+		// Une expiration toutes les 2,8 à 3,8 s, décalée d'un personnage à l'autre.
+		const float phase = static_cast<float>(((walkerId * 2654435761ull) >> 8) & 0xFFu) / 255.0f;
+		const auto [it, added] = m_breathClock.try_emplace(walkerId, phase * 3.0f);
+		it->second -= dt;
+		if (added || it->second > 0.0f)
+			return;
+		it->second = 2.8f + phase;
+		const float fx = std::sin(yaw), fz = std::cos(yaw);
+		const engine::math::Vec3 mouth{ feet.x + fx * mouthForwardM, feet.y + heightM, feet.z + fz * mouthForwardM };
+		const float wind = 0.06f * m_weatherSystem.WindSpeed();
+		(void)m_particles.Spawn("breath", mouth, std::clamp(heightM / 1.58f, 0.5f, 1.5f),
+			engine::math::Vec3{ fx * 0.55f + wind * m_weatherSystem.WindDirX(), 0.0f, fz * 0.55f + wind * m_weatherSystem.WindDirZ() });
+	}
+
+	void Engine::UpdateSnowLife(float dt)
+	{
+		m_snowTracks.Tick(dt);
+		const engine::math::Vec3 player = m_characterController.GetPosition();
+		if (m_weatherSystem.SnowCoverAt(player.y) <= 0.05f && m_weatherSystem.SnowAmount(player.y) <= 0.05f)
+			return;
+		if (m_breathClock.size() > 512u)
+			m_breathClock.clear(); // entités parties depuis longtemps
+		constexpr float kReachM = 30.0f; // au-delà, un pas et un souffle ne se voient plus
+		const engine::client::UIModel& model = m_uiModelBinding.GetModel();
+		const auto isNear = [&player](float x, float z) { return std::hypot(x - player.x, z - player.z) < kReachM; };
+		if ((model.playerStats.stateFlags & 1u) == 0u)
+			BreatheAndWalk(0u, { player.x, player.y - 0.9f, player.z }, m_avatarYaw, 1.58f, 0.18f,
+				m_characterController.IsGrounded() && !m_characterController.IsInWater() && m_aboardBoatEntityId == 0u, 0.72f, 0.28f, dt);
+		for (const engine::client::UIRemoteEntity& re : model.remoteEntities)
+		{
+			const bool isPlayer = re.playerClientId != 0u;
+			if ((re.stateFlags & 1u) != 0u || (!isPlayer && (re.archetypeId == 0u
+				|| re.archetypeId >= engine::server::kGatheringNodeArchetypeBase || engine::server::IsBoatArchetype(re.archetypeId))))
+				continue;
+			float x = re.positionX, y = re.positionY, z = re.positionZ, yaw = re.yawRadians;
+			if (const auto it = m_remoteSmoothed.find(re.entityId); it != m_remoteSmoothed.end() && it->second.valid)
+			{
+				x = it->second.x; y = it->second.y; z = it->second.z; yaw = it->second.yaw;
+			}
+			if (!isNear(x, z))
+				continue;
+			const engine::math::Vec3 feet{ x, ResolveRemoteDisplayCenterY(isPlayer, y, x, z, re.stateFlags) - 0.9f, z };
+			const engine::client::CreatureAppearance* look = isPlayer ? nullptr : m_creatureCatalog.Find(re.archetypeId);
+			const uint64_t id = static_cast<uint64_t>(re.entityId) + 1u;
+			if (look != nullptr && !look->propModel.empty())
+			{
+				// Objet mobile : les animaux marchent et respirent, pas les chariots.
+				const auto pit = m_entityProps.find(look->propModel);
+				if (!look->animal || pit == m_entityProps.end() || !pit->second.loaded)
+					continue;
+				const float top = EntityHeight(re);
+				BreatheAndWalk(id, feet, yaw, 0.75f * top, 0.8f * pit->second.boundRadius * look->scale, true,
+					std::clamp(0.45f * top, 0.2f, 0.7f), std::clamp(0.11f * top, 0.05f, 0.18f), dt);
+				continue;
+			}
+			const float scale = look != nullptr ? std::clamp(look->scale, 0.3f, 4.0f) : 1.0f;
+			BreatheAndWalk(id, feet, yaw, 1.58f * scale, 0.18f * scale, true, 0.72f * scale, 0.28f * scale, dt);
+		}
+		// PNJ fixes des villes : ils ne marchent pas, mais respirent.
+		for (size_t i = 0; i < m_interactables.size(); ++i)
+		{
+			const InteractableEntity& e = m_interactables[i];
+			std::string gender;
+			if (!isNear(e.position.x, e.position.z) || !IsSkinnedInteractableNpc(e, gender))
+				continue;
+			const float y = SampleGroundHeight(e.position.x, e.position.z) + e.groundOffset;
+			BreatheAndWalk(0x8000000000000000ull | i, { e.position.x, y, e.position.z }, e.meshYawDeg * 3.14159265f / 180.0f,
+				1.58f, 0.18f, false, 0.72f, 0.28f, dt);
+		}
+	}
+
+	float Engine::EntityHeight(const engine::client::UIRemoteEntity& re) const
+	{
+		const engine::client::CreatureAppearance* look = re.playerClientId != 0u ? nullptr : m_creatureCatalog.Find(re.archetypeId);
+		if (look == nullptr)
+			return 1.8f;
+		if (!look->propModel.empty())
+			if (const auto it = m_entityProps.find(look->propModel); it != m_entityProps.end() && it->second.loaded)
+				return std::max(0.3f, (it->second.boundCenterY + it->second.boundRadius) * look->scale);
+		return 1.8f * std::clamp(look->scale, 0.3f, 4.0f);
+	}
+
+	void Engine::LogSlowFrame(float dt, bool inGame)
+	{
+		const float ms = dt * 1000.0f;
+		// Image longue : plus de 25 ms et au moins 1,6 fois la durée habituelle.
+		const float usual = m_frameUsualMs;
+		m_frameUsualMs += (std::min(ms, 100.0f) - m_frameUsualMs) * 0.02f;
+		if (!inGame)
+			return;
+		m_slowFrameAgeS += dt;
+		if (ms > 25.0f && ms > 1.6f * usual)
+		{
+			++m_slowFrameCount;
+			m_slowFrameMaxMs = std::max(m_slowFrameMaxMs, ms);
+			m_slowFrameWeatherMs = std::max(m_slowFrameWeatherMs, m_weatherUpdateMs);
+		}
+		if (m_slowFrameCount == 0u || m_slowFrameAgeS < 1.0f)
+			return;
+		LOG_INFO(Core, "[Perf] saccade : {} image(s) longue(s) en {:.0f} s, max {:.0f} ms (habituel {:.0f} ms, meteo {:.2f} ms)",
+			m_slowFrameCount, m_slowFrameAgeS, m_slowFrameMaxMs, usual, m_slowFrameWeatherMs);
+		m_slowFrameCount = 0u;
+		m_slowFrameMaxMs = m_slowFrameWeatherMs = m_slowFrameAgeS = 0.0f;
 	}
 
 	void Engine::UpdateWeather(float dt, const engine::render::Camera& camera, bool inGame)
 	{
+		const auto updateStart = std::chrono::steady_clock::now();
+		LogSlowFrame(dt, inGame); // durée de l'image précédente, avec le temps de météo mesuré alors
 		const engine::client::UIModel& model = m_uiModelBinding.GetModel();
 		if (model.weatherRevision != m_weatherRevisionApplied)
 		{
@@ -210,18 +372,13 @@ namespace engine
 		if (m_windClock > 36000.0f)
 			m_windClock -= 36000.0f;
 
-		// Abri : recalculé quand la caméra a bougé de 4 m, ou toutes les 2 s (décor qui se charge).
-		m_weatherShelterAgeS += dt;
-		const float moved = std::hypot(camera.position.x - m_weatherShelterX, camera.position.z - m_weatherShelterZ);
+		// Abri : utile tant qu'il tombe quelque chose, que le sol est mouillé ou couvert de neige.
 		const bool falling = m_weatherSystem.RainAmount(camera.position.y) + m_weatherSystem.SnowAmount(camera.position.y)
 			+ m_weatherSystem.SandAmount() > 0.001f;
-		if (inGame && falling && (moved > 4.0f || m_weatherShelterAgeS > 2.0f))
-		{
-			RefreshWeatherShelter(camera.position);
-			m_weatherShelterX = camera.position.x;
-			m_weatherShelterZ = camera.position.z;
-			m_weatherShelterAgeS = 0.0f;
-		}
+		const bool onGround = m_weatherSystem.Wetness() + m_weatherSystem.SnowCoverAll() + m_weatherSystem.SnowCoverHigh() > 0.003f;
+		UpdateWeatherShelter(dt, camera.position, inGame && (falling || onGround));
+		if (inGame)
+			UpdateSnowLife(dt);
 		const engine::math::Vec3 player = m_characterController.GetPosition();
 		const bool sheltered = falling && m_weatherShelter.IsSheltered(player.x, player.y + 0.8f, player.z);
 		m_weatherShelteredAmount += ((sheltered ? 1.0f : 0.0f) - m_weatherShelteredAmount) * (1.0f - std::exp(-dt / 0.6f));
@@ -229,6 +386,7 @@ namespace engine
 		// Tonnerre : suit son éclair de 1 à 5 s.
 		if (m_weatherSystem.ConsumeThunder() && inGame && m_audioEngine.IsDeviceReady())
 			m_audioEngine.Play2D("amb_thunder");
+		m_weatherUpdateMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - updateStart).count();
 	}
 
 	void Engine::FillWeatherFx(RenderState& out, bool inGame)
@@ -257,8 +415,10 @@ namespace engine
 		const engine::render::DayNightCycle::State& dn = m_dayNight.GetState();
 		const float flash = m_weatherSystem.LightningFlash();
 		const float overcast = 1.0f - 0.45f * std::max(m_weatherSystem.StormAmount(), 0.5f * m_weatherSystem.RainAmount(cam.position.y));
+		// METEO.2 : plancher relevé, la pluie et la neige étaient invisibles la nuit.
+		constexpr float kNightDrop[3] = { 0.070f, 0.078f, 0.095f };
 		for (int i = 0; i < 3; ++i)
-			fx.ubo.light[i] = std::max((0.60f * dn.skyHorizon[i] + 0.10f * dn.lightColor[i]) * overcast, 0.012f) + 0.8f * flash;
+			fx.ubo.light[i] = std::max((0.60f * dn.skyHorizon[i] + 0.10f * dn.lightColor[i]) * overcast, kNightDrop[i]) + 0.8f * flash;
 		// Angle d'un pixel (rad) : hauteur du champ divisée par la hauteur de l'écran.
 		const float projY = std::fabs(out.projMatrix.m[5]);
 		const float height = static_cast<float>(std::max(1u, m_vkSwapchain.GetExtent().height));
@@ -269,7 +429,8 @@ namespace engine
 		fx.ubo.amounts[1] = share * m_weatherSystem.SnowAmount(cam.position.y);
 		fx.ubo.amounts[2] = share * m_weatherSystem.SandAmount();
 		fx.ubo.amounts[3] = fx.ubo.amounts[0];
-		if (fx.ubo.amounts[0] + fx.ubo.amounts[1] + fx.ubo.amounts[2] > 0.0f)
+		FillWeatherGround(out, inGame);
+		if (fx.ubo.amounts[0] + fx.ubo.amounts[1] + fx.ubo.amounts[2] > 0.0f || fx.ground.ground[1] > 0.0f)
 			fx.shelter = m_weatherShelter;
 		if (inGame)
 			m_particles.Build(cam.position, fx.particles);
@@ -277,6 +438,77 @@ namespace engine
 			fx.particles.clear();
 
 		FillInteriorProbe(out);
+	}
+
+	void Engine::FillWeatherGround(RenderState& out, bool inGame)
+	{
+		WeatherFxFrame& fx = out.weatherFx;
+		engine::render::WeatherGroundHeader g{};
+		fx.prints.clear();
+		// À ciel ouvert seulement : ni la Lune, ni les Enfers, ni les donjons (carte Intérieurs).
+		const bool openSky = !m_cellWorld || m_activeCellMap == engine::world::cells::CellMap::Royaumes;
+		if (inGame && openSky && m_cfg.GetBool("render.weather.enabled", true))
+		{
+			g.snow[0] = m_weatherSystem.SnowCoverAll();
+			g.snow[1] = m_weatherSystem.SnowCoverHigh();
+			g.snow[2] = m_weatherSystem.SnowLine();
+			g.snow[3] = std::max(1.0f, m_weatherSystem.SnowBand());
+			g.ground[0] = CurrentWetness();
+			g.ground[1] = g.snow[0] + g.snow[1] + g.ground[0] > 0.003f ? 1.0f : 0.0f;
+			// Motif des plaques et des flaques fixe dans le monde malgré l'origine flottante.
+			g.ground[2] = static_cast<float>(std::fmod(m_renderFrame.OriginX(), 4096.0));
+			g.ground[3] = static_cast<float>(std::fmod(m_renderFrame.OriginZ(), 4096.0));
+			WeatherSky(g.sky);
+			g.grid[0] = m_weatherShelter.OriginX();
+			g.grid[1] = m_weatherShelter.OriginZ();
+			g.grid[2] = engine::render::WeatherShelter::kCellM;
+			// Aucune carte encore calculée : tout est dehors.
+			g.grid[3] = m_weatherShelterX < 1.0e8f ? static_cast<float>(engine::render::WeatherShelter::kSize) : 0.0f;
+			if (m_snowTracks.Count() > 0u && g.grid[3] > 0.0f)
+			{
+				m_snowTracks.Build(g.grid[0], g.grid[1], fx.prints, fx.printCells);
+				g.extra[0] = fx.prints.empty() ? 0.0f : 1.0f;
+			}
+		}
+		fx.ground = g;
+	}
+
+	void Engine::WeatherSky(float outRgbShare[4]) const
+	{
+		// Ciel couvert : gris plus ou moins sombre selon le temps, d'après la clarté de l'horizon.
+		const float y = m_characterController.GetPosition().y;
+		const engine::render::DayNightCycle::State& dn = m_dayNight.GetState();
+		const float base = 0.2126f * dn.skyHorizon[0] + 0.7152f * dn.skyHorizon[1] + 0.0722f * dn.skyHorizon[2];
+		struct Veil { float share; float rgb[3]; };
+		const Veil veils[5] = {
+			{ 0.82f * std::min(1.0f, 1.3f * m_weatherSystem.RainAmount(y)) * (1.0f - m_weatherSystem.StormAmount()), { 0.66f, 0.69f, 0.74f } },
+			{ 0.96f * m_weatherSystem.StormAmount(), { 0.36f, 0.38f, 0.43f } },
+			{ 0.88f * std::min(1.0f, 1.3f * m_weatherSystem.SnowAmount(y)), { 0.86f, 0.90f, 0.97f } },
+			{ 0.95f * m_weatherSystem.FogAmount(), { 0.82f, 0.85f, 0.88f } },
+			{ 0.92f * m_weatherSystem.SandAmount(), { 0.92f, 0.68f, 0.42f } } };
+		float total = 0.0f, share = 0.0f, rgb[3] = { 0.0f, 0.0f, 0.0f };
+		for (const Veil& v : veils)
+		{
+			total += v.share;
+			share = std::max(share, v.share);
+			for (int i = 0; i < 3; ++i)
+				rgb[i] += v.share * v.rgb[i];
+		}
+		constexpr float kNight[3] = { 0.011f, 0.013f, 0.018f };
+		const float flash = m_weatherSystem.LightningFlash();
+		for (int i = 0; i < 3; ++i)
+			outRgbShare[i] = total > 0.0f ? std::max(base * rgb[i] / total, kNight[i]) + 0.35f * flash : 0.0f;
+		outRgbShare[3] = std::clamp(share, 0.0f, 1.0f);
+	}
+
+	float Engine::WeatherSunFactor() const
+	{
+		const float y = m_characterController.GetPosition().y;
+		const float hidden = std::max({ 0.92f * m_weatherSystem.StormAmount(), 0.80f * std::min(1.0f, 1.3f * m_weatherSystem.RainAmount(y)),
+			0.72f * std::min(1.0f, 1.3f * m_weatherSystem.SnowAmount(y)), 0.88f * m_weatherSystem.FogAmount(), 0.75f * m_weatherSystem.SandAmount() });
+		// La nuit, la lune déjà faible est moins cachée : le joueur doit encore se repérer.
+		const float day = std::clamp(m_dayNight.GetState().dayFactor * 4.0f, 0.0f, 1.0f);
+		return 1.0f - hidden * (0.55f + 0.45f * day);
 	}
 
 	void Engine::FillInteriorProbe(RenderState& out)
@@ -338,13 +570,15 @@ namespace engine
 		// Portée de vue visée par chaque temps (m) à pleine intensité, puis la plus courte des trois.
 		const float y = m_characterController.GetPosition().y;
 		const auto toward = [](float from, float to, float k) { return from > to ? from + (to - from) * std::clamp(k, 0.0f, 1.0f) : from; };
-		const float fog = m_weatherSystem.FogAmount();
-		const float sand = m_weatherSystem.SandAmount();
+		// METEO.2 : effet plus franc dès les intensités moyennes (1 − (1 − k)²), portées raccourcies.
+		const auto strong = [](float k) { k = std::clamp(k, 0.0f, 1.0f); return 1.0f - (1.0f - k) * (1.0f - k); };
+		const float fog = strong(m_weatherSystem.FogAmount());
+		const float sand = strong(m_weatherSystem.SandAmount());
 		const float snow = m_weatherSystem.SnowAmount(y);
 		const float rain = m_weatherSystem.RainAmount(y);
-		float end = toward(range.endM, 90.0f, fog);
-		end = std::min(end, toward(range.endM, 70.0f, sand));
-		end = std::min(end, toward(range.endM, 160.0f, snow));
+		float end = toward(range.endM, 50.0f, fog);
+		end = std::min(end, toward(range.endM, 42.0f, sand));
+		end = std::min(end, toward(range.endM, 140.0f, snow));
 		end = std::min(end, toward(range.endM, 320.0f, rain));
 		// Dans une salle close, l'air reste clair.
 		end += (range.endM - end) * std::clamp(m_ambianceDarkness, 0.0f, 1.0f);

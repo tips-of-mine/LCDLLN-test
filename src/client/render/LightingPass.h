@@ -1,6 +1,7 @@
 #pragma once
 
 #include "src/client/render/FrameGraph.h"
+#include "src/client/render/SnowTracks.h"
 
 #include <vulkan/vulkan_core.h>
 
@@ -92,6 +93,17 @@ namespace engine::render
 			uint32_t        count[4];    ///< x = nb actives [0..64] ; yzw padding std140.
 			PointLightStd140 lights[64]; ///< std140, stride 32 o/élément.
 		};
+		/// METEO.2 — météo au sol (binding 13, lighting.frag) : neige, flaques, ciel couvert.
+		/// Les pointeurs ne sont lus que pendant Record, et seulement si header.ground[1] > 0
+		/// (grille) et header.extra[0] > 0 (empreintes).
+		struct WeatherGround
+		{
+			WeatherGroundHeader header{};
+			const WeatherShelter* shelter = nullptr;
+			const SnowTracks::CellTable* cells = nullptr;
+			const std::vector<SnowPrintGpu>* prints = nullptr;
+		};
+
 		static_assert(sizeof(PointLightUbo) == 2064, "PointLightUbo must be 2064 bytes (16 + 64*32)");
 
 		LightingPass() = default;
@@ -140,6 +152,7 @@ namespace engine::render
 			/// \param pointLightData count + lights[64] (2064 o), uploadés dans l'UBO
 			///        binding 12. count.x==0 => boucle point lights sautée (rendu inchangé).
 			const PointLightUbo& pointLightData,
+			const WeatherGround& weatherGround,
 			const LightParams& params, uint32_t frameIndex);
 
 		/// Releases all Vulkan resources. Safe to call even when not initialized.
@@ -190,6 +203,10 @@ namespace engine::render
 		std::vector<VkBuffer>       m_pointLightUboBuffers; ///< UBO point lights host-visible, un par frame (binding 12).
 		std::vector<VkDeviceMemory> m_pointLightUboMemory;  ///< Mémoire host-visible.
 		std::vector<void*>          m_pointLightUboMapped;  ///< Pointeurs mappés persistants.
+
+		std::vector<VkBuffer>       m_weatherBuffers; ///< météo au sol, host-visible, un par frame (binding 13).
+		std::vector<VkDeviceMemory> m_weatherMemory;
+		std::vector<void*>          m_weatherMapped;
 
 		std::vector<VkDescriptorSet> m_descriptorSets; ///< One per in-flight frame.
 		uint32_t m_maxFrames = 2;

@@ -123,6 +123,87 @@ layout(set = 0, binding = 12) uniform PointLightUbo
     PointLightStd140 lights[64];
 } uPoint;
 
+// ---- Météo au sol (METEO.2) ---------------------------------------------------
+// Neige, flaques, ciel couvert et empreintes. Miroir CPU : SnowTracks.h (en-tête, empreintes)
+// et LightingPass.cpp (décalages). Grille de 64 × 64 cases d'un mètre (WeatherShelter.h).
+struct SnowPrint
+{
+    vec4 positionStrength; // xyz, netteté
+    vec4 axisSize;         // direction du pied (x, z), demi-longueur, demi-largeur
+};
+layout(std430, set = 0, binding = 13) readonly buffer WeatherGround
+{
+    vec4 snow;    // manteau partout, manteau en altitude, limite de neige (m), demi-bande (m)
+    vec4 ground;  // sol mouillé, 1 = à calculer, décalage XZ du motif (m)
+    vec4 sky;     // rgb du ciel couvert, part
+    vec4 grid;    // coin XZ, côté d'une case, cases par côté
+    vec4 extra;   // x = 1 s'il y a des empreintes
+    float heights[4096];
+    uint cells[8192];     // quatre numéros de 16 bits par case
+    SnowPrint prints[512];
+} uWeather;
+
+float WeatherHash(vec2 p)
+{
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+float WeatherNoise(vec2 p)
+{
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(WeatherHash(i), WeatherHash(i + vec2(1.0, 0.0)), f.x),
+               mix(WeatherHash(i + vec2(0.0, 1.0)), WeatherHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// Part du ciel que voit P [0, 1] : 0 sous un toit, 1 dehors. Comparaison case par case, adoucie
+// sur un mètre. Marge de 1,1 à 1,9 m : la surface d'un toit est à peine sous la hauteur notée
+// (tiers bas de la pièce), le sol d'une maison l'est d'au moins 2 m. Hors de la grille : dehors.
+float SkyExposure(vec3 P)
+{
+    int n = int(uWeather.grid.w);
+    if (n <= 0) return 1.0;
+    vec2 g = (P.xz - uWeather.grid.xy) / uWeather.grid.z - 0.5;
+    ivec2 c = ivec2(floor(g));
+    vec2 f = g - vec2(c);
+    float e[4];
+    for (int k = 0; k < 4; ++k)
+    {
+        ivec2 q = c + ivec2(k & 1, k >> 1);
+        e[k] = 1.0;
+        if (q.x >= 0 && q.y >= 0 && q.x < n && q.y < n)
+            e[k] = smoothstep(-1.9, -1.1, P.y - uWeather.heights[q.y * n + q.x]);
+    }
+    return mix(mix(e[0], e[1], f.x), mix(e[2], e[3], f.x), f.y);
+}
+
+// Empreintes : x = creux du pied, y = bourrelet de neige autour.
+vec2 SnowPrintAt(vec3 P)
+{
+    if (uWeather.extra.x < 0.5) return vec2(0.0);
+    int n = int(uWeather.grid.w);
+    ivec2 c = ivec2(floor((P.xz - uWeather.grid.xy) / uWeather.grid.z));
+    if (c.x < 0 || c.y < 0 || c.x >= n || c.y >= n) return vec2(0.0);
+    int at = (c.y * n + c.x) * 2;
+    vec2 r = vec2(0.0);
+    for (int k = 0; k < 4; ++k)
+    {
+        uint number = (uWeather.cells[at + (k >> 1)] >> uint((k & 1) * 16)) & 0xFFFFu;
+        if (number == 0u) break;
+        SnowPrint p = uWeather.prints[number - 1u];
+        vec3 d = P - p.positionStrength.xyz;
+        if (abs(d.y) > 0.45) continue;
+        vec2 dir = p.axisSize.xy;
+        float u = dot(d.xz, dir) / p.axisSize.z;
+        float v = (d.x * dir.y - d.z * dir.x) / (p.axisSize.w * (0.88 + 0.16 * u));
+        float q = length(vec2(u, v));
+        r.x = max(r.x, (1.0 - smoothstep(0.78, 1.0, q)) * p.positionStrength.w);
+        r.y = max(r.y, smoothstep(0.92, 1.05, q) * (1.0 - smoothstep(1.08, 1.35, q)) * p.positionStrength.w);
+    }
+    return r;
+}
+
 // ---- Push constants ---------------------------------------------------------
 layout(push_constant) uniform PC
 {
@@ -572,7 +653,7 @@ void main()
     // ---- Sample GBuffer ------------------------------------------------
     vec4  baseAlbedo = texture(gbufA, inUV);
     vec4  decalOverlay = texture(decalOverlayTex, inUV);
-    vec3  albedo    = mix(baseAlbedo.rgb, decalOverlay.rgb, decalOverlay.a);
+    vec3  albedo    = baseAlbedo.rgb; // décals ajoutés plus bas, par-dessus la neige
     vec4  gbufBfull = texture(gbufB, inUV);
     vec3  gbufBsamp = gbufBfull.rgb;
     // Rendu naturel (12/12/2026) — classe de surface (2 bits d'alpha de GBufferB) :
@@ -600,6 +681,8 @@ void main()
     if (depth >= 1.0)
     {
         vec3 skyOut = (pc.skyColor.w >= 0.5) ? baseAlbedo.rgb : pc.skyColor.rgb;
+        // METEO.2 — ciel couvert : cache soleil, lune et étoiles (les nuages passent devant).
+        skyOut = mix(skyOut, uWeather.sky.rgb, uWeather.sky.a);
         outSceneColorHDR = vec4(skyOut, 1.0);
         return;
     }
@@ -611,6 +694,55 @@ void main()
     vec4  posWorld = pc.invVP * posClip;
     posWorld      /= posWorld.w;
     vec3  P        = posWorld.xyz;
+
+    // ---- METEO.2 — neige au sol et flaques -------------------------------
+    // Les personnages, animaux et bateaux (classe « peau », 1) bougent : ni neige ni flaque.
+    // L'alpha de la scène transmet le résultat à ssr.frag : [0, 1] = exposition à la pluie,
+    // ]1, 2] = 1 + flaque, négatif = neige. Sans météo : 1.
+    float zoneDk = AmbianceZoneDarkness(P);
+    float weatherA = 1.0;
+    float exposure = 1.0;
+    if (uWeather.ground.y > 0.5)
+        weatherA = exposure = SkyExposure(P) * (1.0 - smoothstep(0.78, 0.88, zoneDk));
+    if (uWeather.ground.y > 0.5 && surfaceClass != 1)
+    {
+        vec2  Q = P.xz + uWeather.ground.zw;
+        float share = smoothstep(uWeather.snow.z - uWeather.snow.w, uWeather.snow.z + uWeather.snow.w, P.y);
+        float cover = max(uWeather.snow.x, uWeather.snow.y * share);
+        float snow = 0.0;
+        if (cover > 0.003 && orm.a > 0.99) // pas sur la lave
+        {
+            // D'abord des plaques (motif de quelques mètres), puis tout le décor ; la neige tient
+            // sur ce qui regarde le ciel, et un peu partout dans les feuillages et les herbes.
+            float pattern = WeatherNoise(Q * 0.28) * 0.65 + WeatherNoise(Q * 1.4) * 0.35;
+            snow = smoothstep(0.0, 0.22, cover * 1.22 - pattern) * exposure;
+            snow *= surfaceClass == 2 ? 0.30 + 0.60 * smoothstep(-0.2, 0.7, normalW.y)
+                                      : smoothstep(0.35, 0.70, normalW.y + 0.12 * (pattern - 0.5));
+        }
+        if (snow > 0.003)
+        {
+            vec2 foot = surfaceClass == 2 ? vec2(0.0) : SnowPrintAt(P) * snow;
+            vec3 snowColor = mix(vec3(0.76, 0.80, 0.87), vec3(0.84, 0.87, 0.91), WeatherNoise(Q * 5.0));
+            snowColor *= 1.0 - 0.45 * foot.x + 0.10 * foot.y;
+            float k = snow * (1.0 - 0.22 * foot.x);
+            albedo    = mix(albedo, snowColor, k);
+            roughness = mix(roughness, 0.78, k);
+            metallic *= 1.0 - k;
+            ao_final  = mix(ao_final, ao_ssao, 0.5 * k) * (1.0 - 0.35 * foot.x);
+            normalW   = normalize(mix(normalW, vec3(0.0, 1.0, 0.0), 0.45 * k));
+            weatherA  = -k;
+        }
+        else if (uWeather.ground.x > 0.01 && surfaceClass != 2)
+        {
+            // Flaques : d'abord rares, de plus en plus larges quand le sol est détrempé.
+            float level = mix(0.80, 0.59, smoothstep(0.15, 0.95, uWeather.ground.x));
+            float hollow = WeatherNoise(Q * 0.37 + 17.0) * 0.68 + WeatherNoise(Q * 1.3) * 0.32;
+            float puddle = smoothstep(level, level + 0.07, hollow) * smoothstep(0.86, 0.96, normalW.y)
+                * smoothstep(0.8, 1.0, exposure) * (1.0 - metallic);
+            if (puddle > 0.01) weatherA = 1.0 + puddle;
+        }
+    }
+    albedo = mix(albedo, decalOverlay.rgb, decalOverlay.a);
 
     // ---- Shading vectors -----------------------------------------------
     vec3  V  = normalize(pc.cameraPos.xyz - P);   // view direction
@@ -651,7 +783,6 @@ void main()
     // ORA-47 : soleil (-92 %), ambiant de repli (-75 %) et ciel IBL (-88 %) éteints au pixel
     // dans la zone d'ambiance (mêmes facteurs que l'ancien réglage global côté moteur) ;
     // vis porte aussi la translucidité du feuillage et la diffusion de la peau.
-    float zoneDk = AmbianceZoneDarkness(P);
     vis *= 1.0 - 0.92 * zoneDk;
     vec3  Lo = (diffuse + specular) * pc.lightColor.rgb * NdotL * vis;
 
@@ -725,12 +856,15 @@ void main()
         // (sans effet le jour, où l'irradiance horizontale le dépasse déjà).
         vec3  irrUp = texture(irradianceMap, vec3(0.0, 1.0, 0.0)).rgb;
         irrN = max(irrN, irrUp * 0.45 * (1.0 - max(-normalW.y, 0.0))); // pas sous les toits
+        // METEO.2 — ciel couvert : lumière grise, le bleu du ciel capturé disparaît.
+        irrN = mix(irrN, vec3(dot(irrN, vec3(0.2126, 0.7152, 0.0722))), 0.75 * uWeather.sky.a);
         vec3  diffuseIBL = irrN * albedo * kD;
 
         // Specular IBL: prefiltered(R, lod) * (F * brdf.x + brdf.y).
         vec3  R = reflect(-V, normalW);
         float lod = roughness * float(textureQueryLevels(prefilterMap) - 1);
         vec3  prefiltered = textureLod(prefilterMap, R, lod).rgb;
+        prefiltered = mix(prefiltered, vec3(dot(prefiltered, vec3(0.2126, 0.7152, 0.0722))), 0.75 * uWeather.sky.a);
         vec2  brdfSample  = texture(brdfLut, vec2(NdotV, roughness)).rg;
         vec3  specIBL     = prefiltered * (F * brdfSample.x + brdfSample.y);
 
@@ -858,9 +992,11 @@ void main()
         {
             tintBase = pc.skyColor.rgb;
         }
+        tintBase = mix(tintBase, uWeather.sky.rgb, uWeather.sky.a); // METEO.2 : même teinte que le ciel couvert
+        sunAmt *= 1.0 - uWeather.sky.a;
         vec3  tint   = mix(tintBase, pc.lightColor.rgb, clamp(sunAmt, 0.0, 1.0));
         color = mix(color, tint, fog);
     }
 
-    outSceneColorHDR = vec4(SanitizeHdr(color), 1.0);
+    outSceneColorHDR = vec4(SanitizeHdr(color), weatherA);
 }

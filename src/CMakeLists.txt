@@ -1511,6 +1511,8 @@ lcdlln_add_simple_test(party_system_mirror_tests
     ${CMAKE_SOURCE_DIR}/src/client/render/tests/WeatherSystemTests.cpp)
   lcdlln_add_simple_test(weather_shelter_tests
     ${CMAKE_SOURCE_DIR}/src/client/render/tests/WeatherShelterTests.cpp)
+  lcdlln_add_simple_test(snow_tracks_tests
+    ${CMAKE_SOURCE_DIR}/src/client/render/tests/SnowTracksTests.cpp)
   lcdlln_add_simple_test(particle_system_tests
     ${CMAKE_SOURCE_DIR}/src/client/render/tests/ParticleSystemTests.cpp)
   lcdlln_add_simple_test(interior_probe_tests

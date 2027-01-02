@@ -48,6 +48,10 @@ namespace engine::client
 	/// miroir de engine::server::QuestEligibility). Chaîne vide si elle est acceptable (0).
 	const char* QuestEligibilityReason(uint8_t eligibility);
 
+	/// QST-20 — quête hors de la file « une à la fois » de son PNJ (groupe, donjon, raid,
+	/// périodique, évènement) : miroir de QuestRuntime::IsHeldByGiverQueue côté shard.
+	bool IsQuestOutsideGiverQueue(uint8_t kind);
+
 	/// Secondes restantes d'une quête à délai : \p remainingSeconds reçues à l'instant
 	/// \p stampMs (horloge monotone locale, ms), vues à \p nowMs. 0 si le délai est écoulé ou
 	/// si la quête n'a pas de délai.

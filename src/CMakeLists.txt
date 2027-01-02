@@ -47,6 +47,7 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppContent.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppPersistence.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMobs.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppNpcReactions.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWorld.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppInstances.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWeather.cpp
@@ -878,6 +879,10 @@ elseif(UNIX)
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/creature/CreatureArchetypeLibraryTests.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/creature/CreatureArchetypeLibrary.cpp)
 
+  # CMB-09 / CMB-10 : réaction d'un PNJ paisible frappé (règles pures, header-only).
+  lcdlln_add_simple_test(npc_reaction_tests
+    ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/creature/NpcReactionTests.cpp)
+
   # Combat SP2 : résolveur d'attaque pur (précision / critique, header-only).
   lcdlln_add_simple_test(attack_resolver_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/gameplay/combat/AttackResolverTests.cpp)
@@ -1507,6 +1512,8 @@ lcdlln_add_simple_test(party_system_mirror_tests
   # Playtest ORA-01/02 (12/12/2026) : encodage du vent des étoffes (ClothWind.h,
   # en-tête pur) tel que le décode gbuffer_geometry.vert.
   # METEO.1 : météo client, abri de la pluie, particules de combat, sonde des salles closes.
+  lcdlln_add_simple_test(forest_lake_tests
+    ${CMAKE_SOURCE_DIR}/src/client/render/tests/ForestLakeTests.cpp)
   lcdlln_add_simple_test(weather_system_tests
     ${CMAKE_SOURCE_DIR}/src/client/render/tests/WeatherSystemTests.cpp)
   lcdlln_add_simple_test(weather_shelter_tests
@@ -1841,6 +1848,7 @@ lcdlln_add_simple_test(party_system_mirror_tests
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppContent.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppPersistence.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppMobs.cpp
+    ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppNpcReactions.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWorld.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppInstances.cpp
     ${CMAKE_SOURCE_DIR}/src/shardd/app/ServerAppWeather.cpp

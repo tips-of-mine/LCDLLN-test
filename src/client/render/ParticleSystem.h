@@ -37,6 +37,7 @@ namespace engine::render
 		float gravity = 0.0f;           ///< m/s² vers le bas (négatif : monte)
 		float drag = 0.0f;              ///< freinage (1/s)
 		float stretch = 0.0f;           ///< étirement dans le sens du mouvement (s)
+		float fadeIn = 0.0f;            ///< part [0, 1[ de la vie pendant laquelle l'opacité monte
 		float colorStart[4] = { 1.0f, 1.0f, 1.0f, 1.0f }; ///< rgb linéaire (HDR permis), alpha
 		float colorEnd[4]   = { 1.0f, 1.0f, 1.0f, 0.0f };
 		/// 1 = lumière (s'ajoute à la scène, ignore l'éclairage) ; 0 = matière (poussière, éclairée).

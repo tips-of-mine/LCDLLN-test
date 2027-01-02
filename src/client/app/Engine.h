@@ -366,6 +366,10 @@ namespace engine
 			return raceId + "|" + gender;
 		}
 
+		/// CMB-10 — vrai si un clic sur \p entityId frappe. Un PNJ ou un animal paisible n'est que
+		/// ciblé au premier clic ; il faut cliquer de nouveau pour le frapper (pas d'agression par erreur).
+		bool ClickStrikes(engine::server::EntityId entityId, const engine::client::UIModel& uiModel) const;
+
 		void BeginFrame();
 		void Update();
 		// --- Sous-étapes d'Update() (découpage, aucun changement de comportement) ---
@@ -1007,6 +1011,14 @@ namespace engine
 		float WeatherSurfaceHeight(float x, float z);
 		struct ScatterLayer;
 		void AddWeatherCovers(const ScatterLayer& layer);
+		/// METEO.3 — brume du matin, nappes et brume des lacs de forêt (EngineMist.cpp).
+		void UpdateMist(float dt, bool inGame);
+		/// Lacs de forêt à moins de 75 m de \p player (m_mistLakes). Toutes les 4 s au plus.
+		void FindMistLakes(const engine::math::Vec3& player);
+		void SpawnLakeMist(float dt, float share, const engine::math::Vec3& player);
+		void FillMist(engine::render::WeatherGroundHeader& g) const;
+		/// Code de biome du lore en coordonnées GLOBALES ; '\0' si la cellule n'est pas chargée.
+		char BiomeCodeAtGlobal(double gx, double gz) const;
 		/// Empreintes dans la neige et respiration visible des personnages proches.
 		void UpdateSnowLife(float dt);
 		void BreatheAndWalk(uint64_t walkerId, const engine::math::Vec3& feet, float yaw, float heightM, float mouthForwardM,
@@ -1044,6 +1056,13 @@ namespace engine
 		size_t m_weatherShelterLayer = 0;          ///< prochain champ de décor à parcourir
 		float m_weatherShelterNextX = 0.0f, m_weatherShelterNextZ = 0.0f;
 		std::unordered_map<uint64_t, float> m_weatherWaterY; ///< surface de l'eau par carré de 4 m (calcul en cours)
+		float m_mistGroundY = 0.0f;                ///< altitude de référence de la brume (m, lissée)
+		float m_mistDrift[2] = { 0.0f, 0.0f };     ///< dérive cumulée des nappes (m)
+		std::vector<size_t> m_mistLakes;           ///< lacs de forêt proches (indices de m_clientWaterScene->lakes)
+		std::vector<uint8_t> m_treeMesh;           ///< par meshId : 1 = arbre
+		float m_mistLakeTimer = 0.0f;              ///< avant la prochaine recherche de lacs (s)
+		float m_mistSpawnDebt = 0.0f;              ///< volutes dues, fraction comprise
+		uint32_t m_mistRng = 0x2F6E2B1u;
 		engine::render::SnowTracks m_snowTracks;
 		std::unordered_map<uint64_t, float> m_breathClock; ///< avant la prochaine expiration (s), par personnage
 		float m_weatherUpdateMs = 0.0f;            ///< durée d'UpdateWeather à la dernière image

@@ -17,8 +17,11 @@
 
 #include "src/client/gameplay/TerrainCollider.h"
 
+#include "src/shared/world/water/WaterSurfaces.h"
+
 #include <cmath>
 #include <cstdio>
+#include <vector>
 
 using engine::gameplay::TerrainCollider;
 using engine::math::Vec3;
@@ -123,8 +126,78 @@ namespace
     }
 }
 
+/// MET-01 : boites englobantes de l'eau. Memes reponses qu'un parcours complet, sur un semis de
+/// points, pour un lac, une mer et une riviere de 60 noeuds ; et boites refaites apres un decalage.
+void Test_QueryWater_BoxesMatchFullScan()
+{
+    using engine::world::water::LakeInstance;
+    using engine::world::water::RiverInstance;
+    engine::world::water::WaterScene scene;
+    LakeInstance lake;
+    lake.waterLevelY = 5.0f;
+    lake.polygon = { Vec3{0, 0, 0}, Vec3{40, 0, 0}, Vec3{40, 0, 30}, Vec3{20, 0, 12}, Vec3{0, 0, 30} };
+    LakeInstance sea;
+    sea.isOcean = true;
+    sea.waterLevelY = 1.0f;
+    sea.polygon = { Vec3{200, 0, -100}, Vec3{400, 0, -100}, Vec3{400, 0, 100}, Vec3{200, 0, 100} };
+    scene.lakes = { lake, sea };
+    RiverInstance river;
+    for (int i = 0; i < 60; ++i)
+        river.nodes.push_back({ Vec3{ -300.0f + 10.0f * i, 2.0f + 0.1f * i, 60.0f + 25.0f * std::sin(0.3f * i) }, 4.0f + 0.1f * i, 1.0f });
+    scene.rivers = { river };
+    TerrainCollider c;
+    c.BindWater(&scene);
+    const auto expected = [&](float x, float z) {
+        float best = -1.0e9f;
+        for (const LakeInstance& l : scene.lakes)
+        {
+            bool in = false;
+            for (std::size_t i = 0, j = l.polygon.size() - 1; i < l.polygon.size(); j = i++)
+                if ((l.polygon[i].z > z) != (l.polygon[j].z > z)
+                    && x < (l.polygon[j].x - l.polygon[i].x) * (z - l.polygon[i].z) / (l.polygon[j].z - l.polygon[i].z) + l.polygon[i].x)
+                    in = !in;
+            if (in) best = std::fmax(best, l.waterLevelY);
+        }
+        for (const RiverInstance& r : scene.rivers)
+            for (std::size_t i = 0; i + 1 < r.nodes.size(); ++i)
+            {
+                const Vec3 a = r.nodes[i].position, b = r.nodes[i + 1].position;
+                const float dx = b.x - a.x, dz = b.z - a.z;
+                const float t = std::fmin(1.0f, std::fmax(0.0f, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)));
+                const float hw = 0.5f * (r.nodes[i].widthMeters + t * (r.nodes[i + 1].widthMeters - r.nodes[i].widthMeters));
+                if (std::hypot(x - a.x - t * dx, z - a.z - t * dz) <= hw) best = std::fmax(best, a.y + t * (b.y - a.y));
+            }
+        return best;
+    };
+    int wrong = 0, wet = 0;
+    for (float x = -320.0f; x <= 420.0f; x += 3.7f)
+        for (float z = -120.0f; z <= 120.0f; z += 3.1f)
+        {
+            TerrainCollider::WaterQuery q;
+            const bool in = c.QueryWater(Vec3{ x, -100.0f, z }, q);
+            const float e = expected(x, z);
+            wet += in ? 1 : 0;
+            if (in != (e > -1.0e8f) || (in && !Approx(q.surfaceY, e))) ++wrong;
+        }
+    REQUIRE(wrong == 0 && wet > 100);
+    std::vector<std::size_t> near;
+    c.LakesNear(60.0f, 10.0f, 25.0f, near);
+    REQUIRE(near.size() == 1 && near[0] == 0);
+    c.LakesNear(300.0f, 0.0f, 10.0f, near);
+    REQUIRE(near.empty()); // la mer n'est pas un lac
+    // Origine flottante : contenu decale, meme pointeur, nouveau BindWater.
+    for (LakeInstance& l : scene.lakes)
+        for (Vec3& p : l.polygon) p.x += 5000.0f;
+    c.BindWater(&scene);
+    TerrainCollider::WaterQuery q;
+    REQUIRE(c.QueryWater(Vec3{ 5005.0f, 0.0f, 5.0f }, q) && !c.QueryWater(Vec3{ 5.0f, 0.0f, 5.0f }, q));
+    c.BindWater(nullptr);
+    REQUIRE(!c.QueryWater(Vec3{ 5005.0f, 0.0f, 5.0f }, q));
+}
+
 int main()
 {
+    Test_QueryWater_BoxesMatchFullScan();
     Test_NoTerrainBound_GroundIsZero();
     Test_NoTerrainBound_SweepReportsNoHit();
     Test_NoTerrainBound_AscendingSweep_NoHit();

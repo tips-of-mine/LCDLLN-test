@@ -138,6 +138,9 @@ layout(std430, set = 0, binding = 13) readonly buffer WeatherGround
     vec4 sky;     // rgb du ciel couvert, part
     vec4 grid;    // coin XZ, côté d'une case, cases par côté
     vec4 extra;   // x = 1 s'il y a des empreintes
+    vec4 mist;      // brume au sol, altitude de référence (m), nappes, irrégularité du brouillard
+    vec4 mistDrift; // xy = dérive des nappes (m)
+    vec4 mistColor; // rgb
     float heights[4096];
     uint cells[8192];     // quatre numéros de 16 bits par case
     SnowPrint prints[512];
@@ -155,6 +158,35 @@ float WeatherNoise(vec2 p)
     f = f * f * (3.0 - 2.0 * f);
     return mix(mix(WeatherHash(i), WeatherHash(i + vec2(1.0, 0.0)), f.x),
                mix(WeatherHash(i + vec2(0.0, 1.0)), WeatherHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// METEO.3 — part [0, 1] de brume au sol et de nappes entre la caméra et un point à `dist` mètres.
+// Marche courte, pas resserrés près de l'œil. Brume du matin : basse (1,3 m), presque continue ;
+// nappes : plus hautes, séparées par de l'air clair, elles dérivent avec le vent. Rien à moins de
+// quelques mètres de la caméra : le personnage suivi n'est pas voilé.
+float GroundMist(vec3 eye, vec3 dir, float dist)
+{
+    float reach = min(dist, 170.0);
+    if (reach <= 5.0) return 0.0;
+    const int kSteps = 9;
+    float tau = 0.0, prev = 5.0;
+    vec2 origin = uWeather.ground.zw + uWeather.mistDrift.xy;
+    for (int i = 1; i <= kSteps; ++i)
+    {
+        float u = float(i) / float(kSteps);
+        float t = 5.0 + (reach - 5.0) * u * u;
+        float mid = 0.5 * (prev + t);
+        vec3 p = eye + dir * mid;
+        float h = max(p.y - uWeather.mist.y, 0.0);
+        vec2 q = p.xz + origin;
+        float wide = WeatherNoise(q * 0.035);
+        float fine = WeatherNoise(q * 0.13 + 31.0);
+        float d = uWeather.mist.x * 0.052 * exp(-h / 1.3) * (0.45 + 1.1 * mix(wide, fine, 0.4));
+        d += uWeather.mist.z * 0.085 * exp(-h / 4.5) * smoothstep(0.50, 0.74, wide * 0.72 + fine * 0.28);
+        tau += d * (t - prev) * smoothstep(5.0, 16.0, mid);
+        prev = t;
+    }
+    return 1.0 - exp(-tau);
 }
 
 // Part du ciel que voit P [0, 1] : 0 sous un toit, 1 dehors. Comparaison case par case, adoucie
@@ -683,6 +715,12 @@ void main()
         vec3 skyOut = (pc.skyColor.w >= 0.5) ? baseAlbedo.rgb : pc.skyColor.rgb;
         // METEO.2 — ciel couvert : cache soleil, lune et étoiles (les nuages passent devant).
         skyOut = mix(skyOut, uWeather.sky.rgb, uWeather.sky.a);
+        if (uWeather.mist.x + uWeather.mist.z > 0.003)
+        {
+            vec4 farPoint = pc.invVP * vec4(inUV * 2.0 - 1.0, 1.0, 1.0);
+            vec3 skyDir = normalize(farPoint.xyz / farPoint.w - pc.cameraPos.xyz);
+            skyOut = mix(skyOut, uWeather.mistColor.rgb, GroundMist(pc.cameraPos.xyz, skyDir, 170.0));
+        }
         outSceneColorHDR = vec4(skyOut, 1.0);
         return;
     }
@@ -951,6 +989,9 @@ void main()
     {
         float dist = length(pc.cameraPos.xyz - P);
         float d    = max(dist - fogStart, 0.0);
+        // METEO.3 — brouillard épais irrégulier : des trouées et des pans plus denses qui dérivent.
+        if (uWeather.mist.w > 0.003)
+            d *= mix(1.0, 0.45 + 1.1 * WeatherNoise((P.xz + uWeather.ground.zw + uWeather.mistDrift.xy) * 0.045), uWeather.mist.w);
         // Extinction exponentielle (transmittance = exp(-d*density)).
         float fog  = 1.0 - exp(-d * density);
         // Filet de securite : garantit l'opacite complete a fogEnd (masquage du
@@ -1000,6 +1041,13 @@ void main()
         sunAmt *= 1.0 - uWeather.sky.a;
         vec3  tint   = mix(tintBase, pc.lightColor.rgb, clamp(sunAmt, 0.0, 1.0));
         color = mix(color, tint, fog);
+    }
+    if (uWeather.mist.x + uWeather.mist.z > 0.003)
+    {
+        vec3 toP = P - pc.cameraPos.xyz;
+        float len = length(toP);
+        color = mix(color, uWeather.mistColor.rgb,
+            GroundMist(pc.cameraPos.xyz, toP / max(len, 1e-3), len) * (1.0 - smoothstep(0.78, 0.88, zoneDk)));
     }
 
     outSceneColorHDR = vec4(SanitizeHdr(color), weatherA);

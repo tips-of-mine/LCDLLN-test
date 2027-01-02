@@ -636,6 +636,19 @@ namespace engine::server
 					}
 					archetype.attackable = att->boolValue;
 				}
+				for (const auto& [key, flag] : { std::pair<const char*, bool*>{ "mortal", &archetype.mortal }, { "guard", &archetype.guard } })
+				{
+					const JsonValue* value = FindObjectMember(*behavior, key);
+					if (value == nullptr)
+						continue;
+					if (value->type != JsonType::Bool)
+					{
+						outError = entryLabel + ": behavior." + key + " must be a boolean";
+						m_archetypes.clear();
+						return false;
+					}
+					*flag = value->boolValue;
+				}
 				if (const JsonValue* sp = FindObjectMember(*behavior, "moveSpeed"); sp != nullptr)
 				{
 					if (!TryGetFloat(*sp, archetype.moveSpeedMetersPerSecond) || archetype.moveSpeedMetersPerSecond < 0.0f

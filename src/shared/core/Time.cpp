@@ -38,7 +38,13 @@ namespace engine::core
 
 	void Time::AdvanceWithRawDelta(double rawSeconds)
 	{
+		// MET-01 (02/01/2027) : la chaîne de présentation rend des pas de 1 puis 31 ms alors que
+		// l'écran tourne à 60 i/s. Le seul rapport de 2,5 prenait chaque pas de 31 ms pour un à-coup
+		// et le rendait tel quel : le personnage avançait par saccades. Il faut aussi 60 ms.
+		constexpr double kHitchSeconds = 0.060;
 		const double seconds = std::clamp(rawSeconds, 0.0, m_maxDeltaSeconds);
+		m_rawPairSeconds = m_frameIndex > 0u ? 0.5 * (m_rawSeconds + seconds) : seconds;
+		m_rawSeconds = seconds;
 		m_deltaSeconds = seconds;
 		if (m_smoothFrames > 1u)
 		{
@@ -54,7 +60,7 @@ namespace engine::core
 			for (uint32_t i = 0; i < m_smoothCount; ++i)
 				sum += m_smoothRing[i];
 			const double avg = sum / static_cast<double>(m_smoothCount);
-			if (m_smoothCount >= 3u && seconds > prevAvg * 2.5)
+			if (m_smoothCount >= 3u && seconds > kHitchSeconds && seconds > prevAvg * 2.5)
 			{
 				// Vrai à-coup (chargement, fenêtre déplacée) : pas brut, rien à rattraper ; il
 				// sort aussi de la moyenne (sinon les images suivantes seraient trop longues).
@@ -65,7 +71,7 @@ namespace engine::core
 			else
 			{
 				// Moyenne + rattrapage progressif de l'écart cumulé (temps total exact).
-				const double out = std::clamp(avg + m_timeDebt * 0.25, 0.0, m_maxDeltaSeconds);
+				const double out = std::clamp(avg + m_timeDebt * 0.06, 0.0, m_maxDeltaSeconds);
 				m_timeDebt = std::clamp(m_timeDebt + seconds - out, -0.05, 0.05);
 				m_deltaSeconds = out;
 			}

@@ -295,6 +295,21 @@ namespace engine
 		return engine::client::NameplateCategory::HostileMob;
 	}
 
+	bool Engine::ClickStrikes(engine::server::EntityId entityId, const engine::client::UIModel& uiModel) const
+	{
+		if (uiModel.targetStats.hasTarget && uiModel.targetStats.entityId == entityId)
+			return true;
+		for (const engine::client::UIRemoteEntity& remote : uiModel.remoteEntities)
+		{
+			if (remote.entityId != entityId)
+				continue;
+			const engine::client::CreatureAppearance* appearance = remote.playerClientId != 0u ? nullptr
+				: m_creatureCatalog.Find(remote.archetypeId);
+			return appearance == nullptr || appearance->attackable || appearance->IsHostileTo(m_localRaceId, m_localFactionId);
+		}
+		return true;
+	}
+
 	void Engine::LoadZoneProbeAssets()
 	{
 		const std::string zoneMetaPath = m_cfg.GetString("world.zone_meta_path", "zone.meta");
@@ -914,11 +929,11 @@ namespace engine
 		}
 
 		LOG_INFO(Core, "Engine init: vsync={} (present mode from swapchain)", m_vsync ? "on" : "off");
-		// Playtest du 18/12/2026 : pas de temps lissé sur 4 images avec la synchro verticale
+		// Playtest du 18/12/2026 : pas de temps lissé (12 images depuis le 02/01/2027) avec la synchro verticale
 		// (render.dt_smoothing_frames, 0 = brut) — le pas mesuré y alternait 7,7 / 25,7 ms et
 		// faisait saccader les mouvements alors que l'écran tournait à 60 i/s.
 		m_time.SetDeltaSmoothingFrames(m_vsync
-			? static_cast<uint32_t>(std::max<int64_t>(0, m_cfg.GetInt("render.dt_smoothing_frames", 4))) : 0u);
+			? static_cast<uint32_t>(std::max<int64_t>(0, m_cfg.GetInt("render.dt_smoothing_frames", 12))) : 0u);
 		LOG_INFO(Core, "[Boot] Engine boot COMPLETE");
 	}
 
@@ -4736,7 +4751,7 @@ namespace engine
 			m_cfg.SetValue("render.fov", static_cast<double>(videoCmd.fovDegrees));
 			m_vsync = videoCmd.vsync;
 			m_time.SetDeltaSmoothingFrames(m_vsync
-				? static_cast<uint32_t>(std::max<int64_t>(0, m_cfg.GetInt("render.dt_smoothing_frames", 4))) : 0u);
+				? static_cast<uint32_t>(std::max<int64_t>(0, m_cfg.GetInt("render.dt_smoothing_frames", 12))) : 0u);
 			if (fullscreenChanged)
 			{
 				m_window.ToggleFullscreen();

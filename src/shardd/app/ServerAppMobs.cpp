@@ -109,6 +109,9 @@ namespace engine::server
 			StepQuestScriptedMob(mob);
 			return;
 		}
+		// CMB-09 / CMB-10 — PNJ qui fuit son agresseur, garde qui venge un mort.
+		if (mob.mortal && UpdateNpcReaction(mob))
+			return;
 		// Monde vivant — les PNJ d'ambiance suivent leur routine, sans aggro. Seconde
 		// carte : un PNJ hostile à certaines races (gardes de la Légion contre les
 		// humains) passe à l'IA de combat ci-dessous tant qu'il combat ou regagne son poste.
@@ -397,6 +400,10 @@ namespace engine::server
 		{
 			return true;
 		}
+		if (mob.mortal)
+		{
+			return true; // PNJ et animaux paisibles (CMB-09, CMB-10)
+		}
 		if (!mob.raceHostile)
 		{
 			return false;
@@ -522,10 +529,12 @@ namespace engine::server
 
 	void ServerApp::UpdateAmbientMob(MobEntity& mob)
 	{
-		// Un PNJ d'ambiance ne garde jamais de menace ni d'effets (non attaquable).
+		// Un PNJ d'ambiance ne garde jamais de menace ; ni d'effets, sauf s'il est mortel
+		// (les dégâts sur la durée courent jusqu'à leur terme).
 		mob.threatTable.clear();
 		mob.aggroTargetEntityId = 0;
-		mob.auras.clear();
+		if (!mob.mortal)
+			mob.auras.clear();
 		const ambient::RoutineDefinition* def = FindMobRoutine(mob);
 		auto roll = [](void* ctx) { return static_cast<ServerApp*>(ctx)->NextCombatRoll01(); };
 
@@ -788,6 +797,8 @@ namespace engine::server
 		{
 			mob.ambient = arch->ambient;
 			mob.attackable = arch->attackable;
+			mob.mortal = arch->mortal;
+			mob.guard = arch->guard;
 			mob.raceHostile = !arch->hostileToRaces.empty(); // Enfers : gardes de la Légion
 			if (arch->moveSpeedMetersPerSecond > 0.0f)
 				mob.moveSpeedMetersPerSecond = arch->moveSpeedMetersPerSecond;
@@ -888,6 +899,8 @@ namespace engine::server
 		mob.owningSpawnerIndex = std::numeric_limits<uint32_t>::max();
 		mob.ambient = arch->ambient;
 		mob.attackable = arch->attackable;
+		mob.mortal = arch->mortal;
+		mob.guard = arch->guard;
 		mob.raceHostile = !arch->hostileToRaces.empty(); // Enfers : gardes de la Légion
 		mob.gmSpawned = true;
 		// POP.1 — mob MJ : pas de déclaration, classe déduite de l'archétype.
@@ -964,8 +977,11 @@ namespace engine::server
 		}
 
 		const EntityId entityId = slot.mobEntityId;
+		uint32_t respawnTicks = spawner.definition.respawnSeconds * static_cast<uint32_t>(m_tickHz);
 		if (MobEntity* mob = FindMobByEntityId(entityId); mob != nullptr)
 		{
+			if (mob->mortal)
+				respawnTicks = m_npcRespawnTicks; // CMB-09 / CMB-10 : délai propre, réglable
 			if (CellGrid* zoneGrid = GetOrCreateZoneGrid(mob->zoneId); zoneGrid != nullptr)
 			{
 				(void)zoneGrid->RemoveEntity(entityId);
@@ -984,7 +1000,7 @@ namespace engine::server
 
 		slot.mobEntityId = 0;
 		slot.nextRespawnTick = scheduleRespawn
-			? (m_currentTick + std::max<uint32_t>(1u, spawner.definition.respawnSeconds * static_cast<uint32_t>(m_tickHz)))
+			? (m_currentTick + std::max<uint32_t>(1u, respawnTicks))
 			: 0u;
 		LOG_DEBUG(Net,
 			"[ServerApp] Spawner mob despawned (spawner_id={}, slot={}, entity_id={}, reason={}, next_respawn_tick={})",

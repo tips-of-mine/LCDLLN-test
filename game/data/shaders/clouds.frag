@@ -228,13 +228,18 @@ void main()
 	float dayFactor = smoothstep(-0.08, 0.12, sun.y);
 	// Couleur « soleil » effective : soleil le jour, clair de lune bleuté
 	// la nuit (les nuages nocturnes restent lisibles, jamais noirs).
+	// MET-13 (02/01/2027) : ce bleu fixe ignorait le temps ; sous l'orage, le ciel de nuit était
+	// bleu vif. Ciel couvert : gris très sombre, la lune ne traverse plus.
+	float overcast = smoothstep(0.62, 0.95, pc.sunDir.w);
 	vec3 sunCol = pc.sunColor.rgb * dayFactor
-		+ vec3(0.10, 0.12, 0.18) * (1.0 - dayFactor);
+		+ mix(vec3(0.10, 0.12, 0.18), vec3(0.0135, 0.0137, 0.0145), overcast) * (1.0 - dayFactor);
 	// Ambiant : moyenne des teintes ciel (déjà colorées par l'apparence météo)
 	// + plancher crépuscule/nuit pour rester cohérent avec le fond analytique
 	// encore lumineux après le coucher.
 	vec3 skyAmb = mix(pc.horizonColor.rgb, pc.zenithColor.rgb, 0.5) * pc.stepParams.w;
-	skyAmb = max(skyAmb, vec3(0.045, 0.05, 0.07) * (1.0 - dayFactor));
+	float nightK = 1.0 - dayFactor;
+	skyAmb = mix(skyAmb, vec3(dot(skyAmb, vec3(0.2126, 0.7152, 0.0722))), overcast * nightK);
+	skyAmb = max(skyAmb, mix(vec3(0.045, 0.05, 0.07), vec3(0.007, 0.0071, 0.0075), overcast) * nightK);
 
 	for (int i = 0; i < steps; ++i)
 	{

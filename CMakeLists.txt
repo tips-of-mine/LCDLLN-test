@@ -382,6 +382,7 @@ add_library(engine_core
   src/client/app/EngineAudio.cpp
   src/client/app/EngineVisual.cpp
   src/client/app/EngineWeather.cpp
+  src/client/app/EngineMist.cpp            # METEO.3 (brumes et nappes)
   src/client/app/EngineCells.cpp
   src/client/app/EngineUpdateUi.cpp
   src/client/app/EngineUpdateGameplay.cpp

@@ -756,6 +756,7 @@ namespace engine::server
 					for (MobEntity& mob : m_mobs)
 					{
 						if (!engine::world::cells::SameMap(mob.zoneId, client.zoneId) || mob.pendingDespawn
+							|| IsPeacefulTo(mob, client) // un sort de zone n'atteint pas les passants
 							|| (mob.stateFlags & kEntityStateDead) != 0u || mob.stats.currentHealth == 0)
 						{
 							continue;
@@ -1003,6 +1004,7 @@ namespace engine::server
 				for (MobEntity& mob : m_mobs)
 				{
 					if (!engine::world::cells::SameMap(mob.zoneId, client.zoneId) || mob.pendingDespawn
+						|| IsPeacefulTo(mob, client) // idem
 						|| (mob.stateFlags & kEntityStateDead) != 0u || mob.stats.currentHealth == 0)
 					{
 						continue;

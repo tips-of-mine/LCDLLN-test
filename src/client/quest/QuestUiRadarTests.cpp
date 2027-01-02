@@ -163,6 +163,10 @@ int main()
 			&& std::string(QuestKindLabel(200u)).empty(), "QuestKindLabel : secondaire et inconnu sans libelle");
 		Check(std::string(QuestEligibilityReason(0u)).empty() && std::string(QuestEligibilityReason(3u)) == "niveau trop bas"
 			&& !std::string(QuestEligibilityReason(99u)).empty(), "QuestEligibilityReason : vide si acceptable, raison sinon");
+		Check(std::string(QuestEligibilityReason(6u)) == "terminez d'abord la précédente"
+			&& engine::client::IsQuestOutsideGiverQueue(2u) && engine::client::IsQuestOutsideGiverQueue(4u)
+			&& !engine::client::IsQuestOutsideGiverQueue(0u) && !engine::client::IsQuestOutsideGiverQueue(1u)
+			&& !engine::client::IsQuestOutsideGiverQueue(3u), "QST-20 : une quete a la fois, hors groupe et donjon");
 		Check(QuestSecondsLeft(90u, 1000u, 1000u) == 90u && QuestSecondsLeft(90u, 1000u, 31999u) == 60u
 			&& QuestSecondsLeft(90u, 1000u, 91000u) == 0u && QuestSecondsLeft(90u, 1000u, 500000u) == 0u,
 			"QuestSecondsLeft : decompte local, plancher a 0");

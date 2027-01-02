@@ -126,10 +126,12 @@ namespace
 		if (!guard->IsHostileToRace("humains") || guard->IsHostileToRace("demons") || guard->IsHostileToRace("")) return false;
 		if (guard->aggroRadiusMeters < 14.99f || guard->aggroRadiusMeters > 15.01f) return false;
 		// Non attaquable par défaut, sauf par une race hostile (riposte).
+		if (guard->mortal || guard->guard) return false; // clés absentes : ni mortel, ni garde
 		if (guard->attackable || !guard->CanBeAttackedByRace("humains") || guard->CanBeAttackedByRace("orcs")) return false;
 		if (!villager->hostileToRaces.empty() || villager->IsHostileToRace("humains")
 			|| villager->aggroRadiusMeters != CreatureArchetype::kDefaultAggroRadiusMeters) return false;
 		for (const char* bad : {
+				R"({ "archetypes": [ { "id": 1, "name": "X", "level": 1, "stats": { "hp": 5, "damage": 0, "accuracy": 0, "rangeMeters": 1, "critRate": 0, "critMult": 1, "attackPeriodMs": 1000 }, "xpReward": 0, "model": { "mesh": "humains" }, "behavior": { "mortal": "oui" } } ] })",
 				R"({ "archetypes": [ { "id": 1, "name": "X", "level": 1, "stats": { "hp": 5, "damage": 0, "accuracy": 0, "rangeMeters": 1, "critRate": 0, "critMult": 1, "attackPeriodMs": 1000 }, "xpReward": 0, "model": { "mesh": "humains" }, "behavior": { "hostileToRaces": "humains" } } ] })",
 				R"({ "archetypes": [ { "id": 1, "name": "X", "level": 1, "stats": { "hp": 5, "damage": 0, "accuracy": 0, "rangeMeters": 1, "critRate": 0, "critMult": 1, "attackPeriodMs": 1000 }, "xpReward": 0, "model": { "mesh": "humains" }, "behavior": { "hostileToRaces": [""] } } ] })",
 				R"({ "archetypes": [ { "id": 1, "name": "X", "level": 1, "stats": { "hp": 5, "damage": 0, "accuracy": 0, "rangeMeters": 1, "critRate": 0, "critMult": 1, "attackPeriodMs": 1000 }, "xpReward": 0, "model": { "mesh": "humains" }, "behavior": { "aggroRadius": 500 } } ] })" })

@@ -27,7 +27,7 @@ namespace engine::render
 	};
 	static_assert(sizeof(SnowPrintGpu) == 32, "SnowPrintGpu : 32 octets (lighting.frag)");
 
-	/// En-tête du tampon (std430, 80 octets), suivi des hauteurs, des cases puis des empreintes.
+	/// En-tête du tampon (std430, 128 octets), suivi des hauteurs, des cases puis des empreintes.
 	struct WeatherGroundHeader
 	{
 		float snow[4] = { 0.0f, 0.0f, 100000.0f, 60.0f }; ///< manteau partout, manteau en altitude, limite de neige (m), demi-bande (m)
@@ -35,8 +35,11 @@ namespace engine::render
 		float sky[4] = { 0.0f, 0.0f, 0.0f, 0.0f };        ///< rgb du ciel couvert, part [0, 1]
 		float grid[4] = { 0.0f, 0.0f, 1.0f, 0.0f };       ///< coin XZ de la grille, côté d'une case (m), cases par côté (0 = aucune)
 		float extra[4] = { 0.0f, 0.0f, 0.0f, 0.0f };      ///< x = 1 s'il y a des empreintes
+		float mist[4] = { 0.0f, 0.0f, 0.0f, 0.0f };       ///< brume au sol [0, 1], altitude de référence (m), nappes [0, 1], irrégularité du brouillard [0, 1]
+		float mistDrift[4] = { 0.0f, 0.0f, 0.0f, 0.0f };  ///< xy = dérive cumulée des nappes (m)
+		float mistColor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };  ///< rgb
 	};
-	static_assert(sizeof(WeatherGroundHeader) == 80, "WeatherGroundHeader : 80 octets (lighting.frag)");
+	static_assert(sizeof(WeatherGroundHeader) == 128, "WeatherGroundHeader : 128 octets (lighting.frag)");
 
 	class SnowTracks final
 	{

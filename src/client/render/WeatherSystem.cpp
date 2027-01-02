@@ -71,6 +71,33 @@ namespace engine::render
 		}
 	}
 
+	FogType FogTypeFor(float hour, float strength)
+	{
+		if (hour >= 5.0f && hour < 9.0f)
+			return FogType::Morning;
+		return strength < kThickFogStrength ? FogType::Banks : FogType::Thick;
+	}
+
+	float ClearMorningMist(float hour, int64_t gameDay)
+	{
+		// Tirage par jour de jeu (mélange d'entiers) : même matin brumeux pour tout le monde.
+		uint64_t h = static_cast<uint64_t>(gameDay) * 0x9E3779B97F4A7C15ull;
+		h ^= h >> 29;
+		h *= 0xBF58476D1CE4E5B9ull;
+		h ^= h >> 32;
+		if ((h & 1u) != 0u)
+			return 0.0f;
+		return 0.60f * SmoothStep(4.8f, 5.6f, hour) * (1.0f - SmoothStep(7.3f, 8.5f, hour));
+	}
+
+	float LakeMistShare(float hour, uint8_t season, float calm)
+	{
+		constexpr uint8_t kSummer = 2u, kWinter = 4u; // engine::world::weather::Season
+		if (season == kSummer || season == kWinter)
+			return 0.0f;
+		return SmoothStep(5.0f, 5.8f, hour) * (1.0f - SmoothStep(7.2f, 8.2f, hour)) * std::clamp(calm, 0.0f, 1.0f);
+	}
+
 	float WeatherSystem::SnowShareByAltitude(float altitudeM) const
 	{
 		return SmoothStep(m_snowLineM - m_cfg.snowBandM, m_snowLineM + m_cfg.snowBandM, altitudeM);
@@ -113,12 +140,21 @@ namespace engine::render
 
 		// Cibles du temps visé. Pluie : de la bruine à l'averse ; orage : toujours fort.
 		float precipitation = 0.0f, forcedSnow = m_forcedSnow, sand = 0.0f, fog = 0.0f, storm = 0.0f;
+		float mist = 0.0f, banks = 0.0f;
 		switch (m_target)
 		{
 		case WeatherState::Rain:      precipitation = 0.25f + 0.50f * m_strength; forcedSnow = 0.0f; break;
 		case WeatherState::Snow:      precipitation = 0.30f + 0.70f * m_strength; forcedSnow = 1.0f; break;
 		case WeatherState::Storm:     precipitation = 0.70f + 0.30f * m_strength; forcedSnow = 0.0f; storm = 1.0f; fog = 0.15f; break;
-		case WeatherState::Fog:       fog = 0.40f + 0.60f * m_strength; break;
+		case WeatherState::Fog:
+			switch (FogTypeFor(m_hour, m_strength))
+			{
+			case FogType::Morning: mist = 0.70f + 0.30f * m_strength; fog = 0.10f; break;
+			case FogType::Banks:   banks = 0.60f + 0.55f * m_strength; mist = 0.25f; fog = 0.20f; break;
+			case FogType::Thick:   fog = 0.40f + 0.60f * m_strength; banks = 0.35f; break;
+			}
+			break;
+		case WeatherState::Clear:     mist = m_clearMist; break;
 		case WeatherState::Sandstorm: sand = 0.40f + 0.60f * m_strength; break;
 		default: break; // fin de neige : forcedSnow gardé, sinon elle finirait en pluie
 		}
@@ -132,6 +168,8 @@ namespace engine::render
 		Approach(m_sand, sand, step);
 		Approach(m_fog, fog, step);
 		Approach(m_storm, storm, step);
+		Approach(m_mist, mist, step);
+		Approach(m_banks, std::min(1.0f, banks), step);
 
 		const float wetTarget = std::min(1.0f, m_precipitation * 1.35f) * (1.0f - m_forcedSnow);
 		Approach(m_wetness, wetTarget, dt / std::max(wetTarget > m_wetness ? m_cfg.wetSeconds : m_cfg.drySeconds, 0.01f));

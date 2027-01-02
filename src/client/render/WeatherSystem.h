@@ -24,6 +24,27 @@ namespace engine::render
 		Sandstorm = 5,
 	};
 
+	/// METEO.3 (02/01/2027) — trois brouillards différents, choisis selon l'heure et l'intensité
+	/// annoncée par le shard (donc les mêmes pour tous les joueurs d'une région).
+	enum class FogType : uint8_t
+	{
+		Morning, ///< brume au ras du sol, ciel dégagé au-dessus (de 5 h à 9 h)
+		Banks,   ///< nappes qui dérivent, séparées par de l'air clair
+		Thick,   ///< brouillard épais, portée de vue courte
+	};
+	/// Intensité à partir de laquelle un brouillard de journée est épais.
+	inline constexpr float kThickFogStrength = 0.72f;
+	FogType FogTypeFor(float hour, float strength);
+
+	/// Brume d'un matin de beau temps [0, 1] : environ un matin sur deux, de 5 h à 8 h 30.
+	/// \param gameDay jour de jeu (DayNightCycle::State::gameDay).
+	float ClearMorningMist(float hour, int64_t gameDay);
+
+	/// Brume sur les lacs de forêt [0, 1] : vers l'aube, quelques minutes réelles, au printemps, en
+	/// automne et tant que le jeu n'a pas de saisons. \param season engine::world::weather::Season.
+	/// \param calm [0, 1] : 0 sous la pluie, la neige ou un vent fort.
+	float LakeMistShare(float hour, uint8_t season, float calm);
+
 	struct WeatherConfig
 	{
 		/// Durée (s) d'un changement de temps complet.
@@ -56,6 +77,9 @@ namespace engine::render
 		/// Altitude (m) au-dessus de laquelle la pluie est de la neige.
 		void SetSnowLine(float altitudeM) { m_snowLineM = altitudeM; }
 
+		/// Heure du monde et brume de beau temps visée (METEO.3). À appeler avant Tick.
+		void SetFogContext(float hour, float clearMist) { m_hour = hour; m_clearMist = clearMist; }
+
 		/// Avance les fondus, le séchage du sol et les éclairs.
 		void Tick(float deltaSeconds);
 
@@ -72,7 +96,11 @@ namespace engine::render
 		/// Part de neige [0, 1] dans les précipitations à \p altitudeM.
 		float SnowShare(float altitudeM) const;
 		float SandAmount() const { return m_sand; }
+		/// Brouillard général : portée de vue, ciel caché.
 		float FogAmount() const { return m_fog; }
+		/// Brume au ras du sol, puis nappes qui dérivent (METEO.3).
+		float MistAmount() const { return m_mist; }
+		float FogBankAmount() const { return m_banks; }
 		float StormAmount() const { return m_storm; }
 		/// Sol mouillé : monte plus lentement que la pluie, sèche encore plus lentement.
 		float Wetness() const { return m_wetness; }
@@ -118,6 +146,8 @@ namespace engine::render
 		float m_precipitation = 0.0f; ///< pluie + neige
 		float m_forcedSnow    = 0.0f; ///< temps « neige » : neige à toute altitude
 		float m_sand = 0.0f, m_fog = 0.0f, m_storm = 0.0f, m_wetness = 0.0f;
+		float m_mist = 0.0f, m_banks = 0.0f; ///< brume au sol et nappes (METEO.3)
+		float m_hour = 12.0f, m_clearMist = 0.0f;
 		float m_coverAll = 0.0f, m_coverHigh = 0.0f; ///< neige au sol (SnowCoverAll, SnowCoverHigh)
 		float m_meltRate = 1.0f;
 

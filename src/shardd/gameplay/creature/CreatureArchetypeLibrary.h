@@ -40,6 +40,11 @@ namespace engine::server
 		bool ambient = false;
 		/// Les joueurs peuvent-ils lui infliger des dégâts ? (défaut : !ambient)
 		bool attackable = true;
+		/// CMB-09 / CMB-10 (02/01/2027) — `behavior.mortal` : PNJ ou animal paisible que l'on peut
+		/// frapper et tuer sans qu'il soit un ennemi (ni butin, ni expérience, ni zone d'effet).
+		bool mortal = false;
+		/// `behavior.guard` : attaque le joueur qui le frappe ou qui tue un PNJ à moins de 45 m.
+		bool guard = false;
 		/// Vitesse de marche propre (m/s) ; 0 = server.mob_move_speed_meters_per_second.
 		float moveSpeedMetersPerSecond = 0.0f;
 		/// Seconde carte (Les Enfers) — races de joueurs que ce PNJ attaque à vue

@@ -104,6 +104,25 @@ vec4 triplanarSample(sampler2DArray arr, float layer,
     return xSample * blend.x + ySample * blend.y + zSample * blend.z;
 }
 
+// MET-02 (02/01/2027) — normale de détail triplanaire, rendue dans le repère du MONDE (encodée
+// 0,5 + 0,5). Chaque projection a son propre repère tangent : z de la texture = axe de projection,
+// orienté comme la surface. Avant, la normale tangente (0, 0, 1) était ajoutée telle quelle au
+// relief : un sol plat était éclairé comme penché à 45° vers +Z, et aucune flaque ne s'y formait.
+vec3 triplanarNormal(float layer, vec3 worldPos, vec3 normal, float tilingMetres)
+{
+    float invTiling = 1.0 / max(tilingMetres, 0.1);
+    vec3 blend = max(abs(normal) - 0.2, 0.0);
+    blend /= max(blend.x + blend.y + blend.z, 1e-6);
+    vec3 s = vec3(normal.x < 0.0 ? -1.0 : 1.0, normal.y < 0.0 ? -1.0 : 1.0, normal.z < 0.0 ? -1.0 : 1.0);
+    vec3 tx = texture(uNormalArray, vec3(worldPos.yz * invTiling, layer)).rgb * 2.0 - 1.0;
+    vec3 ty = texture(uNormalArray, vec3(worldPos.xz * invTiling, layer)).rgb * 2.0 - 1.0;
+    vec3 tz = texture(uNormalArray, vec3(worldPos.xy * invTiling, layer)).rgb * 2.0 - 1.0;
+    vec3 n = vec3(tx.z * s.x, tx.x, tx.y) * blend.x
+           + vec3(ty.x, ty.z * s.y, ty.y) * blend.y
+           + vec3(tz.x, tz.y, tz.z * s.z) * blend.z;
+    return n * 0.5 + 0.5;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // v1.0.123 — lave procédurale (Enfers)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -325,15 +344,16 @@ void main()
     }
 
     // ── Sample and blend detail normals (triplanar per layer) ─────────────────
-    // Detail normals are stored as RGB tangent-space normals (N * 0.5 + 0.5).
+    // Detail normals are stored as RGB tangent-space normals (N * 0.5 + 0.5) ; triplanarNormal
+    // les rend dans le repère du monde, comme macroN.
     vec3 detailN = vec3(0.0);
-    detailN += triplanarSample(uNormalArray, 0.0, vWorldPos + vec3(ubo.texOffsetX.x, 0.0, ubo.texOffsetZ.x), macroN, tilingGrass).rgb * w.r;
-    detailN += triplanarSample(uNormalArray, 1.0, vWorldPos + vec3(ubo.texOffsetX.y, 0.0, ubo.texOffsetZ.y), macroN, tilingDirt ).rgb * w.g;
-    detailN += triplanarSample(uNormalArray, 2.0, vWorldPos + vec3(ubo.texOffsetX.z, 0.0, ubo.texOffsetZ.z), macroN, tilingRock ).rgb * w.b;
+    detailN += triplanarNormal(0.0, vWorldPos + vec3(ubo.texOffsetX.x, 0.0, ubo.texOffsetZ.x), macroN, tilingGrass) * w.r;
+    detailN += triplanarNormal(1.0, vWorldPos + vec3(ubo.texOffsetX.y, 0.0, ubo.texOffsetZ.y), macroN, tilingDirt) * w.g;
+    detailN += triplanarNormal(2.0, vWorldPos + vec3(ubo.texOffsetX.z, 0.0, ubo.texOffsetZ.z), macroN, tilingRock) * w.b;
     // FAL-01 : la craie prend le relief de la roche (les facettes de la heightmap se lisent moins).
     detailN += ((lavaMode || lunarMode) ? macroN * 0.5 + 0.5
-                         : mix(triplanarSample(uNormalArray, 3.0, vWorldPos + vec3(ubo.texOffsetX.w, 0.0, ubo.texOffsetZ.w), macroN, tilingSnow).rgb,
-                               triplanarSample(uNormalArray, 2.0, vWorldPos + vec3(ubo.texOffsetX.z, 0.0, ubo.texOffsetZ.z), macroN, tilingRock).rgb,
+                         : mix(triplanarNormal(3.0, vWorldPos + vec3(ubo.texOffsetX.w, 0.0, ubo.texOffsetZ.w), macroN, tilingSnow),
+                               triplanarNormal(2.0, vWorldPos + vec3(ubo.texOffsetX.z, 0.0, ubo.texOffsetZ.z), macroN, tilingRock),
                                chalkK)) * w.a;
     // Decode blended detail normal and combine with macro normal
     vec3 detailNWorld = normalize(detailN * 2.0 - 1.0);

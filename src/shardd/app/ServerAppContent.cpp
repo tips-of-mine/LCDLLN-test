@@ -248,6 +248,8 @@ namespace engine::server
 			regionTimers.unloadTimeout = std::chrono::seconds{ std::clamp<int64_t>(m_config.GetInt("world.region_unload_s", 300), 0, 86400) };
 			m_regionLifecycle.Configure(regionTimers);
 			m_defaultMobMoveSpeed = static_cast<float>(m_config.GetDouble("server.mob_move_speed_meters_per_second", kDefaultMobMoveSpeedMetersPerSecond));
+			m_npcRespawnTicks = static_cast<uint32_t>(std::clamp<double>(
+				m_config.GetDouble("server.npc.respawn_seconds", 30.0), 1.0, 86400.0) * static_cast<double>(m_tickHz));
 			m_spawnerDespawnGraceTicks = static_cast<uint32_t>(std::clamp<double>(
 				m_config.GetDouble("server.spawners.despawn_grace_s", 20.0), 0.0, 600.0) * static_cast<double>(m_tickHz));
 		}

@@ -1476,6 +1476,38 @@ namespace engine::server
 			|| status == QuestStatus::Failed;
 	}
 
+	bool QuestRuntime::IsHeldByGiverQueue(const std::vector<QuestState>& states, const QuestDefinition& def,
+		const QuestPlayerProfile& profile) const
+	{
+		const auto outsideQueue = [](QuestKind kind) {
+			return kind == QuestKind::Group || kind == QuestKind::Dungeon || kind == QuestKind::Raid
+				|| kind == QuestKind::Periodic || kind == QuestKind::Event;
+		};
+		if (outsideQueue(def.kind))
+			return false;
+		bool before = true; // quête placée avant `def` dans le fichier
+		for (const QuestDefinition& other : m_definitions)
+		{
+			if (other.questId == def.questId)
+			{
+				before = false;
+				continue;
+			}
+			if (other.giverId != def.giverId || outsideQueue(other.kind))
+				continue;
+			const size_t index = FindQuestStateIndex(states, other.questId);
+			if (index == std::string::npos)
+				continue;
+			const QuestState& state = states[index];
+			if (state.status == QuestStatus::Active || state.status == QuestStatus::ReadyToTurnIn)
+				return true;
+			if (before && state.status == QuestStatus::Offered && state.completionCount == 0u
+				&& CheckQuestEligibility(other, profile) == QuestEligibility::Ok)
+				return true;
+		}
+		return false;
+	}
+
 	bool QuestRuntime::IsBlockedByExclusion(const std::vector<QuestState>& states, const QuestDefinition& def) const
 	{
 		// (a) Sens direct : une quête que `def` exclut explicitement est engagée.

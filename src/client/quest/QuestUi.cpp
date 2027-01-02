@@ -61,6 +61,11 @@ namespace engine::client
 		}
 	}
 
+	bool IsQuestOutsideGiverQueue(uint8_t kind)
+	{
+		return kind == 2u || kind >= 4u; // groupe ; donjon, raid, périodique, évènement
+	}
+
 	const char* QuestEligibilityReason(uint8_t eligibility)
 	{
 		switch (eligibility)
@@ -71,6 +76,7 @@ namespace engine::client
 		case 3: return "niveau trop bas";
 		case 4: return "niveau trop élevé";
 		case 5: return "pas à cette phase de la lune"; // 12/12/2026 — conditions lunaires
+		case 6: return "terminez d'abord la précédente"; // QST-20 : une quête à la fois par PNJ
 		default: return "conditions non remplies";
 		}
 	}

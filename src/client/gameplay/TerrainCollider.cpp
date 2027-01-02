@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 
 namespace engine::gameplay
 {
@@ -109,6 +110,59 @@ bool TerrainCollider::SweepCapsule(const Capsule& capsule,
     return outHit.hit;
 }
 
+void TerrainCollider::BindWater(const engine::world::water::WaterScene* water)
+{
+    m_water = water;
+    m_lakeBoxes.clear();
+    m_riverSpans.clear();
+    if (water == nullptr)
+        return;
+    constexpr float kFar = std::numeric_limits<float>::max();
+    const WaterBox empty{ kFar, kFar, -kFar, -kFar };
+    const auto grow = [](WaterBox& box, const engine::math::Vec3& p, float margin) {
+        box.minX = std::min(box.minX, p.x - margin);
+        box.minZ = std::min(box.minZ, p.z - margin);
+        box.maxX = std::max(box.maxX, p.x + margin);
+        box.maxZ = std::max(box.maxZ, p.z + margin);
+    };
+    m_lakeBoxes.reserve(water->lakes.size());
+    for (const auto& lake : water->lakes)
+    {
+        WaterBox box = empty;
+        for (const engine::math::Vec3& p : lake.polygon)
+            grow(box, p, 0.0f);
+        m_lakeBoxes.push_back(box);
+    }
+    // Une riviere traverse toute une cellule : sa boite entiere ne trierait rien, d'ou les troncons.
+    constexpr std::size_t kSegmentsPerSpan = 16;
+    for (std::size_t r = 0; r < water->rivers.size(); ++r)
+    {
+        const auto& nodes = water->rivers[r].nodes;
+        for (std::size_t first = 0; first + 1 < nodes.size(); first += kSegmentsPerSpan)
+        {
+            RiverSpan span{ empty, r, first, std::min(first + kSegmentsPerSpan, nodes.size() - 1) };
+            // Marge d'un centimetre : arrondis de la projection sur le segment.
+            for (std::size_t i = first; i <= span.endSegment; ++i)
+                grow(span.box, nodes[i].position, std::fabs(nodes[i].widthMeters) * 0.5f + 0.01f);
+            m_riverSpans.push_back(span);
+        }
+    }
+}
+
+void TerrainCollider::LakesNear(float x, float z, float radius, std::vector<std::size_t>& out) const
+{
+    out.clear();
+    if (m_water == nullptr)
+        return;
+    for (std::size_t i = 0; i < std::min(m_lakeBoxes.size(), m_water->lakes.size()); ++i)
+    {
+        const WaterBox& b = m_lakeBoxes[i];
+        if (!m_water->lakes[i].isOcean && x >= b.minX - radius && x <= b.maxX + radius
+            && z >= b.minZ - radius && z <= b.maxZ + radius)
+            out.push_back(i);
+    }
+}
+
 /// Nage : detecte l'immersion a `worldCenter` (centre capsule ~ hauteur du
 /// bassin). Parcourt les lacs de la scene d'eau et fait un point-in-polygon
 /// (ray-casting) dans le plan XZ ; retient la surface la plus haute couvrant
@@ -124,8 +178,12 @@ bool TerrainCollider::QueryWater(const engine::math::Vec3& worldCenter, WaterQue
     bool found = false;
     float bestSurfaceY = 0.0f;
 
-    for (const auto& lake : m_water->lakes)
+    const std::size_t lakeCount = std::min(m_lakeBoxes.size(), m_water->lakes.size());
+    for (std::size_t lakeIndex = 0; lakeIndex < lakeCount; ++lakeIndex)
     {
+        if (!m_lakeBoxes[lakeIndex].Contains(px, pz))
+            continue;
+        const auto& lake = m_water->lakes[lakeIndex];
         const std::vector<engine::math::Vec3>& poly = lake.polygon;
         const std::size_t n = poly.size();
         if (n < 3)
@@ -160,10 +218,12 @@ bool TerrainCollider::QueryWater(const engine::math::Vec3& worldCenter, WaterQue
     // Rivieres : pour chaque segment [a,b], distance XZ du point au segment ;
     // si <= demi-largeur (interpolee), on est dans la riviere. Surface = Y
     // interpole le long du segment (le node.position.y porte la surface).
-    for (const auto& river : m_water->rivers)
+    for (const RiverSpan& span : m_riverSpans)
     {
-        const std::vector<engine::world::water::RiverNode>& nodes = river.nodes;
-        for (std::size_t i = 0; i + 1 < nodes.size(); ++i)
+        if (!span.box.Contains(px, pz) || span.riverIndex >= m_water->rivers.size())
+            continue;
+        const std::vector<engine::world::water::RiverNode>& nodes = m_water->rivers[span.riverIndex].nodes;
+        for (std::size_t i = span.firstSegment; i < span.endSegment && i + 1 < nodes.size(); ++i)
         {
             const engine::math::Vec3& a = nodes[i].position;
             const engine::math::Vec3& b = nodes[i + 1].position;

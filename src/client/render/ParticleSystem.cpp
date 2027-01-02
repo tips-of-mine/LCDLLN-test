@@ -60,6 +60,7 @@ namespace engine::render
 			d.gravity = num("gravity", d.gravity);
 			d.drag = std::max(0.0f, num("drag", d.drag));
 			d.stretch = std::max(0.0f, num("stretch_s", d.stretch));
+			d.fadeIn = std::clamp(num("fade_in", d.fadeIn), 0.0f, 0.95f);
 			d.glow = std::clamp(num("glow", d.glow), 0.0f, 1.0f);
 			for (int c = 0; c < 4; ++c)
 			{
@@ -177,6 +178,8 @@ namespace engine::render
 			g.positionSize[3] = (d.startSize + (d.endSize - d.startSize) * t) * p.scale;
 			for (int c = 0; c < 4; ++c)
 				g.color[c] = d.colorStart[c] + (d.colorEnd[c] - d.colorStart[c]) * t;
+			if (d.fadeIn > 0.0f)
+				g.color[3] *= std::min(1.0f, t / d.fadeIn);
 			g.velocityGlow[0] = p.velocity.x * d.stretch;
 			g.velocityGlow[1] = p.velocity.y * d.stretch;
 			g.velocityGlow[2] = p.velocity.z * d.stretch;

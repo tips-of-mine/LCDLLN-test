@@ -160,6 +160,7 @@ namespace engine::server
 		}
 
 		target.stats.currentHealth -= appliedDamage;
+		const bool peaceful = IsPeacefulTo(target, attacker);
 		if (target.isDynamicEventMob && target.owningEventIndex < m_dynamicEvents.size())
 		{
 			DynamicEventState& eventState = m_dynamicEvents[target.owningEventIndex];
@@ -192,7 +193,7 @@ namespace engine::server
 			}
 			LOG_INFO(Net, "[ServerApp] Mob died (entity_id={}, attacker_entity_id={})", target.entityId, attacker.entityId);
 			// Rencontres (07/12/2026) : un mob relevé ou un renfort périodique ne rapporte rien.
-			if (!target.hasSpawnedLoot && !target.noRewards)
+			if (!target.hasSpawnedLoot && !target.noRewards && !peaceful)
 			{
 				target.hasSpawnedLoot = true;
 				// M32.2 — Resolve loot owner based on party loot mode.
@@ -204,7 +205,7 @@ namespace engine::server
 			// M32.2 — Distribute XP to party members in range.
 			// Combat SP1 — XP data-driven par archétype (fallback constante MVP
 			// pour un mob dont l'archétype ne définit pas de récompense).
-			if (!target.noRewards)
+			if (!target.noRewards && !peaceful)
 				DistributePartyXp(attacker,
 				    target.positionMetersX,
 				    target.positionMetersZ,
@@ -214,6 +215,8 @@ namespace engine::server
 			if (const CreatureArchetype* killed = m_archetypeLibrary.Find(target.archetypeId);
 				killed != nullptr && killed->countsAsArchetypeId != 0u && killed->countsAsArchetypeId != target.archetypeId)
 				ApplyQuestEvent(attacker, QuestStepType::Kill, std::string("mob:") + std::to_string(killed->countsAsArchetypeId), 1, "kill");
+			if (peaceful && target.ambient)
+				CallGuards(target, attacker); // une poule n'alerte personne
 		}
 
 		CombatEventMessage combatEvent{};
@@ -663,6 +666,12 @@ namespace engine::server
 		const ConnectedClient* attacker = FindClientByEntityId(message.attackerEntityId);
 		if (attacker == nullptr)
 		{
+			return;
+		}
+		// CMB-10 — un PNJ paisible ne prend pas de menace : il avertit, fuit, ou riposte (garde).
+		if (targetMob->ambient && IsPeacefulTo(*targetMob, *attacker))
+		{
+			OnPeacefulNpcHit(*targetMob, *attacker);
 			return;
 		}
 

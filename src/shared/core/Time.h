@@ -23,6 +23,10 @@ namespace engine::core
 		/// Delta time of the most recent frame in seconds (clamped, never negative).
 		double DeltaSeconds() const;
 
+		/// Durée réelle moyenne (s) des deux dernières images, sans lissage : diagnostic des
+		/// saccades. Deux images, car la présentation alterne des pas très courts et doubles.
+		double RawPairSeconds() const { return m_rawPairSeconds; }
+
 		/// Smoothed FPS computed over the configured window.
 		double FPS() const;
 
@@ -38,7 +42,7 @@ namespace engine::core
 		/// de l'image oscille selon l'attente de la chaîne de présentation : animer avec ce pas
 		/// brut fait trembler les mouvements. Le pas lissé est la moyenne des derniers pas bruts ;
 		/// un écart cumulé est rendu peu à peu (le temps total reste exact) et un vrai à-coup
-		/// (pas brut > 2,5 × la moyenne) passe tel quel. Client seulement (le serveur ne l'active pas).
+		/// (pas brut > 60 ms et > 2,5 × la moyenne) passe tel quel. Client seulement (le serveur ne l'active pas).
 		void SetDeltaSmoothingFrames(uint32_t frames);
 
 		/// Avance d'une image avec un pas brut donné (secondes) : même calcul que BeginFrame()
@@ -64,6 +68,8 @@ namespace engine::core
 		std::vector<double> m_smoothRing;   ///< derniers pas bruts (bornés)
 		uint32_t m_smoothCount = 0;
 		uint32_t m_smoothCursor = 0;
+		double m_rawSeconds = 0.0;
+		double m_rawPairSeconds = 0.0;
 		double m_timeDebt = 0.0;            ///< pas brut cumulé − pas lissé cumulé (s)
 	};
 }

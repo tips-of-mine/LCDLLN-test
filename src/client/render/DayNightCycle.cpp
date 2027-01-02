@@ -142,6 +142,7 @@ namespace engine::render
 				static_cast<int64_t>(NowMsClient()) + m_clockOffsetMs);
 			const double gameSec = engine::world::GameSeconds(nowServerMs, m_serverParams);
 			m_timeOfDay          = engine::world::TimeOfDayHours(gameSec);
+			m_state.gameDay      = static_cast<int64_t>(std::floor(gameSec / 86400.0));
 			m_state.moonPhase    = engine::world::LunarPhase(gameSec, m_serverParams.lunarPeriodGameSec);
 			// Illumination : meme courbe cosinus que le calendrier lunaire
 			// (max a la phase 7 = pleine lune, min aux phases 0/15 = nouvelle).

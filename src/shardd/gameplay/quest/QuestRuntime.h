@@ -85,6 +85,9 @@ namespace engine::server
 		/// Conditions lunaires (12/12/2026) : la lune n'est pas à une phase admise par la quête.
 		/// Envoyé au client (liste du PNJ, quête grisée) : valeur figée.
 		WrongLunarPhase = 5,
+		/// QST-20 (02/01/2027) — ce PNJ donne ses quêtes l'une après l'autre : une autre est en cours
+		/// ou passe avant (QuestRuntime::IsHeldByGiverQueue).
+		PreviousQuestFirst = 6,
 	};
 
 	/// Lot 3 — ce que les conditions d'accès regardent chez un personnage.
@@ -399,6 +402,15 @@ namespace engine::server
 		/// \return true si au moins un état a changé.
 		bool ApplyRepeatResets(std::vector<QuestState>& states, uint64_t nowMs,
 			std::vector<QuestProgressDelta>& outDeltas) const;
+
+		/// QST-20 (décision du propriétaire du 02/01/2027, pour TOUS les donneurs) — vrai si \p def doit
+		/// attendre son tour chez son PNJ : une autre de ses quêtes est en cours, ou une quête
+		/// placée avant dans quest_definitions.json est acceptable et n'a jamais été réussie.
+		/// Une quête que le joueur ne peut pas prendre (niveau, faction, prérequis, échec définitif)
+		/// ne retient pas les suivantes. Les quêtes de groupe, de donjon, de raid, périodiques et
+		/// d'évènement sont hors de la file : un joueur seul y resterait bloqué. Pur.
+		bool IsHeldByGiverQueue(const std::vector<QuestState>& states, const QuestDefinition& def,
+			const QuestPlayerProfile& profile) const;
 
 		/// EXT-1 — Vrai si \p def est actuellement bloquée par exclusion mutuelle
 		/// pour ce joueur : soit (a) une quête listée dans `def.excludedQuestIds`

@@ -494,6 +494,16 @@ namespace engine::server
 		/// races (behavior.hostileToRaces, ex. gardes de la Légion contre les humains) :
 		/// le PNJ d'ambiance quitte alors sa routine pour combattre (UpdateMobAi).
 		bool raceHostile = false;
+		/// CMB-09 / CMB-10 (02/01/2027) — PNJ paisible que l'on peut frapper et tuer, et garde
+		/// (behavior.mortal, behavior.guard). Voir ServerAppNpcReactions.cpp.
+		bool mortal = false;
+		bool guard = false;
+		bool guardFight = false;          ///< garde aux prises avec un agresseur
+		uint32_t npcHits = 0;             ///< coups reçus depuis le dernier retour au calme
+		uint32_t npcLastHitTick = 0;
+		uint32_t npcNextSpeechTick = 0;   ///< pas de réplique avant ce tick
+		float guardAnchorX = 0.0f;        ///< où le garde a pris l'agresseur en chasse
+		float guardAnchorZ = 0.0f;
 		/// Monde vivant — état de la routine (cible, pause, retour au logis).
 		ambient::RoutineState routine;
 		/// Hors horaire et arrivé chez lui : à retirer sans délai de respawn.
@@ -1403,6 +1413,24 @@ namespace engine::server
 		/// ou PNJ hostile à la race de l'attaquant (Enfers : riposte contre la Légion).
 		bool IsMobAttackableBy(const MobEntity& mob, const ConnectedClient& attacker) const;
 
+		/// CMB-09 / CMB-10 — vrai si \p mob est un PNJ ou un animal paisible pour \p attacker :
+		/// il peut le frapper, mais ce n'est pas un ennemi (ni butin, ni expérience, ni zone d'effet).
+		bool IsPeacefulTo(const MobEntity& mob, const ConnectedClient& attacker) const;
+		/// Réplique d'un PNJ, entendue à 30 m (chat et bulle).
+		void NpcSay(const MobEntity& mob, std::string_view text);
+		/// Un PNJ paisible vient d'être blessé : avertissement, fuite, ou riposte d'un garde.
+		void OnPeacefulNpcHit(MobEntity& mob, const ConnectedClient& attacker);
+		/// Décision d'IA d'un PNJ qui fuit ou d'un garde qui se bat. \return faux : rien en cours,
+		/// la routine ordinaire s'applique.
+		bool UpdateNpcReaction(MobEntity& mob);
+		/// \return faux si ce garde ne peut pas quitter son poste (palier d'une ville-tour).
+		bool StartGuardFight(MobEntity& guard, const ConnectedClient& attacker);
+		void StepGuardFight(MobEntity& guard);
+		/// Un PNJ est mort : les gardes proches (4 au plus) attaquent \p attacker.
+		void CallGuards(const MobEntity& victim, const ConnectedClient& attacker);
+		/// Allure et dégâts de la fiche, après une fuite ou un combat.
+		void RestoreNpcPace(MobEntity& mob);
+
 		/// Validate one attack request, apply damage and broadcast the authoritative event.
 		void HandleAttackRequest(const Endpoint& endpoint, uint32_t clientId, EntityId targetEntityId);
 
@@ -1690,6 +1718,8 @@ namespace engine::server
 		/// Ce que les conditions d'accès d'une quête regardent chez \p client (faction, classe,
 		/// niveau). Les vues pointent dans \p client : ne pas garder au-delà de l'appel.
 		QuestPlayerProfile QuestProfileOf(const ConnectedClient& client) const;
+		/// Conditions d'accès, puis tour de la quête chez son PNJ (QST-20).
+		QuestEligibility QuestEligibilityOf(const ConnectedClient& client, const QuestDefinition& def) const;
 
 		/// Aide après réussite : quand \p actor termine la quête \p def, chaque membre de son
 		/// groupe à portée de partage qui l'a déjà terminée touche 25 % de son expérience, une
@@ -2609,6 +2639,8 @@ namespace engine::server
 		std::unordered_set<uint32_t> m_evaluatedRegions;
 		/// ETAPE4.3 — délai de grâce (ticks) avant le retrait des mobs d'un spawner inactif.
 		uint32_t m_spawnerDespawnGraceTicks = 0;
+		/// Retour d'un PNJ ou d'un animal paisible tué (server.npc.respawn_seconds, 30 s).
+		uint32_t m_npcRespawnTicks = 0;
 		/// ETAPE4.4 — vitesse par défaut des mobs (server.mob_move_speed_meters_per_second).
 		float m_defaultMobMoveSpeed = 3.0f;
 		/// ETAPE4.1 — réglages du sommeil et des classes de fréquence des mobs

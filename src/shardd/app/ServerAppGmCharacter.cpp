@@ -175,7 +175,7 @@ namespace engine::server
 			{
 				if ((mob->stateFlags & kEntityStateDead) != 0u || mob->stats.currentHealth == 0u)
 					return Fail(GmCommandStatus::Usage, "Votre cible est déjà morte.");
-				if (!mob->attackable)
+				if (!app.IsMobAttackableBy(*mob, *actor))
 					return Fail(GmCommandStatus::Denied, "Cette cible ne peut pas être tuée (PNJ d'ambiance).");
 				const std::string label = MobLabel(*mob);
 				app.ApplyPlayerDamageToMob(*actor, *mob, mob->stats.currentHealth, 0u);

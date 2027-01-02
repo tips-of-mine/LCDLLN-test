@@ -118,6 +118,35 @@ int main()
 		Check(s.SnowCoverAt(50.0f) > 0.95f, "entree en jeu sous la neige : deja blanc");
 	}
 
+	// METEO.3 — trois brouillards selon l'heure et l'intensité.
+	{
+		using engine::render::ClearMorningMist;
+		using engine::render::LakeMistShare;
+		const auto fogAt = [](float hour, float strength) {
+			WeatherSystem f;
+			f.Init(WeatherConfig{});
+			f.SetFogContext(hour, 0.0f);
+			f.SetWeather(WeatherState::Fog, strength, true);
+			return f;
+		};
+		const WeatherSystem morning = fogAt(6.5f, 1.0f), banks = fogAt(14.0f, 0.5f), thick = fogAt(14.0f, 0.9f);
+		Check(morning.MistAmount() > 0.9f && morning.FogAmount() < 0.15f && morning.FogBankAmount() == 0.0f, "matin : brume au ras du sol, ciel degage");
+		Check(banks.FogBankAmount() > 0.7f && banks.FogAmount() < 0.3f, "journee, intensite faible : nappes");
+		Check(thick.FogAmount() > 0.85f && thick.MistAmount() == 0.0f, "journee, intensite forte : brouillard epais");
+		int misty = 0;
+		bool window = true;
+		for (int64_t day = 0; day < 400; ++day)
+		{
+			misty += ClearMorningMist(6.5f, day) > 0.5f ? 1 : 0;
+			window = window && ClearMorningMist(12.0f, day) == 0.0f && ClearMorningMist(4.0f, day) == 0.0f;
+		}
+		Check(misty > 140 && misty < 260 && window, "brume de beau temps : un matin sur deux environ, jamais a midi");
+		Check(LakeMistShare(6.5f, 1u, 1.0f) == 1.0f && LakeMistShare(6.5f, 3u, 1.0f) == 1.0f && LakeMistShare(6.5f, 0u, 1.0f) == 1.0f,
+			"lacs : printemps, automne, et sans saisons");
+		Check(LakeMistShare(6.5f, 2u, 1.0f) == 0.0f && LakeMistShare(6.5f, 4u, 1.0f) == 0.0f
+			&& LakeMistShare(12.0f, 1u, 1.0f) == 0.0f && LakeMistShare(6.5f, 1u, 0.0f) == 0.0f, "lacs : ni ete, ni hiver, ni midi, ni sous la pluie");
+	}
+
 	// Changement en plein fondu, puis durées extrêmes : valeurs bornées.
 	w.SetWeather(WeatherState::Fog); Run(w, 3.0f);
 	w.SetWeather(WeatherState::Sandstorm); w.Tick(1.0e6f); w.Tick(0.0f); w.Tick(-1.0f);

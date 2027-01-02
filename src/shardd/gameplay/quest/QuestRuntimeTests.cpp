@@ -694,6 +694,49 @@ int main()
 	}
 
 	// =====================================================================
+	// QST-20 (02/01/2027) — un PNJ donne ses quêtes l'une après l'autre.
+	// =====================================================================
+	{
+		using engine::server::QuestPlayerProfile;
+		const std::string json = R"JSON({ "quests": [
+        { "id": "a1", "giver": "npc:a", "turnIn": "npc:a", "steps": [ { "type": "kill", "target": "mob:1" } ], "rewards": { "xp": 1 } },
+        { "id": "a_niv9", "giver": "npc:a", "turnIn": "npc:a", "minLevel": 9, "steps": [ { "type": "kill", "target": "mob:1" } ], "rewards": { "xp": 1 } },
+        { "id": "a_groupe", "giver": "npc:a", "turnIn": "npc:a", "kind": "group", "steps": [ { "type": "kill", "target": "mob:1" } ], "rewards": { "xp": 1 } },
+        { "id": "a2", "giver": "npc:a", "turnIn": "npc:a", "steps": [ { "type": "kill", "target": "mob:1" } ], "rewards": { "xp": 1 } },
+        { "id": "a3", "giver": "npc:a", "turnIn": "npc:a", "steps": [ { "type": "kill", "target": "mob:1" } ], "rewards": { "xp": 1 } },
+        { "id": "b1", "giver": "npc:b", "turnIn": "npc:b", "steps": [ { "type": "kill", "target": "mob:1" } ], "rewards": { "xp": 1 } } ] })JSON";
+		QuestRuntime runtime = MakeRuntimeWithFixture(json);
+		Check(runtime.Init(), "QST-20 : définitions chargées");
+		std::vector<QuestState> states;
+		std::vector<QuestProgressDelta> deltas;
+		(void)runtime.SyncQuestStates(states, deltas);
+		const QuestPlayerProfile novice{ "", "", 1 }, veteran{ "", "", 9 };
+		const auto held = [&](const char* id, const QuestPlayerProfile& who) {
+			return runtime.IsHeldByGiverQueue(states, *runtime.FindQuestDefinition(id), who);
+		};
+		const auto set = [&](const char* id, QuestStatus status) {
+			for (QuestState& s : states)
+				if (s.questId == id) { s.status = status; s.completionCount = status == QuestStatus::Completed ? 1u : s.completionCount; }
+		};
+		Check(!held("a1", novice) && held("a2", novice) && held("a3", novice), "QST-20 : seule la première est ouverte");
+		Check(!held("b1", novice) && !held("a_groupe", novice), "QST-20 : autre PNJ et quête de groupe libres");
+		set("a1", QuestStatus::Active);
+		Check(held("a2", novice) && held("a3", novice) && !held("b1", novice), "QST-20 : en cours, les suivantes attendent");
+		set("a1", QuestStatus::ReadyToTurnIn);
+		Check(held("a2", novice), "QST-20 : pas encore rendue, la suivante attend");
+		set("a1", QuestStatus::Completed);
+		Check(!held("a2", novice) && held("a3", novice), "QST-20 : rendue, la suivante s'ouvre ; niveau trop bas = ne retient pas");
+		Check(held("a2", veteran) && !held("a_niv9", veteran), "QST-20 : niveau atteint, la quête reprend sa place");
+		set("a_groupe", QuestStatus::Active);
+		Check(!held("a2", novice), "QST-20 : une quête de groupe en cours ne retient rien");
+		set("a2", QuestStatus::Failed);
+		Check(!held("a3", novice), "QST-20 : un échec définitif ne bloque pas la suite");
+		// Joueur d'avant la règle, deux quêtes déjà en cours : il les garde, la troisième attend.
+		set("a1", QuestStatus::Active); set("a2", QuestStatus::Active);
+		Check(held("a3", novice), "QST-20 : anciennes quêtes multiples conservées");
+	}
+
+	// =====================================================================
 	// Lot 3 (08/12/2026) — types, conditions, échec, abandon, historique,
 	// nouveaux objectifs, délai, aide après réussite.
 	// =====================================================================

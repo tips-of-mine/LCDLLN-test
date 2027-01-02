@@ -154,7 +154,6 @@ namespace engine
 			m_cellWaterGlobal[cells::CellZoneId(cell, m_activeCellMap)] = std::move(scene);
 		}
 		RebuildCellWater();
-		m_terrainCollider.BindWater(m_clientWaterScene.get());
 		LOG_INFO(Render, "[Cells] Eau ({}) : {} cellule(s) avec eau", cells::WorldIdOf(m_activeCellMap), m_cellWaterGlobal.size());
 	}
 
@@ -1767,6 +1766,10 @@ namespace engine
 		if (fallbackCount > 0)
 			LOG_DEBUG(Render, "[Cells] Mer de repli : {} cellule(s) manquante(s) autour de {} (niveau {:.1f} m)",
 				fallbackCount, cells::LoreCellId(m_cellFallbackSeaCenter), seaLevelY);
+		m_mistLakes.clear(); // indices de l'ancienne scène (METEO.3)
+		m_mistLakeTimer = 0.0f;
+		// MET-01 : la scène a changé (repère de rendu, mer de repli) : boîtes de QueryWater refaites.
+		m_terrainCollider.BindWater(m_clientWaterScene.get());
 		m_waterClientSceneDirty = true;
 		// EAU.6 — la grille de mer dépend de la scène et du repère de rendu.
 		m_seaGridDirty = true;

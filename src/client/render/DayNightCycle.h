@@ -36,6 +36,9 @@ namespace engine::render
 		{
 			/// Current in-game time [0, 24).
 			float timeOfDay = 8.0f;
+			/// Jour de jeu écoulé depuis l'époque du monde (0 sans horloge serveur) : identique
+			/// chez tous les joueurs, il sert de graine aux tirages quotidiens (brume du matin).
+			int64_t gameDay = 0;
 
 			// ---- Directional light (active celestial body) ----
 

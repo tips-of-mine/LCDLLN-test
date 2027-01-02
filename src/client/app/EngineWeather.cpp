@@ -82,15 +82,7 @@ namespace engine
 		bool desert = false;
 		if (m_cellWorld && m_activeCellMap == cells::CellMap::Royaumes)
 		{
-			const cells::CellCoord cell = cells::CellFromPosition(gx, gz);
-			const cells::CellPoint mn = cells::CellMinCorner(cell);
-			char code = '\0';
-			for (const CellRenderTile& tile : m_cellTiles)
-				if (tile.cell.n == cell.n && tile.cell.e == cell.e)
-				{
-					code = engine::audio::BiomeAt(tile.biomeGrid, tile.biomeGridSize, gx, gz, mn.x, mn.z, cells::kCellSizeMeters);
-					break;
-				}
+			const char code = BiomeCodeAtGlobal(gx, gz);
 			if (code == '\0')
 				return; // cellule pas encore chargée : on garde l'état, et le saut en attente
 			desert = engine::audio::BiomeFamilyOf(code) == engine::audio::BiomeFamily::Desert;
@@ -320,7 +312,8 @@ namespace engine
 
 	void Engine::LogSlowFrame(float dt, bool inGame)
 	{
-		const float ms = dt * 1000.0f;
+		// Durée réelle, et non le pas lissé : moyenne de deux images (Time::RawPairSeconds).
+		const float ms = static_cast<float>(m_time.RawPairSeconds() * 1000.0);
 		// Image longue : plus de 25 ms et au moins 1,6 fois la durée habituelle.
 		const float usual = m_frameUsualMs;
 		m_frameUsualMs += (std::min(ms, 100.0f) - m_frameUsualMs) * 0.02f;
@@ -353,6 +346,12 @@ namespace engine
 		}
 		if (inGame)
 			UpdateWeatherDesert(dt);
+		// METEO.3 : heure (type de brouillard) et brume d'un matin calme de beau temps. Jamais sur le
+		// désert, ni dans le froid, ni sous terre, ni sur la Lune.
+		const engine::render::DayNightCycle::State& clock = m_dayNight.GetState();
+		const bool mistyLand = m_cellWorld && m_activeCellMap == engine::world::cells::CellMap::Royaumes && !m_weatherInDesert
+			&& m_weatherSystem.SnowLine() > m_characterController.GetPosition().y && m_weatherSystem.WindSpeed() < 6.5f;
+		m_weatherSystem.SetFogContext(clock.timeOfDay, mistyLand ? engine::render::ClearMorningMist(clock.timeOfDay, clock.gameDay) : 0.0f);
 		m_weatherSystem.Tick(dt);
 		m_particles.Tick(dt);
 
@@ -380,6 +379,7 @@ namespace engine
 		UpdateWeatherShelter(dt, camera.position, inGame && (falling || onGround));
 		if (inGame)
 			UpdateSnowLife(dt);
+		UpdateMist(dt, inGame);
 		const engine::math::Vec3 player = m_characterController.GetPosition();
 		const bool sheltered = falling && m_weatherShelter.IsSheltered(player.x, player.y + 0.8f, player.z);
 		m_weatherShelteredAmount += ((sheltered ? 1.0f : 0.0f) - m_weatherShelteredAmount) * (1.0f - std::exp(-dt / 0.6f));
@@ -460,6 +460,7 @@ namespace engine
 			g.ground[2] = static_cast<float>(std::fmod(m_renderFrame.OriginX(), 4096.0));
 			g.ground[3] = static_cast<float>(std::fmod(m_renderFrame.OriginZ(), 4096.0));
 			WeatherSky(g.sky);
+			FillMist(g);
 			g.grid[0] = m_weatherShelter.OriginX();
 			g.grid[1] = m_weatherShelter.OriginZ();
 			g.grid[2] = engine::render::WeatherShelter::kCellM;
@@ -495,7 +496,8 @@ namespace engine
 			for (int i = 0; i < 3; ++i)
 				rgb[i] += v.share * v.rgb[i];
 		}
-		constexpr float kNight[3] = { 0.011f, 0.013f, 0.018f };
+		// MET-13 : gris neutre, et non bleu ; l'exposition de nuit en faisait un ciel bleu vif.
+		constexpr float kNight[3] = { 0.0125f, 0.0129f, 0.0140f };
 		const float flash = m_weatherSystem.LightningFlash();
 		for (int i = 0; i < 3; ++i)
 			outRgbShare[i] = total > 0.0f ? std::max(base * rgb[i] / total, kNight[i]) + 0.35f * flash : 0.0f;
@@ -585,6 +587,9 @@ namespace engine
 		end += (range.endM - end) * std::clamp(m_ambianceDarkness, 0.0f, 1.0f);
 		const float ratio = end / range.endM;
 		range.startM *= ratio * ratio;
+		// MET-10 : le personnage suivi (caméra à 4 ou 5 m) et ses pieds ne sont plus grisés.
+		if (ratio < 0.999f)
+			range.startM = std::max(range.startM, std::min(7.0f, 0.2f * end));
 		range.endM = end;
 		// Le bas du ciel et l'eau rejoignent la brume, sinon l'horizon ressort net derrière elle.
 		range.highHaze = std::max(range.highHaze, 0.95f * std::clamp(1.0f - ratio, 0.0f, 1.0f));

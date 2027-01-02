@@ -48,6 +48,28 @@ int main()
 		Check(std::fabs(t.DeltaSeconds() - 0.08) < 1e-9, "a-coup de 80 ms rendu tel quel");
 	}
 	{
+		// 02/01/2027 (journal de jeu) : pas de 1 puis 31 ms, et 1, 1 puis 48 ms, écran à 60 i/s.
+		const double patterns[2][3] = { { 0.001, 0.031, 0.0 }, { 0.001, 0.001, 0.048 } };
+		for (int p = 0; p < 2; ++p)
+		{
+			engine::core::Time t;
+			t.SetDeltaSmoothingFrames(12);
+			const int period = p == 0 ? 2 : 3;
+			double rawSum = 0.0, outSum = 0.0, maxDev = 0.0;
+			for (int i = 0; i < 600; ++i)
+			{
+				const double raw = patterns[p][i % period];
+				t.AdvanceWithRawDelta(raw);
+				rawSum += raw;
+				outSum += t.DeltaSeconds();
+				if (i > 60)
+					maxDev = std::fmax(maxDev, std::fabs(t.DeltaSeconds() - 0.0163));
+			}
+			Check(maxDev < 0.0025, "pas tres irreguliers lisses : plus de mouvement saccade");
+			Check(std::fabs(rawSum - outSum) < 0.06, "pas irreguliers : temps total conserve");
+		}
+	}
+	{
 		engine::core::Time t;
 		t.SetDeltaSmoothingFrames(1);
 		t.AdvanceWithRawDelta(0.0257);

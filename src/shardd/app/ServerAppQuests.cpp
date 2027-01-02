@@ -202,6 +202,14 @@ namespace engine::server
 			(void)SendQuestDelta(client, delta);
 	}
 
+	QuestEligibility ServerApp::QuestEligibilityOf(const ConnectedClient& client, const QuestDefinition& def) const
+	{
+		const QuestPlayerProfile profile = QuestProfileOf(client);
+		const QuestEligibility eligibility = CheckQuestEligibility(def, profile);
+		return eligibility == QuestEligibility::Ok && m_questRuntime.IsHeldByGiverQueue(client.questStates, def, profile)
+			? QuestEligibility::PreviousQuestFirst : eligibility;
+	}
+
 	void ServerApp::SendQuestGiverList(const ConnectedClient& receiver, std::string_view npcTargetId)
 	{
 		QuestGiverListMessage msg{};
@@ -218,8 +226,7 @@ namespace engine::server
 			{
 				// Lot 3 (décision du 08/12/2026) : une quête dont le personnage ne remplit pas
 				// les conditions est montrée grisée, avec la raison.
-				const uint8_t eligibility = static_cast<uint8_t>(CheckQuestEligibility(*def, QuestProfileOf(receiver)));
-				msg.entries.push_back(QuestGiverEntry{ state.questId, 0u, eligibility });
+				msg.entries.push_back(QuestGiverEntry{ state.questId, 0u, static_cast<uint8_t>(QuestEligibilityOf(receiver, *def)) });
 			}
 			else if (state.status == QuestStatus::ReadyToTurnIn && def->turnInId == npcTargetId)
 			{
@@ -303,7 +310,7 @@ namespace engine::server
 
 		// Lot 3 — conditions d'accès (faction, classe, niveau). Le client grise déjà la quête ;
 		// ce contrôle est l'autorité.
-		if (const QuestEligibility eligibility = CheckQuestEligibility(*def, QuestProfileOf(*client));
+		if (const QuestEligibility eligibility = QuestEligibilityOf(*client, *def);
 			eligibility != QuestEligibility::Ok)
 		{
 			const char* why = "Vous ne remplissez pas les conditions de cette quête.";
@@ -313,6 +320,7 @@ namespace engine::server
 			case QuestEligibility::WrongClass:   why = "Cette quête n'est pas proposée à votre classe."; break;
 			case QuestEligibility::LevelTooLow:  why = "Votre niveau est trop bas pour cette quête."; break;
 			case QuestEligibility::LevelTooHigh: why = "Votre niveau est trop élevé pour cette quête."; break;
+			case QuestEligibility::PreviousQuestFirst: why = "Terminez d'abord la quête précédente de ce personnage."; break;
 			case QuestEligibility::WrongLunarPhase: why = "Cette quête ne s'accepte pas à cette phase de la lune."; break;
 			default: break;
 			}

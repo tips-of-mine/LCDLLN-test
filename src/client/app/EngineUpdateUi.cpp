@@ -819,8 +819,9 @@ namespace engine
 							// Validation v12 (décision design) — le clic GAUCHE sur un
 							// mob cible ET attaque (un coup), comme le clic droit bref :
 							// le combat se joue entièrement à la souris.
+							const bool strike = ClickStrikes(pickedId, uiModel);
 							(void)m_uiModelBinding.SetLocalTarget(pickedId);
-							if (m_attackSendCooldownSec <= 0.0f)
+							if (strike && m_attackSendCooldownSec <= 0.0f)
 							{
 								const uint32_t lmbClientId = m_gameplayUdp.ServerClientId();
 								if (lmbClientId != 0u)
@@ -876,8 +877,9 @@ namespace engine
 							// Validation v12 (décision design) — PAS d'attaque auto :
 							// chaque clic droit = cibler + UN coup (le serveur revalide
 							// portée/cooldown ; indication « Hors de portee » si loin).
+							const bool strike = ClickStrikes(pickedId, uiModel);
 							(void)m_uiModelBinding.SetLocalTarget(pickedId);
-							if (m_attackSendCooldownSec <= 0.0f)
+							if (strike && m_attackSendCooldownSec <= 0.0f)
 							{
 								const uint32_t rmbClientId = m_gameplayUdp.ServerClientId();
 								if (rmbClientId != 0u)
@@ -2476,7 +2478,11 @@ namespace engine
 						// Priorité d'affichage si plusieurs liens : rendre > proposer
 						// (un PNJ à la fois donneur ET receveur pour des quêtes
 						// différentes doit d'abord signaler ce qu'il attend du joueur).
+						// QST-20 : une quête de ce PNJ en cours retient les suivantes ; seules les
+						// quêtes hors de la file restent alors à prendre.
 						bool hasOffer = false;
+						bool hasFreeOffer = false;
+						bool hasCurrent = false;
 						bool hasTurnIn = false;
 						const auto& questsModel = m_uiModelBinding.GetModel().quests;
 						for (const engine::client::QuestGiverLink& link : *links)
@@ -2485,12 +2491,16 @@ namespace engine
 							{
 								if (q.questId != link.questId)
 									continue;
+								const bool free = engine::client::IsQuestOutsideGiverQueue(q.kind);
+								if (link.role == 0 && !free && (q.status == 2u || q.status == kQuestStatusReadyToTurnIn))
+									hasCurrent = true;
 								if (link.role == 0 && q.status == kQuestStatusOffered)
-									hasOffer = true;
+									(free ? hasFreeOffer : hasOffer) = true;
 								else if (link.role == 1 && q.status == kQuestStatusReadyToTurnIn)
 									hasTurnIn = true;
 							}
 						}
+						hasOffer = hasFreeOffer || (hasOffer && !hasCurrent);
 						if (hasOffer || hasTurnIn)
 						{
 							// Ancrage : ~2.2 m au-dessus de la tête (my = sol + 1.9, tête

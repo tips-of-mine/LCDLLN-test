@@ -3,6 +3,9 @@
 #include "src/client/gameplay/CharacterController.h"  // for IWorldCollider
 #include "src/client/world/water/SeaSwell.h"           // EAU.6 : houle de la mer
 
+#include <cstddef>
+#include <vector>
+
 namespace engine::world::terrain
 {
     class IHeightField;  // forward (Phase 2 : source de hauteur abstraite)
@@ -62,7 +65,14 @@ public:
     float GroundHeightAt(float worldX, float worldZ) const;
 
     /// Bind la scene d'eau (non-owning) pour la nage. nullptr = pas d'eau.
-    void BindWater(const engine::world::water::WaterScene* water) { m_water = water; }
+    /// Calcule les boites englobantes des lacs et des troncons de riviere : a RAPPELER
+    /// des que le contenu de la scene change (meme pointeur compris), sinon QueryWater
+    /// lirait d'anciennes boites. Cout lineaire en nombre de points.
+    void BindWater(const engine::world::water::WaterScene* water);
+
+    /// METEO.3 — indices (dans la scene d'eau) des lacs, mer exclue, dont la boite est a moins de
+    /// `radius` metres de (x, z). Remplace le contenu de `out`.
+    void LakesNear(float x, float z, float radius, std::vector<std::size_t>& out) const;
 
     /// EAU.6 — houle de la mer : les memes reglages que le rendu (WaterPass).
     void SetSeaSwell(const engine::world::water::SeaSwellParams& params) { m_seaSwell = params; }
@@ -95,6 +105,23 @@ private:
     const engine::world::terrain::IHeightField* m_heightmapField = nullptr;
     /// Non-owning. Scene d'eau pour QueryWater (nage). nullptr = pas d'eau.
     const engine::world::water::WaterScene* m_water = nullptr;
+    /// MET-01 (02/01/2027) — boites XZ : QueryWater parcourait tous les points d'eau des
+    /// cellules chargees (environ 2 ms par appel, des images de 30 a 47 ms sous la pluie).
+    struct WaterBox
+    {
+        float minX = 0.0f, minZ = 0.0f, maxX = 0.0f, maxZ = 0.0f;
+        bool Contains(float x, float z) const { return x >= minX && x <= maxX && z >= minZ && z <= maxZ; }
+    };
+    /// Troncon d'une riviere : segments [firstSegment, endSegment[ de la riviere riverIndex.
+    struct RiverSpan
+    {
+        WaterBox box;
+        std::size_t riverIndex = 0;
+        std::size_t firstSegment = 0;
+        std::size_t endSegment = 0;
+    };
+    std::vector<WaterBox>  m_lakeBoxes;   ///< meme ordre que m_water->lakes
+    std::vector<RiverSpan> m_riverSpans;
     /// EAU.6 — houle de la mer et horloge des vagues (cf. SetSeaSwell / SetWaterTime).
     engine::world::water::SeaSwellParams m_seaSwell{};
     float m_waterTimeS = 0.0f;

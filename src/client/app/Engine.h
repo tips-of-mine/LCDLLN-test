@@ -1013,9 +1013,13 @@ namespace engine
 		void AddWeatherCovers(const ScatterLayer& layer);
 		/// METEO.3 — brume du matin, nappes et brume des lacs de forêt (EngineMist.cpp).
 		void UpdateMist(float dt, bool inGame);
-		/// Lacs de forêt à moins de 75 m de \p player (m_mistLakes). Toutes les 4 s au plus.
-		void FindMistLakes(const engine::math::Vec3& player);
-		void SpawnLakeMist(float dt, float share, const engine::math::Vec3& player);
+		/// Lac de forêt le plus proche, à moins de 150 m de \p player : écrit son contour
+		/// (m_mistLakeCenter, m_mistLakeRadii). \return faux s'il n'y en a pas. Toutes les 4 s au plus.
+		bool FindMistLake(const engine::math::Vec3& player);
+		/// Couleur de la brume à cette heure (rgb linéaire).
+		void MistColor(float outRgb[3]) const;
+		/// METEO.4 : brume du lac et bourrasques de sable pour weather_fx.frag.
+		void FillAir(engine::render::WeatherFxUbo& u, bool inGame) const;
 		void FillMist(engine::render::WeatherGroundHeader& g) const;
 		/// Code de biome du lore en coordonnées GLOBALES ; '\0' si la cellule n'est pas chargée.
 		char BiomeCodeAtGlobal(double gx, double gz) const;
@@ -1058,11 +1062,15 @@ namespace engine
 		std::unordered_map<uint64_t, float> m_weatherWaterY; ///< surface de l'eau par carré de 4 m (calcul en cours)
 		float m_mistGroundY = 0.0f;                ///< altitude de référence de la brume (m, lissée)
 		float m_mistDrift[2] = { 0.0f, 0.0f };     ///< dérive cumulée des nappes (m)
-		std::vector<size_t> m_mistLakes;           ///< lacs de forêt proches (indices de m_clientWaterScene->lakes)
+		float m_mistLakeCenter[2] = { 0.0f, 0.0f }; ///< lac embrumé (repère de rendu, m)
+		float m_mistLakeLevelY = 0.0f;
+		float m_mistLakeRadii[32] = {};            ///< distance de la rive dans 32 directions (m)
+		float m_mistLakeAmount = 0.0f;             ///< brume [0, 1], monte et descend en 6 s
+		bool m_mistLakeFound = false;
+		float m_sandDir[2] = { 1.0f, 0.0f };       ///< sens du vent au début de la tempête de sable (unitaire)
+		float m_sandTravel = 0.0f;                 ///< chemin parcouru par les bourrasques (m)
 		std::vector<uint8_t> m_treeMesh;           ///< par meshId : 1 = arbre
 		float m_mistLakeTimer = 0.0f;              ///< avant la prochaine recherche de lacs (s)
-		float m_mistSpawnDebt = 0.0f;              ///< volutes dues, fraction comprise
-		uint32_t m_mistRng = 0x2F6E2B1u;
 		engine::render::SnowTracks m_snowTracks;
 		std::unordered_map<uint64_t, float> m_breathClock; ///< avant la prochaine expiration (s), par personnage
 		float m_weatherUpdateMs = 0.0f;            ///< durée d'UpdateWeather à la dernière image
@@ -3019,6 +3027,9 @@ namespace engine
 			float scale = 1.0f;                 ///< taille de la flamme (1 = bûcher)
 		};
 		std::vector<FireSpot> m_fireSpots;
+		/// CMB-11 — plat que le joueur en \p position peut cuire : feu allumé à moins de 3,5 m (bûcher,
+		/// brasero ou feu de chaudron ; ni torche ni lanterne) et ingrédients dans le sac. nullptr sinon.
+		const engine::crafting::RecipeInfo* CookableNearFire(const engine::math::Vec3& position) const;
 		/// Ajoute à \p out les flammes des foyers proches de la caméra (bûchers jusqu'à 400 m,
 		/// petites flammes moins loin), 96 au plus, les plus proches. Main thread.
 		void AppendFireDraws(RenderState& out) const;

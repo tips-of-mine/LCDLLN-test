@@ -178,8 +178,9 @@ namespace engine::server
 				if (!app.IsMobAttackableBy(*mob, *actor))
 					return Fail(GmCommandStatus::Denied, "Cette cible ne peut pas être tuée (PNJ d'ambiance).");
 				const std::string label = MobLabel(*mob);
+				const bool peaceful = app.IsPeacefulTo(*mob, *actor);
 				app.ApplyPlayerDamageToMob(*actor, *mob, mob->stats.currentHealth, 0u);
-				return Say(label + " tué (butin et expérience pour vous).");
+				return Say(label + (peaceful ? " tué (PNJ paisible : pas d'expérience)." : " tué (butin et expérience pour vous)."));
 			}
 			if (ConnectedClient* p = app.FindClientByEntityId(actor->lastTargetEntityId))
 				args = { NameOf(*p) };

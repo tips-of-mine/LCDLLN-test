@@ -1,8 +1,9 @@
 // METEO.3 (02/01/2027) — brume du matin, nappes et brume des lacs de forêt, côté moteur.
 //
 // Le type de brouillard est choisi par WeatherSystem (heure, intensité annoncée par le shard) ;
-// ce fichier en donne les paramètres à lighting.frag (GroundMist) et fait monter, vers l'aube, de
-// fines volutes au-dessus des lacs entourés d'arbres. Doc : docs/meteo/METEO.3_brouillards.md.
+// ce fichier en donne les paramètres à lighting.frag (GroundMist). Vers l'aube, il cherche le lac
+// entouré d'arbres le plus proche et en donne le contour à weather_fx.frag (METEO.4), qui y dessine
+// une nappe continue, comme les bourrasques de sable. Doc : docs/meteo/METEO.3_brouillards.md.
 
 #include "src/client/app/Engine.h"
 
@@ -18,9 +19,9 @@ namespace engine
 {
 	namespace
 	{
-		constexpr float kLakeMistReachM = 75.0f;
-		/// Volutes par seconde à pleine brume : environ 380 présentes à la fois.
-		constexpr float kLakeMistPerSecond = 45.0f;
+		/// Distance au bord du lac sous laquelle sa brume est dessinée.
+		constexpr float kLakeMistReachM = 150.0f;
+		constexpr float kLakeMistFadeS = 6.0f;
 		constexpr float kDriftWrapM = 8192.0f;
 	}
 
@@ -55,30 +56,46 @@ namespace engine
 		const float calm = (1.0f - std::clamp(4.0f * falling, 0.0f, 1.0f)) * std::clamp((9.0f - m_weatherSystem.WindSpeed()) / 3.0f, 0.0f, 1.0f)
 			* (m_weatherSystem.SnowCoverAt(player.y) > 0.2f ? 0.0f : 1.0f);
 		const float share = openWorld ? engine::render::LakeMistShare(m_dayNight.GetState().timeOfDay, m_serverWeather.season, calm) : 0.0f;
-		if (share <= 0.01f || !m_clientWaterScene)
+		bool lake = false;
+		if (share > 0.01f && m_clientWaterScene)
 		{
-			m_mistLakes.clear();
+			m_mistLakeTimer -= dt;
+			if (m_mistLakeTimer <= 0.0f)
+			{
+				m_mistLakeTimer = 4.0f;
+				m_mistLakeFound = FindMistLake(player);
+			}
+			lake = m_mistLakeFound;
+		}
+		else
 			m_mistLakeTimer = 0.0f;
-			return;
-		}
-		m_mistLakeTimer -= dt;
-		if (m_mistLakeTimer <= 0.0f)
+		// La brume se lève et se dissipe en douceur ; le contour du dernier lac reste jusqu'au bout.
+		const float target = lake ? share : 0.0f;
+		const float step = dt / kLakeMistFadeS;
+		m_mistLakeAmount += std::clamp(target - m_mistLakeAmount, -step, step);
+
+		// Bourrasques de sable : sens du vent figé au début de la tempête, sinon tout le motif
+		// pivoterait autour de l'origine à chaque changement de vent.
+		if (m_weatherSystem.SandAmount() <= 0.003f)
 		{
-			m_mistLakeTimer = 4.0f;
-			FindMistLakes(player);
+			const float wx = m_weatherSystem.WindDirX(), wz = m_weatherSystem.WindDirZ();
+			const float len = std::hypot(wx, wz);
+			m_sandDir[0] = len > 1e-3f ? wx / len : 1.0f;
+			m_sandDir[1] = len > 1e-3f ? wz / len : 0.0f;
+			m_sandTravel = 0.0f;
 		}
-		SpawnLakeMist(dt, share, player);
+		else
+			m_sandTravel = std::fmod(m_sandTravel + std::max(6.0f, m_weatherSystem.WindSpeed()) * dt, kDriftWrapM);
 	}
 
-	void Engine::FindMistLakes(const engine::math::Vec3& player)
+	bool Engine::FindMistLake(const engine::math::Vec3& player)
 	{
 		static thread_local std::vector<size_t> nearLakes;
 		static thread_local std::vector<ScatterLayer> layers;
 		static thread_local std::vector<uint32_t> items;
-		m_mistLakes.clear();
 		m_terrainCollider.LakesNear(player.x, player.z, kLakeMistReachM, nearLakes);
 		if (nearLakes.empty())
-			return;
+			return false;
 		layers.clear();
 		GatherScatterLayers(layers);
 		const std::vector<std::string>& paths = m_scatterField.MeshPaths();
@@ -101,40 +118,60 @@ namespace engine
 			}
 			return false;
 		};
+		// Le plus proche par sa rive ; un seul à la fois.
+		float best = 1.0e9f;
 		for (const size_t index : nearLakes)
-			if (engine::render::IsForestLake(m_clientWaterScene->lakes[index], forest, tree))
-				m_mistLakes.push_back(index);
+		{
+			const engine::world::water::LakeInstance& lake = m_clientWaterScene->lakes[index];
+			if (!engine::render::IsForestLake(lake, forest, tree))
+				continue;
+			float cx = 0.0f, cz = 0.0f;
+			for (const engine::math::Vec3& p : lake.polygon) { cx += p.x; cz += p.z; }
+			cx /= static_cast<float>(lake.polygon.size());
+			cz /= static_cast<float>(lake.polygon.size());
+			float radii[32], mean = 0.0f;
+			engine::render::LakeShoreRadii(lake.polygon, cx, cz, radii);
+			for (const float v : radii) mean += v / 32.0f;
+			const float d = std::hypot(player.x - cx, player.z - cz) - mean;
+			if (d >= best)
+				continue;
+			best = d;
+			m_mistLakeCenter[0] = cx;
+			m_mistLakeCenter[1] = cz;
+			m_mistLakeLevelY = lake.waterLevelY;
+			std::memcpy(m_mistLakeRadii, radii, sizeof(radii));
+		}
+		return best < 1.0e9f;
 	}
 
-	void Engine::SpawnLakeMist(float dt, float share, const engine::math::Vec3& player)
+	void Engine::MistColor(float outRgb[3]) const
 	{
-		if (m_mistLakes.empty())
-			return;
-		const auto random = [this] {
-			m_mistRng = m_mistRng * 1664525u + 1013904223u;
-			return static_cast<float>(m_mistRng >> 8) / static_cast<float>(1u << 24);
-		};
-		m_mistSpawnDebt = std::min(m_mistSpawnDebt + kLakeMistPerSecond * share * dt, 4.0f);
-		for (; m_mistSpawnDebt >= 1.0f; m_mistSpawnDebt -= 1.0f)
-		{
-			// Un point au hasard autour du joueur ; gardé s'il est sur l'eau d'un de ces lacs.
-			const float angle = random() * 6.2831853f;
-			const float radius = kLakeMistReachM * std::sqrt(random());
-			const float x = player.x + std::cos(angle) * radius, z = player.z + std::sin(angle) * radius;
-			for (const size_t index : m_mistLakes)
-			{
-				if (index >= m_clientWaterScene->lakes.size())
-					continue;
-				const engine::world::water::LakeInstance& lake = m_clientWaterScene->lakes[index];
-				if (!engine::render::InsideLake(lake.polygon, x, z) || SampleGroundHeight(x, z) > lake.waterLevelY - 0.1f)
-					continue;
-				const float wind = 0.12f * m_weatherSystem.WindSpeed();
-				const float yaw = random() * 6.2831853f; // par air calme, chaque volute a sa direction
-				(void)m_particles.Spawn("lake_mist", { x, lake.waterLevelY + 0.5f + 0.7f * random(), z }, 0.8f + 0.5f * random(),
-					{ 0.22f * std::cos(yaw) + wind * m_weatherSystem.WindDirX(), 0.0f, 0.22f * std::sin(yaw) + wind * m_weatherSystem.WindDirZ() });
-				break;
-			}
-		}
+		// Gris clair d'après l'horizon, à peine teinté par lui ; sombre la nuit.
+		const engine::render::DayNightCycle::State& dn = m_dayNight.GetState();
+		const float lum = 0.2126f * dn.skyHorizon[0] + 0.7152f * dn.skyHorizon[1] + 0.0722f * dn.skyHorizon[2];
+		for (int i = 0; i < 3; ++i)
+			outRgb[i] = std::max(0.86f * (0.75f * lum + 0.25f * dn.skyHorizon[i]), 0.016f);
+	}
+
+	void Engine::FillAir(engine::render::WeatherFxUbo& u, bool inGame) const
+	{
+		u.lake[0] = m_mistLakeCenter[0];
+		u.lake[1] = m_mistLakeCenter[1];
+		u.lake[2] = m_mistLakeLevelY;
+		u.lake[3] = inGame ? m_mistLakeAmount : 0.0f;
+		std::memcpy(u.lakeRadii, m_mistLakeRadii, sizeof(u.lakeRadii));
+		MistColor(u.lakeColor);
+		u.sandDir[0] = m_sandDir[0];
+		u.sandDir[1] = m_sandDir[1];
+		u.sandDir[2] = m_sandTravel;
+		u.sandDir[3] = m_mistGroundY;
+		const engine::render::DayNightCycle::State& dn = m_dayNight.GetState();
+		const float lum = 0.2126f * dn.skyHorizon[0] + 0.7152f * dn.skyHorizon[1] + 0.0722f * dn.skyHorizon[2];
+		constexpr float kSand[3] = { 0.96f, 0.68f, 0.39f };
+		for (int i = 0; i < 3; ++i)
+			u.sandColor[i] = std::max(lum, 0.018f) * kSand[i];
+		// Salle de l'Oracle : dans le désert, mais close. Même règle que la brume (ApplyWeatherToFog).
+		u.sandColor[3] = 1.0f - std::clamp(m_ambianceDarkness, 0.0f, 1.0f);
 	}
 
 	void Engine::FillMist(engine::render::WeatherGroundHeader& g) const
@@ -145,10 +182,6 @@ namespace engine
 		g.mist[3] = std::clamp(m_weatherSystem.FogAmount(), 0.0f, 1.0f);
 		g.mistDrift[0] = m_mistDrift[0];
 		g.mistDrift[1] = m_mistDrift[1];
-		// Gris clair d'après l'horizon, à peine teinté par lui ; sombre la nuit.
-		const engine::render::DayNightCycle::State& dn = m_dayNight.GetState();
-		const float lum = 0.2126f * dn.skyHorizon[0] + 0.7152f * dn.skyHorizon[1] + 0.0722f * dn.skyHorizon[2];
-		for (int i = 0; i < 3; ++i)
-			g.mistColor[i] = std::max(0.86f * (0.75f * lum + 0.25f * dn.skyHorizon[i]), 0.016f);
+		MistColor(g.mistColor);
 	}
 }

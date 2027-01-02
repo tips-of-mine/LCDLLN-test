@@ -34,8 +34,13 @@ namespace engine::render
 		float light[4];         ///< rgb ; w = angle d'un pixel (rad)
 		float shelterOrigin[4]; ///< rempli par Record
 		float amounts[4];       ///< pluie, neige, sable, éclaboussures [0, 1]
+		float lake[4];          ///< METEO.4 : centre du lac embrumé (x, z), niveau de l'eau (m), brume [0, 1]
+		float lakeRadii[32];    ///< distance de la rive dans 32 directions (m), cf. LakeShoreRadii
+		float lakeColor[4];     ///< rgb
+		float sandDir[4];       ///< xy = sens du vent de sable (unitaire), z = chemin parcouru (m), w = altitude du sol (m)
+		float sandColor[4];     ///< rgb ; w = part à l'air libre (0 dans une salle close)
 	};
-	static_assert(sizeof(WeatherFxUbo) == 256, "WeatherFxUbo : 256 octets (weather_fx.vert)");
+	static_assert(sizeof(WeatherFxUbo) == 448, "WeatherFxUbo : 448 octets (weather_fx.vert / .frag)");
 
 	/// Nombre de gouttes, flocons, grains et éclaboussures à pleine intensité, avant le
 	/// facteur de qualité (render.weather.density).
@@ -43,7 +48,7 @@ namespace engine::render
 	{
 		uint32_t rain = 24000;
 		uint32_t snow = 34000;
-		uint32_t sand = 9000;
+		uint32_t sand = 16000;
 		uint32_t splash = 1400;
 	};
 

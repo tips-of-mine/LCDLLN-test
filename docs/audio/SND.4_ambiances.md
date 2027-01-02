@@ -36,8 +36,8 @@ Règles de mélange (module pur `src/client/audio/Ambience.{h,cpp}`) :
 
 - **Pluie** : oiseaux et insectes baissent de 70 % à pleine pluie.
 - **Ville** : la nature (forêt, plaine, marais, désert) passe à 35 %.
-- **Jour/nuit** : nuit avant 5 h et après 21 h, aube et crépuscule progressifs
-  sur 1 h 30 (heure du cycle jour/nuit du jeu).
+- **Jour/nuit** : oiseaux et cigales seulement quand le soleil est levé, de 6 h à 18 h, montée et
+  baisse sur 1 h ; silence complet la nuit, pluie ou non (SND-07, 02/01/2027).
 - **Orage** : pluie battante (≥ 60 %) et coups de tonnerre aléatoires toutes les
   12 à 40 s (`amb_thunder`, 3 variantes).
 - **Ressac (EAU.6)** : près de la mer, une vague qui déferle (`amb_surf`,

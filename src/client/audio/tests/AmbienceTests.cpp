@@ -60,7 +60,8 @@ int main()
 	Check(DaylightAt(12.0f) == 1.0f, "midi = jour");
 	Check(DaylightAt(2.0f) == 0.0f, "2 h = nuit");
 	Check(DaylightAt(23.5f) == 0.0f, "23 h 30 = nuit");
-	Check(DaylightAt(5.75f) > 0.4f && DaylightAt(5.75f) < 0.6f, "aube progressive");
+	Check(DaylightAt(6.5f) > 0.4f && DaylightAt(6.5f) < 0.6f, "aube progressive");
+	Check(DaylightAt(5.9f) == 0.0f && DaylightAt(18.0f) == 0.0f && DaylightAt(20.0f) == 0.0f, "soleil couche : pas d'oiseaux");
 	Check(DaylightAt(36.0f) == 1.0f, "heure repliee sur 24 h");
 
 	// Forêt de jour : oiseaux, pas de grillons.

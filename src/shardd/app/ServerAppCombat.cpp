@@ -193,7 +193,9 @@ namespace engine::server
 			}
 			LOG_INFO(Net, "[ServerApp] Mob died (entity_id={}, attacker_entity_id={})", target.entityId, attacker.entityId);
 			// Rencontres (07/12/2026) : un mob relevé ou un renfort périodique ne rapporte rien.
-			if (!target.hasSpawnedLoot && !target.noRewards && !peaceful)
+			// CMB-11 : une poule donne sa viande ; un habitant ne donne rien.
+			const bool livestock = peaceful && !target.ambient;
+			if (!target.hasSpawnedLoot && !target.noRewards && (!peaceful || livestock))
 			{
 				target.hasSpawnedLoot = true;
 				// M32.2 — Resolve loot owner based on party loot mode.
@@ -216,7 +218,9 @@ namespace engine::server
 				killed != nullptr && killed->countsAsArchetypeId != 0u && killed->countsAsArchetypeId != target.archetypeId)
 				ApplyQuestEvent(attacker, QuestStepType::Kill, std::string("mob:") + std::to_string(killed->countsAsArchetypeId), 1, "kill");
 			if (peaceful && target.ambient)
-				CallGuards(target, attacker); // une poule n'alerte personne
+				CallGuards(target, attacker, /*warning*/ false, /*theft*/ false);
+			else if (livestock)
+				OnLivestockKilled(target, attacker);
 		}
 
 		CombatEventMessage combatEvent{};

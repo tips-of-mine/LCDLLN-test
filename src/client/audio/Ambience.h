@@ -91,7 +91,7 @@ namespace engine::audio
 	/// Volume cible (0..1) de chaque couche.
 	std::array<float, kAmbienceLayerCount> AmbienceTargets(const AmbienceInputs& in);
 
-	/// Lumière du jour (0..1) à l'heure `hours` (0–24) : nuit avant 5 h et après
-	/// 21 h, transitions d'1 h 30 à l'aube et au crépuscule.
+	/// Lumière du jour (0..1) à l'heure `hours` (0–24) : nuit avant 6 h et dès
+	/// 18 h (lever et coucher du soleil), transitions d'une heure à l'intérieur du jour.
 	float DaylightAt(float hours);
 }

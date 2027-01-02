@@ -6,6 +6,7 @@
 //     fonction de son numéro et du temps, répétée dans une boîte qui suit la caméra (deux
 //     boîtes : proche et détaillée, lointaine et plus grosse). Rien n'est simulé sur le CPU.
 //   mode 4 particules de combat : lues dans le tampon uParticles (ParticleSystem).
+//   mode 5 air (METEO.4) : plein écran, brume du lac et bourrasques de sable (weather_fx.frag).
 //
 // Abri : uShelter donne, par case d'un mètre, la hauteur du sol ou du toit ; une goutte sous
 // cette hauteur n'est pas dessinée (WeatherShelter.h).
@@ -30,6 +31,11 @@ layout(std140, set = 0, binding = 1) uniform WeatherFxUbo {
     vec4 light;         // rgb = lumière reçue par une goutte ; w = angle d'un pixel (rad)
     vec4 shelterOrigin; // xy = coin de la grille (x, z) ; z = côté d'une case ; w = cases
     vec4 amounts;       // pluie, neige, sable, éclaboussures [0, 1]
+    vec4 lake;          // METEO.4 : centre du lac (x, z), niveau de l'eau (m), brume [0, 1]
+    vec4 lakeRadii[8];  // distance de la rive dans 32 directions autour du centre (m)
+    vec4 lakeColor;     // rgb de la brume du lac
+    vec4 sandDir;       // xy = sens du vent de sable (unitaire), z = chemin parcouru (m), w = sol (m)
+    vec4 sandColor;     // rgb de la poussière ; w = part à l'air libre (0 dans une salle close)
 } fx;
 
 layout(std430, set = 0, binding = 2) readonly buffer Shelter { float heights[]; } uShelter;
@@ -108,6 +114,15 @@ void main()
     vec2 corner = kCorners[gl_VertexIndex];
     vGlow = 0.0;
 
+    if (pc.mode == 5u)
+    {
+        // vPrevClip porte ici un point du plan lointain : le rayon de vue s'interpole exactement.
+        vec4 farPoint = inverse(fx.viewProj) * vec4(corner, 1.0, 1.0);
+        vLocal = corner; vColor = vec4(0.0); vCurrClip = vec4(0.0, 0.0, 0.0, 1.0);
+        vPrevClip = vec4(farPoint.xyz / farPoint.w, 1.0);
+        gl_Position = vec4(corner, 0.5, 1.0);
+        return;
+    }
     if (pc.mode == 4u)
     {
         ParticleInstance p = uParticles.items[id];
@@ -170,8 +185,11 @@ void main()
     else
     {
         float t = fx.fall.w * mix(1.0, 2.2, h2.y) + h2.z * 6.2831853;
-        motion = vec3(fx.wind.y, -0.25, fx.wind.w);
-        p += vec3(fx.wind.x, -fx.fall.z + sin(t) * 0.25, fx.wind.z);
+        // METEO.4 : chaque grain a son allure et tourbillonne ; ils ne filent plus en traits parallèles.
+        float pace = h2.x < 0.5 ? 0.8 : 1.0; // facteurs compatibles avec le repli du vent (22 et 56 m)
+        vec3 eddy = vec3(sin(t * 1.7), 0.9 * sin(t * 1.3 + 1.1), cos(t * 1.9));
+        motion = vec3(fx.wind.y * pace, -0.25, fx.wind.w * pace) + vec3(cos(t * 1.7) * 1.7, cos(t * 1.3 + 1.1) * 1.17, -sin(t * 1.9) * 1.9) * 0.35;
+        p += vec3(fx.wind.x * pace, -fx.fall.z, fx.wind.z * pace) + eddy * 0.35;
     }
     center = WrapAroundCamera(p, box);
 
@@ -201,9 +219,10 @@ void main()
     }
     else
     {
-        float r = farBox ? 0.016 : 0.006;
-        float w = max(r, pixel * 0.6);
-        vColor = vec4(fx.light.rgb * vec3(0.95, 0.72, 0.45), 0.45 * fade * clamp(r / w, 0.15, 1.0));
-        EmitStreak(center, normalize(motion) * (farBox ? 0.14 : 0.05), w, motion, corner);
+        // Grains ronds, à peine étirés (« on aurait dit de la pluie », 02/01/2027).
+        float r = farBox ? 0.020 : mix(0.004, 0.009, h2.y);
+        float w = max(r, pixel * 0.7);
+        vColor = vec4(fx.light.rgb * mix(vec3(0.72, 0.50, 0.29), vec3(1.05, 0.80, 0.50), h2.z), 0.55 * fade * clamp((r * r) / (w * w), 0.2, 1.0));
+        EmitStreak(center, normalize(motion) * w * 1.6, w, motion, corner);
     }
 }

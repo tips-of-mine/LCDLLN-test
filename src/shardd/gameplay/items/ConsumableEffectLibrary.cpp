@@ -13,6 +13,9 @@ namespace engine::server
 			// 2003 Potion de soin moyenne — vendue et fabriquée, elle n'avait aucun effet.
 			{ 2003u, 55.0f, "", SpellEffectType::BuffDamagePercent, 0.0f, 0u,
 			  "Vous buvez la potion de soin : +55 % de PV." },
+			// CMB-11 (02/01/2027) — volaille cuite au feu.
+			{ 6009u, 20.0f, "", SpellEffectType::BuffDamagePercent, 0.0f, 0u,
+			  "Vous mangez le poulet rôti : +20 % de PV." },
 			// Métiers (17/12/2026) — produits de l'alchimie.
 			{ 7201u, 0.0f, "", SpellEffectType::BuffDamagePercent, 0.0f, 0u,
 			  "Vous buvez la potion de ressource : +35 % de ressource.", 35.0f },

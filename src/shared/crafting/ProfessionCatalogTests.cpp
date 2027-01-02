@@ -149,7 +149,7 @@ namespace
 		{
 			REQUIRE(ids.insert(r.id).second);
 			REQUIRE(!r.name.empty());
-			REQUIRE(c.Find(r.professionKey) != nullptr);
+			REQUIRE(c.Find(r.professionKey) != nullptr || r.professionKey == engine::crafting::kCommonCookingKey);
 			REQUIRE(items.Find(r.outputItemId) != nullptr);
 			REQUIRE(!r.ingredients.empty());
 			for (const auto& ing : r.ingredients)

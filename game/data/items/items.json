@@ -368,6 +368,23 @@
       "slot": "none"
     },
     {
+      "_comment": "CMB-11 (02/01/2027) — butin des poules ; se cuit près d'un feu (recette roast_chicken).",
+      "id": 6008,
+      "name": "Poulet cru",
+      "description": "Une volaille plumée à la hâte. À faire cuire près d'un feu avant d'y mordre.",
+      "icon": "items/poulet_cru.png",
+      "type": "misc",
+      "slot": "none"
+    },
+    {
+      "id": 6009,
+      "name": "Poulet rôti",
+      "description": "Peau dorée, chair fondante. Rend 20 % des points de vie. Consommable.",
+      "icon": "items/poulet_roti.png",
+      "type": "consumable",
+      "slot": "none"
+    },
+    {
       "_comment": "Playtest QST-17 (25/12/2026) — récompense de « Sur les traces de l'ancien » ; l'objet n'avait ni fiche ni icône.",
       "id": 3001,
       "name": "Relique du doyen",

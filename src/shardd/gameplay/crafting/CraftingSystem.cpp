@@ -2,6 +2,7 @@
 
 #include "src/shardd/app/ServerApp.h"
 #include "src/shared/core/Log.h"
+#include "src/shared/crafting/ProfessionCatalog.h"
 #include "src/shared/platform/FileSystem.h"
 
 #include <algorithm>
@@ -301,14 +302,16 @@ namespace engine::server
 		}
 
 		const ProfessionEntry* profession = FindProfessionConst(client, recipe->professionKey);
-		if (profession == nullptr)
+		// Cuisson (CMB-11) : tout le monde sait rôtir une volaille, sans métier ni niveau.
+		const bool common = recipe->professionKey == engine::crafting::kCommonCookingKey;
+		if (profession == nullptr && !common)
 		{
 			LOG_WARN(Gameplay, "[CraftingSystem] TryStartCraft: client {} lacks profession '{}'",
 			         client.clientId, recipe->professionKey);
 			return CraftOpResult::NoProfession;
 		}
 
-		if (profession->skillLevel < recipe->skillRequired)
+		if (!common && profession->skillLevel < recipe->skillRequired)
 		{
 			LOG_WARN(Gameplay, "[CraftingSystem] TryStartCraft: client {} skill too low ({} < {})",
 			         client.clientId, profession->skillLevel, recipe->skillRequired);

@@ -989,6 +989,9 @@ void main()
     {
         float dist = length(pc.cameraPos.xyz - P);
         float d    = max(dist - fogStart, 0.0);
+        // MET-14 (02/01/2027) : départ en pente nulle ; le bord de la zone claire se voyait comme
+        // une bulle autour du personnage. Écart de moins de 8 m au loin.
+        d *= d / (d + 8.0);
         // METEO.3 — brouillard épais irrégulier : des trouées et des pans plus denses qui dérivent.
         if (uWeather.mist.w > 0.003)
             d *= mix(1.0, 0.45 + 1.1 * WeatherNoise((P.xz + uWeather.ground.zw + uWeather.mistDrift.xy) * 0.045), uWeather.mist.w);

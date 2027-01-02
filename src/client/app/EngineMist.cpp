@@ -170,6 +170,8 @@ namespace engine
 		constexpr float kSand[3] = { 0.96f, 0.68f, 0.39f };
 		for (int i = 0; i < 3; ++i)
 			u.sandColor[i] = std::max(lum, 0.018f) * kSand[i];
+		// Salle de l'Oracle : dans le désert, mais close. Même règle que la brume (ApplyWeatherToFog).
+		u.sandColor[3] = 1.0f - std::clamp(m_ambianceDarkness, 0.0f, 1.0f);
 	}
 
 	void Engine::FillMist(engine::render::WeatherGroundHeader& g) const

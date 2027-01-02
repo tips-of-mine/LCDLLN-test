@@ -46,6 +46,7 @@ Demande du 02/01/2027 : « on aurait dit de la pluie ». Les grains étaient des
 - Rideaux de poussière de plusieurs mètres, poussés par le vent (14 pas, 110 m).
 - Filets de sable qui courent sur le sol, jusqu'à 48 m.
 - Le sens du vent est figé au début de la tempête : sinon tout le motif pivoterait.
+- Rien sous un toit ou une tente (carte des abris), ni dans une salle close comme celle de l'Oracle.
 - Essai : `/tp 2000 0 1500` puis `/setweather sable 100 20`.
 
 La zone claire autour du personnage (brouillard épais, sable) n'a plus de bord net (MET-14,

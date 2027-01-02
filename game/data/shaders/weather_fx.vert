@@ -35,7 +35,7 @@ layout(std140, set = 0, binding = 1) uniform WeatherFxUbo {
     vec4 lakeRadii[8];  // distance de la rive dans 32 directions autour du centre (m)
     vec4 lakeColor;     // rgb de la brume du lac
     vec4 sandDir;       // xy = sens du vent de sable (unitaire), z = chemin parcouru (m), w = sol (m)
-    vec4 sandColor;     // rgb de la poussière
+    vec4 sandColor;     // rgb de la poussière ; w = part à l'air libre (0 dans une salle close)
 } fx;
 
 layout(std430, set = 0, binding = 2) readonly buffer Shelter { float heights[]; } uShelter;

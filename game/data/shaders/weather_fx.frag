@@ -29,8 +29,9 @@ layout(std140, set = 0, binding = 1) uniform WeatherFxUbo {
     vec4 lakeRadii[8];  // distance de la rive dans 32 directions autour du centre (m)
     vec4 lakeColor;     // rgb de la brume du lac
     vec4 sandDir;       // xy = sens du vent de sable (unitaire), z = chemin parcouru (m), w = sol (m)
-    vec4 sandColor;     // rgb de la poussière
+    vec4 sandColor;     // rgb de la poussière ; w = part à l'air libre (0 dans une salle close)
 } fx;
+layout(std430, set = 0, binding = 2) readonly buffer Shelter { float heights[]; } uShelter;
 layout(push_constant) uniform PushConstants { uint mode; } pc;
 
 layout(location = 0) out vec4 outColor;
@@ -117,6 +118,16 @@ float LakeMistAlpha(vec3 eye, vec3 dir, float dist, float jitter)
     return 0.80 * (1.0 - exp(-tau * fx.lake.w * 1.6));
 }
 
+// 1 à l'air libre, 0 sous un toit ou une toile (carte des abris, une case par mètre ; même marge que
+// SkyExposure dans lighting.frag). Hors de la carte : à l'air libre.
+float OpenAir(vec3 p)
+{
+    ivec2 c = ivec2(floor((p.xz - fx.shelterOrigin.xy) / fx.shelterOrigin.z));
+    int n = int(fx.shelterOrigin.w);
+    if (c.x < 0 || c.y < 0 || c.x >= n || c.y >= n) return 1.0;
+    return smoothstep(-1.9, -1.1, p.y - uShelter.heights[c.y * n + c.x]);
+}
+
 // Bourrasques : rideaux de poussière de plusieurs mètres de haut, poussés par le vent, et filets de
 // sable qui courent sur le sol. Repère (le long, en travers) du vent.
 vec2 SandSpace(vec2 xz)
@@ -126,7 +137,7 @@ vec2 SandSpace(vec2 xz)
 }
 vec4 SandAir(vec3 eye, vec3 dir, float dist, float flatness, float jitter)
 {
-    float amount = fx.amounts.z;
+    float amount = fx.amounts.z * fx.sandColor.w; // rien dans une salle close, plus grande que la carte des abris
     float reach = min(dist, 110.0);
     const int kSteps = 14;
     float tau = 0.0, thick = 0.0, prev = 1.5;
@@ -140,7 +151,7 @@ vec4 SandAir(vec3 eye, vec3 dir, float dist, float flatness, float jitter)
         float h = max(p.y - fx.sandDir.w, 0.0);
         vec2 warp = vec2(AirNoise(q * 0.05 + 3.0), AirNoise(q * 0.05 + 57.0)) - 0.5;
         float curtain = smoothstep(0.42, 0.72, AirFbm(q * vec2(0.022, 0.040) + warp * 0.9 + vec2(0.0, h * 0.03)));
-        float d = (0.006 + 0.075 * curtain * exp(-h / 9.0)) * smoothstep(2.0, 11.0, m) * (t - prev);
+        float d = (0.006 + 0.075 * curtain * exp(-h / 9.0)) * smoothstep(2.0, 11.0, m) * (t - prev) * OpenAir(p);
         tau += d;
         thick += d * curtain;
         prev = t;
@@ -152,7 +163,7 @@ vec4 SandAir(vec3 eye, vec3 dir, float dist, float flatness, float jitter)
         vec2 q = SandSpace((eye + dir * dist).xz);
         q.y += 1.4 * (AirNoise(q * 0.11) - 0.5);
         float stream = smoothstep(0.50, 0.82, 0.6 * AirNoise(q * vec2(0.20, 1.5)) + 0.4 * AirNoise(q * vec2(0.55, 3.7) + 11.0));
-        float s = 0.42 * flatness * amount * stream * (1.0 - smoothstep(14.0, 48.0, dist)) * smoothstep(1.5, 5.0, dist);
+        float s = 0.42 * flatness * amount * OpenAir(eye + dir * dist) * stream * (1.0 - smoothstep(14.0, 48.0, dist)) * smoothstep(1.5, 5.0, dist);
         c = mix(fx.sandColor.rgb * 1.15, c, a / max(a + s * (1.0 - a), 1e-4));
         a = a + s * (1.0 - a);
     }

@@ -140,7 +140,8 @@ namespace engine::render
 				b[i].descriptorType = types[i];
 				b[i].descriptorCount = 1;
 				b[i].stageFlags = i == 0 ? VK_SHADER_STAGE_FRAGMENT_BIT
-					: (i == 1 ? VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT : VK_SHADER_STAGE_VERTEX_BIT);
+					: i == 3 ? VK_SHADER_STAGE_VERTEX_BIT // particules
+					: (VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT);
 			}
 			VkDescriptorSetLayoutCreateInfo li{};
 			li.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;

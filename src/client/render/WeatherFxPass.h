@@ -38,7 +38,7 @@ namespace engine::render
 		float lakeRadii[32];    ///< distance de la rive dans 32 directions (m), cf. LakeShoreRadii
 		float lakeColor[4];     ///< rgb
 		float sandDir[4];       ///< xy = sens du vent de sable (unitaire), z = chemin parcouru (m), w = altitude du sol (m)
-		float sandColor[4];     ///< rgb
+		float sandColor[4];     ///< rgb ; w = part à l'air libre (0 dans une salle close)
 	};
 	static_assert(sizeof(WeatherFxUbo) == 448, "WeatherFxUbo : 448 octets (weather_fx.vert / .frag)");
 

@@ -4,9 +4,13 @@
 //
 // Décision du propriétaire : le PNJ demande d'abord gentiment d'arrêter, puis il s'enfuit ; s'il
 // meurt, les gardes attaquent l'agresseur ; il revient après un délai réglable (30 s pour l'instant).
+// CMB-11 : les gardes accourent dès l'appel à l'aide ; les poules ont un propriétaire, qui râle puis
+// fait traiter le joueur de voleur.
 //
 // Module PUR, testé en CI (npc_reaction_tests). Application : ServerAppNpcReactions.cpp.
 
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <string_view>
 
@@ -38,6 +42,59 @@ namespace engine::server::npc_reaction
 		return sheetDamage > scaled ? sheetDamage : scaled;
 	}
 
+	/// Coups à partir desquels les gardes accourus frappent, même si la victime vit encore.
+	inline constexpr uint32_t kHitsBeforeGuardsStrike = 5u;
+	constexpr bool GuardsStrike(uint32_t hits) { return hits >= kHitsBeforeGuardsStrike; }
+
+	/// Direction de fuite : (ax, az), unitaire, s'éloigne de l'agresseur ; (gx, gz) mène au garde.
+	/// Le résultat, unitaire, va vers le garde sans jamais revenir vers l'agresseur.
+	inline void FleeTowards(float& ax, float& az, float gx, float gz)
+	{
+		const float g = std::sqrt(gx * gx + gz * gz);
+		if (g < 3.0f)
+			return; // déjà près de lui
+		gx /= g; gz /= g;
+		const float away = gx * ax + gz * az; // < 0 : le garde est derrière l'agresseur
+		if (away < 0.0f) { gx -= away * ax; gz -= away * az; } // on le contourne par le côté
+		const float x = 0.5f * ax + gx, z = 0.5f * az + gz;
+		const float n = std::sqrt(x * x + z * z);
+		if (n > 1e-3f) { ax = x / n; az = z / n; }
+	}
+
+	/// CMB-11 — bêtes d'élevage (poules) tuées devant témoin.
+	enum class TheftResponse : uint8_t
+	{
+		Grumble,      ///< première : il râle
+		CallGuards,   ///< deuxième (choix du propriétaire) : « Au voleur ! », les gardes accourent et menacent
+		GuardsStrike, ///< ensuite : les gardes attaquent
+	};
+
+	/// Sans nouveau vol pendant ce délai, les précédents sont oubliés.
+	inline constexpr uint32_t kTheftMemorySeconds = 600u;
+
+	constexpr TheftResponse RespondToTheft(uint32_t thefts)
+	{
+		return thefts <= 1u ? TheftResponse::Grumble : thefts == 2u ? TheftResponse::CallGuards : TheftResponse::GuardsStrike;
+	}
+
+	constexpr std::string_view TheftLine(TheftResponse response, uint64_t seed)
+	{
+		constexpr std::string_view kLines[2][3] = {
+			{ "Hé ! C'est ma poule !", "Laissez mes poules tranquilles, ou j'appelle la garde !", "Ma plus belle pondeuse ! Vous n'avez pas honte ?" },
+			{ "Au voleur ! À la garde, au voleur !", "Voleur de poules ! Gardes, arrêtez-le !", "Au voleur ! Il décime mon poulailler !" } };
+		return kLines[response == TheftResponse::Grumble ? 0u : 1u][seed % 3u];
+	}
+
+	constexpr std::string_view GuardTheftLine(bool warning, uint64_t seed)
+	{
+		constexpr std::string_view kWarn[3] = {
+			"Voleur ! Encore une poule et je vous fais goûter de ma lame.", "Halte, voleur ! Laissez ces bêtes tranquilles.",
+			"On se plaint d'un voleur de poules. C'est donc vous ?" };
+		constexpr std::string_view kStrike[3] = {
+			"Voleur ! On vous avait prévenu !", "Arrêtez ce voleur !", "Le guet ne tolère pas les voleurs !" };
+		return warning ? kWarn[seed % 3u] : kStrike[seed % 3u];
+	}
+
 	/// Répliques. \p seed varie d'un PNJ à l'autre : ils ne parlent pas tous d'une même voix.
 	constexpr std::string_view WarnLine(uint32_t hits, uint64_t seed)
 	{
@@ -55,6 +112,13 @@ namespace engine::server::npc_reaction
 	constexpr std::string_view FleeLine(uint64_t seed)
 	{
 		constexpr std::string_view kLines[3] = { "À l'aide ! On m'agresse !", "À la garde ! À la garde !", "Au secours !" };
+		return kLines[seed % 3u];
+	}
+
+	constexpr std::string_view GuardWarnLine(uint64_t seed)
+	{
+		constexpr std::string_view kLines[3] = {
+			"Halte ! Laissez ces gens en paix !", "Que se passe-t-il ici ? Reculez !", "Encore un coup et vous aurez affaire au guet !" };
 		return kLines[seed % 3u];
 	}
 

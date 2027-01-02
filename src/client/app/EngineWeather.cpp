@@ -430,6 +430,7 @@ namespace engine
 		fx.ubo.amounts[1] = share * m_weatherSystem.SnowAmount(cam.position.y);
 		fx.ubo.amounts[2] = share * m_weatherSystem.SandAmount();
 		fx.ubo.amounts[3] = fx.ubo.amounts[0];
+		FillAir(fx.ubo, share > 0.0f);
 		FillWeatherGround(out, inGame);
 		if (fx.ubo.amounts[0] + fx.ubo.amounts[1] + fx.ubo.amounts[2] > 0.0f || fx.ground.ground[1] > 0.0f)
 			fx.shelter = m_weatherShelter;
@@ -580,7 +581,7 @@ namespace engine
 		const float snow = m_weatherSystem.SnowAmount(y);
 		const float rain = m_weatherSystem.RainAmount(y);
 		float end = toward(range.endM, 50.0f, fog);
-		end = std::min(end, toward(range.endM, 42.0f, sand));
+		end = std::min(end, toward(range.endM, 65.0f, sand));
 		end = std::min(end, toward(range.endM, 140.0f, snow));
 		end = std::min(end, toward(range.endM, 320.0f, rain));
 		// Dans une salle close, l'air reste clair.

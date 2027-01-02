@@ -21,6 +21,10 @@
 
 namespace engine::crafting
 {
+	/// CMB-11 (02/01/2027) — « métier » des recettes que tout le monde connaît (cuisson au feu) : sans
+	/// maître, sans niveau, absentes de l'atelier. Proposées par le client près d'un feu allumé.
+	inline constexpr std::string_view kCommonCookingKey = "cooking";
+
 	/// Un métier du catalogue.
 	struct ProfessionInfo
 	{

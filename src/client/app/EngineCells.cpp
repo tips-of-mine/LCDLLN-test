@@ -1335,6 +1335,38 @@ namespace engine
 		}
 	}
 
+	const engine::crafting::RecipeInfo* Engine::CookableNearFire(const engine::math::Vec3& position) const
+	{
+		constexpr float kReachM = 3.5f, kHeightM = 3.0f, kMinFlameScale = 0.3f;
+		const engine::crafting::RecipeInfo* dish = nullptr;
+		const auto& bag = m_uiModelBinding.GetModel().inventory;
+		for (const engine::crafting::RecipeInfo* recipe : m_professionCatalog.RecipesOf(engine::crafting::kCommonCookingKey))
+		{
+			bool ready = !recipe->ingredients.empty();
+			for (const engine::crafting::RecipeIngredientInfo& need : recipe->ingredients)
+			{
+				uint32_t have = 0;
+				for (const engine::server::ItemStack& stack : bag)
+					if (stack.itemId == need.itemId) have += stack.quantity;
+				ready = ready && have >= need.quantity;
+			}
+			if (ready) { dish = recipe; break; }
+		}
+		if (dish == nullptr)
+			return nullptr;
+		const float hour = m_dayNight.GetState().timeOfDay;
+		const bool night = hour >= 18.0f || hour < 6.0f; // même règle que AppendFireDraws
+		for (const FireSpot& fire : m_fireSpots)
+		{
+			if (fire.scale < kMinFlameScale || (fire.autoNight && !night))
+				continue;
+			const float dx = fire.x - position.x, dz = fire.z - position.z;
+			if (dx * dx + dz * dz <= kReachM * kReachM && std::fabs(fire.y - position.y) <= kHeightM)
+				return dish;
+		}
+		return nullptr;
+	}
+
 	void Engine::AppendFireDraws(RenderState& out) const
 	{
 		if (m_fireSpots.empty())
@@ -1766,7 +1798,8 @@ namespace engine
 		if (fallbackCount > 0)
 			LOG_DEBUG(Render, "[Cells] Mer de repli : {} cellule(s) manquante(s) autour de {} (niveau {:.1f} m)",
 				fallbackCount, cells::LoreCellId(m_cellFallbackSeaCenter), seaLevelY);
-		m_mistLakes.clear(); // indices de l'ancienne scène (METEO.3)
+		m_mistLakeFound = false; // contour de l'ancienne scène (METEO.3)
+		m_mistLakeAmount = 0.0f;
 		m_mistLakeTimer = 0.0f;
 		// MET-01 : la scène a changé (repère de rendu, mer de repli) : boîtes de QueryWater refaites.
 		m_terrainCollider.BindWater(m_clientWaterScene.get());

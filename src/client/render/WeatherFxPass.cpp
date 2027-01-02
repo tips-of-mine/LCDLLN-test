@@ -376,9 +376,11 @@ namespace engine::render
 		};
 		// Ordre : du plus diffus au plus net, particules de combat en dernier.
 		const uint32_t particleCount = static_cast<uint32_t>(std::min<size_t>(particles.size(), ParticleSystem::kMaxParticles));
-		const uint32_t draws[5] = { instances(counts.rain, ubo.amounts[0]), instances(counts.snow, ubo.amounts[1]),
-			instances(counts.sand, ubo.amounts[2]), instances(counts.splash, ubo.amounts[3]), particleCount };
-		const bool anything = draws[0] + draws[1] + draws[2] + draws[3] + draws[4] > 0u;
+		// METEO.4 : voile plein écran (brume du lac, bourrasques de sable), un seul quad.
+		const uint32_t air = ubo.lake[3] > 0.003f || ubo.amounts[2] > 0.003f ? 1u : 0u;
+		const uint32_t draws[6] = { instances(counts.rain, ubo.amounts[0]), instances(counts.snow, ubo.amounts[1]),
+			instances(counts.sand, ubo.amounts[2]), instances(counts.splash, ubo.amounts[3]), particleCount, air };
+		const bool anything = draws[0] + draws[1] + draws[2] + draws[3] + draws[4] + draws[5] > 0u;
 
 		FrameData& frame = m_frames[frameIndex];
 		if (anything)
@@ -421,7 +423,7 @@ namespace engine::render
 			vkCmdSetScissor(cmd, 0, 1, &scissor);
 			vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipeline);
 			vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipelineLayout, 0, 1, &frame.set, 0, nullptr);
-			for (const uint32_t mode : { 2u, 3u, 0u, 1u, 4u })
+			for (const uint32_t mode : { 5u, 2u, 3u, 0u, 1u, 4u })
 			{
 				if (draws[mode] == 0u)
 					continue;

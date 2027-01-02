@@ -65,13 +65,11 @@ namespace engine::audio
 	float DaylightAt(float hours)
 	{
 		hours = std::fmod(std::fmod(hours, 24.0f) + 24.0f, 24.0f);
-		if (hours < 5.0f || hours >= 21.0f)
+		// SND-07 (02/01/2027, « les oiseaux doivent chanter que la journée ») : mêmes bornes que le
+		// soleil (DayNightCycle.cpp : lever 6 h, coucher 18 h). Silence complet hors de ces heures.
+		if (hours < 6.0f || hours >= 18.0f)
 			return 0.0f;
-		if (hours < 6.5f)
-			return (hours - 5.0f) / 1.5f;
-		if (hours < 19.5f)
-			return 1.0f;
-		return (21.0f - hours) / 1.5f;
+		return std::min({ 1.0f, hours - 6.0f, 18.0f - hours });
 	}
 
 	std::array<float, kAmbienceLayerCount> AmbienceTargets(const AmbienceInputs& in)

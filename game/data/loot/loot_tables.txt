@@ -56,6 +56,9 @@
 107 6006 1 owner 90
 107 6002 1 owner 20
 
+# 277 — Poule de basse-cour (CMB-11, 02/01/2027) : a un proprietaire (NpcReaction.h)
+277 6008 1 owner 100
+
 # ---------------------------------------------------------------------------
 # Donjon de la salle des Echos (07/12/2026) — carte instanciee de l'Oracle.
 # Les coffres (objets a deux etats, world/interieurs/mechanisms.json, cle

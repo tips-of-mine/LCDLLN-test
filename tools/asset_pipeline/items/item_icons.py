@@ -7,7 +7,7 @@
 # parchemin comme les autres icônes de game/data/items.
 #
 # Lancement : python3 tools/asset_pipeline/items/item_icons.py   (dépendances : cairocffi, Pillow)
-# Sortie : game/data/items/viande_sanglier.png et relique_doyen.png, 128×128 RGB.
+# Sortie : game/data/items/viande_sanglier, relique_doyen, poulet_cru, poulet_roti (.png), 128×128 RGB.
 
 import math
 import os
@@ -175,8 +175,70 @@ def relic(ctx):
     ctx.stroke()
 
 
+def chicken(roast):
+    """Volaille troussée vue de trois quarts : rose et blanche crue, dorée et fumante rôtie."""
+    skin = ((0, 0.97, 0.72, 0.34), (0.5, 0.78, 0.40, 0.13), (1, 0.38, 0.15, 0.05)) if roast else \
+           ((0, 0.99, 0.90, 0.78), (0.55, 0.93, 0.72, 0.60), (1, 0.70, 0.42, 0.36))
+
+    def draw(ctx):
+        shadow(ctx, 64, 106, 50, 10)
+        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        # Os des pilons, derrière.
+        for x, y, a in ((101, 47, -0.55), (111, 74, -0.1)):
+            ctx.save()
+            ctx.translate(x, y)
+            ctx.rotate(a)
+            ctx.new_path()
+            ctx.move_to(-14, -3.4)
+            ctx.line_to(4, -3.4)
+            ctx.arc(7, -3.6, 4, math.pi * 0.8, math.pi * 2.3)
+            ctx.arc(7, 3.6, 4, -math.pi * 0.3, math.pi * 1.2)
+            ctx.line_to(-14, 3.4)
+            ctx.close_path()
+            fill_ink(ctx, linear(0, -6, 0, 6, (0, 0.98, 0.94, 0.84), (1, 0.76, 0.66, 0.50)), 2.2)
+            ctx.restore()
+        # Corps.
+        ctx.move_to(20, 72)
+        ctx.curve_to(16, 46, 40, 26, 66, 30)
+        ctx.curve_to(90, 33, 104, 52, 102, 74)
+        ctx.curve_to(100, 98, 78, 106, 56, 104)
+        ctx.curve_to(36, 102, 23, 92, 20, 72)
+        ctx.close_path()
+        fill_ink(ctx, linear(46, 26, 62, 108, *skin), 3.4)
+        # Cuisses et aile.
+        for pts in (((60, 64), (70, 42, 92, 36, 98, 50), (102, 64, 82, 82, 68, 80), (60, 78, 57, 71, 60, 64)),
+                    ((66, 88), (76, 68, 100, 62, 107, 74), (110, 90, 88, 104, 74, 102), (66, 100, 63, 94, 66, 88)),
+                    ((28, 70), (34, 56, 52, 56, 56, 68), (56, 80, 42, 90, 34, 86), (28, 82, 26, 76, 28, 70))):
+            ctx.move_to(*pts[0])
+            for c in pts[1:]:
+                ctx.curve_to(*c)
+            ctx.close_path()
+            fill_ink(ctx, linear(60, 40, 84, 106, *skin), 2.6)
+        # Reflets, puis brûlures et fumet si elle est rôtie.
+        ctx.set_source_rgba(1, 1, 0.92, 0.55)
+        ctx.set_line_width(3)
+        for p in ((34, 50, 42, 40, 56, 37), (76, 54, 82, 48, 90, 47), (82, 80, 90, 74, 98, 74)):
+            ctx.move_to(p[0], p[1])
+            ctx.curve_to(p[2], p[3], p[2], p[3], p[4], p[5])
+            ctx.stroke()
+        rng = random.Random(8)
+        ctx.set_source_rgba(*((0.28, 0.10, 0.03, 0.5) if roast else (0.66, 0.34, 0.28, 0.45)))
+        for _ in range(26):
+            ctx.arc(rng.uniform(32, 92), rng.uniform(52, 96), rng.uniform(0.6, 1.5), 0, 2 * math.pi)
+            ctx.fill()
+        if roast:
+            ctx.set_line_width(3)
+            ctx.set_source_rgba(1, 0.99, 0.95, 0.75)
+            for x in (44, 62, 80):
+                ctx.move_to(x, 24)
+                ctx.curve_to(x - 8, 17, x + 8, 12, x, 4)
+                ctx.stroke()
+    return draw
+
+
 def main():
-    for name, draw, seed in (("viande_sanglier", meat, 6007), ("relique_doyen", relic, 3001)):
+    for name, draw, seed in (("viande_sanglier", meat, 6007), ("relique_doyen", relic, 3001),
+                             ("poulet_cru", chicken(False), 6008), ("poulet_roti", chicken(True), 6009)):
         surface = cairo.ImageSurface(cairo.FORMAT_RGB24, SIZE, SIZE)
         ctx = cairo.Context(surface)
         parchment(ctx, seed)

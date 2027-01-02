@@ -427,6 +427,10 @@ namespace engine::server
 		bool chatModeratorRole = false;
 		/// M29.2: block chat sends until this tick (0 = not muted).
 		uint32_t chatMutedUntilServerTick = 0;
+		/// CMB-11 (02/01/2027) — bêtes d'élevage tuées sous les yeux d'un habitant, oubliées après
+		/// npc_reaction::kTheftMemorySeconds sans nouveau vol.
+		uint32_t livestockThefts = 0;
+		uint32_t lastTheftTick = 0;
 		/// M36.2: known crafting professions and skill levels.
 		std::vector<ProfessionEntry> professions;
 		/// Grimoire — 10 slots de barre d'action (slot i → spellId, "" = vide).
@@ -499,6 +503,8 @@ namespace engine::server
 		bool mortal = false;
 		bool guard = false;
 		bool guardFight = false;          ///< garde aux prises avec un agresseur
+		bool guardWarning = false;        ///< il accourt et menace, sans frapper (guardFight vrai aussi)
+		uint32_t guardWarnUntilTick = 0;  ///< fin de la menace si le joueur se tient tranquille
 		uint32_t npcHits = 0;             ///< coups reçus depuis le dernier retour au calme
 		uint32_t npcLastHitTick = 0;
 		uint32_t npcNextSpeechTick = 0;   ///< pas de réplique avant ce tick
@@ -1423,11 +1429,18 @@ namespace engine::server
 		/// Décision d'IA d'un PNJ qui fuit ou d'un garde qui se bat. \return faux : rien en cours,
 		/// la routine ordinaire s'applique.
 		bool UpdateNpcReaction(MobEntity& mob);
+		/// \p warning : il accourt et menace sans frapper ; un garde qui se bat déjà ne se calme pas.
 		/// \return faux si ce garde ne peut pas quitter son poste (palier d'une ville-tour).
-		bool StartGuardFight(MobEntity& guard, const ConnectedClient& attacker);
+		bool StartGuardFight(MobEntity& guard, const ConnectedClient& attacker, bool warning, std::string_view line);
 		void StepGuardFight(MobEntity& guard);
-		/// Un PNJ est mort : les gardes proches (4 au plus) attaquent \p attacker.
-		void CallGuards(const MobEntity& victim, const ConnectedClient& attacker);
+		/// Les gardes proches de \p victim (4 au plus) accourent vers \p attacker, pour le menacer
+		/// (\p warning) ou pour l'attaquer. \p theft : ils crient au voleur et non à l'assassin.
+		void CallGuards(const MobEntity& victim, const ConnectedClient& attacker, bool warning, bool theft);
+		/// Une bête d'élevage vient d'être tuée : l'habitant le plus proche, s'il y en a un, râle,
+		/// puis appelle la garde (npc_reaction::RespondToTheft).
+		void OnLivestockKilled(const MobEntity& animal, ConnectedClient& thief);
+		/// Garde le plus proche de \p mob, à portée d'appel ; nullptr s'il n'y en a pas.
+		const MobEntity* FindNearestGuard(const MobEntity& mob) const;
 		/// Allure et dégâts de la fiche, après une fuite ou un combat.
 		void RestoreNpcPace(MobEntity& mob);
 

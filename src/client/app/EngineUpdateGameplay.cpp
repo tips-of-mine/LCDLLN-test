@@ -1496,6 +1496,21 @@ namespace engine
 						m_ambientNpcInRange = ambientId;
 					if (ambientNpc && !m_dialogueActive)
 						m_interactPromptText = engine::client::TalkPrompt(ambientApp->name); // TXT-12
+					// CMB-11 (02/01/2027) — cuisson : près d'un feu allumé, avec une volaille crue. Un
+					// PNJ ou un objet à portée passe avant ; le feu passe avant un siège.
+					if ((nearestI < 0 || m_interactables[static_cast<size_t>(nearestI)].isSeat) && !ambientNpc
+						&& !m_dialogueActive && m_seatPhase == SeatPhase::None && m_gameplayNetInitialized)
+					{
+						if (const engine::crafting::RecipeInfo* dish = CookableNearFire(ppos); dish != nullptr)
+						{
+							nearestI = -1;
+							m_interactableInRange = -1;
+							const bool busy = m_uiModelBinding.GetModel().crafting.isCrafting;
+							m_interactPromptText = busy ? "Cuisson en cours..." : "E : cuire (" + dish->name + ")";
+							if (interactPressed && !busy)
+								(void)m_gameplayUdp.SendCraftRequest(m_gameplayUdp.ServerClientId(), dish->id);
+						}
+					}
 					if (interactPressed && nearestI < 0 && ambientNpc && !m_dialogueActive)
 					{
 						if (!ambientApp->dialogueId.empty())

@@ -28,6 +28,30 @@ namespace engine::render
 		return inside;
 	}
 
+	/// Distance de la rive depuis (cx, cz) dans 32 directions régulières (la première vers +x, puis
+	/// vers +z) : contour du lac pour weather_fx.frag. 0 si le rayon ne coupe rien.
+	inline void LakeShoreRadii(const std::vector<engine::math::Vec3>& poly, float cx, float cz, float (&out)[32])
+	{
+		for (int k = 0; k < 32; ++k)
+		{
+			const float a = static_cast<float>(k) * 6.2831853f / 32.0f;
+			const float dx = std::cos(a), dz = std::sin(a);
+			out[k] = 0.0f;
+			for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++)
+			{
+				const float ex = poly[i].x - poly[j].x, ez = poly[i].z - poly[j].z;
+				const float px = poly[j].x - cx, pz = poly[j].z - cz;
+				const float det = ex * dz - ez * dx;
+				if (std::fabs(det) < 1e-6f)
+					continue;
+				const float t = (ex * pz - ez * px) / det; // le long du rayon
+				const float s = (dx * pz - dz * px) / det; // le long du segment
+				if (t > out[k] && s >= 0.0f && s <= 1.0f)
+					out[k] = t;
+			}
+		}
+	}
+
 	/// \param isForest bool(x, z) : biome de forêt en ce point.
 	/// \param hasTree  bool(x, z) : au moins un arbre à une quinzaine de mètres de ce point.
 	template <class ForestFn, class TreeFn>

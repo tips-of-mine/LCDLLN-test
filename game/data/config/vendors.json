@@ -92,7 +92,9 @@
         { "item_id": 6005, "sell_price": 10 },
         { "item_id": 6006, "sell_price": 14 },
         { "item_id": 6001, "sell_price": 12 },
-        { "item_id": 6007, "sell_price": 6 }
+        { "item_id": 6007, "sell_price": 6 },
+        { "item_id": 6008, "sell_price": 2 },
+        { "item_id": 6009, "sell_price": 4 }
       ]
     }
   ]

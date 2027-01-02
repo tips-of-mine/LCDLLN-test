@@ -1,6 +1,24 @@
 {
   "recipes": [
     {
+      "id": "roast_chicken",
+      "name": "Poulet rôti",
+      "profession": "cooking",
+      "skill_required": 1,
+      "ingredients": [
+        {
+          "item_id": 6008,
+          "quantity": 1
+        }
+      ],
+      "output": {
+        "item_id": 6009,
+        "quantity": 1
+      },
+      "craft_time": 4.0,
+      "skill_up_chance": 0.0
+    },
+    {
       "id": "iron_ingot",
       "name": "Lingot de fer",
       "profession": "blacksmithing",

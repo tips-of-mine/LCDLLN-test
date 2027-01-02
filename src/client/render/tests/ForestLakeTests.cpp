@@ -32,6 +32,10 @@ int main()
 	Check(!IsForestLake(lake, all, none), "foret sans arbre au bord : non");
 	Check(!IsForestLake(lake, all, half), "arbres d'un seul cote : non");
 	Check(IsForestLake(lake, all, most), "une petite trouee dans les arbres : oui");
+	float radii[32];
+	engine::render::LakeShoreRadii(lake.polygon, 0.0f, 0.0f, radii);
+	Check(std::fabs(radii[0] - 30.0f) < 0.3f && std::fabs(radii[8] - 20.0f) < 0.3f && std::fabs(radii[16] - 30.0f) < 0.3f
+		&& std::fabs(radii[24] - 20.0f) < 0.3f, "contour du lac : rive a 30 m en x, 20 m en z");
 	std::vector<Vec3> reversed(lake.polygon.rbegin(), lake.polygon.rend());
 	lake.polygon = reversed;
 	outside = true;
